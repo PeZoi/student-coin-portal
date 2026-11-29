@@ -31,4 +31,10 @@ export interface LeaderboardConfigFormState {
 export interface LeaderboardConfigPayload {
   config: LeaderboardConfigFormState;
   updatedAt: string | null;
+  /** Cờ cho biết kỳ tháng hiện tại đã có lớp chốt sổ hay chưa */
+  isCurrentMonthClosed?: boolean;
+  /** Tên nhãn tháng hiện tại (ví dụ "Tháng 11/2026") */
+  currentMonthLabel?: string;
+  /** Tên nhãn kỳ tiếp theo sẽ áp dụng cấu hình này nếu kỳ hiện tại đã chốt (ví dụ "Tháng 12/2026") */
+  nextEffectiveMonthLabel?: string;
 }

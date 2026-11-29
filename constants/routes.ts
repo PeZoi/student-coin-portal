@@ -126,6 +126,7 @@ export const AppRoutes = {
       SIDEBAR_BADGES: "/api/teacher/sidebar-badges",
       // Bảng xếp hạng thi đua (Leaderboard)
       LEADERBOARD: "/api/teacher/leaderboard",
+      LEADERBOARD_CLOSE: "/api/teacher/leaderboard/close",
       LEADERBOARD_CONFIG: "/api/teacher/leaderboard-config",
     },
     SYSTEM: {

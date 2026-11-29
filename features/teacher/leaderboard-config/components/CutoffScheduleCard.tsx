@@ -10,6 +10,9 @@ import { LeaderboardConfigFormState } from "../types";
 interface CutoffScheduleCardProps {
   formState: LeaderboardConfigFormState;
   nextCutoffPreview: string;
+  isCurrentMonthClosed?: boolean;
+  currentMonthLabel?: string;
+  nextEffectiveMonthLabel?: string;
   onUpdateField: <K extends keyof LeaderboardConfigFormState>(
     field: K,
     value: LeaderboardConfigFormState[K]
@@ -19,6 +22,9 @@ interface CutoffScheduleCardProps {
 export function CutoffScheduleCard({
   formState,
   nextCutoffPreview,
+  isCurrentMonthClosed,
+  currentMonthLabel,
+  nextEffectiveMonthLabel,
   onUpdateField,
 }: CutoffScheduleCardProps) {
   return (
@@ -40,6 +46,20 @@ export function CutoffScheduleCard({
 
       {/* Body */}
       <div className="p-6 space-y-6">
+        {/* Banner thông báo nếu kỳ tháng hiện tại đã chốt sổ */}
+        {isCurrentMonthClosed && (
+          <div className="rounded-xl bg-blue-50/90 border border-blue-200 p-4 flex items-start gap-3">
+            <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-xs text-blue-900 leading-relaxed">
+              <p className="font-bold text-sm text-blue-950">
+                Kỳ {currentMonthLabel} đã được chốt sổ và trao thưởng
+              </p>
+              <p className="mt-0.5 text-blue-800">
+                Dữ liệu xếp hạng và giải thưởng của {currentMonthLabel} đã được đóng băng cố định để bảo toàn số dư xu của học sinh. Các thiết lập thời gian hoặc mức thưởng mới được lưu dưới đây sẽ tự động áp dụng bắt đầu từ kỳ <strong>{nextEffectiveMonthLabel}</strong>.
+              </p>
+            </div>
+          </div>
+        )}
         {/* 1. Chọn chế độ ngày chốt */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-4">

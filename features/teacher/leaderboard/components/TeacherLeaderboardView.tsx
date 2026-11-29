@@ -5,6 +5,7 @@ import {
   useLeaderboardContext,
 } from "../contexts/LeaderboardContext";
 import { TeacherLeaderboardApiPayload } from "../types";
+import { CloseLeaderboardModal } from "./CloseLeaderboardModal";
 import { LeaderboardBoardTabs } from "./LeaderboardBoardTabs";
 import { LeaderboardHeader } from "./LeaderboardHeader";
 import { LeaderboardKpiCards } from "./LeaderboardKpiCards";
@@ -22,6 +23,8 @@ function LeaderboardContent() {
     handleRefresh,
     isFormulaModalOpen,
     setIsFormulaModalOpen,
+    isCloseModalOpen,
+    setIsCloseModalOpen,
   } = useLeaderboardContext();
 
   return (
@@ -64,6 +67,12 @@ function LeaderboardContent() {
       <RankingFormulaModal
         isOpen={isFormulaModalOpen}
         onClose={() => setIsFormulaModalOpen(false)}
+      />
+
+      {/* 6. Modal xác nhận Chốt sổ & Trao thưởng xu */}
+      <CloseLeaderboardModal
+        isOpen={isCloseModalOpen}
+        onClose={() => setIsCloseModalOpen(false)}
       />
     </div>
   );

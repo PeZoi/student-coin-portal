@@ -196,3 +196,38 @@ export function getNextMonthYear(
   return { month: month + 1, year };
 }
 
+/**
+ * Lấy đầy đủ năm, tháng, ngày, giờ, phút hiện tại theo múi giờ Việt Nam (Asia/Ho_Chi_Minh, GMT+7)
+ */
+export function getCurrentVietnamDateTimeParts(dateInput: Date = new Date()): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+} {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(dateInput);
+
+  const readPart = (type: Intl.DateTimeFormatPartTypes, fallback: number) => {
+    const val = Number(parts.find((p) => p.type === type)?.value);
+    return Number.isFinite(val) ? val : fallback;
+  };
+
+  return {
+    year: readPart("year", dateInput.getFullYear()),
+    month: readPart("month", dateInput.getMonth() + 1),
+    day: readPart("day", dateInput.getDate()),
+    hour: readPart("hour", dateInput.getHours()) % 24,
+    minute: readPart("minute", dateInput.getMinutes()),
+  };
+}
+
+

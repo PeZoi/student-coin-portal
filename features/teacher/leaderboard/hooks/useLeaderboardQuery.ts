@@ -65,6 +65,10 @@ export function useLeaderboardQuery({
   const isClosed = Boolean(payload?.isClosed);
   const closedAt = payload?.closedAt ?? null;
 
+  const revalidateBoard = useCallback(async () => {
+    await mutate();
+  }, [mutate]);
+
   const handleRefresh = useCallback(async () => {
     try {
       await mutate();
@@ -87,5 +91,6 @@ export function useLeaderboardQuery({
     isRefreshing: isValidating,
     isError: Boolean(error),
     handleRefresh,
+    revalidateBoard,
   };
 }

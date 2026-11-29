@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, CheckCircle2, HelpCircle } from "lucide-react";
+import { Calendar, CheckCircle2, HelpCircle, Lock } from "lucide-react";
 import { TeacherSelect } from "@/components/ui/TeacherSelect";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatDate } from "@/lib/date";
@@ -16,9 +16,19 @@ export function LeaderboardHeader() {
     setSelectedMonthKey,
     monthOptions,
     setIsFormulaModalOpen,
+    canCloseLeaderboard,
+    setIsCloseModalOpen,
+    isBoardLoading,
+    computed,
     isClosed,
     closedAt,
   } = useLeaderboardContext();
+
+  const showCloseButton =
+    canCloseLeaderboard &&
+    !isClosed &&
+    !isBoardLoading &&
+    computed.topCoinsBoard.length > 0;
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -75,6 +85,17 @@ export function LeaderboardHeader() {
           />
           <span>Cách tính hạng</span>
         </button>
+
+        {showCloseButton && (
+          <button
+            type="button"
+            onClick={() => setIsCloseModalOpen(true)}
+            className="h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer shrink-0"
+          >
+            <Lock className="w-4 h-4" aria-hidden="true" />
+            <span>Chốt sổ kỳ này</span>
+          </button>
+        )}
       </div>
     </div>
   );

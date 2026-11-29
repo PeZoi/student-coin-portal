@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
 import { asRecord } from "@/lib/utils";
+import { getCurrentVietnamMonthYear, getNextMonthYear } from "@/lib/date";
 import { MonthlyRewardSettingConfig } from "@/types/systemConfig";
 import {
   DEFAULT_LEADERBOARD_CONFIG,
@@ -110,12 +111,27 @@ export function normalizeLeaderboardConfig(
  * Đọc cấu hình Bảng xếp hạng trực tiếp từ Supabase trên Server
  */
 export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPayload> {
+  const { month, year } = getCurrentVietnamMonthYear();
+  const currentMonthLabel = `Tháng ${String(month).padStart(2, "0")}/${year}`;
+  const next = getNextMonthYear(month, year);
+  const nextEffectiveMonthLabel = `Tháng ${String(next.month).padStart(2, "0")}/${next.year}`;
+
   try {
-    const { data, error } = await supabase
-      .from("system_settings")
-      .select("value, updated_at")
-      .eq("key", LEADERBOARD_CONFIG_DB_KEY)
-      .maybeSingle();
+    const [{ data, error }, { count }] = await Promise.all([
+      supabase
+        .from("system_settings")
+        .select("value, updated_at")
+        .eq("key", LEADERBOARD_CONFIG_DB_KEY)
+        .maybeSingle(),
+      supabase
+        .from("monthly_leaderboard")
+        .select("id", { count: "exact", head: true })
+        .eq("month", month)
+        .eq("year", year)
+        .not("closed_at", "is", null),
+    ]);
+
+    const isCurrentMonthClosed = (count ?? 0) > 0;
 
     if (error || !data) {
       if (error) {
@@ -124,7 +140,12 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
           error.message
         );
       }
-      return DEFAULT_LEADERBOARD_CONFIG_PAYLOAD;
+      return {
+        ...DEFAULT_LEADERBOARD_CONFIG_PAYLOAD,
+        isCurrentMonthClosed,
+        currentMonthLabel,
+        nextEffectiveMonthLabel,
+      };
     }
 
     return {
@@ -132,6 +153,9 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
         data.value as Record<string, unknown> | null
       ),
       updatedAt: (data.updated_at as string | null) ?? null,
+      isCurrentMonthClosed,
+      currentMonthLabel,
+      nextEffectiveMonthLabel,
     };
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
@@ -139,7 +163,12 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
       "[LeaderboardConfigServer] Lỗi ngoại lệ getLeaderboardConfigServer:",
       error.message
     );
-    return DEFAULT_LEADERBOARD_CONFIG_PAYLOAD;
+    return {
+      ...DEFAULT_LEADERBOARD_CONFIG_PAYLOAD,
+      isCurrentMonthClosed: false,
+      currentMonthLabel,
+      nextEffectiveMonthLabel,
+    };
   }
 }
 
@@ -205,8 +234,23 @@ export async function updateLeaderboardConfigServer(
   invalidateSystemSettingCache(LEADERBOARD_CONFIG_DB_KEY);
   invalidateSystemSettingCache("__all_public_configs__");
 
+  const { month, year } = getCurrentVietnamMonthYear();
+  const currentMonthLabel = `Tháng ${String(month).padStart(2, "0")}/${year}`;
+  const next = getNextMonthYear(month, year);
+  const nextEffectiveMonthLabel = `Tháng ${String(next.month).padStart(2, "0")}/${next.year}`;
+
+  const { count } = await supabase
+    .from("monthly_leaderboard")
+    .select("id", { count: "exact", head: true })
+    .eq("month", month)
+    .eq("year", year)
+    .not("closed_at", "is", null);
+
   return {
     config,
     updatedAt: nowIso,
+    isCurrentMonthClosed: (count ?? 0) > 0,
+    currentMonthLabel,
+    nextEffectiveMonthLabel,
   };
 }

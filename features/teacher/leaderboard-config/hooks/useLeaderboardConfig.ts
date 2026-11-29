@@ -144,6 +144,9 @@ export function useLeaderboardConfig(initialData?: LeaderboardConfigPayload) {
   return {
     formState,
     updatedAt: serverPayload.updatedAt,
+    isCurrentMonthClosed: Boolean(serverPayload.isCurrentMonthClosed),
+    currentMonthLabel: serverPayload.currentMonthLabel ?? "",
+    nextEffectiveMonthLabel: serverPayload.nextEffectiveMonthLabel ?? "",
     isDirty,
     isSaving,
     boardSubtotals,

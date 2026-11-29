@@ -1,15 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ArrowUpRight,
   Clock,
   Loader2,
   RotateCcw,
   Save,
   SlidersHorizontal,
 } from "lucide-react";
-import { AppRoutes } from "@/constants";
 import { formatDate } from "@/lib/date";
 import { useLeaderboardConfig } from "../hooks/useLeaderboardConfig";
 import { LeaderboardConfigPayload } from "../types";
@@ -26,6 +23,9 @@ export function LeaderboardConfigView({
   const {
     formState,
     updatedAt,
+    isCurrentMonthClosed,
+    currentMonthLabel,
+    nextEffectiveMonthLabel,
     isDirty,
     isSaving,
     boardSubtotals,
@@ -95,6 +95,9 @@ export function LeaderboardConfigView({
       <CutoffScheduleCard
         formState={formState}
         nextCutoffPreview={nextCutoffPreview}
+        isCurrentMonthClosed={isCurrentMonthClosed}
+        currentMonthLabel={currentMonthLabel}
+        nextEffectiveMonthLabel={nextEffectiveMonthLabel}
         onUpdateField={updateField}
       />
 

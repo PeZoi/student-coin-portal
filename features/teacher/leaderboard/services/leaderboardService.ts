@@ -1,12 +1,19 @@
 import { http } from "@/lib/http/httpClient";
 import { AppRoutes } from "@/constants/routes";
 import { ApiResponse } from "@/types/api";
+import { CloseLeaderboardSummary } from "@/features/shared/leaderboard/services/leaderboardCloseService";
 import { TeacherLeaderboardApiPayload } from "../types";
 
 export interface FetchLeaderboardParams {
   classId?: string | null;
   month?: number;
   year?: number;
+}
+
+export interface CloseLeaderboardParams {
+  classId: string;
+  month: number;
+  year: number;
 }
 
 /**
@@ -36,5 +43,23 @@ export const leaderboardService = {
     }
 
     return res.data;
+  },
+
+  async closeLeaderboard(
+    params: CloseLeaderboardParams
+  ): Promise<{ summary: CloseLeaderboardSummary; message: string }> {
+    const res = await http.post<ApiResponse<CloseLeaderboardSummary>>(
+      AppRoutes.API.TEACHER.LEADERBOARD_CLOSE,
+      params
+    );
+
+    if (!res.success || !res.data) {
+      throw new Error(res.message || "Không thể chốt sổ bảng xếp hạng.");
+    }
+
+    return {
+      summary: res.data,
+      message: res.message || "Đã chốt sổ bảng xếp hạng thành công.",
+    };
   },
 };
