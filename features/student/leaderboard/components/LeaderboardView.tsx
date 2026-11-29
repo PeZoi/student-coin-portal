@@ -127,6 +127,7 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
           {/* Bảng xếp hạng đang chọn */}
           <section className="flex flex-col h-full flex-1 min-h-0">
             <LeaderboardColumn
+              key={`${activeBoard}-${activePeriod}-${selectedClass}`}
               type={activeBoardMeta.type}
               title={activeBoardMeta.title}
               subtitle={activeBoardMeta.subtitle}

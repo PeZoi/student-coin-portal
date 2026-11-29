@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Lock } from "lucide-react";
+import { Lock, Trophy } from "lucide-react";
 import { TopCoinStudent, TopProgressStudent } from "../types";
 import { LeaderboardRowItem } from "./LeaderboardRowItem";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,9 @@ interface LeaderboardColumnProps {
   showClassBadge?: boolean;
 }
 
+const INITIAL_BATCH_SIZE = 50;
+const BATCH_INCREMENT = 50;
+
 export function LeaderboardColumn({
   type,
   title,
@@ -31,11 +34,39 @@ export function LeaderboardColumn({
   isLoading = false,
   showClassBadge = false,
 }: LeaderboardColumnProps) {
+  const [visibleCount, setVisibleCount] = React.useState<number>(INITIAL_BATCH_SIZE);
+
   const isCoins = type === "coins";
   const items = isCoins ? coinItems : progressItems;
 
   const top3 = items.slice(0, 3);
   const remaining = items.slice(3);
+  const visibleRemaining = remaining.slice(0, visibleCount);
+  const hasMore = visibleCount < remaining.length;
+
+  const currentUserItem = items.find((i) => i.isCurrentUser);
+  const isCurrentUserBeyondVisible =
+    Boolean(currentUserItem) &&
+    currentUserItem!.rank > 3 &&
+    currentUserItem!.rank > visibleCount + 3;
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    if (target.scrollTop + target.clientHeight >= target.scrollHeight - 180) {
+      if (visibleCount < remaining.length) {
+        setVisibleCount((prev) => Math.min(prev + BATCH_INCREMENT, remaining.length));
+      }
+    }
+  };
+
+  const handleJumpToCurrentUser = () => {
+    if (!currentUserItem) return;
+    setVisibleCount((prev) => Math.max(prev, currentUserItem.rank));
+    setTimeout(() => {
+      const el = document.getElementById(`leaderboard-row-${currentUserItem.id}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
 
   const headerGradient =
     theme === "blue"
@@ -87,7 +118,10 @@ export function LeaderboardColumn({
       </div>
 
       {/* Nội dung danh sách học sinh */}
-      <div className="w-full flex-1 min-h-0 p-2 sm:p-2.5 sm:px-3.5 pt-0.5 sm:pt-1 flex flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#7DD3FC_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-sky-400/50 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent pr-1">
+      <div
+        onScroll={handleScroll}
+        className="w-full flex-1 min-h-0 p-2 sm:p-2.5 sm:px-3.5 pt-0.5 sm:pt-1 flex flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#7DD3FC_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-sky-400/50 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent pr-1"
+      >
         {isLocked ? (
           <div className="w-full flex-1 flex flex-col items-center justify-center p-6 text-center font-heading">
             <div className="w-14 h-14 rounded-2xl bg-sky-50 border-2 border-sky-200/80 text-[#0A62D6] flex items-center justify-center mb-3 shadow-xs">
@@ -106,40 +140,41 @@ export function LeaderboardColumn({
             {/* Khối Top 1, 2, 3 */}
             <div className="flex flex-col gap-1.5 sm:gap-2 w-full flex-shrink-0">
               {top3.map((item) => (
-                <LeaderboardRowItem
-                  key={item.id}
-                  rank={item.rank}
-                  name={item.name}
-                  avatarId={item.avatarId}
-                  classGroup={item.classGroup}
-                  showClassBadge={showClassBadge}
-                  isCurrentUser={item.isCurrentUser}
-                  type={type}
-                  coins={isCoins ? (item as TopCoinStudent).coins : undefined}
-                  bonusCoins={item.bonusCoins}
-                  completedMissionsCount={item.completedMissionsCount}
-                  totalMissionsCount={item.totalMissionsCount}
-                  deltaCoins={
-                    !isCoins
-                      ? (item as TopProgressStudent).deltaCoins
-                      : undefined
-                  }
-                  prevMonthCoins={
-                    !isCoins
-                      ? (item as TopProgressStudent).prevMonthCoins
-                      : undefined
-                  }
-                  currentMonthCoins={
-                    !isCoins
-                      ? (item as TopProgressStudent).currentMonthCoins
-                      : undefined
-                  }
-                  isNewStudent={
-                    !isCoins
-                      ? (item as TopProgressStudent).isNewStudent
-                      : undefined
-                  }
-                />
+                <div key={item.id} id={`leaderboard-row-${item.id}`}>
+                  <LeaderboardRowItem
+                    rank={item.rank}
+                    name={item.name}
+                    avatarId={item.avatarId}
+                    classGroup={item.classGroup}
+                    showClassBadge={showClassBadge}
+                    isCurrentUser={item.isCurrentUser}
+                    type={type}
+                    coins={isCoins ? (item as TopCoinStudent).coins : undefined}
+                    bonusCoins={item.bonusCoins}
+                    completedMissionsCount={item.completedMissionsCount}
+                    totalMissionsCount={item.totalMissionsCount}
+                    deltaCoins={
+                      !isCoins
+                        ? (item as TopProgressStudent).deltaCoins
+                        : undefined
+                    }
+                    prevMonthCoins={
+                      !isCoins
+                        ? (item as TopProgressStudent).prevMonthCoins
+                        : undefined
+                    }
+                    currentMonthCoins={
+                      !isCoins
+                        ? (item as TopProgressStudent).currentMonthCoins
+                        : undefined
+                    }
+                    isNewStudent={
+                      !isCoins
+                        ? (item as TopProgressStudent).isNewStudent
+                        : undefined
+                    }
+                  />
+                </div>
               ))}
             </div>
 
@@ -153,57 +188,89 @@ export function LeaderboardColumn({
               />
             )}
 
-            {/* Danh sách từ Top 4 trở đi */}
+            {/* Danh sách từ Top 4 trở đi (áp dụng Infinite Scroll lười tải) */}
             <div className="flex flex-col gap-1.5 sm:gap-2 w-full flex-1">
-              {remaining.map((item) => (
-                <LeaderboardRowItem
-                  key={item.id}
-                  rank={item.rank}
-                  name={item.name}
-                  avatarId={item.avatarId}
-                  classGroup={item.classGroup}
-                  showClassBadge={showClassBadge}
-                  isCurrentUser={item.isCurrentUser}
-                  type={type}
-                  coins={isCoins ? (item as TopCoinStudent).coins : undefined}
-                  bonusCoins={item.bonusCoins}
-                  completedMissionsCount={item.completedMissionsCount}
-                  totalMissionsCount={item.totalMissionsCount}
-                  deltaCoins={
-                    !isCoins
-                      ? (item as TopProgressStudent).deltaCoins
-                      : undefined
-                  }
-                  prevMonthCoins={
-                    !isCoins
-                      ? (item as TopProgressStudent).prevMonthCoins
-                      : undefined
-                  }
-                  currentMonthCoins={
-                    !isCoins
-                      ? (item as TopProgressStudent).currentMonthCoins
-                      : undefined
-                  }
-                  isNewStudent={
-                    !isCoins
-                      ? (item as TopProgressStudent).isNewStudent
-                      : undefined
-                  }
-                />
+              {visibleRemaining.map((item) => (
+                <div key={item.id} id={`leaderboard-row-${item.id}`}>
+                  <LeaderboardRowItem
+                    rank={item.rank}
+                    name={item.name}
+                    avatarId={item.avatarId}
+                    classGroup={item.classGroup}
+                    showClassBadge={showClassBadge}
+                    isCurrentUser={item.isCurrentUser}
+                    type={type}
+                    coins={isCoins ? (item as TopCoinStudent).coins : undefined}
+                    bonusCoins={item.bonusCoins}
+                    completedMissionsCount={item.completedMissionsCount}
+                    totalMissionsCount={item.totalMissionsCount}
+                    deltaCoins={
+                      !isCoins
+                        ? (item as TopProgressStudent).deltaCoins
+                        : undefined
+                    }
+                    prevMonthCoins={
+                      !isCoins
+                        ? (item as TopProgressStudent).prevMonthCoins
+                        : undefined
+                    }
+                    currentMonthCoins={
+                      !isCoins
+                        ? (item as TopProgressStudent).currentMonthCoins
+                        : undefined
+                    }
+                    isNewStudent={
+                      !isCoins
+                        ? (item as TopProgressStudent).isNewStudent
+                        : undefined
+                    }
+                  />
+                </div>
               ))}
+
+              {/* Chỉ báo cuộn tải thêm */}
+              {hasMore && (
+                <div className="w-full py-2.5 flex items-center justify-center text-xs font-heading font-bold text-sky-600/80">
+                  <span className="animate-pulse">
+                    Đang hiển thị {visibleRemaining.length + top3.length} / {items.length} bạn (cuộn để xem tiếp)
+                  </span>
+                </div>
+              )}
             </div>
           </>
         ) : (
-          <div className="w-full flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 font-heading">
-            <p className="text-sm sm:text-base font-bold text-slate-600">
+          <div className="w-full flex-1 flex flex-col items-center justify-center p-6 text-center font-heading">
+            <div className="w-14 h-14 rounded-2xl bg-sky-50 border-2 border-sky-200/80 text-[#0A62D6] flex items-center justify-center mb-3 shadow-xs">
+              <Trophy className="w-7 h-7" />
+            </div>
+            <p className="text-base sm:text-lg font-black text-slate-800">
               Chưa có dữ liệu xếp hạng
             </p>
-            <p className="text-xs sm:text-sm font-semibold text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm font-bold text-slate-500 mt-1.5 max-w-md leading-relaxed">
               Kỳ này chưa ghi nhận dữ liệu thi đua cho lớp học này.
             </p>
           </div>
         )}
       </div>
+
+      {/* Nút nhảy nhanh tới vị trí cá nhân nếu ở ngoài phạm vi hiển thị hiện tại */}
+      {isCurrentUserBeyondVisible && currentUserItem && (
+        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+          <button
+            type="button"
+            onClick={handleJumpToCurrentUser}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF8C00] via-[#FFA500] to-[#FF7700] text-white font-heading font-black text-xs shadow-[0_4px_14px_rgba(255,120,0,0.45)] border-2 border-white hover:scale-105 active:scale-95 transition-all cursor-pointer select-none"
+          >
+            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+            <span>Vị trí của bạn: Hạng #{currentUserItem.rank}</span>
+            <span className="bg-white/25 px-1.5 py-0.5 rounded-md text-[11px]">
+              {isCoins
+                ? `${(currentUserItem as TopCoinStudent).coins.toLocaleString("vi-VN")} xu`
+                : `${(currentUserItem as TopProgressStudent).deltaCoins > 0 ? "+" : ""}${(currentUserItem as TopProgressStudent).deltaCoins.toLocaleString("vi-VN")} xu`}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

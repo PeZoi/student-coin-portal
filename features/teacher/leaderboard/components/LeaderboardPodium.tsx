@@ -96,7 +96,7 @@ function toPodiumModels(
         subBadgeText,
         prevCoins: item.prevMonthCoins,
         currentCoins: item.currentMonthCoins,
-        missionsText: `${item.completedMissionsCount}/${item.totalMissionsCount} bài tập`,
+        missionsText: `${item.completedMissionsCount} bài hoàn thành`,
         isPositive: item.deltaCoins === null || item.deltaCoins >= 0,
       };
     });
@@ -123,7 +123,7 @@ function toPodiumModels(
       subBadgeText,
       prevCoins: item.prevMonthCoins,
       currentCoins: item.currentMonthCoins,
-      missionsText: `${item.completedMissionsCount}/${item.totalMissionsCount} bài tập`,
+      missionsText: `${item.completedMissionsCount} bài hoàn thành`,
       isPositive: item.isImproved,
     };
   });

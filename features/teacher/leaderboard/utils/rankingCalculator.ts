@@ -7,6 +7,28 @@ import {
 } from "../types";
 
 /**
+ * Phá thế hòa theo thời điểm đạt mốc điểm sớm hơn:
+ * - Học sinh có giao dịch cộng xu học tập cuối cùng sớm hơn (đạt mức xu hiện tại trước) sẽ xếp trên.
+ */
+function compareReachedEarlier(
+  aTime?: string | null,
+  bTime?: string | null
+): number {
+  const aMs = aTime ? Date.parse(aTime) : Number.POSITIVE_INFINITY;
+  const bMs = bTime ? Date.parse(bTime) : Number.POSITIVE_INFINITY;
+  const aValid = Number.isFinite(aMs);
+  const bValid = Number.isFinite(bMs);
+
+  if (aValid && bValid && aMs !== bMs) {
+    return aMs - bMs;
+  }
+  if (aValid !== bValid) {
+    return aValid ? -1 : 1;
+  }
+  return 0;
+}
+
+/**
  * Bộ tính toán chuẩn hóa 3 Bảng Xếp Hạng từ dữ liệu tháng hiện tại & tháng trước:
  * 1. Top Xu Tháng Này: Sắp xếp theo `currentMonthCoins` giảm dần
  * 2. Chia 2 nhóm dựa trên Bảng xếp hạng THÁNG TRƯỚC (`prevMonthCoins` giảm dần):
@@ -14,7 +36,7 @@ import {
  *    - Nhóm Vươn Lên (Nửa sau tháng trước): `N - Math.floor(N / 2)` học sinh còn lại (số lẻ đẩy qua nhóm này)
  * 3. Xếp hạng Tiến bộ trong cả 2 nhóm:
  *    - Thuần theo số xu tăng thêm (`deltaCoins = currentMonthCoins - prevMonthCoins`) giảm dần
- *    - Nếu bằng nhau: ưu tiên tổng xu tháng này cao hơn, sau đó số bài tập hoàn thành
+ *    - Nếu bằng nhau: ưu tiên tổng xu tháng này cao hơn -> số bài tập hoàn thành -> đạt mốc xu sớm hơn -> studentId bất biến
  */
 export function computeThreeLeaderboards(
   dataset: MonthlyLeaderboardDataset
@@ -31,7 +53,15 @@ export function computeThreeLeaderboards(
     if (b.currentMonthCoins !== a.currentMonthCoins) {
       return b.currentMonthCoins - a.currentMonthCoins;
     }
-    return b.completedMissionsCount - a.completedMissionsCount;
+    if (b.completedMissionsCount !== a.completedMissionsCount) {
+      return b.completedMissionsCount - a.completedMissionsCount;
+    }
+    const timeDiff = compareReachedEarlier(
+      a.lastAcademicCoinAt,
+      b.lastAcademicCoinAt
+    );
+    if (timeDiff !== 0) return timeDiff;
+    return a.studentId.localeCompare(b.studentId);
   });
 
   const topCoinsBoard: TopCoinsRankEntry[] = sortedByCurrentCoins.map(
@@ -75,7 +105,10 @@ export function computeThreeLeaderboards(
     if (b.prevMonthCoins !== a.prevMonthCoins) {
       return b.prevMonthCoins - a.prevMonthCoins;
     }
-    return b.currentMonthCoins - a.currentMonthCoins;
+    if (b.currentMonthCoins !== a.currentMonthCoins) {
+      return b.currentMonthCoins - a.currentMonthCoins;
+    }
+    return a.studentId.localeCompare(b.studentId);
   });
 
   // Chia đôi: nửa trên = floor(N/2) (không lấy học sinh mới vào Nhóm Dẫn Đầu),
@@ -94,10 +127,14 @@ export function computeThreeLeaderboards(
   const leadersRaw = sortedByPrevCoins.slice(0, leadersSplitIndex);
   const risersRaw = sortedByPrevCoins.slice(leadersSplitIndex);
 
+  type ProgressDraft = Omit<ProgressRankEntry, "rank"> & {
+    lastAcademicCoinAt?: string | null;
+  };
+
   const toProgressDraft = (
     s: RawStudentMonthPerformance,
     group: "leaders" | "risers"
-  ): Omit<ProgressRankEntry, "rank"> => {
+  ): ProgressDraft => {
     const isNewStudent = Boolean(s.isNewStudent);
     const deltaCoins = isNewStudent ? 0 : s.currentMonthCoins - s.prevMonthCoins;
     return {
@@ -114,13 +151,14 @@ export function computeThreeLeaderboards(
       totalMissionsCount: s.totalMissionsCount,
       isImproved: !isNewStudent && deltaCoins > 0,
       isNewStudent,
+      lastAcademicCoinAt: s.lastAcademicCoinAt,
     };
   };
 
   // Cả 2 bảng Tiến bộ đều đồng nhất sắp xếp thuần theo Số xu tăng thêm (deltaCoins) giảm dần
   // Học sinh mới vào trong tháng mặc định luôn xếp cuối bảng (sắp theo xu tháng này giữa các bạn mới)
   const sortProgressEntries = (
-    entries: Omit<ProgressRankEntry, "rank">[]
+    entries: ProgressDraft[]
   ): ProgressRankEntry[] =>
     entries
       .sort((a, b) => {
@@ -133,9 +171,21 @@ export function computeThreeLeaderboards(
         if (b.currentMonthCoins !== a.currentMonthCoins) {
           return b.currentMonthCoins - a.currentMonthCoins;
         }
-        return b.completedMissionsCount - a.completedMissionsCount;
+        if (b.completedMissionsCount !== a.completedMissionsCount) {
+          return b.completedMissionsCount - a.completedMissionsCount;
+        }
+        const timeDiff = compareReachedEarlier(
+          a.lastAcademicCoinAt,
+          b.lastAcademicCoinAt
+        );
+        if (timeDiff !== 0) return timeDiff;
+        return a.studentId.localeCompare(b.studentId);
       })
-      .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+      .map((draft, idx) => {
+        const { lastAcademicCoinAt: _ignored, ...entry } = draft;
+        void _ignored;
+        return { ...entry, rank: idx + 1 };
+      });
 
   const progressLeadersBoard = sortProgressEntries(
     leadersRaw.map((s) => toProgressDraft(s, "leaders"))

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import {
   ArrowDownRight,
@@ -57,6 +58,8 @@ function RankNumberBadge({ rank }: { rank: number }) {
  * Khung bảng xếp hạng chi tiết cho cả 3 chế độ bảng (kèm thanh tìm kiếm & ghi chú chia nhóm)
  */
 export function LeaderboardTable() {
+  const [visibleCount, setVisibleCount] = useState<number>(100);
+
   const {
     activeBoard,
     searchQuery,
@@ -72,9 +75,14 @@ export function LeaderboardTable() {
       : filteredProgressRisersBoard;
 
   const isTopCoins = activeBoard === "top_coins";
-  const isEmpty = isTopCoins
-    ? filteredTopCoinsBoard.length === 0
-    : progressItems.length === 0;
+  const totalItemsCount = isTopCoins
+    ? filteredTopCoinsBoard.length
+    : progressItems.length;
+  const isEmpty = totalItemsCount === 0;
+
+  const displayedTopCoins = filteredTopCoinsBoard.slice(0, visibleCount);
+  const displayedProgressItems = progressItems.slice(0, visibleCount);
+  const hasMore = totalItemsCount > visibleCount;
 
   return (
     <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xs overflow-hidden">
@@ -187,7 +195,7 @@ export function LeaderboardTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredTopCoinsBoard.map((item) => (
+            {displayedTopCoins.map((item) => (
               <TableRow key={item.studentId}>
                 <TableCell>
                   <RankNumberBadge rank={item.rank} />
@@ -218,7 +226,7 @@ export function LeaderboardTable() {
                       aria-hidden="true"
                     />
                     <span>
-                      {item.completedMissionsCount}/{item.totalMissionsCount} bài
+                      {item.completedMissionsCount} bài hoàn thành
                     </span>
                   </span>
                 </TableCell>
@@ -300,7 +308,7 @@ export function LeaderboardTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {progressItems.map((item) => {
+            {displayedProgressItems.map((item) => {
               const deltaSign = item.deltaCoins > 0 ? "+" : "";
 
               return (
@@ -326,8 +334,7 @@ export function LeaderboardTable() {
                           {item.fullName}
                         </p>
                         <p className="text-xs text-[#64748B]">
-                          {item.completedMissionsCount}/{item.totalMissionsCount}{" "}
-                          bài tập tháng này
+                          {item.completedMissionsCount} bài tập hoàn thành tháng này
                         </p>
                       </div>
                     </div>
@@ -401,6 +408,22 @@ export function LeaderboardTable() {
             })}
           </TableBody>
         </Table>
+      )}
+
+      {/* Thanh tải thêm khi danh sách dài vượt quá 100 học sinh */}
+      {!isEmpty && hasMore && (
+        <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <p className="text-xs text-slate-500 font-medium">
+            Đang hiển thị <strong>{Math.min(visibleCount, totalItemsCount)}</strong> trên tổng số <strong>{totalItemsCount}</strong> học sinh
+          </p>
+          <button
+            type="button"
+            onClick={() => setVisibleCount((prev) => prev + 100)}
+            className="h-8 px-4 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[#0A62D6] text-xs font-bold transition-all shadow-2xs hover:border-[#CFE1FB] cursor-pointer"
+          >
+            Tải thêm 100 học sinh nữa
+          </button>
+        </div>
       )}
     </div>
   );

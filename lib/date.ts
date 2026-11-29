@@ -158,12 +158,41 @@ export function getStartOfMonthVietnamISO(
   dateInput: Date = new Date()
 ): { startOfMonthISO: string; month: number; year: number } {
   const { month, year } = getCurrentVietnamMonthYear(dateInput);
-  // 00:00:00 ngày 1 tại GMT+7 = 17:00:00 ngày cuối tháng trước theo UTC (lùi 7 giờ)
-  const utcMillis = Date.UTC(year, month - 1, 1, 0, 0, 0, 0) - 7 * 60 * 60 * 1000;
   return {
-    startOfMonthISO: new Date(utcMillis).toISOString(),
+    startOfMonthISO: getMonthStartVietnamISO(month, year),
     month,
     year,
   };
+}
+
+/**
+ * Lấy mốc thời gian bắt đầu của một tháng cụ thể (00:00:00 ngày 1 theo GMT+7) dưới dạng ISO string
+ */
+export function getMonthStartVietnamISO(month: number, year: number): string {
+  const utcMillis =
+    Date.UTC(year, month - 1, 1, 0, 0, 0, 0) - 7 * 60 * 60 * 1000;
+  return new Date(utcMillis).toISOString();
+}
+
+/**
+ * Tính tháng/năm liền trước
+ */
+export function getPreviousMonthYear(
+  month: number,
+  year: number
+): { month: number; year: number } {
+  if (month === 1) return { month: 12, year: year - 1 };
+  return { month: month - 1, year };
+}
+
+/**
+ * Tính tháng/năm liền sau
+ */
+export function getNextMonthYear(
+  month: number,
+  year: number
+): { month: number; year: number } {
+  if (month === 12) return { month: 1, year: year + 1 };
+  return { month: month + 1, year };
 }
 

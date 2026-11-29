@@ -25,6 +25,8 @@ export interface RawStudentMonthPerformance {
   prevMonthCoins: number;
   completedMissionsCount: number;
   totalMissionsCount: number;
+  /** Thời điểm gần nhất nhận xu học tập trong tháng (phá thế hòa: ai đạt điểm trước xếp trên) */
+  lastAcademicCoinAt?: string | null;
   /** Học sinh mới tạo tài khoản trong tháng đang xem (chưa có dữ liệu tháng trước) */
   isNewStudent?: boolean;
 }
@@ -48,6 +50,8 @@ export interface TopCoinsRankEntry {
   deltaCoins: number | null;
   completedMissionsCount: number;
   totalMissionsCount: number;
+  /** Thời điểm gần nhất nhận xu học tập trong tháng (phá thế hòa: ai đạt điểm trước xếp trên) */
+  lastAcademicCoinAt?: string | null;
   /** Học sinh mới tạo tài khoản trong tháng đang xem (chưa có dữ liệu tháng trước) */
   isNewStudent?: boolean;
 }

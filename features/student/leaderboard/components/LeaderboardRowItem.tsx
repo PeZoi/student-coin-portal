@@ -238,11 +238,11 @@ export function LeaderboardRowItem({
                   {(coins ?? 0).toLocaleString("vi-VN")} xu
                 </span>
               </div>
-              {totalMissionsCount > 0 && (
+              {completedMissionsCount > 0 && (
                 <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-heading font-bold text-slate-500 whitespace-nowrap leading-none">
                   <CheckCircle2 className="w-3 h-3 text-emerald-500 flex-shrink-0" />
                   <span>
-                    {completedMissionsCount}/{totalMissionsCount} bài
+                    {completedMissionsCount} bài
                   </span>
                 </span>
               )}
