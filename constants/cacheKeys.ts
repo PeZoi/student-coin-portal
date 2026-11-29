@@ -109,6 +109,8 @@ export const CACHE_KEYS = {
     /** Bảng xếp hạng học sinh theo kỳ tháng và lớp (Admin có thể chọn lớp để test UI) */
     STUDENT: (period: string = "current_month", classId: string = "default") =>
       ["student-leaderboard", period, classId] as const,
+    /** Cấu hình thời gian chốt sổ và mức thưởng xu 3 bảng xếp hạng */
+    CONFIG: "teacher-leaderboard-config",
   },
 
   // 9. Quản lý Đổi quà & Heo Đất (Reward Management)

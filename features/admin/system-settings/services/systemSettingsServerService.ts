@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
+import { asRecord } from "@/lib/utils";
 import {
   ALL_ADMIN_SETTING_DB_KEYS,
   DEFAULT_SYSTEM_SETTINGS,
@@ -18,13 +19,6 @@ interface SystemSettingRow {
   key: string;
   value: Record<string, unknown> | null;
   updated_at: string | null;
-}
-
-function asRecord(val: unknown): Record<string, unknown> {
-  if (val && typeof val === "object" && !Array.isArray(val)) {
-    return val as Record<string, unknown>;
-  }
-  return {};
 }
 
 function readNumber(

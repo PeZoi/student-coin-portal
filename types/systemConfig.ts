@@ -19,11 +19,34 @@ export interface ExchangeSettingConfig {
   exchange_close_day: number;
 }
 
+export interface LeaderboardBoardRewardTier {
+  top1_coins: number;
+  top2_coins: number;
+  top3_coins: number;
+}
+
+export type LeaderboardCutoffDayMode = "last_day_of_month" | "fixed_day";
+
 export interface MonthlyRewardSettingConfig {
+  /** Tương thích ngược với cấu hình cũ (đồng bộ từ boards.top_coins) */
   top1_bonus_coins: number;
   top2_bonus_coins: number;
   top3_bonus_coins: number;
-  progress_reward_mode: "all_qualifying" | "top_rank_only";
+  progress_reward_mode?: "all_qualifying" | "top_rank_only";
+  /** Chế độ chọn ngày chốt sổ: cuối tháng (28/29/30/31) hoặc ngày cố định (1-28) */
+  cutoff_day_mode?: LeaderboardCutoffDayMode;
+  /** Ngày chốt cố định trong tháng (1-28), áp dụng khi cutoff_day_mode === "fixed_day" */
+  cutoff_day?: number;
+  /** Giờ:phút chốt sổ theo múi giờ Việt Nam GMT+7 (định dạng HH:mm, mặc định 23:59) */
+  cutoff_time?: string;
+  /** Bật/tắt chế độ tự động chốt sổ cuối kỳ */
+  auto_close_enabled?: boolean;
+  /** Cơ cấu xu thưởng Top 1/2/3 riêng biệt cho cả 3 bảng xếp hạng */
+  boards?: {
+    top_coins: LeaderboardBoardRewardTier;
+    progress_leaders: LeaderboardBoardRewardTier;
+    progress_risers: LeaderboardBoardRewardTier;
+  };
 }
 
 export interface MaintenanceSettingConfig {

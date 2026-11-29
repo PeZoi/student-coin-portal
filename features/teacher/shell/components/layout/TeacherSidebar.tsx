@@ -17,6 +17,7 @@ import {
 	Contact,
 	UserCog,
 	Sliders,
+	SlidersHorizontal,
 	CircleDot,
 	ShieldAlert,
 } from "lucide-react";
@@ -113,7 +114,8 @@ function TeacherSidebarNavContent({
 					pathname !== null &&
 					(item.href === AppRoutes.TEACHER.DASHBOARD
 						? pathname === AppRoutes.TEACHER.DASHBOARD
-						: pathname.startsWith(item.href));
+						: pathname === item.href ||
+						  pathname.startsWith(`${item.href}/`));
 
 				return (
 					<SidebarNavLink
@@ -257,6 +259,11 @@ export function TeacherSidebar({
 			label: "Cấu hình Vòng quay",
 			href: AppRoutes.TEACHER.WHEEL_CONFIG,
 			icon: CircleDot,
+		},
+		{
+			label: "Cấu hình Bảng xếp hạng",
+			href: AppRoutes.TEACHER.LEADERBOARD_CONFIG,
+			icon: SlidersHorizontal,
 		},
 	];
 

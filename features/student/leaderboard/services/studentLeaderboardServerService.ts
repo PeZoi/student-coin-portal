@@ -6,6 +6,9 @@ import { UserRole } from "@/constants/auth";
 import { MonthlyRewardSettingConfig } from "@/types/systemConfig";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
 import { computeLiveMonthlyLeaderboard } from "@/features/shared/leaderboard/services/leaderboardDataService";
+import { formatLeaderboardCutoffTime } from "@/features/teacher/leaderboard-config/constants";
+import { normalizeLeaderboardConfig } from "@/features/teacher/leaderboard-config/services/leaderboardConfigServerService";
+import { BoardRewardTierForm } from "@/features/teacher/leaderboard-config/types";
 import {
   PeriodType,
   StudentClassOption,
@@ -37,36 +40,13 @@ interface LeaderboardSnapshotRow {
   closed_at: string | null;
 }
 
-const DEFAULT_REWARD_CONFIG = {
-  top1BonusCoins: 150,
-  top2BonusCoins: 100,
-  top3BonusCoins: 50,
-};
-
-function formatCutoffTime(month: number, year: number): string {
-  const lastDay = new Date(year, month, 0).getDate();
-  const dd = String(lastDay).padStart(2, "0");
-  const mm = String(month).padStart(2, "0");
-  return `23:59 ngày ${dd}/${mm}/${year}`;
-}
-
-function resolveRankBonus(
+function resolveTierBonus(
   rank: number,
-  rewardConfig: {
-    top1BonusCoins: number;
-    top2BonusCoins: number;
-    top3BonusCoins: number;
-  }
+  tier: BoardRewardTierForm
 ): number | undefined {
-  if (rank === 1 && rewardConfig.top1BonusCoins > 0) {
-    return rewardConfig.top1BonusCoins;
-  }
-  if (rank === 2 && rewardConfig.top2BonusCoins > 0) {
-    return rewardConfig.top2BonusCoins;
-  }
-  if (rank === 3 && rewardConfig.top3BonusCoins > 0) {
-    return rewardConfig.top3BonusCoins;
-  }
+  if (rank === 1 && tier.top1Coins > 0) return tier.top1Coins;
+  if (rank === 2 && tier.top2Coins > 0) return tier.top2Coins;
+  if (rank === 3 && tier.top3Coins > 0) return tier.top3Coins;
   return undefined;
 }
 
@@ -74,16 +54,18 @@ function buildEmptyStudentPayload(params: {
   period: PeriodType;
   targetMonth: number;
   targetYear: number;
+  cutoffTime: string;
   canSelectClass: boolean;
   selectedClassId: string;
   selectedClassLabel: string;
   availableClasses: StudentClassOption[];
-  rewardConfig: typeof DEFAULT_REWARD_CONFIG;
+  rewardConfig: StudentLeaderboardPayload["rewardConfig"];
 }): StudentLeaderboardPayload {
   const {
     period,
     targetMonth,
     targetYear,
+    cutoffTime,
     canSelectClass,
     selectedClassId,
     selectedClassLabel,
@@ -91,7 +73,6 @@ function buildEmptyStudentPayload(params: {
     rewardConfig,
   } = params;
   const paddedMonth = String(targetMonth).padStart(2, "0");
-  const cutoffTime = formatCutoffTime(targetMonth, targetYear);
   const isClosed = period === "previous_month";
 
   return {
@@ -145,7 +126,6 @@ export async function getStudentLeaderboardServer(
   const paddedMonth = String(targetMonth).padStart(2, "0");
   const paddedPrevMonth = String(prev.month).padStart(2, "0");
   const previousMonthLabel = `Tháng ${paddedPrevMonth}/${prev.year}`;
-  const cutoffTime = formatCutoffTime(targetMonth, targetYear);
 
   const isHighPrivilege =
     session.role === UserRole.ADMIN ||
@@ -153,23 +133,20 @@ export async function getStudentLeaderboardServer(
   const canSelectClass =
     isHighPrivilege || session.role === UserRole.TEACHER;
 
-  // Đọc cấu hình mức thưởng Top 1/2/3 từ RAM cache server (0ms)
+  // Đọc cấu hình lịch chốt & mức thưởng Top 1/2/3 của cả 3 bảng từ RAM cache server (0ms)
   const rawRewardSetting = await getSystemSetting<
     Partial<MonthlyRewardSettingConfig>
   >("monthly_reward_setting");
+  const leaderboardConfig = normalizeLeaderboardConfig(rawRewardSetting);
+  const cutoffTime = formatLeaderboardCutoffTime(
+    targetMonth,
+    targetYear,
+    leaderboardConfig
+  );
   const rewardConfig = {
-    top1BonusCoins:
-      typeof rawRewardSetting?.top1_bonus_coins === "number"
-        ? rawRewardSetting.top1_bonus_coins
-        : DEFAULT_REWARD_CONFIG.top1BonusCoins,
-    top2BonusCoins:
-      typeof rawRewardSetting?.top2_bonus_coins === "number"
-        ? rawRewardSetting.top2_bonus_coins
-        : DEFAULT_REWARD_CONFIG.top2BonusCoins,
-    top3BonusCoins:
-      typeof rawRewardSetting?.top3_bonus_coins === "number"
-        ? rawRewardSetting.top3_bonus_coins
-        : DEFAULT_REWARD_CONFIG.top3BonusCoins,
+    top1BonusCoins: leaderboardConfig.boards.top_coins.top1Coins,
+    top2BonusCoins: leaderboardConfig.boards.top_coins.top2Coins,
+    top3BonusCoins: leaderboardConfig.boards.top_coins.top3Coins,
   };
 
   let availableClasses: StudentClassOption[] = [];
@@ -217,6 +194,7 @@ export async function getStudentLeaderboardServer(
           period,
           targetMonth,
           targetYear,
+          cutoffTime,
           canSelectClass: true,
           selectedClassId: "",
           selectedClassLabel: "Chưa có lớp",
@@ -256,6 +234,7 @@ export async function getStudentLeaderboardServer(
           period,
           targetMonth,
           targetYear,
+          cutoffTime,
           canSelectClass: false,
           selectedClassId: "",
           selectedClassLabel: "Chưa xếp lớp",
@@ -330,7 +309,7 @@ export async function getStudentLeaderboardServer(
             r.bonus_rank_coins > 0
               ? r.bonus_rank_coins
               : r.monthly_earned_coins > 0
-                ? resolveRankBonus(rank, rewardConfig)
+                ? resolveTierBonus(rank, leaderboardConfig.boards.top_coins)
                 : undefined;
 
           return {
@@ -358,11 +337,15 @@ export async function getStudentLeaderboardServer(
           const user = userMap.get(r.student_id);
           const isNewStudent = r.prev_month_rank === 0 || r.prev_month_rank === null;
           const isImproved = !isNewStudent && r.delta_coins > 0;
+          const groupTier =
+            group === "leaders"
+              ? leaderboardConfig.boards.progress_leaders
+              : leaderboardConfig.boards.progress_risers;
           const bonus =
             r.bonus_progress_coins > 0
               ? r.bonus_progress_coins
               : isImproved
-                ? resolveRankBonus(rank, rewardConfig)
+                ? resolveTierBonus(rank, groupTier)
                 : undefined;
 
           return {
@@ -431,6 +414,7 @@ export async function getStudentLeaderboardServer(
         period,
         targetMonth,
         targetYear,
+        cutoffTime,
         canSelectClass,
         selectedClassId: targetClassId,
         selectedClassLabel,
@@ -451,7 +435,7 @@ export async function getStudentLeaderboardServer(
       totalMissionsCount: item.totalMissionsCount,
       bonusCoins:
         item.currentMonthCoins > 0
-          ? resolveRankBonus(item.rank, rewardConfig)
+          ? resolveTierBonus(item.rank, leaderboardConfig.boards.top_coins)
           : undefined,
       isCurrentUser: item.studentId === session.userId,
       classGroup: item.className,
@@ -459,27 +443,33 @@ export async function getStudentLeaderboardServer(
 
     const mapComputedProgress = (
       item: (typeof computed.progressLeadersBoard)[number]
-    ): TopProgressStudent => ({
-      id: item.studentId,
-      rank: item.rank,
-      group: item.group,
-      name: item.fullName,
-      avatarId: item.avatarUrl,
-      prevMonthRank: item.prevMonthRank,
-      prevMonthCoins: item.prevMonthCoins,
-      currentMonthCoins: item.currentMonthCoins,
-      deltaCoins: item.deltaCoins,
-      completedMissionsCount: item.completedMissionsCount,
-      totalMissionsCount: item.totalMissionsCount,
-      isImproved: item.isImproved,
-      isNewStudent: item.isNewStudent,
-      bonusCoins:
-        item.isImproved && !item.isNewStudent
-          ? resolveRankBonus(item.rank, rewardConfig)
-          : undefined,
-      isCurrentUser: item.studentId === session.userId,
-      classGroup: item.className,
-    });
+    ): TopProgressStudent => {
+      const groupTier =
+        item.group === "leaders"
+          ? leaderboardConfig.boards.progress_leaders
+          : leaderboardConfig.boards.progress_risers;
+      return {
+        id: item.studentId,
+        rank: item.rank,
+        group: item.group,
+        name: item.fullName,
+        avatarId: item.avatarUrl,
+        prevMonthRank: item.prevMonthRank,
+        prevMonthCoins: item.prevMonthCoins,
+        currentMonthCoins: item.currentMonthCoins,
+        deltaCoins: item.deltaCoins,
+        completedMissionsCount: item.completedMissionsCount,
+        totalMissionsCount: item.totalMissionsCount,
+        isImproved: item.isImproved,
+        isNewStudent: item.isNewStudent,
+        bonusCoins:
+          item.isImproved && !item.isNewStudent
+            ? resolveTierBonus(item.rank, groupTier)
+            : undefined,
+        isCurrentUser: item.studentId === session.userId,
+        classGroup: item.className,
+      };
+    };
 
     const isClosed = period === "previous_month";
 
@@ -516,6 +506,7 @@ export async function getStudentLeaderboardServer(
       period,
       targetMonth,
       targetYear,
+      cutoffTime,
       canSelectClass,
       selectedClassId: targetClassId,
       selectedClassLabel,

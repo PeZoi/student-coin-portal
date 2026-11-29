@@ -41,6 +41,7 @@ export const AppRoutes = {
     // Quản trị Hệ thống Tối cao (Độc quyền Admin)
     SYSTEM_SETTINGS: "/teacher/system-settings",
     WHEEL_CONFIG: "/teacher/wheel-config",
+    LEADERBOARD_CONFIG: "/teacher/leaderboard-config",
     AUDIT_LOGS: "/teacher/audit-logs",
   },
 
@@ -125,6 +126,7 @@ export const AppRoutes = {
       SIDEBAR_BADGES: "/api/teacher/sidebar-badges",
       // Bảng xếp hạng thi đua (Leaderboard)
       LEADERBOARD: "/api/teacher/leaderboard",
+      LEADERBOARD_CONFIG: "/api/teacher/leaderboard-config",
     },
     SYSTEM: {
       CONFIG: "/api/system/config",

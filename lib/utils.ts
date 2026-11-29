@@ -101,6 +101,17 @@ export function normalizeText(str?: string | null): string {
     .trim();
 }
 
+/**
+ * Ép kiểu an toàn một giá trị dynamic JSON về Record<string, unknown>
+ */
+export function asRecord(val: unknown): Record<string, unknown> {
+  if (val && typeof val === "object" && !Array.isArray(val)) {
+    return val as Record<string, unknown>;
+  }
+  return {};
+}
+
+
 
 
 
