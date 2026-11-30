@@ -9,6 +9,14 @@ if (process.platform === "win32") {
 
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "raw.githubusercontent.com",
+      },
+    ],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

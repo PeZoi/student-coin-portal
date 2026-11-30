@@ -20,6 +20,9 @@ export const AppRoutes = {
     WHEEL: "/student/wheel",
     REWARDS: "/student/rewards",
     LEADERBOARD: "/student/leaderboard",
+    PET_SHOP: "/student/pet-shop",
+    PETS: "/student/pets",
+    NOTIFICATIONS: "/student/notifications",
     TEST_AI: "/student/test-ai",
   },
 

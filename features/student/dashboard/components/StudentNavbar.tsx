@@ -12,10 +12,9 @@ export function StudentNavbar() {
 	const pathname = usePathname();
 
 	const isHome = pathname === AppRoutes.STUDENT.DASHBOARD;
-	const isMissions = pathname.startsWith(AppRoutes.STUDENT.MISSIONS);
-	const isWheel = pathname.startsWith(AppRoutes.STUDENT.WHEEL);
-	const isRewards = pathname.startsWith(AppRoutes.STUDENT.REWARDS);
-	const isLeaderboard = pathname.startsWith(AppRoutes.STUDENT.LEADERBOARD);
+	const isPetShop = pathname.startsWith(AppRoutes.STUDENT.PET_SHOP);
+	const isPets = pathname.startsWith(AppRoutes.STUDENT.PETS);
+	const isNotifications = pathname.startsWith(AppRoutes.STUDENT.NOTIFICATIONS);
 
 	const activeMenuClass =
 		"relative text-[#451A03] font-heading font-black text-xs md:text-xs lg:text-base tracking-wide px-3 md:px-3.5 lg:px-4 py-1 lg:py-1.5 rounded-full bg-gradient-to-b from-[#FFE84D] via-[#FFC72C] to-[#FFAA00] shadow-[0_2px_4px_rgba(0,0,0,0.22),inset_0_1px_1px_rgba(255,255,255,0.85)] border border-amber-300 whitespace-nowrap transition-all";
@@ -61,34 +60,25 @@ export function StudentNavbar() {
 					Trang chủ
 				</Link>
 				<Link
-					href={AppRoutes.STUDENT.MISSIONS}
+					href={AppRoutes.STUDENT.PET_SHOP}
 					prefetch={true}
-					className={isMissions ? activeMenuClass : inactiveMenuClass}
+					className={isPetShop ? activeMenuClass : inactiveMenuClass}
 				>
-					Nhiệm vụ
+					Cửa hàng thú cưng
 				</Link>
 				<Link
-					href={AppRoutes.STUDENT.WHEEL}
+					href={AppRoutes.STUDENT.PETS}
 					prefetch={true}
-					className={isWheel ? activeMenuClass : inactiveMenuClass}
+					className={isPets ? activeMenuClass : inactiveMenuClass}
 				>
-					<span className='md:hidden lg:inline'>Vòng quay may mắn</span>
-					<span className='hidden md:inline lg:hidden'>Vòng quay</span>
+					Quản lý thú cưng
 				</Link>
 				<Link
-					href={AppRoutes.STUDENT.REWARDS}
+					href={AppRoutes.STUDENT.NOTIFICATIONS}
 					prefetch={true}
-					className={isRewards ? activeMenuClass : inactiveMenuClass}
+					className={isNotifications ? activeMenuClass : inactiveMenuClass}
 				>
-					Đổi quà
-				</Link>
-				<Link
-					href={AppRoutes.STUDENT.LEADERBOARD}
-					prefetch={true}
-					className={isLeaderboard ? activeMenuClass : inactiveMenuClass}
-				>
-					<span className='md:hidden lg:inline'>Bảng xếp hạng</span>
-					<span className='hidden md:inline lg:hidden'>Xếp hạng</span>
+					Thông báo
 				</Link>
 			</nav>
 
