@@ -29,3 +29,20 @@ export interface PetShopItem {
   /** Trạng thái đã mua mặc định (mock) */
   defaultOwned?: boolean;
 }
+
+/** Phân loại kích cỡ thực phẩm: Nhỏ, Trung bình, Lớn, Đặc biệt */
+export type FoodSize = "small" | "medium" | "large" | "special";
+
+export interface PetFoodItem {
+  id: string;
+  name: string;
+  filename: string; // Tên file trong folder sprites/items/dream-world
+  size: FoodSize;
+  sizeLabel: string; // "Nhỏ", "Vừa", "Lớn", "Đặc biệt"
+  expGain: number; // Điểm kinh nghiệm tăng cho thú cưng
+  priceCoins: number; // Giá xu
+  description: string; // Mô tả công dụng thú vị
+  colorTheme: "amber" | "emerald" | "purple" | "sky" | "rose";
+}
+
+export type PetShopTab = "pets" | "foods";

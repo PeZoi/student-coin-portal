@@ -2,25 +2,35 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowLeft, PawPrint, Sparkles, Store } from "lucide-react";
+import { ArrowLeft, Cookie, PawPrint, Sparkles, Store } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { AppRoutes } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
+import { cn } from "@/lib/utils";
 import { usePetShop } from "../hooks/usePetShop";
-import { PetShopCard } from "./PetShopCard";
+import { PetFoodCard } from "./PetFoodCard";
+import { PetFoodModal } from "./PetFoodModal";
 import { PetPurchaseModal } from "./PetPurchaseModal";
+import { PetShopCard } from "./PetShopCard";
 
 export function PetShopView() {
   const {
+    activeTab,
+    setActiveTab,
     displayedPets,
+    displayedFoods,
     ownedSet,
     counts,
     currentCoins,
     selectedPet,
+    selectedFood,
     handleOpenPetModal,
     handleClosePetModal,
+    handleOpenFoodModal,
+    handleCloseFoodModal,
     handleConfirmPurchase,
+    handleConfirmPurchaseFood,
   } = usePetShop();
 
   return (
@@ -79,7 +89,7 @@ export function PetShopView() {
         {/* Tiêu đề Cửa hàng thú cưng chuẩn Game UI đồng bộ Portal */}
         <header className="relative flex flex-col items-center text-center px-2 select-none w-full">
           {/* Icon Cửa hàng tròn 3D trên đầu title */}
-          <div className="mb-1.5 sm:mb-2 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[#FFE84D] via-[#FFB703] to-[#F59E0B] border-2 border-white/95 shadow-[0_4px_0_#B45309,0_8px_16px_rgba(0,25,80,0.3),inset_0_1.5px_1px_rgba(255,255,255,0.85)] flex items-center justify-center text-[#581C87] text-[#451A03] flex-shrink-0">
+          <div className="mb-1.5 sm:mb-2 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[#FFE84D] via-[#FFB703] to-[#F59E0B] border-2 border-white/95 shadow-[0_4px_0_#B45309,0_8px_16px_rgba(0,25,80,0.3),inset_0_1.5px_1px_rgba(255,255,255,0.85)] flex items-center justify-center text-[#451A03] flex-shrink-0">
             <Store className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
           </div>
 
@@ -90,33 +100,88 @@ export function PetShopView() {
           </div>
 
           <p className="mt-1 sm:mt-1.5 font-heading font-bold text-sky-100 text-xs sm:text-[13px] lg:text-sm tracking-wide drop-shadow-[0_1.5px_2px_rgba(0,20,60,0.5)] max-w-xl">
-            Chọn thú cưng yêu thích và nhấn vào thẻ để xem lộ trình tiến hóa
+            {activeTab === "pets"
+              ? "Chọn thú cưng yêu thích và nhấn vào thẻ để xem lộ trình tiến hóa"
+              : "Thực phẩm thơm ngon giúp thú cưng bổ sung năng lượng và tăng trưởng cấp độ"}
           </p>
+
+          {/* Thanh Tab Chuyển đổi: Thú Cưng vs Thực Phẩm Bổ Sung */}
+          <div className="mt-3 inline-flex p-1 rounded-2xl bg-[#07306A]/70 backdrop-blur-md border-2 border-sky-300/40 shadow-[0_6px_20px_rgba(0,20,60,0.25)]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("pets")}
+              className={cn(
+                "flex items-center gap-2 px-4 sm:px-6 py-2 rounded-xl font-heading font-black text-xs sm:text-sm tracking-wide transition-all duration-200 cursor-pointer select-none",
+                activeTab === "pets"
+                  ? "bg-gradient-to-b from-[#FFE84D] via-[#FFB703] to-[#F59E0B] text-[#451A03] shadow-[0_3px_0_#B45309,0_4px_8px_rgba(0,0,0,0.25)]"
+                  : "text-sky-100 hover:text-white hover:bg-white/10"
+              )}
+            >
+              <PawPrint className="w-4 h-4 flex-shrink-0" />
+              <span>Thú Cưng ({counts.total})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("foods")}
+              className={cn(
+                "flex items-center gap-2 px-4 sm:px-6 py-2 rounded-xl font-heading font-black text-xs sm:text-sm tracking-wide transition-all duration-200 cursor-pointer select-none",
+                activeTab === "foods"
+                  ? "bg-gradient-to-b from-[#FFE84D] via-[#FFB703] to-[#F59E0B] text-[#451A03] shadow-[0_3px_0_#B45309,0_4px_8px_rgba(0,0,0,0.25)]"
+                  : "text-sky-100 hover:text-white hover:bg-white/10"
+              )}
+            >
+              <Cookie className="w-4 h-4 flex-shrink-0" />
+              <span>Thực Phẩm ({counts.foodsCount})</span>
+            </button>
+          </div>
         </header>
 
-        {/* Khung Kính Mờ chứa lưới thẻ thú cưng (thêm margin bottom thoáng dưới cùng) */}
+        {/* Khung Kính Mờ chứa lưới thẻ thú cưng / thực phẩm */}
         <section className="w-full rounded-[24px] sm:rounded-[30px] p-3 sm:p-4 lg:p-5 mb-8 sm:mb-12 bg-[#1868CE]/80 backdrop-blur-md border-2 sm:border-4 border-sky-200/55 shadow-[0_16px_40px_rgba(0,25,80,0.28)]">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {displayedPets.map((pet) => (
-              <PetShopCard
-                key={pet.id}
-                pet={pet}
-                isOwned={ownedSet.has(pet.id)}
-                canAfford={currentCoins >= pet.priceCoins}
-                onSelect={handleOpenPetModal}
-              />
-            ))}
-          </div>
+          {activeTab === "pets" ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              {displayedPets.map((pet) => (
+                <PetShopCard
+                  key={pet.id}
+                  pet={pet}
+                  isOwned={ownedSet.has(pet.id)}
+                  canAfford={currentCoins >= pet.priceCoins}
+                  onSelect={handleOpenPetModal}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              {displayedFoods.map((food) => (
+                <PetFoodCard
+                  key={food.id}
+                  food={food}
+                  canAfford={currentCoins >= food.priceCoins}
+                  onSelect={handleOpenFoodModal}
+                />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 
-      {/* Modal xem chi tiết lộ trình tiến hóa & xác nhận mua */}
+      {/* Modal xem chi tiết lộ trình tiến hóa & xác nhận mua thú cưng */}
       <PetPurchaseModal
         pet={selectedPet}
         isOwned={selectedPet ? ownedSet.has(selectedPet.id) : false}
         currentCoins={currentCoins}
         onClose={handleClosePetModal}
         onConfirmPurchase={handleConfirmPurchase}
+      />
+
+      {/* Modal xem chi tiết thực phẩm & xác nhận mua */}
+      <PetFoodModal
+        food={selectedFood}
+        currentCoins={currentCoins}
+        isOpen={Boolean(selectedFood)}
+        onClose={handleCloseFoodModal}
+        onConfirmPurchase={handleConfirmPurchaseFood}
       />
     </div>
   );

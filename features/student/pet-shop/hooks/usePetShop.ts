@@ -3,21 +3,26 @@
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useUserStore } from "@/stores/useUserStore";
+import { MOCK_PET_FOOD_ITEMS } from "../data/mockFoodData";
 import { MOCK_PET_SHOP_ITEMS } from "../data/mockPetsData";
-import { PetShopItem } from "../types";
+import { PetFoodItem, PetShopItem, PetShopTab } from "../types";
 
 /**
- * Custom Hook quản lý Cửa hàng thú cưng (Mock Interactive)
+ * Custom Hook quản lý Cửa hàng thú cưng & Thực phẩm bổ sung (Mock Interactive)
+ * - Quản lý tab hiển thị: Thú cưng ("pets") hoặc Thực phẩm bổ sung ("foods")
  * - Tự động sắp xếp thú cưng chưa mua lên trước (giá tăng dần), thú cưng đã sở hữu xuống cuối danh sách
- * - Mở modal xem lộ trình tiến hóa và xác nhận mua thử
+ * - Mua thú cưng & mua thực phẩm bổ sung tăng EXP
  */
 export function usePetShop() {
   const { student, deductCoins } = useUserStore();
+
+  const [activeTab, setActiveTab] = useState<PetShopTab>("pets");
 
   const [ownedPetIds, setOwnedPetIds] = useState<string[]>(() =>
     MOCK_PET_SHOP_ITEMS.filter((pet) => pet.defaultOwned).map((pet) => pet.id)
   );
   const [selectedPet, setSelectedPet] = useState<PetShopItem | null>(null);
+  const [selectedFood, setSelectedFood] = useState<PetFoodItem | null>(null);
 
   // Số dư xu hiện tại từ store (fallback 1200 xu nếu chưa có dữ liệu user để dễ test UI)
   const currentCoins = student?.current_coins ?? 1200;
@@ -28,6 +33,7 @@ export function usePetShop() {
     () => ({
       total: MOCK_PET_SHOP_ITEMS.length,
       owned: ownedPetIds.length,
+      foodsCount: MOCK_PET_FOOD_ITEMS.length,
     }),
     [ownedPetIds]
   );
@@ -42,12 +48,25 @@ export function usePetShop() {
     });
   }, [ownedSet]);
 
+  // Danh sách thực phẩm sắp xếp theo giá xu tăng dần
+  const displayedFoods = useMemo(() => {
+    return [...MOCK_PET_FOOD_ITEMS].sort((a, b) => a.priceCoins - b.priceCoins);
+  }, []);
+
   const handleOpenPetModal = useCallback((pet: PetShopItem) => {
     setSelectedPet(pet);
   }, []);
 
   const handleClosePetModal = useCallback(() => {
     setSelectedPet(null);
+  }, []);
+
+  const handleOpenFoodModal = useCallback((food: PetFoodItem) => {
+    setSelectedFood(food);
+  }, []);
+
+  const handleCloseFoodModal = useCallback(() => {
+    setSelectedFood(null);
   }, []);
 
   const handleConfirmPurchase = useCallback(
@@ -79,14 +98,43 @@ export function usePetShop() {
     [currentCoins, deductCoins, ownedSet, student]
   );
 
+  const handleConfirmPurchaseFood = useCallback(
+    (food: PetFoodItem) => {
+      if (currentCoins < food.priceCoins) {
+        const missing = food.priceCoins - currentCoins;
+        toast.error(
+          `Bạn cần thêm ${missing.toLocaleString("vi-VN")} xu để mua ${food.name}!`
+        );
+        return;
+      }
+
+      if (student) {
+        deductCoins(food.priceCoins);
+      }
+
+      setSelectedFood(null);
+      toast.success(
+        `Mua ${food.name} thành công! Thú cưng đã nhận thêm +${food.expGain} EXP!`
+      );
+    },
+    [currentCoins, deductCoins, student]
+  );
+
   return {
+    activeTab,
+    setActiveTab,
     displayedPets,
+    displayedFoods,
     ownedSet,
     counts,
     currentCoins,
     selectedPet,
+    selectedFood,
     handleOpenPetModal,
     handleClosePetModal,
+    handleOpenFoodModal,
+    handleCloseFoodModal,
     handleConfirmPurchase,
+    handleConfirmPurchaseFood,
   };
 }
