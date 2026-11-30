@@ -20,6 +20,7 @@ import {
 	SlidersHorizontal,
 	CircleDot,
 	ShieldAlert,
+	PawPrint,
 } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
@@ -115,7 +116,7 @@ function TeacherSidebarNavContent({
 					(item.href === AppRoutes.TEACHER.DASHBOARD
 						? pathname === AppRoutes.TEACHER.DASHBOARD
 						: pathname === item.href ||
-						  pathname.startsWith(`${item.href}/`));
+							pathname.startsWith(`${item.href}/`));
 
 				return (
 					<SidebarNavLink
@@ -177,7 +178,7 @@ function TeacherSidebarNavContent({
 }
 
 function TeacherSidebarNavWithPathname(
-	props: Omit<TeacherSidebarNavContentProps, "pathname">
+	props: Omit<TeacherSidebarNavContentProps, "pathname">,
 ) {
 	const pathname = usePathname();
 	return <TeacherSidebarNavContent {...props} pathname={pathname} />;
@@ -254,6 +255,11 @@ export function TeacherSidebar({
 			label: "Quản lý Giáo viên",
 			href: AppRoutes.TEACHER.MANAGE_TEACHERS,
 			icon: UserCog,
+		},
+		{
+			label: "Quản lý thú cưng",
+			href: AppRoutes.TEACHER.PET_MANAGEMENT,
+			icon: PawPrint,
 		},
 		{
 			label: "Cấu hình Vòng quay",
@@ -339,7 +345,9 @@ export function TeacherSidebar({
 
 				{/* Navigation Menu (chỉ bọc Suspense phần đọc usePathname để logo + menu hiển thị ngay trong static shell) */}
 				<Suspense
-					fallback={<TeacherSidebarNavContent {...navProps} pathname={null} />}
+					fallback={
+						<TeacherSidebarNavContent {...navProps} pathname={null} />
+					}
 				>
 					<TeacherSidebarNavWithPathname {...navProps} />
 				</Suspense>
