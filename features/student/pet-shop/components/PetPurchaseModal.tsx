@@ -9,8 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
+import { Modal } from "@/components/ui/modal";
 import { WHEEL_ASSETS } from "@/constants/wheel";
-import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { cn } from "@/lib/utils";
 import { getPetSpriteUrl } from "../data/mockPetsData";
 import { PetShopItem } from "../types";
@@ -30,28 +30,21 @@ export function PetPurchaseModal({
   onClose,
   onConfirmPurchase,
 }: PetPurchaseModalProps) {
-  useBodyScrollLock(Boolean(pet));
-
-  if (!pet) return null;
-
-  const canAfford = currentCoins >= pet.priceCoins;
-  const remainingCoins = currentCoins - pet.priceCoins;
-  const missingCoins = pet.priceCoins - currentCoins;
+  const canAfford = pet ? currentCoins >= pet.priceCoins : false;
+  const remainingCoins = pet ? currentCoins - pet.priceCoins : 0;
+  const missingCoins = pet ? pet.priceCoins - currentCoins : 0;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pet-purchase-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    <Modal
+      isOpen={Boolean(pet)}
+      onClose={onClose}
+      maxWidth="lg"
+      className="rounded-[28px] border-4 border-sky-200/80 shadow-[0_22px_55px_rgba(0,25,80,0.45)]"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-[28px] bg-white border-4 border-sky-200/80 shadow-[0_22px_55px_rgba(0,25,80,0.45)] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150"
-      >
-        {/* Header Game UI */}
-        <div className="bg-gradient-to-r from-[#0080FF] via-[#0095FF] to-[#006ED6] px-5 py-4 flex items-center justify-between gap-3">
+      {pet && (
+        <>
+          {/* Header Game UI */}
+          <div className="bg-gradient-to-r from-[#0080FF] via-[#0095FF] to-[#006ED6] px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
           <div className="min-w-0">
             <h2
               id="pet-purchase-title"
@@ -72,7 +65,7 @@ export function PetPurchaseModal({
         </div>
 
         {/* Nội dung chính */}
-        <div className="p-4 sm:p-5 space-y-4 font-heading">
+        <div className="p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto">
           {/* Lộ trình tiến hóa trực quan */}
           <div className="rounded-2xl bg-sky-50/80 border-2 border-sky-200/70 p-3.5 sm:p-4">
             <p className="text-xs sm:text-sm font-black text-[#006ED6] text-center mb-3">
@@ -191,7 +184,7 @@ export function PetPurchaseModal({
         </div>
 
         {/* Footer hành động */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 flex-shrink-0">
           <Button3D
             variant="slate"
             size="md"
@@ -214,7 +207,8 @@ export function PetPurchaseModal({
             </Button3D>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 }

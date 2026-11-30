@@ -120,8 +120,8 @@ export function PetFoodCard({ food, canAfford, onSelect }: PetFoodCardProps) {
 
         {/* Badge EXP tăng trưởng ở góc trên phải */}
         <div className="absolute top-2.5 right-2.5 z-10">
-          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-heading font-black bg-amber-500 text-white border border-amber-600/30 shadow-2xs">
-            <Zap className="w-3 h-3 flex-shrink-0 fill-white" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-heading font-black bg-amber-100/95 text-amber-900 border border-amber-300/90 shadow-2xs">
+            <Zap className="w-3 h-3 flex-shrink-0 text-amber-600 fill-amber-500" />
             <span>+{food.expGain} EXP</span>
           </span>
         </div>

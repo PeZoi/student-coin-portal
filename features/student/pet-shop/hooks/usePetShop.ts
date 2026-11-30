@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { usePetInventoryStore } from "@/stores/usePetInventoryStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { MOCK_PET_FOOD_ITEMS } from "../data/mockFoodData";
 import { MOCK_PET_SHOP_ITEMS } from "../data/mockPetsData";
@@ -9,33 +10,33 @@ import { PetFoodItem, PetShopItem, PetShopTab } from "../types";
 
 /**
  * Custom Hook quản lý Cửa hàng thú cưng & Thực phẩm bổ sung (Mock Interactive)
- * - Quản lý tab hiển thị: Thú cưng ("pets") hoặc Thực phẩm bổ sung ("foods")
+ * - Đồng bộ trạng thái sở hữu thú cưng và thực phẩm với Zustand store dùng chung (usePetInventoryStore)
  * - Tự động sắp xếp thú cưng chưa mua lên trước (giá tăng dần), thú cưng đã sở hữu xuống cuối danh sách
- * - Mua thú cưng & mua thực phẩm bổ sung tăng EXP
+ * - Mua thú cưng & mua thực phẩm bổ sung cất vào Túi đồ
  */
 export function usePetShop() {
   const { student, deductCoins } = useUserStore();
+  const { ownedPets, addPet, addFood } = usePetInventoryStore();
 
   const [activeTab, setActiveTab] = useState<PetShopTab>("pets");
-
-  const [ownedPetIds, setOwnedPetIds] = useState<string[]>(() =>
-    MOCK_PET_SHOP_ITEMS.filter((pet) => pet.defaultOwned).map((pet) => pet.id)
-  );
   const [selectedPet, setSelectedPet] = useState<PetShopItem | null>(null);
   const [selectedFood, setSelectedFood] = useState<PetFoodItem | null>(null);
 
   // Số dư xu hiện tại từ store (fallback 1200 xu nếu chưa có dữ liệu user để dễ test UI)
   const currentCoins = student?.current_coins ?? 1200;
 
-  const ownedSet = useMemo(() => new Set(ownedPetIds), [ownedPetIds]);
+  const ownedSet = useMemo(
+    () => new Set(ownedPets.map((item) => item.petId)),
+    [ownedPets]
+  );
 
   const counts = useMemo(
     () => ({
       total: MOCK_PET_SHOP_ITEMS.length,
-      owned: ownedPetIds.length,
+      owned: ownedPets.length,
       foodsCount: MOCK_PET_FOOD_ITEMS.length,
     }),
-    [ownedPetIds]
+    [ownedPets.length]
   );
 
   // Tự động sort: chưa mua lên đầu (giá tăng dần), đã mua xuống cuối cùng
@@ -89,13 +90,13 @@ export function usePetShop() {
         deductCoins(pet.priceCoins);
       }
 
-      setOwnedPetIds((prev) => [...prev, pet.id]);
+      addPet(pet.id);
       setSelectedPet(null);
       toast.success(
-        `Chúc mừng! Bạn đã đón ${pet.name} về đội thú cưng thành công!`
+        `Chúc mừng! Bạn đã đón ${pet.name} về Túi đồ thành công!`
       );
     },
-    [currentCoins, deductCoins, ownedSet, student]
+    [addPet, currentCoins, deductCoins, ownedSet, student]
   );
 
   const handleConfirmPurchaseFood = useCallback(
@@ -112,12 +113,11 @@ export function usePetShop() {
         deductCoins(food.priceCoins);
       }
 
+      addFood(food.id, 1);
       setSelectedFood(null);
-      toast.success(
-        `Mua ${food.name} thành công! Thú cưng đã nhận thêm +${food.expGain} EXP!`
-      );
+      toast.success(`Đã mua ${food.name} và cất vào Túi đồ!`);
     },
-    [currentCoins, deductCoins, student]
+    [addFood, currentCoins, deductCoins, student]
   );
 
   return {

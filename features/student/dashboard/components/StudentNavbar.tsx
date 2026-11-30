@@ -71,7 +71,7 @@ export function StudentNavbar() {
 					prefetch={true}
 					className={isPets ? activeMenuClass : inactiveMenuClass}
 				>
-					Quản lý thú cưng
+					Túi đồ
 				</Link>
 				<Link
 					href={AppRoutes.STUDENT.NOTIFICATIONS}

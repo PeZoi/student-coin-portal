@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { Sparkles, X, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
+import { Modal } from "@/components/ui/modal";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { getItemSpriteUrl } from "../data/mockFoodData";
 import { PetFoodItem } from "../types";
@@ -23,24 +24,19 @@ export function PetFoodModal({
   onClose,
   onConfirmPurchase,
 }: PetFoodModalProps) {
-  if (!isOpen || !food) return null;
-
-  const canAfford = currentCoins >= food.priceCoins;
+  const canAfford = food ? currentCoins >= food.priceCoins : false;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="food-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
-      onClick={onClose}
+    <Modal
+      isOpen={isOpen && Boolean(food)}
+      onClose={onClose}
+      maxWidth="md"
+      className="rounded-[28px] border-4 border-amber-200/90 shadow-[0_22px_55px_rgba(0,25,80,0.45)]"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-[28px] bg-white border-4 border-amber-200/90 shadow-[0_22px_55px_rgba(0,25,80,0.45)] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150"
-      >
-        {/* Header Modal */}
-        <div className="bg-gradient-to-r from-[#F59E0B] via-[#EAB308] to-[#D97706] px-5 py-4 flex items-center justify-between gap-3">
+      {food && (
+        <>
+          {/* Header Modal */}
+          <div className="bg-gradient-to-r from-[#F59E0B] via-[#EAB308] to-[#D97706] px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
           <div className="min-w-0 flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-amber-100 flex-shrink-0" />
             <h2
@@ -62,7 +58,7 @@ export function PetFoodModal({
         </div>
 
         {/* Nội dung chính */}
-        <div className="p-4 sm:p-5 space-y-4 font-heading">
+        <div className="p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto">
           {/* Card trình diễn món ăn */}
           <div className="rounded-2xl bg-gradient-to-b from-amber-50/90 to-yellow-50/50 border-2 border-amber-200/70 p-4 flex flex-col items-center text-center">
             <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 border-amber-200 shadow-sm flex items-center justify-center p-3 mb-3 overflow-hidden">
@@ -76,8 +72,8 @@ export function PetFoodModal({
               />
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-white text-xs sm:text-sm font-black shadow-xs mb-2">
-              <Zap className="w-4 h-4 fill-white" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/95 text-amber-900 border border-amber-300/90 text-xs sm:text-sm font-black shadow-2xs mb-2">
+              <Zap className="w-4 h-4 text-amber-600 fill-amber-500" />
               <span>Tăng +{food.expGain} EXP cho Thú cưng</span>
             </div>
 
@@ -113,7 +109,7 @@ export function PetFoodModal({
         </div>
 
         {/* Footer hành động */}
-        <div className="p-4 sm:p-5 pt-0 flex items-center justify-end gap-2.5 bg-white">
+        <div className="p-4 sm:p-5 pt-2 flex items-center justify-end gap-2.5 bg-white flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -140,7 +136,8 @@ export function PetFoodModal({
             <span>Mua ngay ({food.priceCoins.toLocaleString("vi-VN")} xu)</span>
           </Button3D>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 }
