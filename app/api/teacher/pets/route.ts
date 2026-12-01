@@ -1,4 +1,5 @@
-import { HttpStatus, PetElementEnum } from "@/constants";
+import { revalidatePath } from "next/cache";
+import { AppRoutes, HttpStatus, PetElementEnum } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { createOrUpdatePetSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
 import {
@@ -95,6 +96,11 @@ export async function POST(req: Request) {
       ...insertedPet,
       pet_evolutions: normalizedEvolutions,
     });
+
+    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
 
     return apiSuccess(
       mapped,

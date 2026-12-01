@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { AppRoutes } from "@/constants";
 import {
   ackEvolutionSchema,
   mapPetRpcError,
@@ -28,6 +30,9 @@ export async function POST(req: Request) {
       return apiError(mapped.message, mapped.status);
     }
 
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(data);
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

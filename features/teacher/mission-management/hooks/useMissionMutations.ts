@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { KeyedMutator } from "swr";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   TeacherMissionItem,
   MissionFormValues,
@@ -29,11 +31,26 @@ export function useMissionMutations({
   handleClearSelection,
   modals,
 }: UseMissionMutationsParams) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [batchActionLoading, setBatchActionLoading] = useState<string | null>(
     null
   );
+
+  const syncRelatedCaches = useCallback(() => {
+    void invalidateSwrKeys(globalMutate, [
+      matchKeyPrefix(CACHE_KEYS.MISSIONS.ALL_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.SUBMISSIONS.OVERVIEW_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+    ]);
+  }, [globalMutate]);
+
+  const syncAndMutateMissions = useCallback(async () => {
+    await mutateMissions();
+    syncRelatedCaches();
+  }, [mutateMissions, syncRelatedCaches]);
 
   // 1. Tạo mới / Chỉnh sửa bài tập qua API thực tế
   const handleMissionFormSubmit = useCallback(
@@ -53,7 +70,7 @@ export function useMissionMutations({
           toast.success("Đã giao bài tập mới thành công!");
         }
 
-        await mutateMissions();
+        await syncAndMutateMissions();
         modals.handleCloseMissionForm();
         return true;
       } catch (err: unknown) {
@@ -64,7 +81,7 @@ export function useMissionMutations({
         setIsSubmitting(false);
       }
     },
-    [modals, mutateMissions]
+    [modals, syncAndMutateMissions]
   );
 
   // 2. Bật / Tắt trạng thái mở nhận bài (Optimistic Update 0ms an toàn)
@@ -94,6 +111,7 @@ export function useMissionMutations({
             revalidate: true,
           }
         );
+        syncRelatedCaches();
 
         toast.success(
           nextActive
@@ -106,7 +124,7 @@ export function useMissionMutations({
         await mutateMissions();
       }
     },
-    [missionsList, mutateMissions]
+    [missionsList, mutateMissions, syncRelatedCaches]
   );
 
   // 3. Xóa mềm bài tập qua RPC safe_delete_mission
@@ -117,7 +135,7 @@ export function useMissionMutations({
     setIsSubmitting(true);
     try {
       const res = await missionService.deleteMission(target.id);
-      await mutateMissions();
+      await syncAndMutateMissions();
 
       if (res.resultType === "HARD_DELETED") {
         toast.success(`Đã xóa vĩnh viễn bài tập "${target.title}".`);
@@ -134,7 +152,7 @@ export function useMissionMutations({
     } finally {
       setIsSubmitting(false);
     }
-  }, [modals, mutateMissions]);
+  }, [modals, syncAndMutateMissions]);
 
   // 4. Khôi phục bài tập từ thùng rác qua RPC restore_mission
   const handleRestoreMission = useCallback(
@@ -142,7 +160,7 @@ export function useMissionMutations({
       setRestoringId(mission.id);
       try {
         await missionService.restoreMission(mission.id);
-        await mutateMissions();
+        await syncAndMutateMissions();
         toast.success(`Đã khôi phục bài tập "${mission.title}"!`);
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
@@ -151,7 +169,7 @@ export function useMissionMutations({
         setRestoringId(null);
       }
     },
-    [mutateMissions]
+    [syncAndMutateMissions]
   );
 
   // 5. Xóa vĩnh viễn bài tập (Admin)
@@ -162,7 +180,7 @@ export function useMissionMutations({
     setIsSubmitting(true);
     try {
       await missionService.permanentDeleteMission(target.id);
-      await mutateMissions();
+      await syncAndMutateMissions();
       toast.success(`Đã xóa vĩnh viễn bài tập "${target.title}".`);
       modals.handleClosePermanentModal();
       return true;
@@ -173,7 +191,7 @@ export function useMissionMutations({
     } finally {
       setIsSubmitting(false);
     }
-  }, [modals, mutateMissions]);
+  }, [modals, syncAndMutateMissions]);
 
   // 6. Các thao tác hàng loạt (Batch Actions)
   const handleBatchActivate = useCallback(async () => {
@@ -181,7 +199,7 @@ export function useMissionMutations({
     setBatchActionLoading("activate");
     try {
       await missionService.batchActions("activate", selectedIds);
-      await mutateMissions();
+      await syncAndMutateMissions();
       toast.success(`Đã mở nhận bài cho ${selectedIds.length} bài tập!`);
       handleClearSelection();
     } catch (err: unknown) {
@@ -190,14 +208,14 @@ export function useMissionMutations({
     } finally {
       setBatchActionLoading(null);
     }
-  }, [handleClearSelection, mutateMissions, selectedIds]);
+  }, [handleClearSelection, selectedIds, syncAndMutateMissions]);
 
   const handleBatchDeactivate = useCallback(async () => {
     if (selectedIds.length === 0) return;
     setBatchActionLoading("deactivate");
     try {
       await missionService.batchActions("deactivate", selectedIds);
-      await mutateMissions();
+      await syncAndMutateMissions();
       toast.success(`Đã tạm đóng ${selectedIds.length} bài tập.`);
       handleClearSelection();
     } catch (err: unknown) {
@@ -206,14 +224,14 @@ export function useMissionMutations({
     } finally {
       setBatchActionLoading(null);
     }
-  }, [handleClearSelection, mutateMissions, selectedIds]);
+  }, [handleClearSelection, selectedIds, syncAndMutateMissions]);
 
   const handleBatchSoftDelete = useCallback(async () => {
     if (selectedIds.length === 0) return;
     setBatchActionLoading("delete_soft");
     try {
       await missionService.batchActions("delete_soft", selectedIds);
-      await mutateMissions();
+      await syncAndMutateMissions();
       toast.success(`Đã chuyển ${selectedIds.length} bài tập vào thùng rác.`);
       handleClearSelection();
     } catch (err: unknown) {
@@ -222,14 +240,14 @@ export function useMissionMutations({
     } finally {
       setBatchActionLoading(null);
     }
-  }, [handleClearSelection, mutateMissions, selectedIds]);
+  }, [handleClearSelection, selectedIds, syncAndMutateMissions]);
 
   const handleBatchRestore = useCallback(async () => {
     if (selectedIds.length === 0) return;
     setBatchActionLoading("restore");
     try {
       await missionService.batchActions("restore", selectedIds);
-      await mutateMissions();
+      await syncAndMutateMissions();
       toast.success(`Đã khôi phục ${selectedIds.length} bài tập!`);
       handleClearSelection();
     } catch (err: unknown) {
@@ -238,14 +256,14 @@ export function useMissionMutations({
     } finally {
       setBatchActionLoading(null);
     }
-  }, [handleClearSelection, mutateMissions, selectedIds]);
+  }, [handleClearSelection, selectedIds, syncAndMutateMissions]);
 
   const handleConfirmBatchPermanentDelete = useCallback(async () => {
     if (selectedIds.length === 0) return false;
     setBatchActionLoading("delete_permanent");
     try {
       await missionService.batchActions("delete_permanent", selectedIds);
-      await mutateMissions();
+      await syncAndMutateMissions();
       toast.success(`Đã xóa vĩnh viễn ${selectedIds.length} bài tập.`);
       modals.handleCloseBatchPermanentModal();
       handleClearSelection();
@@ -257,7 +275,7 @@ export function useMissionMutations({
     } finally {
       setBatchActionLoading(null);
     }
-  }, [handleClearSelection, modals, mutateMissions, selectedIds]);
+  }, [handleClearSelection, modals, selectedIds, syncAndMutateMissions]);
 
   return {
     isSubmitting,

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { KeyedMutator } from "swr";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import { TeacherClassItem } from "@/features/teacher/class-management/types";
 import { teacherClassService } from "@/features/teacher/class-management/services/classService";
 
@@ -39,15 +41,38 @@ export type BatchActionType =
  */
 export function useClassMutations({
   classesList,
-  mutate,
+  mutate: mutatePrimary,
   onMutateTeachers,
   selectedIds,
   setSelectedIds,
   modals,
 }: UseClassMutationsProps) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [batchActionLoading, setBatchActionLoading] = useState<BatchActionType | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+
+  const syncRelatedCaches = useCallback(() => {
+    void invalidateSwrKeys(globalMutate, [
+      CACHE_KEYS.CLASSES.ACTIVE,
+      CACHE_KEYS.CLASSES.MY_CLASSES,
+      CACHE_KEYS.TEACHERS.MANAGE_ALL,
+      CACHE_KEYS.TEACHERS.AVAILABLE,
+      CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES,
+      matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
+      CACHE_KEYS.STUDENTS.MANAGE_ALL,
+    ]);
+  }, [globalMutate]);
+
+  const mutate = useCallback(
+    async (data?: TeacherClassItem[], shouldRevalidate = false) => {
+      const res = await mutatePrimary(data, shouldRevalidate);
+      syncRelatedCaches();
+      return res;
+    },
+    [mutatePrimary, syncRelatedCaches]
+  );
 
   // 1. Tạo mới hoặc cập nhật lớp học qua API
   const handleClassFormSubmit = useCallback(
@@ -121,18 +146,19 @@ export function useClassMutations({
       );
 
       try {
-        await mutate(optimisticList, false);
+        await mutatePrimary(optimisticList, false);
         await teacherClassService.updateClass(item.id, { is_active: nextStatus });
+        syncRelatedCaches();
         toast.success(
           nextStatus ? "Đã hiện lại lớp học!" : "Đã chuyển lớp học sang trạng thái tạm ẩn!"
         );
       } catch (err: unknown) {
-        await mutate(classesList, false);
+        await mutatePrimary(classesList, false);
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message || "Không thể cập nhật trạng thái lớp học.");
       }
     },
-    [classesList, mutate]
+    [classesList, mutatePrimary, syncRelatedCaches]
   );
 
   const handleViewClassDetails = useCallback((item: TeacherClassItem) => {

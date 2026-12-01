@@ -32,6 +32,8 @@ export const CACHE_KEYS = {
 
   // 3. Học sinh (Students)
   STUDENTS: {
+    /** Prefix định danh cache lịch sử giao dịch xu của học sinh */
+    TRANSACTIONS_PREFIX: "student-transactions-",
     /** Danh sách đầy đủ học sinh toàn trường (Quản lý học sinh) */
     MANAGE_ALL: "manage-students-all",
     /** Chi tiết thông tin học sinh */
@@ -45,6 +47,8 @@ export const CACHE_KEYS = {
 
   // 4. Quản lý Giao bài tập (Mission Management)
   MISSIONS: {
+    /** Prefix định danh cache danh sách bài tập */
+    ALL_PREFIX: "teacher-missions",
     /** Danh sách bài tập được giao (hỗ trợ lọc theo lớp workspace) */
     ALL: (classId?: string | null) =>
       classId ? (["teacher-missions", classId] as const) : "teacher-missions",
@@ -58,6 +62,8 @@ export const CACHE_KEYS = {
   ROSTER: {
     /** Prefix định danh cache danh sách học sinh theo lớp (dùng cho globalMutate regex/filter) */
     STUDENTS_PREFIX: "roster-students",
+    /** Prefix định danh cache lịch sử đổi quà của học sinh */
+    EXCHANGE_REQUESTS_PREFIX: "exchange-requests-",
     /** Danh sách học sinh theo lớp học trong Sổ lớp */
     STUDENTS: (classId?: string | null) =>
       classId
@@ -77,11 +83,15 @@ export const CACHE_KEYS = {
     CONFIG: "teacher-wheel-config",
     /** Dữ liệu vòng quay may mắn của học sinh (Client Portal) */
     STUDENT_DATA: "student-wheel-data",
+    /** Prefix cache lịch sử lượt quay phía giáo viên */
+    SPIN_HISTORY_PREFIX: "teacher-wheel-spins",
     /** Lịch sử lượt quay thực tế của học sinh (Infinite Scroll) */
     SPIN_HISTORY: (page?: number) =>
       page !== undefined
         ? `teacher-wheel-spins-p${page}`
         : "teacher-wheel-spins",
+    /** Prefix cache lịch sử lượt quay phía học sinh */
+    STUDENT_HISTORY_PREFIX: "student-wheel-history",
     /** Lịch sử lượt quay may mắn trong Modal học sinh (Infinite Scroll: Toàn bộ / Bản thân) */
     STUDENT_HISTORY: (tab: "all" | "personal", page?: number) =>
       page !== undefined
@@ -103,6 +113,10 @@ export const CACHE_KEYS = {
 
   // 8. Bảng xếp hạng (Leaderboard)
   LEADERBOARD: {
+    /** Prefix cache bảng xếp hạng giáo viên */
+    MONTHLY_PREFIX: "leaderboard-",
+    /** Prefix cache bảng xếp hạng học sinh */
+    STUDENT_PREFIX: "student-leaderboard",
     /** Bảng xếp hạng giáo viên theo chu kỳ tháng và theo lớp */
     MONTHLY: (period: string = "current_month", classId: string = "all") =>
       `leaderboard-${period}-${classId}`,

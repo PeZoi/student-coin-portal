@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { AppRoutes } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { updateLevelConfigSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
 import { getPetLevelConfigServer } from "@/features/teacher/pet-management/services/petManagementServerService";
@@ -96,6 +98,10 @@ export async function PUT(req: Request) {
     }
 
     const updated = await getPetLevelConfigServer();
+    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       updated,
       "Đã lưu cấu hình Level & Tỷ lệ quy đổi Xu → EXP!"

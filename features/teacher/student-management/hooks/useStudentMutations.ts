@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { KeyedMutator } from "swr";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   StudentItem,
   StudentFormValues,
@@ -28,15 +30,38 @@ interface UseStudentMutationsProps {
 export function useStudentMutations({
   isAdmin,
   studentsList,
-  mutate,
+  mutate: mutatePrimary,
   selectedIds,
   handleClearSelection,
   modals,
 }: UseStudentMutationsProps) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [batchActionLoading, setBatchActionLoading] =
     useState<StudentBatchAction | null>(null);
+
+  const syncRelatedCaches = useCallback(() => {
+    void invalidateSwrKeys(globalMutate, [
+      matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
+      CACHE_KEYS.CLASSES.ALL,
+      matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.STUDENTS.TRANSACTIONS_PREFIX),
+      CACHE_KEYS.PETS.STUDENT_BAG,
+      CACHE_KEYS.PETS.STUDENT_SHOP,
+    ]);
+  }, [globalMutate]);
+
+  const mutate = useCallback(
+    async (data?: StudentItem[], shouldRevalidate = false) => {
+      const res = await mutatePrimary(data, shouldRevalidate);
+      syncRelatedCaches();
+      return res;
+    },
+    [mutatePrimary, syncRelatedCaches]
+  );
 
   // 1. Thêm mới hoặc Cập nhật hồ sơ học sinh
   const handleStudentFormSubmit = useCallback(
@@ -271,20 +296,21 @@ export function useStudentMutations({
         s.id === item.id ? { ...s, is_active: nextStatus } : s
       );
       try {
-        await mutate(optimisticList, false);
+        await mutatePrimary(optimisticList, false);
         await teacherStudentService.toggleStatus(item.id, nextStatus);
+        syncRelatedCaches();
         toast.success(
           nextStatus
             ? `Đã kích hoạt trạng thái học cho bé "${item.full_name}"`
             : `Đã tạm ngưng trạng thái học của bé "${item.full_name}"`
         );
       } catch (err: unknown) {
-        await mutate(studentsList, false);
+        await mutatePrimary(studentsList, false);
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message);
       }
     },
-    [mutate, studentsList]
+    [mutatePrimary, studentsList, syncRelatedCaches]
   );
 
   // 7. Mở khóa PIN tức thì - Optimistic UI
@@ -296,18 +322,19 @@ export function useStudentMutations({
           : s
       );
       try {
-        await mutate(nextList, false);
+        await mutatePrimary(nextList, false);
         await teacherStudentService.unlockStudent(item.id);
+        syncRelatedCaches();
         toast.success(
           `Đã mở khóa tài khoản thành công cho bé "${item.full_name}"! 🔓`
         );
       } catch (err: unknown) {
-        await mutate(studentsList, false);
+        await mutatePrimary(studentsList, false);
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message);
       }
     },
-    [mutate, studentsList]
+    [mutatePrimary, studentsList, syncRelatedCaches]
   );
 
   // 8. Xóa mềm (Thùng rác - Chỉ Admin)

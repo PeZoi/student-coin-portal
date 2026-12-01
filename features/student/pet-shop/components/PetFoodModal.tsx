@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
-import { Sparkles, X, Zap } from "lucide-react";
+import { Minus, Plus, Sparkles, X, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { getItemSpriteUrl } from "@/constants";
@@ -15,8 +15,11 @@ interface PetFoodModalProps {
   isOpen: boolean;
   isPurchasing?: boolean;
   onClose: () => void;
-  onConfirmPurchase: (food: PetFoodItem) => void;
+  onConfirmPurchase: (food: PetFoodItem, quantity: number) => void;
 }
+
+const MIN_FOOD_QUANTITY = 1;
+const MAX_FOOD_QUANTITY = 99;
 
 export function PetFoodModal({
   food,
@@ -26,7 +29,20 @@ export function PetFoodModal({
   onClose,
   onConfirmPurchase,
 }: PetFoodModalProps) {
-  const canAfford = food ? currentCoins >= food.priceCoins : false;
+  const [quantity, setQuantity] = useState(MIN_FOOD_QUANTITY);
+
+  const totalCoins = food ? food.priceCoins * quantity : 0;
+  const totalExp = food ? food.expGain * quantity : 0;
+  const canAfford = food ? currentCoins >= totalCoins : false;
+
+  const updateQuantity = (nextValue: number) => {
+    if (!Number.isFinite(nextValue)) return;
+    const clamped = Math.max(
+      MIN_FOOD_QUANTITY,
+      Math.min(MAX_FOOD_QUANTITY, Math.trunc(nextValue))
+    );
+    setQuantity(clamped);
+  };
 
   return (
     <Modal
@@ -84,28 +100,77 @@ export function PetFoodModal({
             </p>
           </div>
 
-          {/* Dòng tóm tắt giá & số dư xu */}
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-slate-600 font-bold">Giá bán:</span>
-            <span className="font-black text-amber-600 inline-flex items-center gap-1">
-              <Image
-                src={WHEEL_ASSETS.COIN}
-                alt="Xu"
-                width={16}
-                height={16}
-                unoptimized
-                style={{ height: "auto" }}
-                className="w-4 h-4 object-contain inline-block"
-              />
-              {food.priceCoins.toLocaleString("vi-VN")} xu
-            </span>
+          {/* Dòng chọn số lượng, tóm tắt giá & tổng EXP */}
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs sm:text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-600 font-bold">Số lượng mua:</span>
+              <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => updateQuantity(quantity - 1)}
+                  disabled={isPurchasing || quantity <= MIN_FOOD_QUANTITY}
+                  aria-label="Giảm số lượng"
+                  className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
+                </button>
+                <input
+                  type="number"
+                  min={MIN_FOOD_QUANTITY}
+                  max={MAX_FOOD_QUANTITY}
+                  value={quantity}
+                  disabled={isPurchasing}
+                  onChange={(e) => {
+                    const parsed = Number.parseInt(e.target.value, 10);
+                    updateQuantity(Number.isNaN(parsed) ? MIN_FOOD_QUANTITY : parsed);
+                  }}
+                  aria-label="Số lượng thực phẩm"
+                  className="w-11 text-center font-black text-slate-800 bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => updateQuantity(quantity + 1)}
+                  disabled={isPurchasing || quantity >= MAX_FOOD_QUANTITY}
+                  aria-label="Tăng số lượng"
+                  className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span className="font-semibold">Đơn giá / phần:</span>
+              <span className="font-bold">
+                {food.priceCoins.toLocaleString("vi-VN")} xu (+
+                {food.expGain.toLocaleString("vi-VN")} EXP)
+              </span>
+            </div>
+
+            <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between">
+              <span className="text-slate-700 font-extrabold">
+                Tổng thanh toán (+{totalExp.toLocaleString("vi-VN")} EXP):
+              </span>
+              <span className="font-black text-amber-600 inline-flex items-center gap-1">
+                <Image
+                  src={WHEEL_ASSETS.COIN}
+                  alt="Xu"
+                  width={16}
+                  height={16}
+                  unoptimized
+                  style={{ height: "auto" }}
+                  className="w-4 h-4 object-contain inline-block"
+                />
+                {totalCoins.toLocaleString("vi-VN")} xu
+              </span>
+            </div>
           </div>
 
           {!canAfford && (
             <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-center text-xs text-amber-800 font-bold">
               Bé còn thiếu{" "}
-              {(food.priceCoins - currentCoins).toLocaleString("vi-VN")} xu nữa
-              để mua món thực phẩm này!
+              {(totalCoins - currentCoins).toLocaleString("vi-VN")} xu nữa
+              để mua {quantity} phần thực phẩm này!
             </div>
           )}
         </div>
@@ -125,7 +190,7 @@ export function PetFoodModal({
             size="md"
             disabled={isPurchasing}
             loading={isPurchasing}
-            onClick={() => onConfirmPurchase(food)}
+            onClick={() => onConfirmPurchase(food, quantity)}
             className="h-10 px-5 gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial"
           >
             <Image
@@ -140,7 +205,7 @@ export function PetFoodModal({
             <span>
               {isPurchasing
                 ? "Đang mua..."
-                : `Mua ngay (${food.priceCoins.toLocaleString("vi-VN")} xu)`}
+                : `Mua ${quantity} phần (${totalCoins.toLocaleString("vi-VN")} xu)`}
             </span>
           </Button3D>
         </div>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { KeyedMutator } from "swr";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   TeacherStaffItem,
   TeacherFormValues,
@@ -40,15 +42,35 @@ interface UseTeacherMutationsProps {
  */
 export function useTeacherMutations({
   teachersList,
-  mutate,
+  mutate: mutatePrimary,
   onMutateClasses,
   selectedIds,
   setSelectedIds,
   modals,
 }: UseTeacherMutationsProps) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [batchActionLoading, setBatchActionLoading] = useState<TeacherBatchAction | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+
+  const syncRelatedCaches = useCallback(() => {
+    void invalidateSwrKeys(globalMutate, [
+      CACHE_KEYS.CLASSES.ALL,
+      CACHE_KEYS.CLASSES.MY_CLASSES,
+      CACHE_KEYS.TEACHERS.AVAILABLE,
+      CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES,
+      matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+    ]);
+  }, [globalMutate]);
+
+  const mutate = useCallback(
+    async (data?: TeacherStaffItem[], shouldRevalidate = false) => {
+      const res = await mutatePrimary(data, shouldRevalidate);
+      syncRelatedCaches();
+      return res;
+    },
+    [mutatePrimary, syncRelatedCaches]
+  );
 
   // 1. Tạo mới hoặc cập nhật thông tin giáo viên qua API
   const handleTeacherFormSubmit = useCallback(
@@ -168,18 +190,19 @@ export function useTeacherMutations({
       );
 
       try {
-        await mutate(optimisticList, false);
+        await mutatePrimary(optimisticList, false);
         await teacherStaffService.updateTeacher(item.id, { is_active: nextStatus });
+        syncRelatedCaches();
         toast.success(
           nextStatus ? "Đã mở khóa tài khoản giáo viên!" : "Đã tạm khóa tài khoản giáo viên!"
         );
       } catch (err: unknown) {
-        await mutate(teachersList, false);
+        await mutatePrimary(teachersList, false);
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message || "Không thể cập nhật trạng thái tài khoản.");
       }
     },
-    [mutate, teachersList]
+    [mutatePrimary, syncRelatedCaches, teachersList]
   );
 
   const handleViewTeacherDetails = useCallback((item: TeacherStaffItem) => {

@@ -198,6 +198,7 @@ function PetShopContent() {
 
       {/* Modal xem chi tiết thực phẩm & xác nhận mua */}
       <PetFoodModal
+        key={selectedFood?.id ?? "none"}
         food={selectedFood}
         currentCoins={currentCoins}
         isOpen={Boolean(selectedFood)}

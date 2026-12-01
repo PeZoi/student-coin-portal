@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { AppRoutes } from "@/constants";
 import {
   deployPetSchema,
   mapPetRpcError,
@@ -30,6 +32,8 @@ export async function POST(req: Request) {
     }
 
     const result = data as DeployPetResponse;
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       result,
       `${result.pet_name} đã sẵn sàng xuất trận đồng hành cùng bé!`

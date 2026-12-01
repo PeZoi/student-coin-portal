@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { KeyedMutator } from "swr";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { WheelSlotItem, WheelGeneralSettings } from "../types";
 import { InitialWheelConfigData } from "../services/wheelServerService";
 import { wheelService } from "../services/wheelService";
@@ -29,6 +31,7 @@ export function useWheelMutations({
   setSavedSettings,
   mutate,
 }: UseWheelMutationsProps) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isSavingSlots, setIsSavingSlots] = useState(false);
   const [isSavingEconomy, setIsSavingEconomy] = useState(false);
 
@@ -40,6 +43,7 @@ export function useWheelMutations({
       await wheelService.saveEconomy(settings);
       setSavedSettings({ ...settings });
       await mutate();
+      void invalidateSwrKeys(globalMutate, [CACHE_KEYS.WHEEL.STUDENT_DATA]);
       toast.success("Đã lưu cấu hình vòng quay thành công!", {
         id: toastId,
         description: `Phí quay: ${settings.spin_cost} xu / lượt`,
@@ -50,7 +54,7 @@ export function useWheelMutations({
     } finally {
       setIsSavingEconomy(false);
     }
-  }, [settings, setSavedSettings, mutate]);
+  }, [globalMutate, settings, setSavedSettings, mutate]);
 
   // Lưu cơ cấu các ô phần thưởng vào CSDL
   const handleSaveSlots = useCallback(async () => {
@@ -68,6 +72,7 @@ export function useWheelMutations({
       await wheelService.saveSlots(slots);
       setSavedSlots([...slots]);
       await mutate();
+      void invalidateSwrKeys(globalMutate, [CACHE_KEYS.WHEEL.STUDENT_DATA]);
       toast.success("Đã lưu cơ cấu các ô phần thưởng thành công vào CSDL!", {
         id: toastId,
         description: `Đã lưu ${slots.length} ô phần thưởng với chuẩn 100% tỷ lệ xác suất.`,
@@ -78,7 +83,7 @@ export function useWheelMutations({
     } finally {
       setIsSavingSlots(false);
     }
-  }, [isBalanced, totalWeight, slots, setSavedSlots, mutate]);
+  }, [globalMutate, isBalanced, totalWeight, slots, setSavedSlots, mutate]);
 
   return {
     isSavingSlots,

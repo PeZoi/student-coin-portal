@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { AppRoutes } from "@/constants";
 import {
   buyPetSchema,
   mapPetRpcError,
@@ -30,6 +32,9 @@ export async function POST(req: Request) {
     }
 
     const result = data as BuyPetResponse;
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       result,
       `Chúc mừng! Bé đã đón ${result.pet_name} về Túi đồ thành công!`

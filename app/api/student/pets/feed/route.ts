@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { AppRoutes } from "@/constants";
 import {
   feedPetSchema,
   mapPetRpcError,
@@ -31,6 +33,8 @@ export async function POST(req: Request) {
     }
 
     const result = data as FeedPetApiResult;
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(result);
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

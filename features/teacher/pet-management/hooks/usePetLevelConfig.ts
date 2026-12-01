@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import useSWR from "swr";
+import { useRouter } from "next/navigation";
+import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { usePetManagementContext } from "../contexts/PetManagementContext";
 import { petManagementService } from "../services/petManagementService";
 import {
@@ -13,6 +15,8 @@ import {
 } from "../types";
 
 export function usePetLevelConfig() {
+  const router = useRouter();
+  const { mutate: globalMutate } = useSWRConfig();
   const { initialData, isAdmin } = usePetManagementContext();
 
   const { data: savedPayload = initialData.levelConfigData, mutate } = useSWR(
@@ -163,6 +167,11 @@ export function usePetLevelConfig() {
       const updated = await petManagementService.saveLevelConfig(activePayload);
       await mutate(updated, { revalidate: false });
       setDraftOverride(null);
+      void invalidateSwrKeys(globalMutate, [
+        CACHE_KEYS.PETS.STUDENT_SHOP,
+        CACHE_KEYS.PETS.STUDENT_BAG,
+      ]);
+      router.refresh();
       toast.success("Đã lưu cấu hình Level & Tỷ lệ quy đổi Xu → EXP!");
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
@@ -170,7 +179,7 @@ export function usePetLevelConfig() {
     } finally {
       setIsSavingConfig(false);
     }
-  }, [activePayload, isAdmin, levelConfigErrors, mutate]);
+  }, [activePayload, globalMutate, isAdmin, levelConfigErrors, mutate, router]);
 
   return {
     draftLevelConfig: activePayload.levelConfig,

@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { KeyedMutator } from "swr";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { useConfigStore } from "@/stores/useConfigStore";
 import { systemSettingsUpdateSchema } from "../schemas/systemSettingsSchema";
 import { systemSettingsService } from "../services/systemSettingsService";
@@ -24,6 +26,7 @@ export function useSystemSettingsMutations({
   mutate,
   clearDraft,
 }: UseSystemSettingsMutationsParams) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isSaving, setIsSaving] = useState(false);
   const [isTestingAi, setIsTestingAi] = useState(false);
 
@@ -47,8 +50,9 @@ export function useSystemSettingsMutations({
       await mutate(updatedPayload, false);
       clearDraft();
 
-      // Đồng bộ lại Public Config Store (tỷ giá Heo Đất, bảo trì...) trên client
+      // Đồng bộ lại Public Config Store & SWR cache trên toàn hệ thống
       void useConfigStore.getState().fetchConfigs(true);
+      void invalidateSwrKeys(globalMutate, [CACHE_KEYS.SYSTEM.CONFIG]);
 
       toast.success("Đã lưu cài đặt hệ thống thành công!");
     } catch (err: unknown) {
@@ -57,7 +61,7 @@ export function useSystemSettingsMutations({
     } finally {
       setIsSaving(false);
     }
-  }, [clearDraft, formState, isSaving, mutate]);
+  }, [clearDraft, formState, globalMutate, isSaving, mutate]);
 
   const handleTestAiConnection = useCallback(async () => {
     if (isTestingAi) return;

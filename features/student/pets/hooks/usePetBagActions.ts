@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useSWRConfig } from "swr";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { usePetBagContext } from "../contexts/PetBagContext";
 import { studentPetService } from "../services/studentPetService";
 import { usePetBagData } from "./usePetBagData";
@@ -10,6 +14,8 @@ import { usePetBagData } from "./usePetBagData";
  * Micro-hook xử lý các hành động trong Túi đồ: Xuất trận & Cho ăn (API + RPC)
  */
 export function usePetBagActions() {
+  const router = useRouter();
+  const { mutate: globalMutate } = useSWRConfig();
   const {
     bagData,
     mutateBag,
@@ -50,6 +56,8 @@ export function usePetBagActions() {
           },
           { revalidate: false }
         );
+        void invalidateSwrKeys(globalMutate, [CACHE_KEYS.PETS.STUDENT_SHOP]);
+        router.refresh();
         toast.success(`${target.currentEvolution.name} đã sẵn sàng xuất trận!`);
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
@@ -58,7 +66,7 @@ export function usePetBagActions() {
         setIsBusy(false);
       }
     },
-    [bagData, isBusy, mutateBag, resolvedPets, setIsBusy]
+    [bagData, globalMutate, isBusy, mutateBag, resolvedPets, router, setIsBusy]
   );
 
   const handleFeedPet = useCallback(
@@ -122,6 +130,7 @@ export function usePetBagActions() {
             `${res.new_name} đã thưởng thức ngon lành (+${res.exp_gained} EXP)!`
           );
         }
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
@@ -134,6 +143,7 @@ export function usePetBagActions() {
       closeFoodModal,
       isBusy,
       mutateBag,
+      router,
       selectedFoodId,
       setIsBusy,
       setLastFeedFeedback,

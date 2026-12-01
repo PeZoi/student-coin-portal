@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { StudentPetOverlayEvents, UnseenEvolutionItem } from "../types";
 import { PetEvolutionCelebrationModal } from "./PetEvolutionCelebrationModal";
 import { StarterPetGachaModal } from "./StarterPetGachaModal";
@@ -25,8 +26,11 @@ export function StudentPetEventOverlaysClient({
   >(initialEvents.unseenEvolutions);
 
   const handleStarterClaimed = () => {
-    void mutate(CACHE_KEYS.PETS.STUDENT_BAG);
-    void mutate(CACHE_KEYS.PETS.STUDENT_SHOP);
+    void invalidateSwrKeys(mutate, [
+      CACHE_KEYS.PETS.STUDENT_BAG,
+      CACHE_KEYS.PETS.STUDENT_SHOP,
+      CACHE_KEYS.PETS.TEACHER_STATS,
+    ]);
     router.refresh();
   };
 
@@ -38,7 +42,11 @@ export function StudentPetEventOverlaysClient({
     setPendingEvolutions((prev) =>
       prev.filter((item) => item.studentPetId !== studentPetId)
     );
-    void mutate(CACHE_KEYS.PETS.STUDENT_BAG);
+    void invalidateSwrKeys(mutate, [
+      CACHE_KEYS.PETS.STUDENT_BAG,
+      CACHE_KEYS.PETS.STUDENT_SHOP,
+    ]);
+    router.refresh();
   };
 
   const handleFinishEvolutions = () => {

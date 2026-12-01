@@ -203,7 +203,7 @@ export function PurchaseHistoryTabPanel({
                               {tx.studentName}
                             </p>
                             <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">
-                              Lớp {tx.className}
+                              {tx.className}
                             </span>
                           </div>
                         </div>

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useSWRConfig } from "swr";
 import { toast } from "sonner";
+import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import { teacherStudentService } from "@/features/teacher/student-management/services/studentService";
 import { AdjustCoinsValues } from "@/features/teacher/student-management/types";
 import { CoinTxType } from "@/constants/coins";
@@ -31,6 +34,7 @@ export function useStudentRosterMutations({
   filteredStudents = [],
   currentClassName,
 }: UseStudentRosterMutationsProps) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [isAwardSubmitting, setIsAwardSubmitting] = useState(false);
   const [isResetPinSubmitting, setIsResetPinSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -65,6 +69,16 @@ export function useStudentRosterMutations({
         );
 
         await mutate();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.STUDENTS.MANAGE_ALL,
+          CACHE_KEYS.CLASSES.ALL,
+          matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+          matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
+          matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
+          matchKeyPrefix(CACHE_KEYS.STUDENTS.TRANSACTIONS_PREFIX),
+          CACHE_KEYS.PETS.STUDENT_BAG,
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+        ]);
         modals.handleCloseAwardModal();
         handleClearSelection?.();
 
@@ -81,7 +95,7 @@ export function useStudentRosterMutations({
         setIsAwardSubmitting(false);
       }
     },
-    [mutate, modals, selectedIds, handleClearSelection]
+    [globalMutate, mutate, modals, selectedIds, handleClearSelection]
   );
 
   // Xử lý đặt lại PIN
@@ -91,6 +105,7 @@ export function useStudentRosterMutations({
       try {
         await teacherStudentService.resetPin(studentId, newPin);
         await mutate();
+        void invalidateSwrKeys(globalMutate, [CACHE_KEYS.STUDENTS.MANAGE_ALL]);
         modals.handleCloseResetPinModal();
 
         toast.success(
@@ -103,7 +118,7 @@ export function useStudentRosterMutations({
         setIsResetPinSubmitting(false);
       }
     },
-    [mutate, modals]
+    [globalMutate, mutate, modals]
   );
 
   // Thao tác làm mới danh sách học sinh

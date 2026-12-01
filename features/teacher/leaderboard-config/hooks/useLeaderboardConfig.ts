@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import { getCurrentVietnamMonthYear } from "@/lib/date";
 import {
   DEFAULT_LEADERBOARD_CONFIG_PAYLOAD,
@@ -111,8 +112,12 @@ export function useLeaderboardConfig(initialData?: LeaderboardConfigPayload) {
       const updated = await leaderboardConfigService.updateConfig(parsed.data);
       await mutate(updated, { revalidate: false });
       setFormState(updated.config);
-      // Làm mới cache cấu hình chung để các màn hình khác cập nhật ngay
-      void globalMutate(CACHE_KEYS.SYSTEM.CONFIG);
+      // Làm mới cache cấu hình chung & bảng xếp hạng để các màn hình khác cập nhật ngay
+      void invalidateSwrKeys(globalMutate, [
+        CACHE_KEYS.SYSTEM.CONFIG,
+        matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
+      ]);
       toast.success("Đã lưu cấu hình Bảng xếp hạng thành công!");
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));

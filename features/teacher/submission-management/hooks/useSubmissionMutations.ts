@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { useSWRConfig, KeyedMutator } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS, SubmissionApprovalStatus } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import { getErrorMessage } from "@/lib/http/httpClient";
 import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
@@ -39,18 +40,20 @@ export function useSubmissionMutations({
     useState<SubmissionMutationAction>(null);
   const isSubmitting = submittingAction !== null;
 
-  // Đồng bộ toàn bộ cache liên quan (Detail + Overview + Sidebar Badges)
+  // Đồng bộ toàn bộ cache liên quan (Detail + Overview + Sidebar Badges + Dashboard + Roster + Leaderboard + Pet Bag)
   const revalidateRelatedCaches = useCallback(async () => {
     await Promise.all([
       mutateDetail(),
-      globalMutate(
-        (key) =>
-          (Array.isArray(key) &&
-            key[0] === CACHE_KEYS.SUBMISSIONS.OVERVIEW_PREFIX) ||
-          (Array.isArray(key) &&
-            key[0] === CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX) ||
-          key === CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX
-      ),
+      invalidateSwrKeys(globalMutate, [
+        matchKeyPrefix(CACHE_KEYS.SUBMISSIONS.OVERVIEW_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
+        CACHE_KEYS.STUDENTS.MANAGE_ALL,
+        matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
+        CACHE_KEYS.PETS.STUDENT_BAG,
+      ]),
     ]);
   }, [mutateDetail, globalMutate]);
 

@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useMemo } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { useUserStore } from "@/stores/useUserStore";
 import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   WHEEL_CONSTANTS,
   WHEEL_PRIZE_TYPES,
@@ -26,6 +27,7 @@ export function useLuckyWheel(
   customConfig?: Partial<WheelConfig>
 ) {
   const { student, setStudent } = useUserStore();
+  const { mutate: globalMutate } = useSWRConfig();
 
   const { data: swrData, mutate } = useSWR(
     CACHE_KEYS.WHEEL.STUDENT_DATA,
@@ -264,8 +266,16 @@ export function useLuckyWheel(
 
       setLocalWinners((prev) => [newWinner, ...prev]);
       setLocalMyHistory((prev) => [newWinner, ...prev]);
+      void invalidateSwrKeys(globalMutate, [
+        CACHE_KEYS.PETS.STUDENT_SHOP,
+        matchKeyPrefix(CACHE_KEYS.WHEEL.STUDENT_HISTORY_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.WHEEL.SPIN_HISTORY_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.STUDENTS.TRANSACTIONS_PREFIX),
+      ]);
     },
-    [student, setStudent, mutate, wheelData]
+    [globalMutate, student, setStudent, mutate, wheelData]
   );
 
   const handleClosePrizeModal = useCallback(() => {
@@ -313,6 +323,11 @@ export function useLuckyWheel(
         toast.success(
           "🎉 Đã gửi link món quà thành công! Cô sẽ kiểm tra và trao quà cho con nhé!"
         );
+        void invalidateSwrKeys(globalMutate, [
+          matchKeyPrefix(CACHE_KEYS.REWARDS.LIST_PREFIX),
+          matchKeyPrefix(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX),
+          matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+        ]);
         setShowGiftClaimModal(false);
         return true;
       } catch (err: unknown) {
@@ -323,7 +338,7 @@ export function useLuckyWheel(
         setIsClaimingGift(false);
       }
     },
-    [isClaimingGift, wheelData, mutate]
+    [globalMutate, isClaimingGift, wheelData, mutate]
   );
 
   return {

@@ -1,4 +1,5 @@
-import { HttpStatus } from "@/constants";
+import { revalidatePath } from "next/cache";
+import { AppRoutes, HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { patchPetSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
 import { mapDbPetToManagedItem } from "@/features/teacher/pet-management/services/petManagementServerService";
@@ -103,6 +104,10 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     const mapped = mapDbPetToManagedItem(
       fullRow as unknown as Parameters<typeof mapDbPetToManagedItem>[0]
     );
+    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(mapped, `Đã cập nhật thú cưng "${mapped.name}".`);
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

@@ -1,4 +1,5 @@
-import { HttpStatus } from "@/constants";
+import { revalidatePath } from "next/cache";
+import { AppRoutes, HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { createOrUpdateFoodSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
 import {
@@ -80,6 +81,9 @@ export async function POST(req: Request) {
     }
 
     const mapped = mapDbFoodToManagedItem(inserted);
+    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.PETS);
     return apiSuccess(
       mapped,
       `Đã thêm thực phẩm mới "${mapped.name}".`,

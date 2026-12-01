@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import useSWR from "swr";
+import { useRouter } from "next/navigation";
+import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { usePetManagementContext } from "../contexts/PetManagementContext";
 import { petManagementService } from "../services/petManagementService";
 import { ManagedPetFormInput, ManagedPetItem } from "../types";
 
 export function usePetCatalog() {
+  const router = useRouter();
+  const { mutate: globalMutate } = useSWRConfig();
   const { initialData, isAdmin, mutateStats, closePetModal } =
     usePetManagementContext();
 
@@ -65,20 +69,27 @@ export function usePetCatalog() {
         if (editingId) {
           const updated = await petManagementService.updatePet(editingId, input);
           await mutate(
-            (prev = []) =>
-              prev.map((item) => (item.id === editingId ? updated : item)),
+            (prev) =>
+              (prev ?? pets).map((item) =>
+                item.id === editingId ? updated : item
+              ),
             { revalidate: false }
           );
           toast.success(`Đã cập nhật thông tin "${updated.name}".`);
         } else {
           const created = await petManagementService.createPet(input);
-          await mutate((prev = []) => [created, ...prev], {
+          await mutate((prev) => [created, ...(prev ?? pets)], {
             revalidate: false,
           });
           toast.success(`Đã thêm thú cưng mới "${created.name}".`);
         }
         closePetModal();
         void mutateStats();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+          CACHE_KEYS.PETS.STUDENT_BAG,
+        ]);
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
@@ -86,7 +97,7 @@ export function usePetCatalog() {
         setIsSavingPet(false);
       }
     },
-    [closePetModal, isAdmin, mutate, mutateStats]
+    [closePetModal, globalMutate, isAdmin, mutate, mutateStats, pets, router]
   );
 
   const handleQuickUpdatePetPrice = useCallback(
@@ -104,20 +115,25 @@ export function usePetCatalog() {
           priceCoins: safePrice,
         });
         await mutate(
-          (prev = []) =>
-            prev.map((item) => (item.id === petId ? updated : item)),
+          (prev) =>
+            (prev ?? pets).map((item) => (item.id === petId ? updated : item)),
           { revalidate: false }
         );
         toast.success(
           `Đã cập nhật giá thú cưng thành ${safePrice.toLocaleString("vi-VN")} xu.`
         );
         void mutateStats();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+          CACHE_KEYS.PETS.STUDENT_BAG,
+        ]);
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
       }
     },
-    [isAdmin, mutate, mutateStats]
+    [globalMutate, isAdmin, mutate, mutateStats, pets, router]
   );
 
   const handleTogglePetActive = useCallback(
@@ -137,8 +153,8 @@ export function usePetCatalog() {
           isActive: !target.isActive,
         });
         await mutate(
-          (prev = []) =>
-            prev.map((item) => (item.id === petId ? updated : item)),
+          (prev) =>
+            (prev ?? pets).map((item) => (item.id === petId ? updated : item)),
           { revalidate: false }
         );
         toast.success(
@@ -147,12 +163,17 @@ export function usePetCatalog() {
             : `Đã tạm ẩn "${updated.name}" khỏi cửa hàng.`
         );
         void mutateStats();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+          CACHE_KEYS.PETS.STUDENT_BAG,
+        ]);
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
       }
     },
-    [isAdmin, mutate, mutateStats, pets]
+    [globalMutate, isAdmin, mutate, mutateStats, pets, router]
   );
 
   return {

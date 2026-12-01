@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { KeyedMutator, mutate as globalMutate } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   ExchangeChoiceType,
   getExchangeChoiceTypeLabel,
@@ -28,16 +29,17 @@ export function useDashboardMutations({
 }: UseDashboardMutationsParams) {
   const [isProcessingReward, setIsProcessingReward] = useState(false);
 
-  // Đồng bộ lại badge trên Sidebar và danh sách trang Quản lý Đổi quà
+  // Đồng bộ lại badge Sidebar, Đổi quà, Sổ lớp và Giao dịch học sinh
   const revalidateRelatedCaches = useCallback(() => {
-    void globalMutate(
-      (key) =>
-        (typeof key === "string" &&
-          key.startsWith(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX)) ||
-        (Array.isArray(key) &&
-          (key[0] === CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX ||
-            key[0] === CACHE_KEYS.REWARDS.LIST_PREFIX))
-    );
+    void invalidateSwrKeys(globalMutate, [
+      matchKeyPrefix(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.REWARDS.LIST_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
+      CACHE_KEYS.STUDENTS.MANAGE_ALL,
+      matchKeyPrefix(CACHE_KEYS.ROSTER.EXCHANGE_REQUESTS_PREFIX),
+      matchKeyPrefix(CACHE_KEYS.STUDENTS.TRANSACTIONS_PREFIX),
+      CACHE_KEYS.WHEEL.STUDENT_DATA,
+    ]);
   }, []);
 
   const handleHandoverReward = useCallback(

@@ -49,7 +49,7 @@ export function PetEvolutionCelebrationModal({
       closeOnBackdrop={false}
       disabled={isSubmitting}
       maxWidth="lg"
-      className="rounded-[24px] border border-slate-200 shadow-xl"
+      className="rounded-3xl border border-slate-200 shadow-xl"
     >
       {currentItem && (
         <>
@@ -99,7 +99,7 @@ export function PetEvolutionCelebrationModal({
                     className="w-20 object-contain opacity-90"
                   />
                 </div>
-                <span className="text-xs font-bold text-slate-500 max-w-[110px] truncate">
+                <span className="text-xs font-bold text-slate-500 max-w-27.5 truncate">
                   {currentItem.previousName}
                 </span>
               </div>
@@ -124,7 +124,7 @@ export function PetEvolutionCelebrationModal({
                     className="w-24 object-contain drop-shadow-sm animate-[floatSlow_3s_ease-in-out_infinite]"
                   />
                 </div>
-                <span className="text-sm font-black text-slate-800 max-w-[130px] truncate">
+                <span className="text-sm font-black text-slate-800 max-w-32.5 truncate">
                   {currentItem.newName}
                 </span>
               </div>

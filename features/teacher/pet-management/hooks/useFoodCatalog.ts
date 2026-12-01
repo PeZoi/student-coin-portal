@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import useSWR from "swr";
+import { useRouter } from "next/navigation";
+import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
+import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { usePetManagementContext } from "../contexts/PetManagementContext";
 import { petManagementService } from "../services/petManagementService";
 import { FoodSize, ManagedFoodFormInput, ManagedFoodItem } from "../types";
 
 export function useFoodCatalog() {
+  const router = useRouter();
+  const { mutate: globalMutate } = useSWRConfig();
   const { initialData, isAdmin, mutateStats, closeFoodModal } =
     usePetManagementContext();
 
@@ -64,20 +68,27 @@ export function useFoodCatalog() {
             input
           );
           await mutate(
-            (prev = []) =>
-              prev.map((item) => (item.id === editingId ? updated : item)),
+            (prev) =>
+              (prev ?? foods).map((item) =>
+                item.id === editingId ? updated : item
+              ),
             { revalidate: false }
           );
           toast.success(`Đã cập nhật thực phẩm "${updated.name}".`);
         } else {
           const created = await petManagementService.createFood(input);
-          await mutate((prev = []) => [created, ...prev], {
+          await mutate((prev) => [created, ...(prev ?? foods)], {
             revalidate: false,
           });
           toast.success(`Đã thêm thực phẩm mới "${created.name}".`);
         }
         closeFoodModal();
         void mutateStats();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+          CACHE_KEYS.PETS.STUDENT_BAG,
+        ]);
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
@@ -85,7 +96,7 @@ export function useFoodCatalog() {
         setIsSavingFood(false);
       }
     },
-    [closeFoodModal, isAdmin, mutate, mutateStats]
+    [closeFoodModal, foods, globalMutate, isAdmin, mutate, mutateStats, router]
   );
 
   const handleQuickUpdateFoodPrice = useCallback(
@@ -103,20 +114,25 @@ export function useFoodCatalog() {
           priceCoins: safePrice,
         });
         await mutate(
-          (prev = []) =>
-            prev.map((item) => (item.id === foodId ? updated : item)),
+          (prev) =>
+            (prev ?? foods).map((item) => (item.id === foodId ? updated : item)),
           { revalidate: false }
         );
         toast.success(
           `Đã cập nhật giá thực phẩm thành ${safePrice.toLocaleString("vi-VN")} xu.`
         );
         void mutateStats();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+          CACHE_KEYS.PETS.STUDENT_BAG,
+        ]);
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
       }
     },
-    [isAdmin, mutate, mutateStats]
+    [foods, globalMutate, isAdmin, mutate, mutateStats, router]
   );
 
   const handleToggleFoodActive = useCallback(
@@ -136,8 +152,8 @@ export function useFoodCatalog() {
           isActive: !target.isActive,
         });
         await mutate(
-          (prev = []) =>
-            prev.map((item) => (item.id === foodId ? updated : item)),
+          (prev) =>
+            (prev ?? foods).map((item) => (item.id === foodId ? updated : item)),
           { revalidate: false }
         );
         toast.success(
@@ -146,12 +162,17 @@ export function useFoodCatalog() {
             : `Đã tạm ẩn "${updated.name}" khỏi cửa hàng.`
         );
         void mutateStats();
+        void invalidateSwrKeys(globalMutate, [
+          CACHE_KEYS.PETS.STUDENT_SHOP,
+          CACHE_KEYS.PETS.STUDENT_BAG,
+        ]);
+        router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
       }
     },
-    [foods, isAdmin, mutate, mutateStats]
+    [foods, globalMutate, isAdmin, mutate, mutateStats, router]
   );
 
   return {

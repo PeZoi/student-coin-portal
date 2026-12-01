@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { AppRoutes } from "@/constants";
 import { mapPetRpcError } from "@/features/student/pets/schemas/studentPetSchemas";
 import { StarterGachaResult } from "@/features/student/pets/types";
 import { apiError, apiSuccess } from "@/lib/api/response";
@@ -22,6 +24,9 @@ export async function POST(req: Request) {
     }
 
     const result = data as StarterGachaResult;
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       result,
       `Chúc mừng bé đã nhận được ${result.pet.name}!`
