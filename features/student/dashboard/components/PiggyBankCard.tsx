@@ -1,5 +1,7 @@
 "use client";
 
+import { getPetSpriteUrl, PetElementEnum, PetElementValue } from "@/constants";
+import { StudentActivePetPreview } from "@/features/student/pets/services/studentPetServerService";
 import { cn } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
 import { Sparkles } from "lucide-react";
@@ -24,14 +26,57 @@ function getServerSnapshot() {
   return false;
 }
 
+const ELEMENT_CARD_THEMES: Record<
+  PetElementValue,
+  { cardBg: string; glowBg: string; badgeClass: string }
+> = {
+  [PetElementEnum.GRASS]: {
+    cardBg: "from-[#7CE39C] via-[#3BC873] to-[#1A9855]",
+    glowBg: "bg-emerald-100/50",
+    badgeClass: "text-emerald-900",
+  },
+  [PetElementEnum.FIRE]: {
+    cardBg: "from-[#FFB36B] via-[#FF7A38] to-[#E2441E]",
+    glowBg: "bg-orange-100/50",
+    badgeClass: "text-orange-950",
+  },
+  [PetElementEnum.WATER]: {
+    cardBg: "from-[#7DD8FF] via-[#34A8F8] to-[#1772D6]",
+    glowBg: "bg-sky-100/50",
+    badgeClass: "text-sky-950",
+  },
+  [PetElementEnum.ELECTRIC]: {
+    cardBg: "from-[#FFE853] via-[#FFBE18] to-[#F58700]",
+    glowBg: "bg-yellow-100/50",
+    badgeClass: "text-amber-900",
+  },
+  [PetElementEnum.NORMAL]: {
+    cardBg: "from-[#F7E3BE] via-[#E8BE7D] to-[#C98E46]",
+    glowBg: "bg-amber-50/55",
+    badgeClass: "text-amber-950",
+  },
+  [PetElementEnum.FIGHTING]: {
+    cardBg: "from-[#F88B9D] via-[#E3526B] to-[#B82846]",
+    glowBg: "bg-rose-100/50",
+    badgeClass: "text-rose-950",
+  },
+};
+
 export interface PiggyBankCardProps {
   className?: string;
+  activePet?: StudentActivePetPreview | null;
 }
 
-export function PiggyBankCard({ className }: PiggyBankCardProps = {}) {
+export function PiggyBankCard({
+  className,
+  activePet = null,
+}: PiggyBankCardProps = {}) {
   const { student } = useUserStore();
   const piggyTitle = student?.piggy_title || "HEO ĐẤT CỦA BẠN";
   const currentCoins = student?.current_coins ?? 0;
+  const cardTheme = activePet
+    ? ELEMENT_CARD_THEMES[activePet.element]
+    : ELEMENT_CARD_THEMES[PetElementEnum.ELECTRIC];
   const isMobileDevice = useSyncExternalStore(subscribeMediaQuery, getMobileTouchSnapshot, getServerSnapshot);
 
   // Kích hoạt xin quyền con quay hồi chuyển trên iOS 13+ khi người dùng chạm vào thẻ
@@ -68,7 +113,10 @@ export function PiggyBankCard({ className }: PiggyBankCardProps = {}) {
       <div
         onClick={handleDeviceMotionPermission}
         onTouchStart={handleDeviceMotionPermission}
-        className="relative w-full h-full bg-gradient-to-b from-[#FFE853] via-[#FFBE18] to-[#F58700] rounded-[32px] border-4 border-white shadow-[0_18px_40px_rgba(0,30,80,0.2),inset_0_3px_2px_rgba(255,255,255,0.85),inset_0_-4px_6px_rgba(180,80,0,0.2)] p-4 sm:p-5 pt-9 sm:pt-10 pb-5 sm:pb-6 flex flex-col justify-between items-center overflow-visible min-h-[450px] sm:min-h-[480px] lg:min-h-0 cursor-pointer"
+        className={cn(
+          "relative w-full h-full bg-gradient-to-b rounded-[32px] border-4 border-white shadow-[0_18px_40px_rgba(0,30,80,0.2),inset_0_3px_2px_rgba(255,255,255,0.85),inset_0_-4px_6px_rgba(15,23,42,0.18)] p-4 sm:p-5 pt-9 sm:pt-10 pb-5 sm:pb-6 flex flex-col justify-between items-center overflow-visible min-h-[450px] sm:min-h-[480px] lg:min-h-0 cursor-pointer",
+          cardTheme.cardBg
+        )}
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* Curved Orange Header Banner (Luôn căn giữa tuyệt đối) */}
@@ -188,8 +236,13 @@ export function PiggyBankCard({ className }: PiggyBankCardProps = {}) {
         {/* Sunburst Rays radiating from behind the pig mascot */}
         <div className="absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[440px] h-[440px] bg-[repeating-conic-gradient(from_0deg,_rgba(255,255,255,0.2)_0deg_15deg,_transparent_15deg_30deg)] rounded-full blur-[0.5px] opacity-45" />
 
-        {/* Radiant golden ambient glow spotlight behind the pig */}
-        <div className="absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-yellow-100/50 rounded-full blur-2xl" />
+        {/* Radiant ambient glow spotlight behind mascot */}
+        <div
+          className={cn(
+            "absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-2xl",
+            cardTheme.glowBg
+          )}
+        />
       </div>
 
       {/* Floating 3D Gold Coins with Depth of Field & Natural Distribution */}
@@ -278,18 +331,41 @@ export function PiggyBankCard({ className }: PiggyBankCardProps = {}) {
             </svg>
           </div>
 
-          {/* Pig Mascot Image */}
+          {/* Active Pet hoặc Fallback Heo Đất */}
           <div className="relative w-full h-full z-10">
-            <Image
-              src="/pig.webp"
-              alt="Heo Đất"
-              fill
-              sizes="(max-width: 640px) 176px, (max-width: 768px) 192px, (max-width: 1024px) 208px, 224px"
-              priority
-              className="object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)]"
-            />
+            {activePet ? (
+              <Image
+                src={getPetSpriteUrl(activePet.spriteId)}
+                alt={activePet.name}
+                fill
+                sizes="(max-width: 640px) 176px, (max-width: 768px) 192px, (max-width: 1024px) 208px, 224px"
+                priority
+                unoptimized
+                className="object-contain object-bottom p-2 pb-4 sm:p-3 sm:pb-5 drop-shadow-[0_12px_18px_rgba(120,50,0,0.22)] animate-[floatSlow_3.6s_ease-in-out_infinite]"
+              />
+            ) : (
+              <Image
+                src="/pig.webp"
+                alt="Heo Đất"
+                fill
+                sizes="(max-width: 640px) 176px, (max-width: 768px) 192px, (max-width: 1024px) 208px, 224px"
+                priority
+                className="object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)]"
+              />
+            )}
           </div>
         </div>
+
+        {activePet && (
+          <div
+            className={cn(
+              "mt-1 px-3 py-0.5 rounded-full bg-white/85 border border-white shadow-xs text-xs font-extrabold tracking-wide",
+              cardTheme.badgeClass
+            )}
+          >
+            {activePet.name} • Lv.{activePet.currentStage}
+          </div>
+        )}
       </div>
 
       {/* Gamified 3D Gold Coin Vault Card at Bottom - cách đều heo đất như màn hình lớn */}

@@ -23,6 +23,7 @@ export function usePetShopPurchase() {
     setIsPurchasing,
     closePetModal,
     closeFoodModal,
+    setPurchasedPetSuccess,
   } = usePetShopContext();
 
   const handleConfirmPurchasePet = useCallback(
@@ -48,27 +49,23 @@ export function usePetShopPurchase() {
         setStudent({ current_coins: res.current_coins });
 
         await mutateShop(
-          (prev) =>
-            prev
-              ? {
-                  ...prev,
-                  ownedPetIds: prev.ownedPetIds.includes(pet.id)
-                    ? prev.ownedPetIds
-                    : [...prev.ownedPetIds, pet.id],
-                  currentCoins: res.current_coins,
-                }
-              : prev,
+          (prev) => {
+            const base = prev ?? shopData;
+            return {
+              ...base,
+              ownedPetIds: base.ownedPetIds.includes(pet.id)
+                ? base.ownedPetIds
+                : [...base.ownedPetIds, pet.id],
+              currentCoins: res.current_coins,
+            };
+          },
           { revalidate: false }
         );
         void globalMutate(CACHE_KEYS.PETS.STUDENT_BAG);
 
         setIsPurchasing(false);
-        closePetModal();
-        toast.success(
-          res.is_active
-            ? `Chúc mừng! Đã đón ${pet.name} và tự động xuất trận cùng bé!`
-            : `Chúc mừng! Bé đã đón ${pet.name} về Túi đồ thành công!`
-        );
+        closePetModal(true);
+        setPurchasedPetSuccess({ pet, isActive: res.is_active });
       } catch (error: unknown) {
         setIsPurchasing(false);
         const err = error instanceof Error ? error : new Error(String(error));
@@ -82,8 +79,9 @@ export function usePetShopPurchase() {
       isPurchasing,
       mutateShop,
       setIsPurchasing,
+      setPurchasedPetSuccess,
       setStudent,
-      shopData.ownedPetIds,
+      shopData,
     ]
   );
 
@@ -105,19 +103,19 @@ export function usePetShopPurchase() {
         setStudent({ current_coins: res.current_coins });
 
         await mutateShop(
-          (prev) =>
-            prev
-              ? {
-                  ...prev,
-                  currentCoins: res.current_coins,
-                }
-              : prev,
+          (prev) => {
+            const base = prev ?? shopData;
+            return {
+              ...base,
+              currentCoins: res.current_coins,
+            };
+          },
           { revalidate: false }
         );
         void globalMutate(CACHE_KEYS.PETS.STUDENT_BAG);
 
         setIsPurchasing(false);
-        closeFoodModal();
+        closeFoodModal(true);
         toast.success(`Đã mua ${food.name} và cất vào Túi đồ!`);
       } catch (error: unknown) {
         setIsPurchasing(false);
@@ -133,6 +131,7 @@ export function usePetShopPurchase() {
       mutateShop,
       setIsPurchasing,
       setStudent,
+      shopData,
     ]
   );
 

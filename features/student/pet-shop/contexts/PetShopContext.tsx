@@ -12,6 +12,11 @@ import {
   StudentPetShopInitialData,
 } from "../types";
 
+export interface PurchasedPetSuccessState {
+  pet: PetShopItem;
+  isActive: boolean;
+}
+
 interface PetShopContextValue {
   shopData: StudentPetShopInitialData;
   mutateShop: KeyedMutator<StudentPetShopInitialData>;
@@ -20,12 +25,15 @@ interface PetShopContextValue {
   setActiveTab: (tab: PetShopTab) => void;
   selectedPet: PetShopItem | null;
   selectedFood: PetFoodItem | null;
+  purchasedPetSuccess: PurchasedPetSuccessState | null;
+  setPurchasedPetSuccess: (state: PurchasedPetSuccessState | null) => void;
+  closePurchasedPetSuccess: () => void;
   isPurchasing: boolean;
   setIsPurchasing: (busy: boolean) => void;
   openPetModal: (pet: PetShopItem) => void;
-  closePetModal: () => void;
+  closePetModal: (force?: boolean) => void;
   openFoodModal: (food: PetFoodItem) => void;
-  closeFoodModal: () => void;
+  closeFoodModal: (force?: boolean) => void;
 }
 
 const PetShopContext = createContext<PetShopContextValue | null>(null);
@@ -42,6 +50,8 @@ export function PetShopProvider({
   const [activeTab, setActiveTab] = useState<PetShopTab>("pets");
   const [selectedPet, setSelectedPet] = useState<PetShopItem | null>(null);
   const [selectedFood, setSelectedFood] = useState<PetFoodItem | null>(null);
+  const [purchasedPetSuccess, setPurchasedPetSuccess] =
+    useState<PurchasedPetSuccessState | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
 
   const { data: shopData = initialData, mutate: mutateShop } = useSWR(
@@ -61,19 +71,29 @@ export function PetShopProvider({
     setSelectedPet(pet);
   }, []);
 
-  const closePetModal = useCallback(() => {
-    if (isPurchasing) return;
-    setSelectedPet(null);
-  }, [isPurchasing]);
+  const closePetModal = useCallback(
+    (force = false) => {
+      if (isPurchasing && !force) return;
+      setSelectedPet(null);
+    },
+    [isPurchasing]
+  );
 
   const openFoodModal = useCallback((food: PetFoodItem) => {
     setSelectedFood(food);
   }, []);
 
-  const closeFoodModal = useCallback(() => {
-    if (isPurchasing) return;
-    setSelectedFood(null);
-  }, [isPurchasing]);
+  const closeFoodModal = useCallback(
+    (force = false) => {
+      if (isPurchasing && !force) return;
+      setSelectedFood(null);
+    },
+    [isPurchasing]
+  );
+
+  const closePurchasedPetSuccess = useCallback(() => {
+    setPurchasedPetSuccess(null);
+  }, []);
 
   return (
     <PetShopContext.Provider
@@ -85,6 +105,9 @@ export function PetShopProvider({
         setActiveTab,
         selectedPet,
         selectedFood,
+        purchasedPetSuccess,
+        setPurchasedPetSuccess,
+        closePurchasedPetSuccess,
         isPurchasing,
         setIsPurchasing,
         openPetModal,

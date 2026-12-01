@@ -38,16 +38,16 @@ export function usePetBagActions() {
       try {
         await studentPetService.deployPet(petId);
         await mutateBag(
-          (prev) =>
-            prev
-              ? {
-                  ...prev,
-                  ownedPets: prev.ownedPets.map((item) => ({
-                    ...item,
-                    isActive: item.petId === petId,
-                  })),
-                }
-              : prev,
+          (prev) => {
+            const base = prev ?? bagData;
+            return {
+              ...base,
+              ownedPets: base.ownedPets.map((item) => ({
+                ...item,
+                isActive: item.petId === petId,
+              })),
+            };
+          },
           { revalidate: false }
         );
         toast.success(`${target.currentEvolution.name} đã sẵn sàng xuất trận!`);
@@ -58,7 +58,7 @@ export function usePetBagActions() {
         setIsBusy(false);
       }
     },
-    [isBusy, mutateBag, resolvedPets, setIsBusy]
+    [bagData, isBusy, mutateBag, resolvedPets, setIsBusy]
   );
 
   const handleFeedPet = useCallback(
@@ -74,10 +74,10 @@ export function usePetBagActions() {
 
         await mutateBag(
           (prev) => {
-            if (!prev) return prev;
+            const base = prev ?? bagData;
             return {
-              ...prev,
-              ownedPets: prev.ownedPets.map((item) =>
+              ...base,
+              ownedPets: base.ownedPets.map((item) =>
                 item.petId === petId
                   ? {
                       ...item,
@@ -87,7 +87,7 @@ export function usePetBagActions() {
                     }
                   : item
               ),
-              foods: prev.foods
+              foods: base.foods
                 .map((f) =>
                   f.food.id === foodId
                     ? { ...f, quantity: res.remaining_food_qty }
@@ -130,7 +130,7 @@ export function usePetBagActions() {
       }
     },
     [
-      bagData.foods,
+      bagData,
       closeFoodModal,
       isBusy,
       mutateBag,

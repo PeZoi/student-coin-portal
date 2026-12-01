@@ -15,6 +15,7 @@ import { StudentPetShopInitialData } from "../types";
 import { PetFoodCard } from "./PetFoodCard";
 import { PetFoodModal } from "./PetFoodModal";
 import { PetPurchaseModal } from "./PetPurchaseModal";
+import { PetPurchaseSuccessModal } from "./PetPurchaseSuccessModal";
 import { PetShopCard } from "./PetShopCard";
 
 interface PetShopViewProps {
@@ -36,10 +37,12 @@ function PetShopContent() {
     setActiveTab,
     selectedPet,
     selectedFood,
+    purchasedPetSuccess,
     openPetModal,
     closePetModal,
     openFoodModal,
     closeFoodModal,
+    closePurchasedPetSuccess,
   } = usePetShopContext();
 
   const { displayedPets, displayedFoods, ownedSet, counts } =
@@ -201,6 +204,12 @@ function PetShopContent() {
         isPurchasing={isPurchasing}
         onClose={closeFoodModal}
         onConfirmPurchase={handleConfirmPurchaseFood}
+      />
+
+      {/* Popup chúc mừng mua thú cưng thành công */}
+      <PetPurchaseSuccessModal
+        purchasedPet={purchasedPetSuccess}
+        onClose={closePurchasedPetSuccess}
       />
     </div>
   );

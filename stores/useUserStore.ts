@@ -24,7 +24,7 @@ export interface StudentSessionPayload {
  */
 export function buildStudentProfile(payload: StudentSessionPayload): StudentProfile {
   const displayName = getDisplayName(payload.full_name);
-  const piggyTitle = `HEO ĐẤT CỦA ${displayName.toUpperCase()}`;
+  const piggyTitle = `THÚ CƯNG CỦA ${displayName.toUpperCase()}`;
   const avatar = payload.avatar_url || "/avatar.jpg";
   const coins = payload.current_coins ?? 0;
   const className = payload.class_name || "Lớp học";

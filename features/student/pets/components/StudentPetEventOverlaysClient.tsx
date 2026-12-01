@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { CACHE_KEYS } from "@/constants";
 import { StudentPetOverlayEvents, UnseenEvolutionItem } from "../types";
@@ -14,6 +15,7 @@ interface StudentPetEventOverlaysClientProps {
 export function StudentPetEventOverlaysClient({
   initialEvents,
 }: StudentPetEventOverlaysClientProps) {
+  const router = useRouter();
   const { mutate } = useSWRConfig();
   const [isGachaOpen, setIsGachaOpen] = useState(
     initialEvents.shouldShowStarterGacha
@@ -25,6 +27,7 @@ export function StudentPetEventOverlaysClient({
   const handleStarterClaimed = () => {
     void mutate(CACHE_KEYS.PETS.STUDENT_BAG);
     void mutate(CACHE_KEYS.PETS.STUDENT_SHOP);
+    router.refresh();
   };
 
   const handleCloseGacha = () => {

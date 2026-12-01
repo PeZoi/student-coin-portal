@@ -1,4 +1,9 @@
-import { DEFAULT_PET_SETTING, FoodSizeEnum } from "@/constants";
+import {
+  DEFAULT_PET_SETTING,
+  FoodSizeEnum,
+  PetElementEnum,
+  PetElementValue,
+} from "@/constants";
 import {
   FoodColorTheme,
   FoodSize,
@@ -334,5 +339,81 @@ export async function getStudentPetOverlayEventsServer(
     shouldShowStarterGacha,
     starterPreviewSprites,
     unseenEvolutions,
+  };
+}
+
+export interface StudentActivePetPreview {
+  studentPetId: string;
+  petId: string;
+  name: string;
+  element: PetElementValue;
+  spriteId: number;
+  currentStage: 1 | 2 | 3;
+}
+
+const VALID_PET_ELEMENTS = new Set<string>(Object.values(PetElementEnum));
+
+/**
+ * Lấy thông tin thú cưng đang được học sinh chọn xuất trận (hiển thị ngoài Dashboard)
+ */
+export async function getStudentActivePetServer(
+  studentId: string
+): Promise<StudentActivePetPreview | null> {
+  const { data } = await supabase
+    .from("student_pets")
+    .select(
+      "id, pet_id, current_stage, pets(name, element, pet_evolutions(stage, name, sprite_id))"
+    )
+    .eq("student_id", studentId)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!data) return null;
+
+  const row = data as unknown as {
+    id: string;
+    pet_id: string;
+    current_stage: number;
+    pets:
+      | {
+          name: string;
+          element: string;
+          pet_evolutions: { stage: number; name: string; sprite_id: number }[] | null;
+        }
+      | {
+          name: string;
+          element: string;
+          pet_evolutions: { stage: number; name: string; sprite_id: number }[] | null;
+        }[]
+      | null;
+  };
+
+  const petRow = unwrapSingle(row.pets);
+  if (!petRow) return null;
+
+  const evolutions = [...(petRow.pet_evolutions ?? [])].sort(
+    (a, b) => a.stage - b.stage
+  );
+  const currentEvo =
+    evolutions.find((e) => e.stage === row.current_stage) ?? evolutions[0];
+  if (!currentEvo) return null;
+
+  const currentStage = (
+    row.current_stage === 3 ? 3 : row.current_stage === 2 ? 2 : 1
+  ) as 1 | 2 | 3;
+
+  const element = (
+    VALID_PET_ELEMENTS.has(petRow.element)
+      ? petRow.element
+      : PetElementEnum.ELECTRIC
+  ) as PetElementValue;
+
+  return {
+    studentPetId: row.id,
+    petId: row.pet_id,
+    name: currentEvo.name || petRow.name,
+    element,
+    spriteId: currentEvo.sprite_id,
+    currentStage,
   };
 }
