@@ -8,7 +8,7 @@ import { getManageTeachersServer } from "@/features/teacher/teacher-management/s
 import { createTeacherSchema } from "@/features/teacher/teacher-management/schemas/teacherSchemas";
 import { AvailableTeacherItem } from "@/features/teacher/class-management/types";
 import { TeacherStaffItem, StaffRole } from "@/features/teacher/teacher-management/types";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 import { escapeSqlWildcards } from "@/lib/utils";
 
 export type { AvailableTeacherItem };
@@ -162,9 +162,7 @@ export async function POST(req: Request) {
       return apiError("Không thể tạo tài khoản giáo viên. Vui lòng thử lại sau.");
     }
 
-    const formattedDate = createdUser.created_at
-      ? format(new Date(createdUser.created_at), "dd/MM/yyyy")
-      : "";
+    const formattedDate = formatDate(createdUser.created_at, "dd/MM/yyyy", "");
 
     const responseItem: TeacherStaffItem = {
       id: createdUser.id,

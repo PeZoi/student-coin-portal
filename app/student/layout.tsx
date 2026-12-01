@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { connection } from "next/server";
 import { StudentNavbar } from "@/features/student/dashboard/components/StudentNavbar";
 import { StudentMaintenanceView } from "@/features/student/dashboard/components/StudentMaintenanceView";
+import { StudentPetEventOverlays } from "@/features/student/pets/components/StudentPetEventOverlays";
 import { getMaintenanceSettingConfig } from "@/lib/system/serverConfig";
 
 /**
@@ -50,6 +51,11 @@ export default function StudentLayout({
       {/* Lớp phủ bảo trì cổng học sinh (chỉ render khi Admin bật chế độ bảo trì) */}
       <Suspense fallback={null}>
         <StudentMaintenanceOverlay />
+      </Suspense>
+
+      {/* Popup Gacha Thú cưng khởi đầu & Chúc mừng Tiến hóa */}
+      <Suspense fallback={null}>
+        <StudentPetEventOverlays />
       </Suspense>
     </div>
   );

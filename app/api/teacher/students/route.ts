@@ -16,7 +16,7 @@ import {
 } from "@/features/teacher/student-management/services/studentServerService";
 import { createStudentSchema } from "@/features/teacher/student-management/schemas/studentSchemas";
 import { StudentItem } from "@/features/teacher/student-management/types";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 
 /**
  * GET /api/teacher/students
@@ -193,7 +193,7 @@ export async function POST(req: Request) {
       locked_until: null,
       lock_remaining_text: null,
       last_login_at: null,
-      created_at: format(new Date(newStudent.created_at), "dd/MM/yyyy"),
+      created_at: formatDate(newStudent.created_at, "dd/MM/yyyy", ""),
     };
 
     return apiSuccess<StudentItem>(

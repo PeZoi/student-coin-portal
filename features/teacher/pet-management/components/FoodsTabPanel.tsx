@@ -5,13 +5,14 @@ import {
   Flame,
   Pencil,
   Search,
+  ShoppingBag,
   Sparkles,
   UtensilsCrossed,
 } from "lucide-react";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
-import { getItemSpriteUrl } from "@/features/student/pet-shop/data/mockFoodData";
+import { getItemSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
-import { FOOD_COLOR_THEME_META, FOOD_SIZE_META } from "../constants/mockData";
+import { FOOD_COLOR_THEME_META, FOOD_SIZE_META } from "../constants/petUiMeta";
 import { FoodSize, ManagedFoodItem } from "../types";
 import { InlinePriceEditor } from "./InlinePriceEditor";
 
@@ -110,6 +111,7 @@ export function FoodsTabPanel({
           {foods.map((food) => {
             const themeMeta = FOOD_COLOR_THEME_META[food.colorTheme];
             const sizeMeta = FOOD_SIZE_META[food.size];
+            const salesCount = food.salesCount ?? 0;
             const expPer10Coins =
               food.priceCoins > 0
                 ? ((food.expGain / food.priceCoins) * 10).toFixed(1)
@@ -194,20 +196,14 @@ export function FoodsTabPanel({
                           type="button"
                           role="switch"
                           aria-checked={food.isActive}
-                          disabled={!isAdmin}
                           onClick={() => onToggleActive(food.id)}
                           title={
-                            isAdmin
-                              ? food.isActive
+                              food.isActive
                                 ? "Nhấn để tạm ẩn thực phẩm khỏi cửa hàng"
                                 : "Nhấn để mở bán lại thực phẩm"
-                              : "Chỉ Admin mới có quyền đổi trạng thái"
                           }
                           className={cn(
-                            "relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                            isAdmin
-                              ? "cursor-pointer"
-                              : "cursor-not-allowed opacity-60",
+                            "relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none cursor-pointer",
                             food.isActive ? "bg-emerald-500" : "bg-slate-400"
                           )}
                         >
@@ -300,7 +296,7 @@ export function FoodsTabPanel({
                   </div>
                 </div>
 
-                {/* Footer Giá xu & Hành động */}
+                {/* Footer Giá xu, Lượt bán & Hành động */}
                 <div
                   className={cn(
                     "px-5 py-3.5 border-t flex items-center justify-between gap-2 flex-wrap transition-colors",
@@ -311,14 +307,29 @@ export function FoodsTabPanel({
                 >
                   <InlinePriceEditor
                     priceCoins={food.priceCoins}
-                    canEdit={isAdmin}
                     onSavePrice={(newPrice) =>
                       onQuickUpdatePrice(food.id, newPrice)
                     }
                   />
 
-                  {isAdmin && (
-                    <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div
+                      title={`Đã bán ${salesCount.toLocaleString("vi-VN")} lượt thực phẩm này`}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
+                        food.isActive
+                          ? "bg-white border-slate-200/90 text-slate-600 shadow-2xs"
+                          : "bg-slate-100 border-slate-300 text-slate-500"
+                      )}
+                    >
+                      <ShoppingBag
+                        className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{salesCount.toLocaleString("vi-VN")}</span>
+                    </div>
+
+                    {isAdmin && (
                       <button
                         type="button"
                         onClick={() => onEditFood(food)}
@@ -327,8 +338,8 @@ export function FoodsTabPanel({
                         <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Chỉnh sửa</span>
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </article>
             );

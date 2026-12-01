@@ -4,9 +4,11 @@ import {
   AlertTriangle,
   ArrowRight,
   Coins,
+  Gift,
   Info,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import {
@@ -15,23 +17,30 @@ import {
   onlyNumberKeyDown,
   parseFormattedNumber,
 } from "@/lib/utils";
-import { LevelConfigErrors } from "../hooks/usePetManagement";
-import { LevelStageConfig, PetLevelSystemConfig } from "../types";
+import { PetSettingConfig } from "@/types/systemConfig";
+import {
+  LevelConfigErrors,
+  LevelStageConfig,
+  PetLevelSystemConfig,
+} from "../types";
 
 interface LevelConfigPanelProps {
   config: PetLevelSystemConfig;
+  petSetting: PetSettingConfig;
   isAdmin: boolean;
   isDirty: boolean;
+  isSaving: boolean;
   errors: LevelConfigErrors;
   twoLevelPetsCount: number;
   threeLevelPetsCount: number;
-  avgFoodExp: number;
   onUpdateStage: <K extends keyof LevelStageConfig>(
     system: "twoLevel" | "threeLevel",
     stageIndex: number,
     field: K,
     value: LevelStageConfig[K]
   ) => void;
+  onUpdateRatio: (ratio: number) => void;
+  onToggleStarterGacha: () => void;
   onReset: () => void;
   onSave: () => void;
 }
@@ -56,7 +65,6 @@ function LevelRuleCard({
   onUpdateStage,
 }: LevelRuleCardProps) {
   const isBlue = accentTheme === "blue";
-  // Các mốc nâng cấp (bỏ qua Lv.1 vì Lv.1 là mốc sơ sinh = 0 EXP, 0 xu)
   const upgradeStages = rule.stages.slice(1);
 
   return (
@@ -66,7 +74,6 @@ function LevelRuleCard({
         isBlue ? "border-[#CFE1FB]" : "border-purple-200"
       )}
     >
-      {/* Card Header gọn gàng */}
       <div
         className={cn(
           "px-5 py-4 border-b flex items-center justify-between gap-3",
@@ -98,7 +105,7 @@ function LevelRuleCard({
               {rule.label}
             </h3>
             <p className="text-xs text-[#64748B]">
-              Cấu hình số xu cần thiết để đạt mốc EXP lên cấp
+              Cấu hình mốc EXP tích lũy cần đạt để thú cưng tiến hóa
             </p>
           </div>
         </div>
@@ -115,29 +122,22 @@ function LevelRuleCard({
         </span>
       </div>
 
-      {/* Danh sách các mốc nâng cấp */}
       <div className="p-5 space-y-4 flex-1">
         {upgradeStages.map((stage, idx) => {
-          const stageIndex = idx + 1; // stageIndex thực tế trong mảng rule.stages
+          const stageIndex = idx + 1;
           const fromLevel = stage.level - 1;
           const toLevel = stage.level;
           const isMax = stage.level === rule.stages.length;
           const expVal = stage.requiredExp;
-          const coinsVal =
-            stage.requiredCoins ??
-            (stage.requiredExp > 0
-              ? Math.round((stage.requiredExp / 100) * 60)
-              : 0);
+          const coinsVal = stage.requiredCoins ?? 0;
 
-          const ratio =
-            coinsVal > 0 ? (expVal / coinsVal).toFixed(2) : "0";
+          const ratio = coinsVal > 0 ? (expVal / coinsVal).toFixed(2) : "0";
 
           return (
             <div
               key={`${systemKey}-stage-${stage.level}`}
               className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/50"
             >
-              {/* Tiêu đề mốc cấp & Tỷ lệ */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <span
@@ -159,26 +159,19 @@ function LevelRuleCard({
                   </span>
 
                   <span className="text-xs text-slate-500 font-medium">
-                    Tỷ lệ:{" "}
+                    Tỷ lệ tham chiếu:{" "}
                     <strong className="text-slate-800 tabular-nums">
                       {ratio} EXP
                     </strong>{" "}
                     / 1 xu
                   </span>
                 </div>
-
-                {stage.bonusCoinsOnReach > 0 && (
-                  <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md tabular-nums">
-                    +{stage.bonusCoinsOnReach} xu thưởng khi đạt cấp
-                  </span>
-                )}
               </div>
 
-              {/* 2 Ô nhập chính: Lượng EXP & Số xu cần thiết */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Lượng EXP cần để lên cấp
+                    Tổng EXP tích lũy cần đạt
                   </label>
                   <div className="relative">
                     <input
@@ -205,7 +198,7 @@ function LevelRuleCard({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Số xu cần để lên EXP này
+                    Số xu ước tính tương ứng
                   </label>
                   <div className="relative">
                     <input
@@ -250,16 +243,23 @@ function LevelRuleCard({
 
 export function LevelConfigPanel({
   config,
+  petSetting,
   isAdmin,
   isDirty,
+  isSaving,
   errors,
   twoLevelPetsCount,
   threeLevelPetsCount,
   onUpdateStage,
+  onUpdateRatio,
+  onToggleStarterGacha,
   onReset,
   onSave,
 }: LevelConfigPanelProps) {
-  const hasErrors = Boolean(errors.twoLevel || errors.threeLevel);
+  const hasErrors = Boolean(
+    errors.twoLevel || errors.threeLevel || errors.ratio
+  );
+  const sampleExpFrom100Coins = Math.floor(100 * petSetting.coin_to_exp_ratio);
 
   return (
     <div className="space-y-5 pb-20">
@@ -272,10 +272,10 @@ export function LevelConfigPanel({
           />
           <div className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
             <p className="font-bold">
-              Cấu hình tỷ lệ Xu để tăng EXP chung cho toàn bộ Thú cưng
+              Cấu hình mốc Level tiến hóa &amp; Tỷ lệ thưởng EXP thụ động
             </p>
             <p className="text-xs text-[#475569] mt-0.5">
-              Thiết lập trực tiếp lượng EXP yêu cầu và số xu tương ứng cần bỏ ra để thú cưng tiến hóa sang cấp độ tiếp theo.
+              Lưu tổng EXP tích lũy và giữ nguyên cấp độ cao nhất đã đạt (không bao giờ tụt cấp khi chỉnh mốc hoặc trừ xu).
             </p>
           </div>
         </div>
@@ -284,7 +284,7 @@ export function LevelConfigPanel({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              disabled={!isDirty}
+              disabled={!isDirty || isSaving}
               onClick={onReset}
               className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
@@ -293,16 +293,117 @@ export function LevelConfigPanel({
             </button>
             <button
               type="button"
-              disabled={!isDirty || hasErrors}
+              disabled={!isDirty || hasErrors || isSaving}
               onClick={onSave}
               className="h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Lưu cấu hình</span>
+              <span>{isSaving ? "Đang lưu..." : "Lưu cấu hình"}</span>
             </button>
           </div>
         )}
       </div>
+
+      {/* Card Cấu hình Tỷ lệ quy đổi Xu -> EXP thụ động & Quà Gacha khởi đầu */}
+      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xs p-5 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-[#0F172A]">
+              Quy đổi Xu → EXP thụ động (Bài tập &amp; Giơ tay phát biểu)
+            </h3>
+            <p className="text-xs text-[#64748B]">
+              Khi học sinh nhận xu từ làm bài tập hoặc giơ tay phát biểu, duy nhất thú cưng đang xuất trận sẽ được cộng thêm EXP theo tỷ lệ này.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-2.5">
+            <label
+              htmlFor="coin-to-exp-ratio"
+              className="block text-xs font-bold text-slate-700"
+            >
+              Tỷ lệ quy đổi (EXP nhận được cho mỗi 1 xu)
+            </label>
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1 max-w-[180px]">
+                <input
+                  id="coin-to-exp-ratio"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  disabled={!isAdmin}
+                  value={petSetting.coin_to_exp_ratio}
+                  onChange={(e) => {
+                    const parsed = Number.parseFloat(e.target.value);
+                    onUpdateRatio(Number.isFinite(parsed) ? parsed : 0);
+                  }}
+                  className="w-full h-10 pl-3.5 pr-16 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-[#0A62D6] pointer-events-none">
+                  EXP / xu
+                </span>
+              </div>
+
+              <div className="text-xs text-slate-600 font-medium">
+                Ví dụ: Nhận <strong className="text-amber-700">100 xu</strong>{" "}
+                → Pet nhận{" "}
+                <strong className="text-[#0A62D6] tabular-nums">
+                  +{sampleExpFrom100Coins} EXP
+                </strong>
+              </div>
+            </div>
+            {errors.ratio && (
+              <p className="text-xs font-semibold text-rose-600">
+                {errors.ratio}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 flex items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 border border-purple-200 flex items-center justify-center shrink-0">
+                <Gift className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm font-bold text-[#0F172A]">
+                  Tặng Gacha Thú cưng khởi đầu
+                </p>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Cho phép học sinh mới đăng ký mở hộp quà ngẫu nhiên nhận 1 thú cưng đồng hành đầu tiên.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={petSetting.enable_starter_pet_gacha}
+              disabled={!isAdmin}
+              onClick={onToggleStarterGacha}
+              className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer",
+                petSetting.enable_starter_pet_gacha
+                  ? "bg-[#0A62D6]"
+                  : "bg-slate-300"
+              )}
+            >
+              <span
+                className={cn(
+                  "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200",
+                  petSetting.enable_starter_pet_gacha
+                    ? "translate-x-5"
+                    : "translate-x-0"
+                )}
+              />
+            </button>
+          </div>
+        </div>
+      </section>
 
       {/* 2 Cột cấu hình gọn gàng cho Thú cưng 2 Level & Thú cưng 3 Level */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
@@ -340,6 +441,7 @@ export function LevelConfigPanel({
             <div className="flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={onReset}
                 className="h-9 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
               >
@@ -347,12 +449,12 @@ export function LevelConfigPanel({
               </button>
               <button
                 type="button"
-                disabled={hasErrors}
+                disabled={hasErrors || isSaving}
                 onClick={onSave}
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Lưu cấu hình</span>
+                <span>{isSaving ? "Đang lưu..." : "Lưu cấu hình"}</span>
               </button>
             </div>
           </div>

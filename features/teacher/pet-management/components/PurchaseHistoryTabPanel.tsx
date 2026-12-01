@@ -19,8 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
-import { getItemSpriteUrl } from "@/features/student/pet-shop/data/mockFoodData";
-import { getPetSpriteUrl } from "@/features/student/pet-shop/data/mockPetsData";
+import { getItemSpriteUrl, getPetSpriteUrl } from "@/constants";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { PetPurchaseHistoryItem, PetPurchaseItemType } from "../types";

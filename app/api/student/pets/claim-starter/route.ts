@@ -1,0 +1,34 @@
+import { mapPetRpcError } from "@/features/student/pets/schemas/studentPetSchemas";
+import { StarterGachaResult } from "@/features/student/pets/types";
+import { apiError, apiSuccess } from "@/lib/api/response";
+import { authorizeStudentRequest } from "@/lib/auth/guard";
+import { supabase } from "@/lib/supabase/db";
+
+export async function POST(req: Request) {
+  try {
+    const auth = await authorizeStudentRequest(req);
+    if (!auth.success) return auth.response;
+
+    const { data, error } = await supabase.rpc("claim_starter_pet_gacha", {
+      p_student_id: auth.session.userId,
+    });
+
+    if (error) {
+      const mapped = mapPetRpcError(
+        error.message,
+        "Không thể mở quà thú cưng khởi đầu."
+      );
+      return apiError(mapped.message, mapped.status);
+    }
+
+    const result = data as StarterGachaResult;
+    return apiSuccess(
+      result,
+      `Chúc mừng bé đã nhận được ${result.pet.name}!`
+    );
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    console.error("POST /api/student/pets/claim-starter error:", err.message);
+    return apiError("Không thể mở hộp quà thú cưng khởi đầu.");
+  }
+}

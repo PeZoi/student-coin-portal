@@ -1,12 +1,10 @@
-export type PetElement =
-  | "grass"
-  | "fire"
-  | "water"
-  | "electric"
-  | "normal"
-  | "fighting";
+import { FoodColorThemeValue, FoodSizeValue, PetElementValue } from "@/constants";
 
+export type PetElement = PetElementValue;
+export type FoodSize = FoodSizeValue;
+export type FoodColorTheme = FoodColorThemeValue;
 export type PetEvolutionCount = 2 | 3;
+export type PetShopTab = "pets" | "foods";
 
 export interface PetEvolutionStage {
   spriteId: number;
@@ -16,33 +14,31 @@ export interface PetEvolutionStage {
 
 export interface PetShopItem {
   id: string;
+  code: string;
   spriteId: number;
   name: string;
-  subtitle: string;
   element: PetElement;
-  elementLabel: string;
   priceCoins: number;
-  /** Tổng số cấp tiến hóa (2 hoặc 3) */
   evolutionStages: PetEvolutionCount;
-  /** Danh sách các dạng tiến hóa để học sinh xem trước */
   evolutions: PetEvolutionStage[];
-  /** Trạng thái đã mua mặc định (mock) */
-  defaultOwned?: boolean;
 }
-
-/** Phân loại kích cỡ thực phẩm: Nhỏ, Trung bình, Lớn, Đặc biệt */
-export type FoodSize = "small" | "medium" | "large" | "special";
 
 export interface PetFoodItem {
   id: string;
+  code: string;
   name: string;
-  filename: string; // Tên file trong folder sprites/items/dream-world
+  filename: string;
   size: FoodSize;
-  sizeLabel: string; // "Nhỏ", "Vừa", "Lớn", "Đặc biệt"
-  expGain: number; // Điểm kinh nghiệm tăng cho thú cưng
-  priceCoins: number; // Giá xu
-  description: string; // Mô tả công dụng thú vị
-  colorTheme: "amber" | "emerald" | "purple" | "sky" | "rose";
+  sizeLabel: string;
+  expGain: number;
+  priceCoins: number;
+  description: string;
+  colorTheme: FoodColorTheme;
 }
 
-export type PetShopTab = "pets" | "foods";
+export interface StudentPetShopInitialData {
+  pets: PetShopItem[];
+  foods: PetFoodItem[];
+  ownedPetIds: string[];
+  currentCoins: number;
+}

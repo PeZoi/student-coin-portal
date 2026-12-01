@@ -1,20 +1,16 @@
 import {
-  FoodSize,
-  PetElement,
-  PetEvolutionCount,
-  PetEvolutionStage,
-  PetFoodItem,
-  PetShopItem,
-} from "@/features/student/pet-shop/types";
+  FoodColorThemeValue,
+  FoodSizeValue,
+  PetElementValue,
+  PetOrderItemTypeValue,
+} from "@/constants";
+import { PetSettingConfig } from "@/types/systemConfig";
 
-export type {
-  FoodSize,
-  PetElement,
-  PetEvolutionCount,
-  PetEvolutionStage,
-  PetFoodItem,
-  PetShopItem,
-};
+export type PetElement = PetElementValue;
+export type FoodSize = FoodSizeValue;
+export type FoodColorTheme = FoodColorThemeValue;
+export type PetEvolutionCount = 2 | 3;
+export type PetPurchaseItemType = PetOrderItemTypeValue;
 
 export type PetManagementTab =
   | "pets"
@@ -22,7 +18,11 @@ export type PetManagementTab =
   | "level_config"
   | "purchase_history";
 
-export type PetPurchaseItemType = "pet" | "food";
+export interface PetEvolutionStage {
+  spriteId: number;
+  name: string;
+  stage: 1 | 2 | 3;
+}
 
 export interface PetPurchaseHistoryItem {
   id: string;
@@ -33,46 +33,70 @@ export interface PetPurchaseHistoryItem {
   itemType: PetPurchaseItemType;
   itemId: string;
   itemName: string;
-  itemFilename?: string; // Tên file sprite Dream World (dành cho thực phẩm)
-  itemSpriteId?: number; // Sprite ID Gen IX (dành cho thú cưng Pokémon)
+  itemFilename?: string;
+  itemSpriteId?: number;
   quantity: number;
   totalCoins: number;
-  purchasedAt: string; // ISO datetime string
+  purchasedAt: string;
 }
-
-export type FoodColorTheme = PetFoodItem["colorTheme"];
 
 export interface ManagedPetItem {
   id: string;
+  code: string;
   spriteId: number;
   name: string;
   priceCoins: number;
   evolutionStages: PetEvolutionCount;
   evolutions: PetEvolutionStage[];
   isActive: boolean;
-  defaultOwned?: boolean;
-  element?: PetElement;
-  /** Số lượng học sinh / người dùng hiện đang sở hữu thú cưng này */
-  ownersCount?: number;
+  element: PetElement;
+  ownersCount: number;
+  totalRevenueCoins: number;
 }
 
-export type ManagedPetFormInput = Omit<ManagedPetItem, "id" | "defaultOwned">;
-
-export interface ManagedFoodItem extends PetFoodItem {
+export type ManagedPetFormInput = {
+  spriteId: number;
+  name: string;
+  priceCoins: number;
+  evolutionStages: PetEvolutionCount;
+  evolutions: PetEvolutionStage[];
   isActive: boolean;
+  element?: PetElement;
+};
+
+export interface ManagedFoodItem {
+  id: string;
+  code: string;
+  name: string;
+  filename: string;
+  size: FoodSize;
+  sizeLabel: string;
+  expGain: number;
+  priceCoins: number;
+  description: string;
+  colorTheme: FoodColorTheme;
+  isActive: boolean;
+  salesCount: number;
+  totalRevenueCoins: number;
 }
 
-export type ManagedFoodFormInput = Omit<ManagedFoodItem, "id">;
+export type ManagedFoodFormInput = {
+  name: string;
+  filename: string;
+  size: FoodSize;
+  sizeLabel: string;
+  expGain: number;
+  priceCoins: number;
+  description: string;
+  colorTheme: FoodColorTheme;
+  isActive: boolean;
+};
 
 export interface LevelStageConfig {
   level: number;
   title: string;
-  /** Tổng EXP tích lũy tối thiểu để đạt tới cấp độ này (Lv.1 luôn bằng 0) */
   requiredExp: number;
-  /** Số xu quy đổi / chi phí xu cần thiết để đạt mốc EXP này */
-  requiredCoins?: number;
-  /** Xu thưởng khuyến khích khi học sinh nuôi thú đạt mốc cấp độ này (0 = không thưởng) */
-  bonusCoinsOnReach: number;
+  requiredCoins: number;
   note: string;
 }
 
@@ -87,17 +111,44 @@ export interface PetLevelSystemConfig {
   threeLevel: PetLevelSystemRule;
 }
 
+export interface PetLevelConfigPayload {
+  levelConfig: PetLevelSystemConfig;
+  petSetting: PetSettingConfig;
+}
+
+export interface LevelConfigErrors {
+  twoLevel?: string;
+  threeLevel?: string;
+  ratio?: string;
+}
+
 export interface PetManagementStats {
   totalPets: number;
   activePets: number;
-  /** Tổng số lượt học sinh đã mua / sở hữu thú cưng */
   totalPetPurchases: number;
+  totalPetRevenueCoins: number;
   totalFoods: number;
   activeFoods: number;
-  /** Tổng số lượt học sinh đã mua thực phẩm */
   totalFoodPurchases: number;
+  totalFoodRevenueCoins: number;
   twoLevelPets: number;
   threeLevelPets: number;
   avgPetPrice: number;
   avgFoodExp: number;
+}
+
+export interface PetOrdersPaginatedResponse {
+  items: PetPurchaseHistoryItem[];
+  totalItems: number;
+  totalPages: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PetManagementInitialData {
+  pets: ManagedPetItem[];
+  foods: ManagedFoodItem[];
+  stats: PetManagementStats;
+  levelConfigData: PetLevelConfigPayload;
+  initialOrders: PetOrdersPaginatedResponse;
 }

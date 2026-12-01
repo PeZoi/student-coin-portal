@@ -12,7 +12,6 @@ import {
 
 interface InlinePriceEditorProps {
   priceCoins: number;
-  canEdit: boolean;
   onSavePrice: (newPrice: number) => void;
 }
 
@@ -21,14 +20,12 @@ interface InlinePriceEditorProps {
  */
 export function InlinePriceEditor({
   priceCoins,
-  canEdit,
   onSavePrice,
 }: InlinePriceEditorProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draftPrice, setDraftPrice] = useState(priceCoins);
 
   const startEditing = () => {
-    if (!canEdit) return;
     setDraftPrice(priceCoins);
     setIsEditing(true);
   };
@@ -43,7 +40,7 @@ export function InlinePriceEditor({
     setIsEditing(false);
   };
 
-  if (isEditing && canEdit) {
+  if (isEditing) {
     return (
       <div className="flex items-center gap-1.5">
         <div className="relative w-28">
@@ -114,17 +111,15 @@ export function InlinePriceEditor({
         <span>{priceCoins.toLocaleString("vi-VN")} xu</span>
       </div>
 
-      {canEdit && (
-        <button
-          type="button"
-          onClick={startEditing}
-          title="Chỉnh giá nhanh"
-          aria-label="Chỉnh giá nhanh"
-          className="w-6 h-6 rounded-md text-slate-400 hover:text-[#0A62D6] hover:bg-[#EAF2FF] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-        >
-          <Pencil className="w-3 h-3" aria-hidden="true" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={startEditing}
+        title="Chỉnh giá nhanh"
+        aria-label="Chỉnh giá nhanh"
+        className="w-6 h-6 rounded-md text-slate-400 hover:text-[#0A62D6] hover:bg-[#EAF2FF] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+      >
+        <Pencil className="w-3 h-3" aria-hidden="true" />
+      </button>
     </div>
   );
 }

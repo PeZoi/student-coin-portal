@@ -6,7 +6,7 @@ import { HttpStatus, StudentMissionStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { updateStudentSchema } from "@/features/teacher/student-management/schemas/studentSchemas";
 import { StudentItem } from "@/features/teacher/student-management/types";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -153,9 +153,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       locked_until: updatedStudent.locked_until ?? null,
       lock_remaining_text: null,
       last_login_at: null,
-      created_at: updatedStudent.created_at
-        ? format(new Date(updatedStudent.created_at), "dd/MM/yyyy")
-        : "",
+      created_at: formatDate(updatedStudent.created_at, "dd/MM/yyyy", ""),
     };
 
     return apiSuccess<StudentItem>(

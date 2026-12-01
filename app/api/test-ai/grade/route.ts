@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HttpStatus } from "@/constants/http";
 import { AiGradingErrorType, AiGradingSeverity } from "@/constants";
+import { formatDate } from "@/lib/date";
 
 /**
  * Kiểu dữ liệu lỗi được AI phát hiện từ bài làm học sinh
@@ -601,7 +602,7 @@ Hãy đọc kỹ ảnh chụp bài viết tay của học sinh, thực hiện ch
                   "Vui lòng chụp lại ảnh bài làm dưới đủ ánh sáng, thẳng góc và không bị cắt chữ.",
                 ],
             detailedReviews: [],
-            gradedAt: new Date().toLocaleTimeString("vi-VN"),
+            gradedAt: formatDate(new Date(), "HH:mm:ss dd/MM/yyyy"),
             _meta: { attempt, ms: r.ms, usage: r.usage, model: chosenModel },
           });
         }
@@ -705,7 +706,7 @@ Hãy đọc kỹ ảnh chụp bài viết tay của học sinh, thực hiện ch
                 ? ["Em hãy mở lại ứng dụng bấm 'Xem đáp án' để ôn lại các câu làm sai nhé!"]
                 : ["Hãy tiếp tục duy trì phong độ xuất sắc này ở các bài thi tiếp theo nhé!"],
             detailedReviews,
-            gradedAt: new Date().toLocaleTimeString("vi-VN"),
+            gradedAt: formatDate(new Date(), "HH:mm:ss dd/MM/yyyy"),
             _meta: { attempt, ms: r.ms, usage: r.usage, model: chosenModel },
           });
         }
@@ -772,7 +773,7 @@ Hãy đọc kỹ ảnh chụp bài viết tay của học sinh, thực hiện ch
           weaknesses: Array.isArray(data.weaknesses) ? data.weaknesses : [],
           suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
           detailedReviews,
-          gradedAt: new Date().toLocaleTimeString("vi-VN"),
+          gradedAt: formatDate(new Date(), "HH:mm:ss dd/MM/yyyy"),
           _meta: { attempt, ms: r.ms, usage: r.usage, model: chosenModel },
         });
       }

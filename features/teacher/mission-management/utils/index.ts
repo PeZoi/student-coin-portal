@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { toValidDate, formatDate, parseDateTime } from "@/lib/date";
 export { normalizeText, getInitials, onlyNumberKeyDown } from "@/lib/utils";
 export { formatDate, parseDateTime };
@@ -118,7 +117,7 @@ export function getMissionDeadlineMeta(
 export function getDefaultMissionDueDate(): string {
   const defaultDate = new Date();
   defaultDate.setDate(defaultDate.getDate() + 2);
-  return format(defaultDate, "yyyy-MM-dd'T'HH:mm");
+  return formatDate(defaultDate, "yyyy-MM-dd'T'HH:mm");
 }
 
 /**
@@ -130,5 +129,5 @@ export function toDatetimeLocalValue(isoString?: string | null): string {
   if (!date) {
     return getDefaultMissionDueDate();
   }
-  return format(date, "yyyy-MM-dd'T'HH:mm");
+  return formatDate(date, "yyyy-MM-dd'T'HH:mm");
 }

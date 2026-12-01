@@ -4,13 +4,14 @@ import React from "react";
 import Image from "next/image";
 import { Eye, Swords, Utensils } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
-import { getPetSpriteUrl } from "@/features/student/pet-shop/data/mockPetsData";
+import { getPetSpriteUrl } from "@/constants";
 import { PetElement } from "@/features/student/pet-shop/types";
 import { cn } from "@/lib/utils";
 import { ResolvedOwnedPet } from "../types";
 
 interface BagPetCardProps {
   item: ResolvedOwnedPet;
+  isBusy?: boolean;
   onSelect: (petId: string) => void;
   onDeploy: (petId: string) => void;
 }
@@ -55,12 +56,18 @@ const STAGE_THEME_BY_ELEMENT: Record<
   },
 };
 
-export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
+export function BagPetCard({
+  item,
+  isBusy = false,
+  onSelect,
+  onDeploy,
+}: BagPetCardProps) {
   const {
-    owned,
     pet,
+    currentStage,
     currentEvolution,
-    expToNextStage,
+    currentStageExp,
+    expNeededForNextStage,
     expPercent,
     isMaxStage,
     isActive,
@@ -70,7 +77,7 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
 
   return (
     <article
-      onClick={() => onSelect(owned.petId)}
+      onClick={() => onSelect(pet.id)}
       className={cn(
         "group relative flex flex-col rounded-[22px] sm:rounded-[26px] border-2 bg-white transition-all duration-200 overflow-hidden cursor-pointer select-none shadow-[0_8px_20px_rgba(0,30,90,0.16)] hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(0,30,90,0.24)]",
         isActive
@@ -95,14 +102,14 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
                 : "bg-gradient-to-b from-[#0080FF] to-[#0058B8] border-sky-200/80 text-white"
             )}
           >
-            {isMaxStage ? `Cấp ${owned.stage} • MAX` : `Cấp ${owned.stage}`}
+            {isMaxStage ? `Cấp ${currentStage} • MAX` : `Cấp ${currentStage}`}
           </span>
         </div>
 
         {/* Chấm chỉ báo tiến hóa hiện tại góc trên phải */}
         <div className="absolute top-3 right-2.5 z-10 flex items-center gap-1 bg-white/85 backdrop-blur-xs px-2 py-1 rounded-full border border-slate-200/80 shadow-2xs">
           {pet.evolutions.map((evo) => {
-            const isUnlocked = evo.stage <= owned.stage;
+            const isUnlocked = evo.stage <= currentStage;
             return (
               <span
                 key={evo.spriteId}
@@ -121,7 +128,7 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
 
         {/* Dấu mộc hình chữ nhật XUẤT TRẬN đặt chéo từ trên xuống ở góc phải */}
         {isActive && (
-          <div className="absolute top-5 right-0.5 sm:top-5 sm:right-0.5 z-20 pointer-events-none rotate-[22deg]">
+          <div className="absolute top-3 right-1.5 sm:top-3.5 sm:right-2 z-20 pointer-events-none rotate-[22deg]">
             <div className="rounded-md border-[2px] border-red-600/90 bg-white/85 backdrop-blur-[1px] p-[2.5px] shadow-[0_4px_12px_rgba(220,38,38,0.22)]">
               <div className="rounded-[3px] border border-dashed border-red-500/85 px-2 sm:px-2.5 py-0.5 flex items-center justify-center gap-1">
                 <Swords className="w-3 h-3 text-red-600 flex-shrink-0" />
@@ -163,7 +170,7 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
 
           {/* Thanh EXP tiến hóa */}
           <div className="mt-2 space-y-1">
-            {isMaxStage || expToNextStage === null ? (
+            {isMaxStage || expNeededForNextStage === null ? (
               <>
                 <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-heading font-bold text-emerald-700">
                   <span>Tiến hóa</span>
@@ -178,8 +185,8 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
                 <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-heading font-bold text-slate-500 tabular-nums">
                   <span>EXP tiến hóa</span>
                   <span>
-                    {owned.currentExp.toLocaleString("vi-VN")}/
-                    {expToNextStage.toLocaleString("vi-VN")}
+                    {currentStageExp.toLocaleString("vi-VN")}/
+                    {expNeededForNextStage.toLocaleString("vi-VN")}
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-slate-100 border border-slate-200/80 overflow-hidden">
@@ -203,7 +210,7 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
               variant="blue"
               size="sm"
               fullWidth
-              onClick={() => onSelect(owned.petId)}
+              onClick={() => onSelect(pet.id)}
               className="h-9 sm:h-10 gap-1 px-2 text-[11px] sm:text-xs whitespace-nowrap"
             >
               <Eye className="w-3.5 h-3.5 flex-shrink-0 stroke-[2.5]" />
@@ -214,7 +221,7 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
               variant="yellow"
               size="sm"
               fullWidth
-              onClick={() => onSelect(owned.petId)}
+              onClick={() => onSelect(pet.id)}
               className="h-9 sm:h-10 gap-1 px-2 text-[11px] sm:text-xs whitespace-nowrap"
             >
               <Utensils className="w-3.5 h-3.5 flex-shrink-0 stroke-[2.5]" />
@@ -236,7 +243,8 @@ export function BagPetCard({ item, onSelect, onDeploy }: BagPetCardProps) {
               variant="green"
               size="sm"
               fullWidth
-              onClick={() => onDeploy(owned.petId)}
+              disabled={isBusy}
+              onClick={() => onDeploy(pet.id)}
               className="h-9 sm:h-10 gap-1 px-2 text-[11px] sm:text-xs whitespace-nowrap"
             >
               <Swords className="w-3.5 h-3.5 flex-shrink-0 stroke-[2.5]" />

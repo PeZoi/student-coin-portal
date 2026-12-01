@@ -180,6 +180,38 @@ export const CACHE_KEYS = {
     TEACHER: (classId?: string | null) =>
       ["teacher-dashboard", classId ?? "all"] as const,
   },
+
+  // 13. Hệ thống Thú cưng & Thực phẩm bổ sung (Pet Shop & Pet Management)
+  PETS: {
+    /** Danh sách thú cưng quản trị (Teacher / Admin) */
+    TEACHER_PETS: "teacher-pets-catalog",
+    /** Danh sách thực phẩm bổ sung quản trị (Teacher / Admin) */
+    TEACHER_FOODS: "teacher-pets-foods",
+    /** Cấu hình Level chung & tỷ lệ quy đổi Xu -> EXP */
+    TEACHER_LEVEL_CONFIG: "teacher-pets-level-config",
+    /** Thống kê KPI tổng quan hệ thống Thú cưng */
+    TEACHER_STATS: "teacher-pets-stats",
+    /** Lịch sử mua thú cưng & thực phẩm phân trang Server */
+    TEACHER_ORDERS: (params: {
+      page: number;
+      pageSize: number;
+      itemType: string;
+      search: string;
+    }) =>
+      [
+        "teacher-pets-orders",
+        params.page,
+        params.pageSize,
+        params.itemType,
+        params.search,
+      ] as const,
+    /** Prefix cache lịch sử đơn hàng thú cưng */
+    TEACHER_ORDERS_PREFIX: "teacher-pets-orders",
+    /** Dữ liệu Cửa hàng Thú cưng của học sinh */
+    STUDENT_SHOP: "student-pet-shop",
+    /** Dữ liệu Túi đồ Thú cưng & Thực phẩm của học sinh */
+    STUDENT_BAG: "student-pet-bag",
+  },
 } as const;
 
 export type CacheKeysType = typeof CACHE_KEYS;

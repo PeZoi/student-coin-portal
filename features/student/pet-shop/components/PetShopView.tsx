@@ -2,36 +2,54 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowLeft, Cookie, PawPrint, Sparkles, Store } from "lucide-react";
+import { ArrowLeft, Cookie, PawPrint, Store } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { AppRoutes } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
 import { cn } from "@/lib/utils";
-import { usePetShop } from "../hooks/usePetShop";
+import { PetShopProvider, usePetShopContext } from "../contexts/PetShopContext";
+import { usePetShopCatalog } from "../hooks/usePetShopCatalog";
+import { usePetShopPurchase } from "../hooks/usePetShopPurchase";
+import { StudentPetShopInitialData } from "../types";
 import { PetFoodCard } from "./PetFoodCard";
 import { PetFoodModal } from "./PetFoodModal";
 import { PetPurchaseModal } from "./PetPurchaseModal";
 import { PetShopCard } from "./PetShopCard";
 
-export function PetShopView() {
+interface PetShopViewProps {
+  initialData: StudentPetShopInitialData;
+}
+
+export function PetShopView({ initialData }: PetShopViewProps) {
+  return (
+    <PetShopProvider initialData={initialData}>
+      <PetShopContent />
+    </PetShopProvider>
+  );
+}
+
+function PetShopContent() {
   const {
+    currentCoins,
     activeTab,
     setActiveTab,
-    displayedPets,
-    displayedFoods,
-    ownedSet,
-    counts,
-    currentCoins,
     selectedPet,
     selectedFood,
-    handleOpenPetModal,
-    handleClosePetModal,
-    handleOpenFoodModal,
-    handleCloseFoodModal,
-    handleConfirmPurchase,
+    openPetModal,
+    closePetModal,
+    openFoodModal,
+    closeFoodModal,
+  } = usePetShopContext();
+
+  const { displayedPets, displayedFoods, ownedSet, counts } =
+    usePetShopCatalog();
+
+  const {
+    isPurchasing,
+    handleConfirmPurchasePet,
     handleConfirmPurchaseFood,
-  } = usePetShop();
+  } = usePetShopPurchase();
 
   return (
     <div className="relative w-full flex-1 flex flex-col items-center justify-start px-3 sm:px-6 lg:px-8 pt-2 pb-14 sm:pt-3 sm:pb-20 min-h-full select-none">
@@ -88,7 +106,6 @@ export function PetShopView() {
       <main className="relative z-10 w-full max-w-6xl flex-1 flex flex-col items-center gap-3 sm:gap-4">
         {/* Tiêu đề Cửa hàng thú cưng chuẩn Game UI đồng bộ Portal */}
         <header className="relative flex flex-col items-center text-center px-2 select-none w-full">
-          {/* Icon Cửa hàng tròn 3D trên đầu title */}
           <div className="mb-1.5 sm:mb-2 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[#FFE84D] via-[#FFB703] to-[#F59E0B] border-2 border-white/95 shadow-[0_4px_0_#B45309,0_8px_16px_rgba(0,25,80,0.3),inset_0_1.5px_1px_rgba(255,255,255,0.85)] flex items-center justify-center text-[#451A03] flex-shrink-0">
             <Store className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
           </div>
@@ -147,7 +164,7 @@ export function PetShopView() {
                   pet={pet}
                   isOwned={ownedSet.has(pet.id)}
                   canAfford={currentCoins >= pet.priceCoins}
-                  onSelect={handleOpenPetModal}
+                  onSelect={openPetModal}
                 />
               ))}
             </div>
@@ -158,7 +175,7 @@ export function PetShopView() {
                   key={food.id}
                   food={food}
                   canAfford={currentCoins >= food.priceCoins}
-                  onSelect={handleOpenFoodModal}
+                  onSelect={openFoodModal}
                 />
               ))}
             </div>
@@ -171,8 +188,9 @@ export function PetShopView() {
         pet={selectedPet}
         isOwned={selectedPet ? ownedSet.has(selectedPet.id) : false}
         currentCoins={currentCoins}
-        onClose={handleClosePetModal}
-        onConfirmPurchase={handleConfirmPurchase}
+        isPurchasing={isPurchasing}
+        onClose={closePetModal}
+        onConfirmPurchase={handleConfirmPurchasePet}
       />
 
       {/* Modal xem chi tiết thực phẩm & xác nhận mua */}
@@ -180,7 +198,8 @@ export function PetShopView() {
         food={selectedFood}
         currentCoins={currentCoins}
         isOpen={Boolean(selectedFood)}
-        onClose={handleCloseFoodModal}
+        isPurchasing={isPurchasing}
+        onClose={closeFoodModal}
         onConfirmPurchase={handleConfirmPurchaseFood}
       />
     </div>

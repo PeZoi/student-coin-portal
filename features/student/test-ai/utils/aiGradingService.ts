@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/date";
 import { AiConfig, AiGradingResult, HomeworkSubmissionData } from "../types";
 
 /**
@@ -142,14 +143,7 @@ export function generateMockGradingResult(
             feedback: "Trình bày sạch đẹp, chấm câu và viết hoa đúng vị trí.",
           },
         ],
-    gradedAt: new Date().toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }),
+    gradedAt: formatDate(new Date(), "HH:mm:ss dd/MM/yyyy"),
   };
 }
 
@@ -302,7 +296,7 @@ export async function gradeHomeworkWithAi(
       detailedReviews: Array.isArray(data.detailedReviews)
         ? data.detailedReviews
         : [],
-      gradedAt: new Date().toLocaleTimeString("vi-VN"),
+      gradedAt: formatDate(new Date(), "HH:mm:ss dd/MM/yyyy"),
       _meta: data._meta,
     };
   } catch (error: unknown) {

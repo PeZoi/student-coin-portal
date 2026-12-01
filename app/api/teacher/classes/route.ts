@@ -5,7 +5,7 @@ import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode } from "@/constants";
 import { createClassSchema } from "@/features/teacher/class-management/schemas/classSchemas";
 import { getTeacherClassesServer } from "@/features/teacher/class-management/services/classServerService";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 import { escapeSqlWildcards } from "@/lib/utils";
 
 /**
@@ -81,9 +81,7 @@ export async function POST(req: Request) {
       return apiError("Không thể tạo lớp học. Vui lòng thử lại sau.");
     }
 
-    const formattedDate = createdClass.created_at
-      ? format(new Date(createdClass.created_at), "dd/MM/yyyy")
-      : "";
+    const formattedDate = formatDate(createdClass.created_at, "dd/MM/yyyy", "");
 
     const responseItem = {
       id: createdClass.id,

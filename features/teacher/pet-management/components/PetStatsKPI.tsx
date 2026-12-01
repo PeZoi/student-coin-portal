@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import {
   PawPrint,
   ShoppingBag,
   ShoppingCart,
   UtensilsCrossed,
 } from "lucide-react";
+import { WHEEL_ASSETS } from "@/constants/wheel";
 import { PetManagementStats } from "../types";
 
 interface PetStatsKPIProps {
@@ -15,9 +17,9 @@ interface PetStatsKPIProps {
 /**
  * 4 Thẻ KPI Thống kê trang Quản lý Thú cưng
  * 1. Tổng thú cưng (danh mục)
- * 2. Tổng mua thú cưng (lượt sở hữu từ học sinh)
+ * 2. Tổng mua thú cưng (lượt sở hữu + tổng xu đã mua)
  * 3. Thực phẩm nuôi thú (danh mục)
- * 4. Tổng mua thực phẩm (lượt mua thức ăn tích lũy)
+ * 4. Tổng mua thực phẩm (lượt mua tích lũy + tổng xu đã mua)
  */
 export function PetStatsKPI({ stats }: PetStatsKPIProps) {
   return (
@@ -42,7 +44,7 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
         </div>
       </div>
 
-      {/* 2. Tổng mua thú cưng */}
+      {/* 2. Tổng mua thú cưng & Tổng xu đã thu */}
       <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
@@ -58,6 +60,20 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
           </span>
           <span className="text-xs font-semibold text-slate-500">
             lượt sở hữu
+          </span>
+        </div>
+        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-1.5 text-xs font-bold text-amber-700 tabular-nums">
+          <Image
+            src={WHEEL_ASSETS.COIN}
+            alt="Xu"
+            width={16}
+            height={16}
+            unoptimized
+            style={{ height: "auto" }}
+            className="w-4 shrink-0 object-contain"
+          />
+          <span>
+            Tổng xu: {stats.totalPetRevenueCoins.toLocaleString("vi-VN")} xu
           </span>
         </div>
       </div>
@@ -82,7 +98,7 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
         </div>
       </div>
 
-      {/* 4. Tổng mua thực phẩm */}
+      {/* 4. Tổng mua thực phẩm & Tổng xu đã thu */}
       <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
@@ -98,6 +114,20 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
           </span>
           <span className="text-xs font-semibold text-slate-500">
             lượt mua tích lũy
+          </span>
+        </div>
+        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-1.5 text-xs font-bold text-amber-700 tabular-nums">
+          <Image
+            src={WHEEL_ASSETS.COIN}
+            alt="Xu"
+            width={16}
+            height={16}
+            unoptimized
+            style={{ height: "auto" }}
+            className="w-4 shrink-0 object-contain"
+          />
+          <span>
+            Tổng xu: {stats.totalFoodRevenueCoins.toLocaleString("vi-VN")} xu
           </span>
         </div>
       </div>

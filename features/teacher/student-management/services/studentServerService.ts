@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
 import { UserRole } from "@/constants";
 import { StudentItem } from "@/features/teacher/student-management/types";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 
 export interface GetManageStudentsOptions {
   page?: number;
@@ -179,11 +179,9 @@ export async function getManageStudentsServer(
         locked_until: s.locked_until ?? null,
         lock_remaining_text: lockRemainingText,
         last_login_at: s.last_login_at
-          ? format(new Date(s.last_login_at), "HH:mm dd/MM/yyyy")
+          ? formatDate(s.last_login_at, "HH:mm dd/MM/yyyy", "")
           : null,
-        created_at: s.created_at
-          ? format(new Date(s.created_at), "dd/MM/yyyy")
-          : "",
+        created_at: formatDate(s.created_at, "dd/MM/yyyy", ""),
       };
     });
   } catch (err: unknown) {

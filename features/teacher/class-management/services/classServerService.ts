@@ -6,7 +6,7 @@ import {
   AvailableTeacherItem,
   TeacherAssignedClassItem,
 } from "@/features/teacher/class-management/types";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 import { unstable_rethrow } from "next/navigation";
 
 /**
@@ -106,9 +106,7 @@ export async function getTeacherClassesServer(
     // 5. Tổng hợp dữ liệu trả về
     return classesData.map((c) => {
       const teacherInfo = classTeachersMap.get(c.id) || { names: [], ids: [] };
-      const formattedDate = c.created_at
-        ? format(new Date(c.created_at), "dd/MM/yyyy")
-        : "";
+      const formattedDate = formatDate(c.created_at, "dd/MM/yyyy", "");
 
       return {
         id: c.id,

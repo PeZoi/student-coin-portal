@@ -2,29 +2,59 @@
 
 import { Layers, PawPrint, ReceiptText, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { usePetManagement } from "../hooks/usePetManagement";
-import { PetManagementTab } from "../types";
+import {
+  PetManagementProvider,
+  usePetManagementContext,
+} from "../contexts/PetManagementContext";
+import { useFoodCatalog } from "../hooks/useFoodCatalog";
+import { usePetCatalog } from "../hooks/usePetCatalog";
+import { usePetLevelConfig } from "../hooks/usePetLevelConfig";
+import { usePetPurchaseHistory } from "../hooks/usePetPurchaseHistory";
+import { PetManagementInitialData, PetManagementTab } from "../types";
 import { FoodFormModal } from "./FoodFormModal";
 import { FoodsTabPanel } from "./FoodsTabPanel";
 import { LevelConfigPanel } from "./LevelConfigPanel";
 import { PetFormModal } from "./PetFormModal";
 import { PetManagementHeader } from "./PetManagementHeader";
-import { PetStatsKPI } from "./PetStatsKPI";
 import { PetsTabPanel } from "./PetsTabPanel";
+import { PetStatsKPI } from "./PetStatsKPI";
 import { PurchaseHistoryTabPanel } from "./PurchaseHistoryTabPanel";
+
+interface PetManagementViewProps {
+  initialData: PetManagementInitialData;
+}
 
 /**
  * Giao diện chính trang Quản lý Thú cưng
- * - Đồng bộ Mock Data & Sprite Pokémon từ Student
- * - Phân 3 tab: Thú cưng | Thực phẩm | Cấu hình Level chung
+ * - Kết nối dữ liệu thật từ Supabase thông qua Server Component + SWR + Micro-hooks & Context
+ * - Phân 4 tab: Thú cưng | Thực phẩm | Cấu hình Level | Lịch sử mua
  * - Chỉ ADMIN có quyền thêm/sửa/chỉnh giá; TEACHER & SUPER_TEACHER ở chế độ Chỉ xem
  */
-export function PetManagementView() {
+export function PetManagementView({ initialData }: PetManagementViewProps) {
+  return (
+    <PetManagementProvider initialData={initialData}>
+      <PetManagementContent />
+    </PetManagementProvider>
+  );
+}
+
+function PetManagementContent() {
   const {
     isAdmin,
     activeTab,
     setActiveTab,
     stats,
+    petModalState,
+    openCreatePetModal,
+    openEditPetModal,
+    closePetModal,
+    foodModalState,
+    openCreateFoodModal,
+    openEditFoodModal,
+    closeFoodModal,
+  } = usePetManagementContext();
+
+  const {
     filteredPets,
     petSearch,
     setPetSearch,
@@ -32,13 +62,12 @@ export function PetManagementView() {
     setPetLevelFilter,
     petStatusFilter,
     setPetStatusFilter,
-    petModalState,
-    openCreatePetModal,
-    openEditPetModal,
-    closePetModal,
     handleSavePet,
     handleQuickUpdatePetPrice,
     handleTogglePetActive,
+  } = usePetCatalog();
+
+  const {
     filteredFoods,
     foodSearch,
     setFoodSearch,
@@ -46,33 +75,40 @@ export function PetManagementView() {
     setFoodSizeFilter,
     foodStatusFilter,
     setFoodStatusFilter,
-    foodModalState,
-    openCreateFoodModal,
-    openEditFoodModal,
-    closeFoodModal,
     handleSaveFood,
     handleQuickUpdateFoodPrice,
     handleToggleFoodActive,
+  } = useFoodCatalog();
+
+  const {
     draftLevelConfig,
+    draftPetSetting,
     isLevelConfigDirty,
+    isSavingConfig,
     levelConfigErrors,
     updateLevelStage,
+    updateCoinToExpRatio,
+    toggleStarterPetGacha,
     handleResetLevelConfig,
     handleSaveLevelConfig,
-    // Lịch sử mua
-    purchaseHistory,
-    filteredHistory,
+  } = usePetLevelConfig();
+
+  const {
     paginatedHistory,
-    historySearch,
-    setHistorySearch,
-    historyTypeFilter,
-    setHistoryTypeFilter,
+    totalItems,
+    totalHistoryPages,
     historyPage,
     setHistoryPage,
     historyPageSize,
     setHistoryPageSize,
-    totalHistoryPages,
-  } = usePetManagement();
+    historySearch,
+    setHistorySearch,
+    historyTypeFilter,
+    setHistoryTypeFilter,
+  } = usePetPurchaseHistory();
+
+  const totalOrderPurchases =
+    stats.totalPetPurchases + stats.totalFoodPurchases;
 
   const tabs: {
     key: PetManagementTab;
@@ -100,7 +136,7 @@ export function PetManagementView() {
     {
       key: "purchase_history",
       label: "Lịch sử mua",
-      count: purchaseHistory.length,
+      count: totalOrderPurchases,
       icon: ReceiptText,
     },
   ];
@@ -115,10 +151,10 @@ export function PetManagementView() {
         onOpenCreateFood={openCreateFoodModal}
       />
 
-      {/* 2. 4 Thẻ KPI tổng quan */}
+      {/* 2. 4 Thẻ KPI tổng quan (bao gồm tổng xu đã mua) */}
       <PetStatsKPI stats={stats} />
 
-      {/* 3. Thanh chuyển Tab Thú cưng / Thực phẩm / Cấu hình Level */}
+      {/* 3. Thanh chuyển Tab Thú cưng / Thực phẩm / Cấu hình Level / Lịch sử mua */}
       <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E8F0] shadow-2xs">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -146,7 +182,7 @@ export function PetManagementView() {
                       : "bg-slate-100 text-slate-600"
                   )}
                 >
-                  {tab.count}
+                  {tab.count.toLocaleString("vi-VN")}
                 </span>
               )}
               {tab.key === "level_config" && isAdmin && isLevelConfigDirty && (
@@ -193,13 +229,16 @@ export function PetManagementView() {
       {activeTab === "level_config" && (
         <LevelConfigPanel
           config={draftLevelConfig}
+          petSetting={draftPetSetting}
           isAdmin={isAdmin}
           isDirty={isLevelConfigDirty}
+          isSaving={isSavingConfig}
           errors={levelConfigErrors}
           twoLevelPetsCount={stats.twoLevelPets}
           threeLevelPetsCount={stats.threeLevelPets}
-          avgFoodExp={stats.avgFoodExp}
           onUpdateStage={updateLevelStage}
+          onUpdateRatio={updateCoinToExpRatio}
+          onToggleStarterGacha={toggleStarterPetGacha}
           onReset={handleResetLevelConfig}
           onSave={handleSaveLevelConfig}
         />
@@ -208,7 +247,7 @@ export function PetManagementView() {
       {activeTab === "purchase_history" && (
         <PurchaseHistoryTabPanel
           history={paginatedHistory}
-          totalItems={filteredHistory.length}
+          totalItems={totalItems}
           currentPage={historyPage}
           totalPages={totalHistoryPages}
           pageSize={historyPageSize}

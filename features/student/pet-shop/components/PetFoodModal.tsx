@@ -5,14 +5,15 @@ import Image from "next/image";
 import { Sparkles, X, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
+import { getItemSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
-import { getItemSpriteUrl } from "../data/mockFoodData";
 import { PetFoodItem } from "../types";
 
 interface PetFoodModalProps {
   food: PetFoodItem | null;
   currentCoins: number;
   isOpen: boolean;
+  isPurchasing?: boolean;
   onClose: () => void;
   onConfirmPurchase: (food: PetFoodItem) => void;
 }
@@ -21,6 +22,7 @@ export function PetFoodModal({
   food,
   currentCoins,
   isOpen,
+  isPurchasing = false,
   onClose,
   onConfirmPurchase,
 }: PetFoodModalProps) {
@@ -121,6 +123,8 @@ export function PetFoodModal({
           <Button3D
             variant={canAfford ? "yellow" : "slate"}
             size="md"
+            disabled={isPurchasing}
+            loading={isPurchasing}
             onClick={() => onConfirmPurchase(food)}
             className="h-10 px-5 gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial"
           >
@@ -133,7 +137,11 @@ export function PetFoodModal({
               style={{ height: "auto" }}
               className="w-4.5 h-4.5 object-contain"
             />
-            <span>Mua ngay ({food.priceCoins.toLocaleString("vi-VN")} xu)</span>
+            <span>
+              {isPurchasing
+                ? "Đang mua..."
+                : `Mua ngay (${food.priceCoins.toLocaleString("vi-VN")} xu)`}
+            </span>
           </Button3D>
         </div>
         </>

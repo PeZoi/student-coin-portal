@@ -11,7 +11,9 @@
  */
 export const CoinTxType = {
   MANUAL_ADJUST: "MANUAL_ADJUST",
+  /** Khi amount > 0: trigger DB `trg_coin_tx_grant_active_pet_exp` tự động cộng EXP cho thú cưng đang xuất trận */
   SPEAKING_REWARD: "SPEAKING_REWARD",
+  /** Khi amount > 0: trigger DB `trg_coin_tx_grant_active_pet_exp` tự động cộng EXP cho thú cưng đang xuất trận */
   MISSION_REWARD: "MISSION_REWARD",
   WHEEL_SPIN_FEE: "WHEEL_SPIN_FEE",
   WHEEL_PRIZE: "WHEEL_PRIZE",
@@ -20,6 +22,8 @@ export const CoinTxType = {
   EXCHANGE_FULFILLED: "EXCHANGE_FULFILLED",
   TOP_RANK_BONUS: "TOP_RANK_BONUS",
   TOP_PROGRESS_BONUS: "TOP_PROGRESS_BONUS",
+  PET_PURCHASE: "PET_PURCHASE",
+  PET_FOOD_PURCHASE: "PET_FOOD_PURCHASE",
 } as const;
 
 export type CoinTxTypeValue = (typeof CoinTxType)[keyof typeof CoinTxType];
@@ -33,6 +37,7 @@ export const CoinReferenceType = {
   WHEEL_SPINS: "wheel_spins",
   MONTHLY_EXCHANGE_REQUESTS: "monthly_exchange_requests",
   MONTHLY_LEADERBOARD: "monthly_leaderboard",
+  PET_SHOP_ORDERS: "pet_shop_orders",
 } as const;
 
 export type CoinReferenceTypeValue =
@@ -95,6 +100,7 @@ export const CoinSourceKey = {
   EXCHANGE: "EXCHANGE", // Đổi quà Heo Đất
   LEADERBOARD: "LEADERBOARD", // Đua top bảng xếp hạng
   SPIN_FEE: "SPIN_FEE", // Phí quay vòng quay
+  PET_SHOP: "PET_SHOP", // Mua thú cưng & thực phẩm bổ sung
   OTHER: "OTHER", // Khác / Hệ thống
 } as const;
 
@@ -208,6 +214,18 @@ export const COIN_SOURCE_CONFIG: Record<CoinSourceKeyValue, CoinSourceItemConfig
     badgeText: "text-purple-700",
     defaultActor: "Vòng quay",
   },
+  [CoinSourceKey.PET_SHOP]: {
+    key: CoinSourceKey.PET_SHOP,
+    label: "Cửa hàng thú cưng",
+    shortLabel: "Thú cưng",
+    iconName: "Coins",
+    iconBg: "bg-sky-50 text-sky-600",
+    iconColor: "text-sky-600",
+    badgeBg: "bg-sky-50/80",
+    badgeBorder: "border-sky-200",
+    badgeText: "text-sky-700",
+    defaultActor: "Cửa hàng thú cưng",
+  },
   [CoinSourceKey.OTHER]: {
     key: CoinSourceKey.OTHER,
     label: "Giao dịch xu",
@@ -251,6 +269,10 @@ export function resolveCoinSourceKey(txType: string): CoinSourceKeyValue {
     case CoinTxType.TOP_RANK_BONUS:
     case CoinTxType.TOP_PROGRESS_BONUS:
       return CoinSourceKey.LEADERBOARD;
+
+    case CoinTxType.PET_PURCHASE:
+    case CoinTxType.PET_FOOD_PURCHASE:
+      return CoinSourceKey.PET_SHOP;
 
     default:
       return CoinSourceKey.OTHER;

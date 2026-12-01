@@ -1,6 +1,39 @@
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 
+export const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh" as const;
+
+/**
+ * Tạo đối tượng Date mang giá trị giờ/ngày theo múi giờ Việt Nam (Asia/Ho_Chi_Minh, UTC+7)
+ * giúp `date-fns/format` cho ra kết quả đồng nhất dù chạy trên Server (UTC+0) hay Client.
+ */
+export function toVietnamWallClockDate(date: Date): Date {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: VIETNAM_TIME_ZONE,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const readPart = (type: Intl.DateTimeFormatPartTypes, fallback: number) => {
+    const val = Number(parts.find((p) => p.type === type)?.value);
+    return Number.isFinite(val) ? val : fallback;
+  };
+
+  return new Date(
+    readPart("year", date.getFullYear()),
+    (readPart("month", date.getMonth() + 1) || 1) - 1,
+    readPart("day", date.getDate()),
+    readPart("hour", date.getHours()) % 24,
+    readPart("minute", date.getMinutes()),
+    readPart("second", date.getSeconds())
+  );
+}
+
 /**
  * Chuyển đổi an toàn chuỗi ISO hoặc Date thành đối tượng Date
  */
@@ -34,10 +67,21 @@ export function formatDate(
   const date = toValidDate(dateInput);
   if (!date) return fallback;
   try {
-    return format(date, pattern, { locale: vi });
+    return format(toVietnamWallClockDate(date), pattern, { locale: vi });
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Format đầy đủ ngày giờ theo múi giờ Việt Nam (mặc định: "HH:mm dd/MM/yyyy")
+ */
+export function formatDateTime(
+  dateInput?: string | Date | null,
+  pattern = "HH:mm dd/MM/yyyy",
+  fallback = "-"
+): string {
+  return formatDate(dateInput, pattern, fallback);
 }
 
 /**
@@ -53,11 +97,12 @@ export function formatShortDateTime(
   const date = toValidDate(dateInput);
   if (!date) return fallback;
 
+  const vnDate = toVietnamWallClockDate(date);
   if (!showTime) {
-    return format(date, "dd/MM", { locale: vi });
+    return format(vnDate, "dd/MM", { locale: vi });
   }
 
-  return format(date, "HH:mm dd/MM", { locale: vi });
+  return format(vnDate, "HH:mm dd/MM", { locale: vi });
 }
 
 /**

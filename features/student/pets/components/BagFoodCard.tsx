@@ -4,7 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { Sparkles, Utensils, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
-import { getItemSpriteUrl } from "@/features/student/pet-shop/data/mockFoodData";
+import { getItemSpriteUrl } from "@/constants";
 import { FoodSize, PetFoodItem } from "@/features/student/pet-shop/types";
 import { cn } from "@/lib/utils";
 import { ResolvedInventoryFood } from "../types";

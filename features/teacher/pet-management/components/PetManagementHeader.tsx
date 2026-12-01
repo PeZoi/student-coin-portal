@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Lock, PawPrint, Plus, UtensilsCrossed } from "lucide-react";
+import { PawPrint, Plus, UtensilsCrossed } from "lucide-react";
 import { PetManagementTab } from "../types";
 
 interface PetManagementHeaderProps {
@@ -32,13 +32,6 @@ export function PetManagementHeader({
             <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
               Quản lý thú cưng
             </h1>
-
-            {!isAdmin && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                <Eye className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                <span>Chỉ xem</span>
-              </span>
-            )}
           </div>
 
           <p className="text-sm sm:text-[15px] text-[#475569] mt-1.5">
@@ -70,18 +63,6 @@ export function PetManagementHeader({
           </div>
         )}
       </div>
-
-      {!isAdmin && (
-        <div className="rounded-xl bg-amber-50/80 border border-amber-200 px-4 py-3 flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-amber-900">
-          <Lock
-            className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0"
-            aria-hidden="true"
-          />
-          <span>
-            Bạn đang ở <strong>chế độ chỉ xem</strong>. Chỉ Quản trị viên (<strong>Admin</strong>) mới có quyền thêm mới, chỉnh sửa thông tin, điều chỉnh giá xu hoặc thay đổi cấu hình Level.
-          </span>
-        </div>
-      )}
     </div>
   );
 }

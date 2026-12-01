@@ -7,12 +7,9 @@ import {
 	TeacherSelect,
 	TeacherSelectOption,
 } from "@/components/ui/TeacherSelect";
-import { getPetSpriteUrl } from "@/features/student/pet-shop/data/mockPetsData";
+import { getPetSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
-import {
-	MOCK_PET_OWNERS_COUNT,
-	PET_THEME_STYLES,
-} from "../constants/mockData";
+import { PET_THEME_STYLES } from "../constants/petUiMeta";
 import { ManagedPetItem } from "../types";
 import { InlinePriceEditor } from "./InlinePriceEditor";
 
@@ -114,10 +111,7 @@ export function PetsTabPanel({
 						const petTheme =
 							(pet.element && PET_THEME_STYLES[pet.element]) ||
 							PET_THEME_STYLES.water;
-						const ownersCount =
-							pet.ownersCount ??
-							MOCK_PET_OWNERS_COUNT[pet.id] ??
-							(pet.defaultOwned ? 35 : 12);
+						const ownersCount = pet.ownersCount ?? 0;
 
 						return (
 							<article
@@ -142,7 +136,7 @@ export function PetsTabPanel({
 												: "bg-slate-300/60 border-slate-300/80",
 										)}
 									>
-										<div className='flex items-start justify-between gap-3'>
+										<div className=''>
 											<div className='flex items-center gap-3.5 min-w-0 flex-1'>
 												{/* Avatar Pokémon - Click để mở popup chỉnh sửa */}
 												<div
@@ -186,38 +180,79 @@ export function PetsTabPanel({
 
 												{/* Tên & Giá xu đặt ngay dưới tên để không bị trống */}
 												<div className='min-w-0 flex-1'>
-													<div
-														onClick={() => isAdmin && onEditPet(pet)}
-														title={
-															isAdmin
-																? "Nhấn vào tên để chỉnh sửa thú cưng"
-																: undefined
-														}
-														className={cn(
-															"group/pet-title",
-															isAdmin && "cursor-pointer",
-														)}
-													>
-														<h3
+													<div className="flex justify-between items-center">
+														<div
+															onClick={() => isAdmin && onEditPet(pet)}
+															title={
+																isAdmin
+																	? "Nhấn vào tên để chỉnh sửa thú cưng"
+																	: undefined
+															}
 															className={cn(
-																"text-base sm:text-lg font-bold tracking-tight truncate transition-colors",
-																pet.isActive
-																	? "text-[#0F172A] group-hover/pet-title:text-[#0A62D6]"
-																	: "text-slate-700",
+																"group/pet-title",
+																isAdmin && "cursor-pointer",
 															)}
 														>
-															{pet.name}
-														</h3>
+															<h3
+																className={cn(
+																	"text-base sm:text-lg font-bold tracking-tight truncate transition-colors",
+																	pet.isActive
+																		? "text-[#0F172A] group-hover/pet-title:text-[#0A62D6]"
+																		: "text-slate-700",
+																)}
+															>
+																{pet.name}
+															</h3>
+														</div>
+
+														{/* Switch Đang bán / Tạm ẩn */}
+														<div className='flex items-center gap-2 shrink-0 pt-0.5'>
+															<span
+																className={cn(
+																	"text-xs font-bold select-none",
+																	pet.isActive
+																		? "text-emerald-700"
+																		: "text-slate-500",
+																)}
+															>
+																{pet.isActive ? "Đang bán" : "Tạm ẩn"}
+															</span>
+															<button
+																type='button'
+																role='switch'
+																aria-checked={pet.isActive}
+																onClick={() => onToggleActive(pet.id)}
+																title={
+																		pet.isActive
+																			? "Nhấn để tạm ẩn thú cưng khỏi cửa hàng"
+																			: "Nhấn để mở bán lại thú cưng"
+																}
+																className={cn(
+																	"relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none cursor-pointer",
+																	pet.isActive
+																		? "bg-emerald-500"
+																		: "bg-slate-400",
+																)}
+															>
+																<span
+																	className={cn(
+																		"pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+																		pet.isActive
+																			? "translate-x-4"
+																			: "translate-x-0",
+																	)}
+																/>
+															</button>
+														</div>
 													</div>
 
 													{/* Giá mở bán xu & Số người sở hữu CÙNG HÀNG NGANG */}
 													<div
-														className='mt-1.5 flex items-center gap-1.5 flex-nowrap'
+														className='mt-1.5 flex justify-between items-center gap-1.5 flex-nowrap'
 														onClick={(e) => e.stopPropagation()}
 													>
 														<InlinePriceEditor
 															priceCoins={pet.priceCoins}
-															canEdit={isAdmin}
 															onSavePrice={(newPrice) =>
 																onQuickUpdatePrice(pet.id, newPrice)
 															}
@@ -236,57 +271,13 @@ export function PetsTabPanel({
 																className='w-3.5 h-3.5 text-slate-400 shrink-0'
 																aria-hidden='true'
 															/>
-															<span>{ownersCount} người sở hữu</span>
+															<span>{ownersCount}</span>
 														</div>
 													</div>
 												</div>
 											</div>
 
-											{/* Switch Đang bán / Tạm ẩn */}
-											<div className='flex items-center gap-2 shrink-0 pt-0.5'>
-												<span
-													className={cn(
-														"text-xs font-bold select-none",
-														pet.isActive
-															? "text-emerald-700"
-															: "text-slate-500",
-													)}
-												>
-													{pet.isActive ? "Đang bán" : "Tạm ẩn"}
-												</span>
-												<button
-													type='button'
-													role='switch'
-													aria-checked={pet.isActive}
-													disabled={!isAdmin}
-													onClick={() => onToggleActive(pet.id)}
-													title={
-														isAdmin
-															? pet.isActive
-																? "Nhấn để tạm ẩn thú cưng khỏi cửa hàng"
-																: "Nhấn để mở bán lại thú cưng"
-															: "Chỉ Admin mới có quyền đổi trạng thái"
-													}
-													className={cn(
-														"relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-														isAdmin
-															? "cursor-pointer"
-															: "cursor-not-allowed opacity-60",
-														pet.isActive
-															? "bg-emerald-500"
-															: "bg-slate-400",
-													)}
-												>
-													<span
-														className={cn(
-															"pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
-															pet.isActive
-																? "translate-x-4"
-																: "translate-x-0",
-														)}
-													/>
-												</button>
-											</div>
+											
 										</div>
 									</div>
 

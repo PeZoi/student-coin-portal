@@ -2,9 +2,8 @@ import {
   differenceInCalendarDays,
   isSameDay,
   addDays,
-  format,
 } from "date-fns";
-import { toValidDate } from "@/lib/date";
+import { formatDate, toValidDate, toVietnamWallClockDate } from "@/lib/date";
 
 export type MissionUrgency = "archived" | "overdue" | "urgent" | "soon" | "normal" | "done";
 
@@ -97,13 +96,15 @@ export function formatDueLabel(
   }
 
   const nowDate = now ? (toValidDate(now as string | Date) || new Date()) : new Date();
+  const vnDueDate = toVietnamWallClockDate(dueDate);
+  const vnNowDate = toVietnamWallClockDate(nowDate);
 
   // 2. Kiểm tra quá hạn
   const isOverdueStatus = status === "overdue";
   const isPastDueTime = dueDate.getTime() < nowDate.getTime();
 
   if (isOverdueStatus || isPastDueTime) {
-    const diffDays = differenceInCalendarDays(nowDate, dueDate);
+    const diffDays = differenceInCalendarDays(vnNowDate, vnDueDate);
     // Hết hạn quá 7 ngày: Đã chuyển sang Lưu trữ và ĐÓNG NHẬN BÀI
     if (diffDays > 7) {
       return {
@@ -131,25 +132,25 @@ export function formatDueLabel(
 
   // 3. Chưa quá hạn
   // a) Hạn trong ngày hôm nay
-  if (isSameDay(dueDate, nowDate)) {
+  if (isSameDay(vnDueDate, vnNowDate)) {
     return {
-      text: `Hôm nay ${format(dueDate, "HH:mm")}`,
+      text: `Hôm nay ${formatDate(dueDate, "HH:mm")}`,
       urgency: "urgent",
     };
   }
 
   // b) Hạn vào ngày mai
-  const tomorrow = addDays(nowDate, 1);
-  if (isSameDay(dueDate, tomorrow)) {
+  const tomorrow = addDays(vnNowDate, 1);
+  if (isSameDay(vnDueDate, tomorrow)) {
     const diffHours = (dueDate.getTime() - nowDate.getTime()) / (1000 * 60 * 60);
     return {
-      text: `Ngày mai ${format(dueDate, "HH:mm")}`,
+      text: `Ngày mai ${formatDate(dueDate, "HH:mm")}`,
       urgency: diffHours <= 24 ? "urgent" : "soon",
     };
   }
 
   // c) Còn trong vòng 7 ngày
-  const remainingDays = differenceInCalendarDays(dueDate, nowDate);
+  const remainingDays = differenceInCalendarDays(vnDueDate, vnNowDate);
   if (remainingDays >= 2 && remainingDays <= 7) {
     return {
       text: `Còn ${remainingDays} ngày`,
@@ -159,7 +160,7 @@ export function formatDueLabel(
 
   // d) Xa hơn 7 ngày
   return {
-    text: format(dueDate, "dd/MM"),
+    text: formatDate(dueDate, "dd/MM"),
     urgency: "normal",
   };
 }

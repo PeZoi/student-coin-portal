@@ -1,22 +1,19 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import Image from "next/image";
 import { PawPrint, Save, Sparkles, X } from "lucide-react";
-import { getPetSpriteUrl } from "@/features/student/pet-shop/data/mockPetsData";
-import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { Modal } from "@/components/ui/modal";
+import { getPetSpriteUrl } from "@/constants";
 import {
   cn,
   formatNumberInput,
   onlyNumberKeyDown,
   parseFormattedNumber,
 } from "@/lib/utils";
-import { PET_THEME_STYLES } from "../constants/mockData";
+import { usePetForm } from "../hooks/usePetForm";
 import {
   ManagedPetFormInput,
   ManagedPetItem,
-  PetEvolutionCount,
-  PetEvolutionStage,
 } from "../types";
 
 interface PetFormModalProps {
@@ -24,27 +21,6 @@ interface PetFormModalProps {
   initialData: ManagedPetItem | null;
   onClose: () => void;
   onSubmit: (data: ManagedPetFormInput, editingId?: string) => void;
-}
-
-function buildInitialEvolutions(initialData: ManagedPetItem | null): PetEvolutionStage[] {
-  const baseId = initialData?.spriteId ?? 25;
-  return [
-    initialData?.evolutions[0] ?? {
-      spriteId: baseId,
-      name: initialData?.name ?? "",
-      stage: 1,
-    },
-    initialData?.evolutions[1] ?? {
-      spriteId: baseId + 1,
-      name: "",
-      stage: 2,
-    },
-    initialData?.evolutions[2] ?? {
-      spriteId: baseId + 2,
-      name: "",
-      stage: 3,
-    },
-  ];
 }
 
 /**
@@ -57,83 +33,35 @@ export function PetFormModal({
   onClose,
   onSubmit,
 }: PetFormModalProps) {
-  useBodyScrollLock(isOpen);
-
-  const isEditing = Boolean(initialData);
-
-  const [name, setName] = useState(initialData?.name ?? "");
-  const [evolutionStages, setEvolutionStages] = useState<PetEvolutionCount>(
-    initialData?.evolutionStages ?? 2
-  );
-  const [evolutions, setEvolutions] = useState<PetEvolutionStage[]>(() =>
-    buildInitialEvolutions(initialData)
-  );
-  const [priceCoins, setPriceCoins] = useState(initialData?.priceCoins ?? 300);
-  const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  if (!isOpen) return null;
-
-  const petTheme =
-    (initialData?.element && PET_THEME_STYLES[initialData.element]) ||
-    PET_THEME_STYLES.water;
-
-  const primarySpriteId = evolutions[0]?.spriteId || 25;
-
-  const updateEvolutionStage = (
-    index: number,
-    patch: Partial<PetEvolutionStage>
-  ) => {
-    setEvolutions((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item))
-    );
-  };
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      setFormError("Vui lòng nhập tên thú cưng.");
-      return;
-    }
-
-    const activeEvos = evolutions.slice(0, evolutionStages);
-    if (activeEvos.some((evo) => !evo.spriteId || evo.spriteId <= 0)) {
-      setFormError("Sprite ID của các cấp tiến hóa phải là số dương hợp lệ.");
-      return;
-    }
-
-    onSubmit(
-      {
-        spriteId: activeEvos[0].spriteId,
-        name: name.trim(),
-        priceCoins,
-        evolutionStages,
-        evolutions: activeEvos.map((evo, idx) => ({
-          spriteId: evo.spriteId,
-          name: evo.name.trim() || (idx === 0 ? name.trim() : `${name.trim()} Lv.${idx + 1}`),
-          stage: (idx + 1) as 1 | 2 | 3,
-        })),
-        isActive,
-        element: initialData?.element,
-      },
-      initialData?.id
-    );
-  };
+  const {
+    isEditing,
+    name,
+    setName,
+    evolutionStages,
+    setEvolutionStages,
+    evolutions,
+    updateEvolutionStage,
+    priceCoins,
+    setPriceCoins,
+    isActive,
+    setIsActive,
+    formError,
+    setFormError,
+    petTheme,
+    primarySpriteId,
+    handleSubmit,
+  } = usePetForm({ initialData, onSubmit });
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pet-form-modal-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      maxWidth="2xl"
+      className="rounded-2xl border border-[#E2E8F0] shadow-xl"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white rounded-2xl border border-[#E2E8F0] shadow-xl overflow-hidden my-auto"
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#EAF2FF] text-[#0A62D6] flex items-center justify-center shrink-0">
               <PawPrint className="w-5 h-5" aria-hidden="true" />
@@ -161,8 +89,8 @@ export function PetFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+          <div className="p-6 space-y-5 flex-1 overflow-y-auto">
             {formError && (
               <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
                 {formError}
@@ -377,7 +305,7 @@ export function PetFormModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onClose}
@@ -394,7 +322,6 @@ export function PetFormModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

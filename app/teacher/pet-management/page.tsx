@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { requireTeacher } from "@/lib/auth/guard";
 import { PetManagementSkeleton } from "@/features/teacher/pet-management/components/PetManagementSkeleton";
 import { PetManagementView } from "@/features/teacher/pet-management/components/PetManagementView";
+import { getPetManagementInitialDataServer } from "@/features/teacher/pet-management/services/petManagementServerService";
 
 export const metadata: Metadata = {
   title: "Quản lý thú cưng | Góc Giáo Viên",
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
 
 async function PetManagementDataContainer() {
   await requireTeacher();
-  return <PetManagementView />;
+  const initialData = await getPetManagementInitialDataServer();
+  return <PetManagementView initialData={initialData} />;
 }
 
 export default function PetManagementPage() {

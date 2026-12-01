@@ -6,7 +6,7 @@ import {
   AvailableClassItem,
   StaffRole,
 } from "@/features/teacher/teacher-management/types";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date";
 import { unstable_rethrow } from "next/navigation";
 
 /**
@@ -122,12 +122,10 @@ export async function getManageTeachersServer(
         ids: [],
       };
 
-      const formattedCreatedAt = t.created_at
-        ? format(new Date(t.created_at), "dd/MM/yyyy")
-        : "";
+      const formattedCreatedAt = formatDate(t.created_at, "dd/MM/yyyy", "");
 
       const formattedLastLogin = t.last_login_at
-        ? format(new Date(t.last_login_at), "HH:mm dd/MM/yyyy")
+        ? formatDate(t.last_login_at, "HH:mm dd/MM/yyyy", "")
         : null;
 
       return {

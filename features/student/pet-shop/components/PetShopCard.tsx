@@ -8,9 +8,9 @@ import {
   Star,
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
+import { getPetSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { cn } from "@/lib/utils";
-import { getPetSpriteUrl } from "../data/mockPetsData";
 import { PetElement, PetShopItem } from "../types";
 
 interface PetShopCardProps {

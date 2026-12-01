@@ -10,15 +10,16 @@ import {
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
+import { getPetSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { cn } from "@/lib/utils";
-import { getPetSpriteUrl } from "../data/mockPetsData";
 import { PetShopItem } from "../types";
 
 interface PetPurchaseModalProps {
   pet: PetShopItem | null;
   isOwned: boolean;
   currentCoins: number;
+  isPurchasing?: boolean;
   onClose: () => void;
   onConfirmPurchase: (pet: PetShopItem) => void;
 }
@@ -27,6 +28,7 @@ export function PetPurchaseModal({
   pet,
   isOwned,
   currentCoins,
+  isPurchasing = false,
   onClose,
   onConfirmPurchase,
 }: PetPurchaseModalProps) {
@@ -198,12 +200,19 @@ export function PetPurchaseModal({
             <Button3D
               variant={canAfford ? "green" : "disabled"}
               size="md"
-              disabled={!canAfford}
+              disabled={!canAfford || isPurchasing}
+              loading={isPurchasing}
               onClick={() => onConfirmPurchase(pet)}
               className="gap-1.5 px-6"
             >
               {!canAfford && <Lock className="w-4 h-4 flex-shrink-0" />}
-              <span>{canAfford ? "Mua ngay" : "Chưa đủ xu"}</span>
+              <span>
+                {isPurchasing
+                  ? "Đang đón..."
+                  : canAfford
+                  ? "Mua ngay"
+                  : "Chưa đủ xu"}
+              </span>
             </Button3D>
           )}
         </div>

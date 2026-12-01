@@ -2,11 +2,11 @@
 
 import React from "react";
 import Image from "next/image";
-import { Lock, Sparkles, Zap } from "lucide-react";
+import { Lock, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
+import { getItemSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { cn } from "@/lib/utils";
-import { getItemSpriteUrl } from "../data/mockFoodData";
 import { FoodSize, PetFoodItem } from "../types";
 
 interface PetFoodCardProps {

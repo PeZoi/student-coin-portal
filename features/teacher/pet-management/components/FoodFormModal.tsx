@@ -1,11 +1,10 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import Image from "next/image";
 import { Save, UtensilsCrossed, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
-import { getItemSpriteUrl } from "@/features/student/pet-shop/data/mockFoodData";
-import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { getItemSpriteUrl } from "@/constants";
 import {
   cn,
   formatNumberInput,
@@ -14,9 +13,10 @@ import {
 } from "@/lib/utils";
 import {
   FOOD_COLOR_THEME_META,
-  FOOD_FILENAME_PRESETS,
+  FOOD_FILENAME_SUGGESTIONS,
   FOOD_SIZE_META,
-} from "../constants/mockData";
+} from "../constants/petUiMeta";
+import { useFoodForm } from "../hooks/useFoodForm";
 import {
   FoodColorTheme,
   FoodSize,
@@ -48,76 +48,40 @@ export function FoodFormModal({
   onClose,
   onSubmit,
 }: FoodFormModalProps) {
-  useBodyScrollLock(isOpen);
-
-  const isEditing = Boolean(initialData);
-
-  const [name, setName] = useState(initialData?.name ?? "");
-  const [filename, setFilename] = useState(
-    initialData?.filename ?? "oran-berry.png"
-  );
-  const [description, setDescription] = useState(initialData?.description ?? "");
-  const [size, setSize] = useState<FoodSize>(initialData?.size ?? "small");
-  const [colorTheme, setColorTheme] = useState<FoodColorTheme>(
-    initialData?.colorTheme ?? "amber"
-  );
-  const [priceCoins, setPriceCoins] = useState(initialData?.priceCoins ?? 40);
-  const [expGain, setExpGain] = useState(initialData?.expGain ?? 60);
-  const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  if (!isOpen) return null;
-
-  const themeMeta = FOOD_COLOR_THEME_META[colorTheme];
-  const sizeMeta = FOOD_SIZE_META[size];
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      setFormError("Vui lòng nhập tên thực phẩm.");
-      return;
-    }
-    if (!filename.trim()) {
-      setFormError("Vui lòng chọn hoặc nhập tên file ảnh sprite.");
-      return;
-    }
-    if (expGain <= 0) {
-      setFormError("Điểm kinh nghiệm (+EXP) phải lớn hơn 0.");
-      return;
-    }
-
-    onSubmit(
-      {
-        name: name.trim(),
-        filename: filename.trim(),
-        size,
-        sizeLabel: sizeMeta.label,
-        expGain,
-        priceCoins,
-        description:
-          description.trim() ||
-          "Thực phẩm bổ dưỡng giúp thú cưng mau lớn và nhanh tiến hóa.",
-        colorTheme,
-        isActive,
-      },
-      initialData?.id
-    );
-  };
+  const {
+    isEditing,
+    name,
+    setName,
+    filename,
+    setFilename,
+    description,
+    setDescription,
+    size,
+    setSize,
+    colorTheme,
+    setColorTheme,
+    priceCoins,
+    setPriceCoins,
+    expGain,
+    setExpGain,
+    isActive,
+    setIsActive,
+    formError,
+    setFormError,
+    themeMeta,
+    handleSubmit,
+  } = useFoodForm({ initialData, onSubmit });
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="food-form-modal-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      maxWidth="xl"
+      className="rounded-2xl border border-[#E2E8F0] shadow-xl"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-white rounded-2xl border border-[#E2E8F0] shadow-xl overflow-hidden my-auto"
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
               <UtensilsCrossed className="w-5 h-5" aria-hidden="true" />
@@ -145,8 +109,8 @@ export function FoodFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+          <div className="p-6 space-y-5 flex-1 overflow-y-auto">
             {formError && (
               <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
                 {formError}
@@ -177,7 +141,7 @@ export function FoodFormModal({
                   Chọn nhanh biểu tượng thực phẩm (Dream World)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {FOOD_FILENAME_PRESETS.map((preset) => (
+                  {FOOD_FILENAME_SUGGESTIONS.map((preset) => (
                     <button
                       key={preset.filename}
                       type="button"
@@ -397,7 +361,7 @@ export function FoodFormModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onClose}
@@ -414,7 +378,6 @@ export function FoodFormModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

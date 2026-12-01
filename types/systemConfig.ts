@@ -54,6 +54,11 @@ export interface MaintenanceSettingConfig {
   maintenance_message: string;
 }
 
+export interface PetSettingConfig {
+  coin_to_exp_ratio: number;
+  enable_starter_pet_gacha: boolean;
+}
+
 /**
  * Toàn bộ cấu hình hệ thống công khai trả về cho client
  */
@@ -63,5 +68,6 @@ export interface SystemPublicConfigs {
   exchange_setting: ExchangeSettingConfig;
   monthly_reward_setting: MonthlyRewardSettingConfig;
   maintenance_setting: MaintenanceSettingConfig;
+  pet_setting?: PetSettingConfig;
   [key: string]: unknown;
 }
