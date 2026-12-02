@@ -107,12 +107,14 @@ export const petManagementService = {
     page: number;
     pageSize: number;
     itemType: "all" | PetPurchaseItemType;
+    classId: string;
     search: string;
   }): Promise<PetOrdersPaginatedResponse> {
     const searchParams = new URLSearchParams({
       page: String(params.page),
       pageSize: String(params.pageSize),
       itemType: params.itemType,
+      classId: params.classId,
       search: params.search,
     });
     const res = await fetch(

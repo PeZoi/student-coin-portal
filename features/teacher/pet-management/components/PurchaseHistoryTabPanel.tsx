@@ -32,8 +32,11 @@ interface PurchaseHistoryTabPanelProps {
   pageSize: number;
   searchQuery: string;
   typeFilter: "all" | PetPurchaseItemType;
+  classFilter: string;
+  classOptions: TeacherSelectOption[];
   onSearchChange: (val: string) => void;
   onTypeFilterChange: (val: "all" | PetPurchaseItemType) => void;
+  onClassFilterChange: (val: string) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
 }
@@ -52,8 +55,11 @@ export function PurchaseHistoryTabPanel({
   pageSize,
   searchQuery,
   typeFilter,
+  classFilter,
+  classOptions,
   onSearchChange,
   onTypeFilterChange,
+  onClassFilterChange,
   onPageChange,
   onPageSizeChange,
 }: PurchaseHistoryTabPanelProps) {
@@ -81,7 +87,7 @@ export function PurchaseHistoryTabPanel({
           </div>
 
           {/* Bộ lọc loại mặt hàng */}
-          <div className="w-full sm:w-[210px] shrink-0">
+          <div className="w-full sm:w-[200px] shrink-0">
             <TeacherSelect
               size="sm"
               options={TYPE_FILTER_OPTIONS}
@@ -89,6 +95,16 @@ export function PurchaseHistoryTabPanel({
               onChange={(val) =>
                 onTypeFilterChange(val as "all" | PetPurchaseItemType)
               }
+            />
+          </div>
+
+          {/* Bộ lọc theo lớp học */}
+          <div className="w-full sm:w-[175px] shrink-0">
+            <TeacherSelect
+              size="sm"
+              options={classOptions}
+              value={classFilter}
+              onChange={onClassFilterChange}
             />
           </div>
         </div>

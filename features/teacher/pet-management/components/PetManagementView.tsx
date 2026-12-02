@@ -105,6 +105,9 @@ function PetManagementContent() {
     setHistorySearch,
     historyTypeFilter,
     setHistoryTypeFilter,
+    historyClassFilter,
+    setHistoryClassFilter,
+    classOptions,
   } = usePetPurchaseHistory();
 
   const totalOrderPurchases =
@@ -253,8 +256,11 @@ function PetManagementContent() {
           pageSize={historyPageSize}
           searchQuery={historySearch}
           typeFilter={historyTypeFilter}
+          classFilter={historyClassFilter}
+          classOptions={classOptions}
           onSearchChange={setHistorySearch}
           onTypeFilterChange={setHistoryTypeFilter}
+          onClassFilterChange={setHistoryClassFilter}
           onPageChange={setHistoryPage}
           onPageSizeChange={setHistoryPageSize}
         />

@@ -137,6 +137,11 @@ export interface PetManagementStats {
   avgFoodExp: number;
 }
 
+export interface PetOrderClassOption {
+  id: string;
+  className: string;
+}
+
 export interface PetOrdersPaginatedResponse {
   items: PetPurchaseHistoryItem[];
   totalItems: number;
@@ -151,4 +156,5 @@ export interface PetManagementInitialData {
   stats: PetManagementStats;
   levelConfigData: PetLevelConfigPayload;
   initialOrders: PetOrdersPaginatedResponse;
+  classes: PetOrderClassOption[];
 }

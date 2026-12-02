@@ -18,12 +18,14 @@ export async function GET(req: Request) {
       rawType === PetOrderItemTypeEnum.FOOD
         ? rawType
         : "all";
+    const classId = searchParams.get("classId") ?? "all";
     const search = searchParams.get("search") ?? "";
 
     const orders = await getPetPurchaseOrdersServer({
       page,
       pageSize,
       itemType,
+      classId,
       search,
     });
     return apiSuccess(orders);

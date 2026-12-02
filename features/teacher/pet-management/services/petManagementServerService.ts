@@ -343,12 +343,27 @@ export async function getPetPurchaseOrdersServer(params: {
   page?: number;
   pageSize?: number;
   itemType?: "all" | PetPurchaseItemType;
+  classId?: string;
   search?: string;
 }): Promise<PetOrdersPaginatedResponse> {
   const page = Math.max(1, params.page ?? 1);
   const pageSize = Math.min(50, Math.max(5, params.pageSize ?? 10));
   const itemType = params.itemType ?? "all";
+  const classId = (params.classId ?? "all").trim();
   const search = (params.search ?? "").trim();
+
+  let classStudentIds: string[] | null = null;
+  if (classId && classId !== "all") {
+    const { data: classStudents } = await supabase
+      .from("users")
+      .select("id")
+      .eq("class_id", classId)
+      .limit(500);
+    classStudentIds = (classStudents ?? []).map((u) => u.id);
+    if (classStudentIds.length === 0) {
+      return { items: [], totalItems: 0, totalPages: 1, page, pageSize };
+    }
+  }
 
   let matchedStudentIds: string[] = [];
   if (search) {
@@ -391,6 +406,10 @@ export async function getPetPurchaseOrdersServer(params: {
 
   if (itemType !== "all") {
     query = query.eq("item_type", itemType);
+  }
+
+  if (classStudentIds) {
+    query = query.in("student_id", classStudentIds);
   }
 
   if (search) {
@@ -454,14 +473,25 @@ export async function getPetPurchaseOrdersServer(params: {
 }
 
 export async function getPetManagementInitialDataServer(): Promise<PetManagementInitialData> {
-  const [pets, foods, stats, levelConfigData, initialOrders] =
+  const [pets, foods, stats, levelConfigData, initialOrders, classesRes] =
     await Promise.all([
       getManagedPetsServer(),
       getManagedFoodsServer(),
       getPetManagementStatsServer(),
       getPetLevelConfigServer(),
       getPetPurchaseOrdersServer({ page: 1, pageSize: 10, itemType: "all" }),
+      supabase
+        .from("classes")
+        .select("id, class_name")
+        .eq("is_deleted", false)
+        .eq("is_active", true)
+        .order("class_name", { ascending: true }),
     ]);
+
+  const classes = (classesRes.data ?? []).map((c) => ({
+    id: c.id as string,
+    className: c.class_name as string,
+  }));
 
   return {
     pets,
@@ -469,5 +499,6 @@ export async function getPetManagementInitialDataServer(): Promise<PetManagement
     stats,
     levelConfigData,
     initialOrders,
+    classes,
   };
 }

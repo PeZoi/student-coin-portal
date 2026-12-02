@@ -210,6 +210,7 @@ export const CACHE_KEYS = {
       page: number;
       pageSize: number;
       itemType: string;
+      classId?: string;
       search: string;
     }) =>
       [
@@ -217,6 +218,7 @@ export const CACHE_KEYS = {
         params.page,
         params.pageSize,
         params.itemType,
+        params.classId ?? "all",
         params.search,
       ] as const,
     /** Prefix cache lịch sử đơn hàng thú cưng */
