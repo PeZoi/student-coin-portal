@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { PawPrint, Save, Sparkles, X } from "lucide-react";
+import { Info, PawPrint, Save, Sparkles, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { Tooltip } from "@/components/ui/tooltip";
 import { getPetSpriteUrl } from "@/constants";
 import {
   cn,
@@ -66,16 +67,23 @@ export function PetFormModal({
             <div className="w-10 h-10 rounded-xl bg-[#EAF2FF] text-[#0A62D6] flex items-center justify-center shrink-0">
               <PawPrint className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="flex items-center gap-1.5">
               <h2
                 id="pet-form-modal-title"
                 className="text-base font-bold text-[#0F172A]"
               >
                 {isEditing ? "Chỉnh sửa thú cưng" : "Thêm thú cưng mới"}
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Cấu hình sprite Pokémon, giá mở bán xu và lộ trình 2 hoặc 3 Level.
-              </p>
+              <Tooltip
+                content="Cấu hình sprite Pokémon, giá mở bán xu và lộ trình 2 hoặc 3 Level."
+                side="bottom"
+                className="max-w-xs whitespace-normal text-left leading-relaxed"
+              >
+                <Info
+                  className="w-4 h-4 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                  aria-hidden="true"
+                />
+              </Tooltip>
             </div>
           </div>
 
@@ -276,13 +284,20 @@ export function PetFormModal({
 
             {/* Trạng thái mở bán */}
             <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-100">
-              <div>
+              <div className="flex items-center gap-1.5">
                 <p className="text-sm font-bold text-[#0F172A]">
                   Mở bán trong Cửa hàng Thú cưng
                 </p>
-                <p className="text-xs text-[#64748B]">
-                  Khi bật, học sinh có thể nhìn thấy và dùng xu để nhận nuôi thú cưng này.
-                </p>
+                <Tooltip
+                  content="Khi bật, học sinh có thể nhìn thấy và dùng xu để nhận nuôi thú cưng này."
+                  side="top"
+                  className="max-w-xs whitespace-normal text-left leading-relaxed"
+                >
+                  <Info
+                    className="w-3.5 h-3.5 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                    aria-hidden="true"
+                  />
+                </Tooltip>
               </div>
               <button
                 type="button"

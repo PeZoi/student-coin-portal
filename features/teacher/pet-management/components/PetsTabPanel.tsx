@@ -7,6 +7,7 @@ import {
 	TeacherSelect,
 	TeacherSelectOption,
 } from "@/components/ui/TeacherSelect";
+import { Tooltip } from "@/components/ui/tooltip";
 import { getPetSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
 import { PET_THEME_STYLES } from "../constants/petUiMeta";
@@ -139,71 +140,73 @@ export function PetsTabPanel({
 										<div className=''>
 											<div className='flex items-center gap-3.5 min-w-0 flex-1'>
 												{/* Avatar Pokémon - Click để mở popup chỉnh sửa */}
-												<div
-													onClick={() => isAdmin && onEditPet(pet)}
-													title={
-														isAdmin
-															? "Nhấn vào ảnh để chỉnh sửa thú cưng"
-															: undefined
-													}
-													className={cn(
-														"relative w-16 h-16 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs overflow-hidden transition-all",
-														isAdmin &&
-															"cursor-pointer hover:scale-105 active:scale-95 hover:ring-2 hover:ring-[#0A62D6]/30",
-														pet.isActive
-															? "bg-white/90 border-slate-200/80"
-															: "bg-slate-300 border-slate-400/80",
-													)}
+												<Tooltip
+													content="Nhấn vào ảnh để chỉnh sửa thú cưng"
+													disabled={!isAdmin}
+													side="top"
 												>
-													{pet.isActive && (
-														<div
+													<div
+														onClick={() => isAdmin && onEditPet(pet)}
+														className={cn(
+															"relative w-16 h-16 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs overflow-hidden transition-all",
+															isAdmin &&
+																"cursor-pointer hover:scale-105 active:scale-95 hover:ring-2 hover:ring-[#0A62D6]/30",
+															pet.isActive
+																? "bg-white/90 border-slate-200/80"
+																: "bg-slate-300 border-slate-400/80",
+														)}
+													>
+														{pet.isActive && (
+															<div
+																className={cn(
+																	"absolute w-12 h-12 rounded-full blur-sm pointer-events-none",
+																	petTheme.ringColor,
+																)}
+															/>
+														)}
+														<Image
+															src={getPetSpriteUrl(pet.spriteId)}
+															alt={pet.name}
+															width={56}
+															height={56}
+															unoptimized
+															style={{ height: "auto" }}
 															className={cn(
-																"absolute w-12 h-12 rounded-full blur-sm pointer-events-none",
-																petTheme.ringColor,
+																"relative z-10 w-14 h-14 object-contain select-none pointer-events-none drop-shadow-xs transition-all",
+																!pet.isActive &&
+																	"grayscale-[35%] opacity-70",
 															)}
 														/>
-													)}
-													<Image
-														src={getPetSpriteUrl(pet.spriteId)}
-														alt={pet.name}
-														width={56}
-														height={56}
-														unoptimized
-														style={{ height: "auto" }}
-														className={cn(
-															"relative z-10 w-14 h-14 object-contain select-none pointer-events-none drop-shadow-xs transition-all",
-															!pet.isActive &&
-																"grayscale-[35%] opacity-70",
-														)}
-													/>
-												</div>
+													</div>
+												</Tooltip>
 
 												{/* Tên & Giá xu đặt ngay dưới tên để không bị trống */}
 												<div className='min-w-0 flex-1'>
 													<div className="flex justify-between items-center">
-														<div
-															onClick={() => isAdmin && onEditPet(pet)}
-															title={
-																isAdmin
-																	? "Nhấn vào tên để chỉnh sửa thú cưng"
-																	: undefined
-															}
-															className={cn(
-																"group/pet-title",
-																isAdmin && "cursor-pointer",
-															)}
+														<Tooltip
+															content="Nhấn vào tên để chỉnh sửa thú cưng"
+															disabled={!isAdmin}
+															side="top"
 														>
-															<h3
+															<div
+																onClick={() => isAdmin && onEditPet(pet)}
 																className={cn(
-																	"text-base sm:text-lg font-bold tracking-tight truncate transition-colors",
-																	pet.isActive
-																		? "text-[#0F172A] group-hover/pet-title:text-[#0A62D6]"
-																		: "text-slate-700",
+																	"group/pet-title",
+																	isAdmin && "cursor-pointer",
 																)}
 															>
-																{pet.name}
-															</h3>
-														</div>
+																<h3
+																	className={cn(
+																		"text-base sm:text-lg font-bold tracking-tight truncate transition-colors",
+																		pet.isActive
+																			? "text-[#0F172A] group-hover/pet-title:text-[#0A62D6]"
+																			: "text-slate-700",
+																	)}
+																>
+																	{pet.name}
+																</h3>
+															</div>
+														</Tooltip>
 
 														{/* Switch Đang bán / Tạm ẩn */}
 														<div className='flex items-center gap-2 shrink-0 pt-0.5'>
@@ -217,32 +220,36 @@ export function PetsTabPanel({
 															>
 																{pet.isActive ? "Đang bán" : "Tạm ẩn"}
 															</span>
-															<button
-																type='button'
-																role='switch'
-																aria-checked={pet.isActive}
-																onClick={() => onToggleActive(pet.id)}
-																title={
-																		pet.isActive
-																			? "Nhấn để tạm ẩn thú cưng khỏi cửa hàng"
-																			: "Nhấn để mở bán lại thú cưng"
-																}
-																className={cn(
-																	"relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none cursor-pointer",
+															<Tooltip
+																content={
 																	pet.isActive
-																		? "bg-emerald-500"
-																		: "bg-slate-400",
-																)}
+																		? "Nhấn để tạm ẩn thú cưng khỏi cửa hàng"
+																		: "Nhấn để mở bán lại thú cưng"
+																}
+																side="top"
 															>
-																<span
+																<button
+																	type='button'
+																	role='switch'
+																	aria-checked={pet.isActive}
+																	onClick={() => onToggleActive(pet.id)}
 																	className={cn(
-																		"pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+																		"relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none cursor-pointer",
 																		pet.isActive
-																			? "translate-x-4"
-																			: "translate-x-0",
+																			? "bg-emerald-500"
+																			: "bg-slate-400",
 																	)}
-																/>
-															</button>
+																>
+																	<span
+																		className={cn(
+																			"pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+																			pet.isActive
+																				? "translate-x-4"
+																				: "translate-x-0",
+																		)}
+																	/>
+																</button>
+															</Tooltip>
 														</div>
 													</div>
 
@@ -258,21 +265,25 @@ export function PetsTabPanel({
 															}
 														/>
 
-														<div
-															title={`Hiện có ${ownersCount} người đang sở hữu thú cưng này`}
-															className={cn(
-																"inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
-																pet.isActive
-																	? "bg-slate-50 border-slate-200/80 text-slate-600"
-																	: "bg-slate-100 border-slate-300 text-slate-500",
-															)}
+														<Tooltip
+															content={`Hiện có ${ownersCount} người đang sở hữu thú cưng này`}
+															side="top"
 														>
-															<Users
-																className='w-3.5 h-3.5 text-slate-400 shrink-0'
-																aria-hidden='true'
-															/>
-															<span>{ownersCount}</span>
-														</div>
+															<div
+																className={cn(
+																	"inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
+																	pet.isActive
+																		? "bg-slate-50 border-slate-200/80 text-slate-600"
+																		: "bg-slate-100 border-slate-300 text-slate-500",
+																)}
+															>
+																<Users
+																	className='w-3.5 h-3.5 text-slate-400 shrink-0'
+																	aria-hidden='true'
+																/>
+																<span>{ownersCount}</span>
+															</div>
+														</Tooltip>
 													</div>
 												</div>
 											</div>

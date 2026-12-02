@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Check, Pencil, X } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import {
   formatNumberInput,
@@ -73,25 +74,27 @@ export function InlinePriceEditor({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={commitSave}
-          title="Lưu giá mới"
-          aria-label="Lưu giá mới"
-          className="w-7 h-7 rounded-lg bg-[#0A62D6] hover:bg-[#0851B3] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-        >
-          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+        <Tooltip content="Lưu giá mới" side="top">
+          <button
+            type="button"
+            onClick={commitSave}
+            aria-label="Lưu giá mới"
+            className="w-7 h-7 rounded-lg bg-[#0A62D6] hover:bg-[#0851B3] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </Tooltip>
 
-        <button
-          type="button"
-          onClick={cancelEditing}
-          title="Hủy sửa giá"
-          aria-label="Hủy sửa giá"
-          className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-        >
-          <X className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+        <Tooltip content="Hủy sửa giá" side="top">
+          <button
+            type="button"
+            onClick={cancelEditing}
+            aria-label="Hủy sửa giá"
+            className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
     );
   }
@@ -111,15 +114,16 @@ export function InlinePriceEditor({
         <span>{priceCoins.toLocaleString("vi-VN")} xu</span>
       </div>
 
-      <button
-        type="button"
-        onClick={startEditing}
-        title="Chỉnh giá nhanh"
-        aria-label="Chỉnh giá nhanh"
-        className="w-6 h-6 rounded-md text-slate-400 hover:text-[#0A62D6] hover:bg-[#EAF2FF] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-      >
-        <Pencil className="w-3 h-3" aria-hidden="true" />
-      </button>
+      <Tooltip content="Chỉnh giá nhanh" side="top">
+        <button
+          type="button"
+          onClick={startEditing}
+          aria-label="Chỉnh giá nhanh"
+          className="w-6 h-6 rounded-md text-slate-400 hover:text-[#0A62D6] hover:bg-[#EAF2FF] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        >
+          <Pencil className="w-3 h-3" aria-hidden="true" />
+        </button>
+      </Tooltip>
     </div>
   );
 }

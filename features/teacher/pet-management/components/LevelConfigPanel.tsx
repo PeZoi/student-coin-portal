@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   cn,
   formatNumberInput,
@@ -95,7 +96,7 @@ function LevelRuleCard({
               <Sparkles className="w-4 h-4" aria-hidden="true" />
             )}
           </div>
-          <div>
+          <div className="flex items-center gap-1.5">
             <h3
               className={cn(
                 "text-sm font-bold",
@@ -104,9 +105,16 @@ function LevelRuleCard({
             >
               {rule.label}
             </h3>
-            <p className="text-xs text-[#64748B]">
-              Cấu hình mốc EXP tích lũy cần đạt để thú cưng tiến hóa
-            </p>
+            <Tooltip
+              content="Cấu hình mốc EXP tích lũy cần đạt để thú cưng tiến hóa"
+              side="top"
+              className="max-w-xs whitespace-normal text-left leading-relaxed"
+            >
+              <Info
+                className="w-3.5 h-3.5 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                aria-hidden="true"
+              />
+            </Tooltip>
           </div>
         </div>
 
@@ -265,18 +273,25 @@ export function LevelConfigPanel({
     <div className="space-y-5 pb-20">
       {/* Banner giải thích quy tắc dùng chung */}
       <div className="rounded-2xl bg-[#F5F9FF] border border-[#CFE1FB] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-3">
           <Info
-            className="w-5 h-5 text-[#0A62D6] shrink-0 mt-0.5"
+            className="w-5 h-5 text-[#0A62D6] shrink-0"
             aria-hidden="true"
           />
-          <div className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-[#0F172A]">
             <p className="font-bold">
               Cấu hình mốc Level tiến hóa &amp; Tỷ lệ thưởng EXP thụ động
             </p>
-            <p className="text-xs text-[#475569] mt-0.5">
-              Lưu tổng EXP tích lũy và giữ nguyên cấp độ cao nhất đã đạt (không bao giờ tụt cấp khi chỉnh mốc hoặc trừ xu).
-            </p>
+            <Tooltip
+              content="Lưu tổng EXP tích lũy và giữ nguyên cấp độ cao nhất đã đạt (không bao giờ tụt cấp khi chỉnh mốc hoặc trừ xu)."
+              side="bottom"
+              className="max-w-sm whitespace-normal text-left leading-relaxed"
+            >
+              <Info
+                className="w-4 h-4 text-[#0A62D6]/75 hover:text-[#0A62D6] transition-colors cursor-help"
+                aria-hidden="true"
+              />
+            </Tooltip>
           </div>
         </div>
 
@@ -310,13 +325,20 @@ export function LevelConfigPanel({
           <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
             <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
           </div>
-          <div>
+          <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-bold text-[#0F172A]">
               Quy đổi Xu → EXP thụ động (Bài tập &amp; Giơ tay phát biểu)
             </h3>
-            <p className="text-xs text-[#64748B]">
-              Khi học sinh nhận xu từ làm bài tập hoặc giơ tay phát biểu, duy nhất thú cưng đang xuất trận sẽ được cộng thêm EXP theo tỷ lệ này.
-            </p>
+            <Tooltip
+              content="Khi học sinh nhận xu từ làm bài tập hoặc giơ tay phát biểu, duy nhất thú cưng đang xuất trận sẽ được cộng thêm EXP theo tỷ lệ này."
+              side="top"
+              className="max-w-sm whitespace-normal text-left leading-relaxed"
+            >
+              <Info
+                className="w-4 h-4 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                aria-hidden="true"
+              />
+            </Tooltip>
           </div>
         </div>
 
@@ -365,17 +387,24 @@ export function LevelConfigPanel({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 flex items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 border border-purple-200 flex items-center justify-center shrink-0">
                 <Gift className="w-4 h-4" aria-hidden="true" />
               </div>
-              <div>
+              <div className="flex items-center gap-1.5">
                 <p className="text-xs sm:text-sm font-bold text-[#0F172A]">
                   Tặng Gacha Thú cưng khởi đầu
                 </p>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Cho phép học sinh mới đăng ký mở hộp quà ngẫu nhiên nhận 1 thú cưng đồng hành đầu tiên.
-                </p>
+                <Tooltip
+                  content="Cho phép học sinh mới đăng ký mở hộp quà ngẫu nhiên nhận 1 thú cưng đồng hành đầu tiên."
+                  side="top"
+                  className="max-w-xs whitespace-normal text-left leading-relaxed"
+                >
+                  <Info
+                    className="w-3.5 h-3.5 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                    aria-hidden="true"
+                  />
+                </Tooltip>
               </div>
             </div>
 

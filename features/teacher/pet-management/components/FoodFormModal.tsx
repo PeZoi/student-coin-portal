@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { Save, UtensilsCrossed, X } from "lucide-react";
+import { Info, Save, UtensilsCrossed, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
+import { Tooltip } from "@/components/ui/tooltip";
 import { getItemSpriteUrl } from "@/constants";
 import {
   cn,
@@ -86,16 +87,23 @@ export function FoodFormModal({
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
               <UtensilsCrossed className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="flex items-center gap-1.5">
               <h2
                 id="food-form-modal-title"
                 className="text-base font-bold text-[#0F172A]"
               >
                 {isEditing ? "Chỉnh sửa thực phẩm" : "Thêm thực phẩm mới"}
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Thiết lập ảnh sprite Dream World, kích cỡ, giá bán xu và lượng EXP.
-              </p>
+              <Tooltip
+                content="Thiết lập ảnh sprite Dream World, kích cỡ, giá bán xu và lượng EXP."
+                side="bottom"
+                className="max-w-xs whitespace-normal text-left leading-relaxed"
+              >
+                <Info
+                  className="w-4 h-4 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                  aria-hidden="true"
+                />
+              </Tooltip>
             </div>
           </div>
 
@@ -142,27 +150,27 @@ export function FoodFormModal({
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {FOOD_FILENAME_SUGGESTIONS.map((preset) => (
-                    <button
-                      key={preset.filename}
-                      type="button"
-                      title={preset.label}
-                      onClick={() => setFilename(preset.filename)}
-                      className={cn(
-                        "relative w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer bg-white overflow-hidden p-1 shrink-0",
-                        filename === preset.filename
-                          ? "border-[#0A62D6] ring-2 ring-[#0A62D6]/20 bg-blue-50/30"
-                          : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                      )}
-                    >
-                      <Image
-                        src={getItemSpriteUrl(preset.filename)}
-                        alt={preset.label}
-                        fill
-                        sizes="36px"
-                        unoptimized
-                        className="object-contain p-0.5 select-none pointer-events-none"
-                      />
-                    </button>
+                    <Tooltip key={preset.filename} content={preset.label} side="top">
+                      <button
+                        type="button"
+                        onClick={() => setFilename(preset.filename)}
+                        className={cn(
+                          "relative w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer bg-white overflow-hidden p-1 shrink-0",
+                          filename === preset.filename
+                            ? "border-[#0A62D6] ring-2 ring-[#0A62D6]/20 bg-blue-50/30"
+                            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                        )}
+                      >
+                        <Image
+                          src={getItemSpriteUrl(preset.filename)}
+                          alt={preset.label}
+                          fill
+                          sizes="36px"
+                          unoptimized
+                          className="object-contain p-0.5 select-none pointer-events-none"
+                        />
+                      </button>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
@@ -332,13 +340,20 @@ export function FoodFormModal({
 
             {/* Trạng thái mở bán */}
             <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-100">
-              <div>
+              <div className="flex items-center gap-1.5">
                 <p className="text-sm font-bold text-[#0F172A]">
                   Mở bán trong Cửa hàng
                 </p>
-                <p className="text-xs text-[#64748B]">
-                  Cho phép học sinh mua món ăn này để chăm sóc thú cưng.
-                </p>
+                <Tooltip
+                  content="Cho phép học sinh mua món ăn này để chăm sóc thú cưng."
+                  side="top"
+                  className="max-w-xs whitespace-normal text-left leading-relaxed"
+                >
+                  <Info
+                    className="w-3.5 h-3.5 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+                    aria-hidden="true"
+                  />
+                </Tooltip>
               </div>
               <button
                 type="button"

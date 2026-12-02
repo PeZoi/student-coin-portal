@@ -1,6 +1,7 @@
 "use client";
 
-import { PawPrint, Plus, UtensilsCrossed } from "lucide-react";
+import { Info, PawPrint, Plus, UtensilsCrossed } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { PetManagementTab } from "../types";
 
 interface PetManagementHeaderProps {
@@ -24,19 +25,23 @@ export function PetManagementHeader({
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#EAF2FF] text-[#0A62D6] border border-[#CFE1FB] flex items-center justify-center shrink-0">
-              <PawPrint className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
-              Quản lý thú cưng
-            </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl bg-[#EAF2FF] text-[#0A62D6] border border-[#CFE1FB] flex items-center justify-center shrink-0">
+            <PawPrint className="w-5 h-5" aria-hidden="true" />
           </div>
-
-          <p className="text-sm sm:text-[15px] text-[#475569] mt-1.5">
-            Quản lý danh mục thú cưng, thực phẩm chăm sóc, điều chỉnh giá xu và cấu hình mốc tiến hóa chung.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
+            Quản lý thú cưng
+          </h1>
+          <Tooltip
+            content="Quản lý danh mục thú cưng, thực phẩm chăm sóc, điều chỉnh giá xu và cấu hình mốc tiến hóa chung."
+            side="right"
+            className="max-w-xs whitespace-normal text-left leading-relaxed"
+          >
+            <Info
+              className="w-4 h-4 text-slate-400 hover:text-[#0A62D6] transition-colors cursor-help"
+              aria-hidden="true"
+            />
+          </Tooltip>
         </div>
 
         {isAdmin && activeTab !== "level_config" && (

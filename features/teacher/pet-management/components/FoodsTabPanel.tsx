@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
+import { Tooltip } from "@/components/ui/tooltip";
 import { getItemSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
 import { FOOD_COLOR_THEME_META, FOOD_SIZE_META } from "../constants/petUiMeta";
@@ -192,28 +193,32 @@ export function FoodsTabPanel({
                         >
                           {food.isActive ? "Đang bán" : "Tạm ẩn"}
                         </span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={food.isActive}
-                          onClick={() => onToggleActive(food.id)}
-                          title={
-                              food.isActive
-                                ? "Nhấn để tạm ẩn thực phẩm khỏi cửa hàng"
-                                : "Nhấn để mở bán lại thực phẩm"
+                        <Tooltip
+                          content={
+                            food.isActive
+                              ? "Nhấn để tạm ẩn thực phẩm khỏi cửa hàng"
+                              : "Nhấn để mở bán lại thực phẩm"
                           }
-                          className={cn(
-                            "relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none cursor-pointer",
-                            food.isActive ? "bg-emerald-500" : "bg-slate-400"
-                          )}
+                          side="top"
                         >
-                          <span
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={food.isActive}
+                            onClick={() => onToggleActive(food.id)}
                             className={cn(
-                              "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
-                              food.isActive ? "translate-x-4" : "translate-x-0"
+                              "relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none cursor-pointer",
+                              food.isActive ? "bg-emerald-500" : "bg-slate-400"
                             )}
-                          />
-                        </button>
+                          >
+                            <span
+                              className={cn(
+                                "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                                food.isActive ? "translate-x-4" : "translate-x-0"
+                              )}
+                            />
+                          </button>
+                        </Tooltip>
                       </div>
                     </div>
 
@@ -313,21 +318,25 @@ export function FoodsTabPanel({
                   />
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <div
-                      title={`Đã bán ${salesCount.toLocaleString("vi-VN")} lượt thực phẩm này`}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
-                        food.isActive
-                          ? "bg-white border-slate-200/90 text-slate-600 shadow-2xs"
-                          : "bg-slate-100 border-slate-300 text-slate-500"
-                      )}
+                    <Tooltip
+                      content={`Đã bán ${salesCount.toLocaleString("vi-VN")} lượt thực phẩm này`}
+                      side="top"
                     >
-                      <ShoppingBag
-                        className="w-3.5 h-3.5 text-slate-400 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{salesCount.toLocaleString("vi-VN")}</span>
-                    </div>
+                      <div
+                        className={cn(
+                          "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
+                          food.isActive
+                            ? "bg-white border-slate-200/90 text-slate-600 shadow-2xs"
+                            : "bg-slate-100 border-slate-300 text-slate-500"
+                        )}
+                      >
+                        <ShoppingBag
+                          className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{salesCount.toLocaleString("vi-VN")}</span>
+                      </div>
+                    </Tooltip>
 
                     {isAdmin && (
                       <button
