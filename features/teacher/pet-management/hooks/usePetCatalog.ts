@@ -24,6 +24,9 @@ export function usePetCatalog() {
     "all" | "active" | "inactive"
   >("all");
   const [isSavingPet, setIsSavingPet] = useState(false);
+  const [deletingPetTarget, setDeletingPetTarget] =
+    useState<ManagedPetItem | null>(null);
+  const [isDeletingPet, setIsDeletingPet] = useState(false);
 
   const { data: pets = initialData.pets, mutate } = useSWR(
     CACHE_KEYS.PETS.TEACHER_PETS,
@@ -176,6 +179,65 @@ export function usePetCatalog() {
     [globalMutate, isAdmin, mutate, mutateStats, pets, router]
   );
 
+  const openDeletePetConfirm = useCallback(
+    (pet: ManagedPetItem) => {
+      if (!isAdmin) {
+        toast.error("Chỉ Quản trị viên (Admin) mới có quyền xóa thú cưng.");
+        return;
+      }
+      if ((pet.ownersCount ?? 0) > 0) {
+        toast.error("Không thể xóa thú cưng đã có học sinh sở hữu.");
+        return;
+      }
+      setDeletingPetTarget(pet);
+    },
+    [isAdmin]
+  );
+
+  const closeDeletePetConfirm = useCallback(() => {
+    if (isDeletingPet) return;
+    setDeletingPetTarget(null);
+  }, [isDeletingPet]);
+
+  const handleConfirmDeletePet = useCallback(async () => {
+    if (!deletingPetTarget) return;
+    if (!isAdmin) {
+      toast.error("Chỉ Quản trị viên (Admin) mới có quyền xóa thú cưng.");
+      return;
+    }
+
+    setIsDeletingPet(true);
+    try {
+      await petManagementService.deletePet(deletingPetTarget.id);
+      await mutate(
+        (prev) =>
+          (prev ?? pets).filter((item) => item.id !== deletingPetTarget.id),
+        { revalidate: false }
+      );
+      toast.success(`Đã xóa thú cưng "${deletingPetTarget.name}".`);
+      setDeletingPetTarget(null);
+      void mutateStats();
+      void invalidateSwrKeys(globalMutate, [
+        CACHE_KEYS.PETS.STUDENT_SHOP,
+        CACHE_KEYS.PETS.STUDENT_BAG,
+      ]);
+      router.refresh();
+    } catch (error: unknown) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      toast.error(err.message);
+    } finally {
+      setIsDeletingPet(false);
+    }
+  }, [
+    deletingPetTarget,
+    globalMutate,
+    isAdmin,
+    mutate,
+    mutateStats,
+    pets,
+    router,
+  ]);
+
   return {
     pets,
     filteredPets,
@@ -186,6 +248,11 @@ export function usePetCatalog() {
     petStatusFilter,
     setPetStatusFilter,
     isSavingPet,
+    deletingPetTarget,
+    isDeletingPet,
+    openDeletePetConfirm,
+    closeDeletePetConfirm,
+    handleConfirmDeletePet,
     handleSavePet,
     handleQuickUpdatePetPrice,
     handleTogglePetActive,

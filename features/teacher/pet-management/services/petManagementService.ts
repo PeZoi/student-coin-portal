@@ -46,6 +46,13 @@ export const petManagementService = {
     return parseApiJson<ManagedPetItem>(res);
   },
 
+  async deletePet(petId: string): Promise<{ id: string }> {
+    const res = await fetch(AppRoutes.API.TEACHER.PET_DETAIL(petId), {
+      method: "DELETE",
+    });
+    return parseApiJson<{ id: string }>(res);
+  },
+
   async getFoods(): Promise<ManagedFoodItem[]> {
     const res = await fetch(AppRoutes.API.TEACHER.PET_FOODS, {
       cache: "no-store",

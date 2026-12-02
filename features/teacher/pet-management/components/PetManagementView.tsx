@@ -1,6 +1,22 @@
 "use client";
 
-import { Layers, PawPrint, ReceiptText, UtensilsCrossed } from "lucide-react";
+import Image from "next/image";
+import {
+  AlertTriangle,
+  Layers,
+  Loader2,
+  PawPrint,
+  ReceiptText,
+  Trash2,
+  UtensilsCrossed,
+} from "lucide-react";
+import {
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+} from "@/components/ui/modal";
+import { getPetSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
 import {
   PetManagementProvider,
@@ -62,6 +78,12 @@ function PetManagementContent() {
     setPetLevelFilter,
     petStatusFilter,
     setPetStatusFilter,
+    isSavingPet,
+    deletingPetTarget,
+    isDeletingPet,
+    openDeletePetConfirm,
+    closeDeletePetConfirm,
+    handleConfirmDeletePet,
     handleSavePet,
     handleQuickUpdatePetPrice,
     handleTogglePetActive,
@@ -75,6 +97,7 @@ function PetManagementContent() {
     setFoodSizeFilter,
     foodStatusFilter,
     setFoodStatusFilter,
+    isSavingFood,
     handleSaveFood,
     handleQuickUpdateFoodPrice,
     handleToggleFoodActive,
@@ -208,6 +231,7 @@ function PetManagementContent() {
           statusFilter={petStatusFilter}
           onStatusFilterChange={setPetStatusFilter}
           onEditPet={openEditPetModal}
+          onDeletePet={openDeletePetConfirm}
           onQuickUpdatePrice={handleQuickUpdatePetPrice}
           onToggleActive={handleTogglePetActive}
         />
@@ -272,6 +296,7 @@ function PetManagementContent() {
           key={petModalState.editingPet?.id ?? "create-pet"}
           isOpen={petModalState.isOpen}
           initialData={petModalState.editingPet}
+          isSubmitting={isSavingPet}
           onClose={closePetModal}
           onSubmit={handleSavePet}
         />
@@ -282,9 +307,79 @@ function PetManagementContent() {
           key={foodModalState.editingFood?.id ?? "create-food"}
           isOpen={foodModalState.isOpen}
           initialData={foodModalState.editingFood}
+          isSubmitting={isSavingFood}
           onClose={closeFoodModal}
           onSubmit={handleSaveFood}
         />
+      )}
+
+      {/* 6. Modal Xác nhận xóa thú cưng (Chỉ Admin, khi chưa có học sinh mua) */}
+      {isAdmin && (
+        <Modal
+          isOpen={Boolean(deletingPetTarget)}
+          onClose={closeDeletePetConfirm}
+          closeOnBackdrop={!isDeletingPet}
+          maxWidth="md"
+        >
+          <ModalHeader
+            title="Xác nhận xóa thú cưng"
+            description="Thao tác này sẽ xóa vĩnh viễn thú cưng khỏi cửa hàng."
+            icon={
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-rose-600" />
+              </div>
+            }
+            onClose={closeDeletePetConfirm}
+          />
+          <ModalBody>
+            {deletingPetTarget && (
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 p-1">
+                  <Image
+                    src={getPetSpriteUrl(deletingPetTarget.spriteId)}
+                    alt={deletingPetTarget.name}
+                    width={40}
+                    height={40}
+                    unoptimized
+                    style={{ height: "auto" }}
+                    className="object-contain"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-800 truncate">
+                    {deletingPetTarget.name}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Giá mở bán: {deletingPetTarget.priceCoins.toLocaleString("vi-VN")} xu • Chưa có học sinh sở hữu
+                  </p>
+                </div>
+              </div>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <button
+              type="button"
+              disabled={isDeletingPet}
+              onClick={closeDeletePetConfirm}
+              className="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Hủy bỏ
+            </button>
+            <button
+              type="button"
+              disabled={isDeletingPet}
+              onClick={handleConfirmDeletePet}
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isDeletingPet ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{isDeletingPet ? "Đang xóa..." : "Xóa thú cưng"}</span>
+            </button>
+          </ModalFooter>
+        </Modal>
       )}
     </div>
   );

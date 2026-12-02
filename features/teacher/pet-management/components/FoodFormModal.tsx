@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Info, Save, UtensilsCrossed, X } from "lucide-react";
+import { Info, Loader2, Save, UtensilsCrossed, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -28,6 +28,7 @@ import {
 interface FoodFormModalProps {
   isOpen: boolean;
   initialData: ManagedFoodItem | null;
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (data: ManagedFoodFormInput, editingId?: string) => void;
 }
@@ -46,6 +47,7 @@ const SIZE_OPTIONS: TeacherSelectOption[] = (
 export function FoodFormModal({
   isOpen,
   initialData,
+  isSubmitting = false,
   onClose,
   onSubmit,
 }: FoodFormModalProps) {
@@ -76,7 +78,9 @@ export function FoodFormModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!isSubmitting) onClose();
+      }}
       closeOnBackdrop={false}
       maxWidth="xl"
       className="rounded-2xl border border-[#E2E8F0] shadow-xl"
@@ -109,9 +113,10 @@ export function FoodFormModal({
 
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <X className="w-4 h-4" />
           </button>
@@ -379,17 +384,31 @@ export function FoodFormModal({
           <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={onClose}
-              className="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <Save className="w-4 h-4" aria-hidden="true" />
-              <span>{isEditing ? "Lưu thay đổi" : "Thêm thực phẩm"}</span>
+              {isSubmitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>
+                {isSubmitting
+                  ? isEditing
+                    ? "Đang lưu..."
+                    : "Đang tạo..."
+                  : isEditing
+                    ? "Lưu thay đổi"
+                    : "Thêm thực phẩm"}
+              </span>
             </button>
           </div>
         </form>

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { UserRole } from "@/constants";
 import { PetShopSkeleton } from "@/features/student/pet-shop/components/PetShopSkeleton";
 import { PetShopView } from "@/features/student/pet-shop/components/PetShopView";
 import { getStudentPetShopServer } from "@/features/student/pets/services/studentPetServerService";
-import { requireStudent } from "@/lib/auth/guard";
+import { requireAuth } from "@/lib/auth/guard";
 
 export const metadata: Metadata = {
   title: "Cửa hàng thú cưng - Student Coin Portal",
@@ -11,7 +12,12 @@ export const metadata: Metadata = {
 };
 
 async function PetShopDataContainer() {
-  const session = await requireStudent();
+  const session = await requireAuth([
+    UserRole.STUDENT,
+    UserRole.TEACHER,
+    UserRole.SUPER_TEACHER,
+    UserRole.ADMIN,
+  ]);
   const initialData = await getStudentPetShopServer(session.userId);
   return <PetShopView initialData={initialData} />;
 }

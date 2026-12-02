@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight, PawPrint, Search, Users } from "lucide-react";
+import { ArrowRight, PawPrint, Search, Trash2, Users } from "lucide-react";
 import {
 	TeacherSelect,
 	TeacherSelectOption,
@@ -24,6 +24,7 @@ interface PetsTabPanelProps {
 	statusFilter: "all" | "active" | "inactive";
 	onStatusFilterChange: (val: "all" | "active" | "inactive") => void;
 	onEditPet: (pet: ManagedPetItem) => void;
+	onDeletePet: (pet: ManagedPetItem) => void;
 	onQuickUpdatePrice: (petId: string, newPrice: number) => void;
 	onToggleActive: (petId: string) => void;
 }
@@ -50,6 +51,7 @@ export function PetsTabPanel({
 	statusFilter,
 	onStatusFilterChange,
 	onEditPet,
+	onDeletePet,
 	onQuickUpdatePrice,
 	onToggleActive,
 }: PetsTabPanelProps) {
@@ -265,25 +267,43 @@ export function PetsTabPanel({
 															}
 														/>
 
-														<Tooltip
-															content={`Hiện có ${ownersCount} người đang sở hữu thú cưng này`}
-															side="top"
-														>
-															<div
-																className={cn(
-																	"inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
-																	pet.isActive
-																		? "bg-slate-50 border-slate-200/80 text-slate-600"
-																		: "bg-slate-100 border-slate-300 text-slate-500",
-																)}
+														<div className='flex items-center gap-1.5 shrink-0'>
+															<Tooltip
+																content={`Hiện có ${ownersCount} người đang sở hữu thú cưng này`}
+																side="top"
 															>
-																<Users
-																	className='w-3.5 h-3.5 text-slate-400 shrink-0'
-																	aria-hidden='true'
-																/>
-																<span>{ownersCount}</span>
-															</div>
-														</Tooltip>
+																<div
+																	className={cn(
+																		"inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border text-xs font-bold tabular-nums shrink-0 whitespace-nowrap transition-colors",
+																		pet.isActive
+																			? "bg-slate-50 border-slate-200/80 text-slate-600"
+																			: "bg-slate-100 border-slate-300 text-slate-500",
+																	)}
+																>
+																	<Users
+																		className='w-3.5 h-3.5 text-slate-400 shrink-0'
+																		aria-hidden='true'
+																	/>
+																	<span>{ownersCount}</span>
+																</div>
+															</Tooltip>
+
+															{isAdmin && ownersCount === 0 && (
+																<Tooltip
+																	content="Xóa thú cưng (chưa có học sinh mua)"
+																	side="top"
+																>
+																	<button
+																		type="button"
+																		onClick={() => onDeletePet(pet)}
+																		aria-label={`Xóa thú cưng ${pet.name}`}
+																		className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-rose-200/80 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:border-rose-300 transition-colors cursor-pointer"
+																	>
+																		<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+																	</button>
+																</Tooltip>
+															)}
+														</div>
 													</div>
 												</div>
 											</div>

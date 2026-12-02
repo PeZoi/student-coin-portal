@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { UserRole } from "@/constants";
 import { PetBagSkeleton } from "@/features/student/pets/components/PetBagSkeleton";
 import { PetBagView } from "@/features/student/pets/components/PetBagView";
 import { getStudentPetBagServer } from "@/features/student/pets/services/studentPetServerService";
-import { requireStudent } from "@/lib/auth/guard";
+import { requireAuth } from "@/lib/auth/guard";
 
 export const metadata: Metadata = {
   title: "Túi đồ - Student Coin Portal",
@@ -12,7 +13,12 @@ export const metadata: Metadata = {
 };
 
 async function PetBagDataContainer() {
-  const session = await requireStudent();
+  const session = await requireAuth([
+    UserRole.STUDENT,
+    UserRole.TEACHER,
+    UserRole.SUPER_TEACHER,
+    UserRole.ADMIN,
+  ]);
   const initialData = await getStudentPetBagServer(session.userId);
   return <PetBagView initialData={initialData} />;
 }

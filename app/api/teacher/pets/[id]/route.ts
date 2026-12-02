@@ -115,3 +115,96 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     return apiError("Không thể cập nhật thú cưng.");
   }
 }
+
+export async function DELETE(req: Request, { params }: RouteParams) {
+  try {
+    const { id } = await params;
+    if (!id) {
+      return apiError("Mã thú cưng không hợp lệ.", HttpStatus.BAD_REQUEST);
+    }
+
+    const auth = await authorizeRequest(
+      req,
+      [UserRole.ADMIN],
+      "Chỉ Quản trị viên (Admin) mới có quyền xóa thú cưng."
+    );
+    if (!auth.success) return auth.response;
+
+    const { data: petRow, error: petErr } = await supabase
+      .from("pets")
+      .select("id, name, owners_count")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (petErr) {
+      console.error("DELETE /api/teacher/pets/[id] lookup error:", petErr.message);
+      return apiError("Không thể kiểm tra thông tin thú cưng.");
+    }
+
+    if (!petRow) {
+      return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
+    }
+
+    const [ownedRes, ordersRes] = await Promise.all([
+      supabase
+        .from("student_pets")
+        .select("id", { count: "exact", head: true })
+        .eq("pet_id", id),
+      supabase
+        .from("pet_shop_orders")
+        .select("id", { count: "exact", head: true })
+        .eq("pet_id", id),
+    ]);
+
+    if (ownedRes.error || ordersRes.error) {
+      console.error(
+        "DELETE /api/teacher/pets/[id] relation check error:",
+        ownedRes.error?.message || ordersRes.error?.message
+      );
+      return apiError("Không thể kiểm tra lịch sử mua của thú cưng.");
+    }
+
+    const hasPurchases =
+      (petRow.owners_count ?? 0) > 0 ||
+      (ownedRes.count ?? 0) > 0 ||
+      (ordersRes.count ?? 0) > 0;
+
+    if (hasPurchases) {
+      return apiError(
+        "Không thể xóa thú cưng vì đã có học sinh mua hoặc sở hữu.",
+        HttpStatus.CONFLICT
+      );
+    }
+
+    const { error: evoDeleteErr } = await supabase
+      .from("pet_evolutions")
+      .delete()
+      .eq("pet_id", id);
+
+    if (evoDeleteErr) {
+      console.error("DELETE pet_evolutions error:", evoDeleteErr.message);
+      return apiError("Không thể xóa dữ liệu tiến hóa của thú cưng.");
+    }
+
+    const { error: deleteErr } = await supabase
+      .from("pets")
+      .delete()
+      .eq("id", id);
+
+    if (deleteErr) {
+      console.error("DELETE /api/teacher/pets/[id] error:", deleteErr.message);
+      return apiError("Không thể xóa thú cưng.");
+    }
+
+    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
+    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+    revalidatePath(AppRoutes.STUDENT.PETS);
+    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
+
+    return apiSuccess({ id }, `Đã xóa thú cưng "${petRow.name}".`);
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    console.error("DELETE /api/teacher/pets/[id] error:", err.message);
+    return apiError("Không thể xóa thú cưng.");
+  }
+}

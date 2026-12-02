@@ -1,10 +1,16 @@
+import { UserRole } from "@/constants";
 import { getStudentPetShopServer } from "@/features/student/pets/services/studentPetServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
-import { authorizeStudentRequest } from "@/lib/auth/guard";
+import { authorizeRequest } from "@/lib/auth/guard";
 
 export async function GET(req: Request) {
   try {
-    const auth = await authorizeStudentRequest(req);
+    const auth = await authorizeRequest(req, [
+      UserRole.STUDENT,
+      UserRole.TEACHER,
+      UserRole.SUPER_TEACHER,
+      UserRole.ADMIN,
+    ]);
     if (!auth.success) return auth.response;
 
     const data = await getStudentPetShopServer(auth.session.userId);
