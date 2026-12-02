@@ -26,6 +26,11 @@ const StudentExchangeGiftsModal = dynamic(
     ),
   { ssr: false }
 );
+const StudentPetsBagModal = dynamic(
+  () =>
+    import("./modals/StudentPetsBagModal").then((m) => m.StudentPetsBagModal),
+  { ssr: false }
+);
 
 // Tái sử dụng modal giao dịch xu Heo Đất từ features/student-management (Quy tắc 1 DRY)
 const StudentCoinTransactionsModal = dynamic(
@@ -176,6 +181,9 @@ function StudentRosterContent() {
       {/* 5. Toàn bộ các Hộp thoại (Modals) quản lý học sinh */}
       {/* Modal 1: Chi tiết các phần quà Heo Đất đã đổi */}
       <StudentExchangeGiftsModal />
+
+      {/* Modal 1b: Túi đồ thú cưng, thực phẩm & nhật ký EXP */}
+      <StudentPetsBagModal />
 
       {/* Modal 2: Lịch sử sao kê giao dịch ví xu Heo Đất (Tái sử dụng modal dùng chung) */}
       <StudentCoinTransactionsModal />

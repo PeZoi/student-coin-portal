@@ -179,6 +179,9 @@ export function useStudentFilters({
         case "class_name":
           cmp = a.class_name.localeCompare(b.class_name, "vi");
           break;
+        case "redeemed_rewards_count":
+          cmp = (a.redeemed_rewards_count ?? 0) - (b.redeemed_rewards_count ?? 0);
+          break;
         case "current_coins":
           cmp = a.current_coins - b.current_coins;
           break;

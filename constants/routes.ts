@@ -111,6 +111,9 @@ export const AppRoutes = {
       STUDENT_ASSIGNED_MISSIONS: (id: string) => `/api/teacher/students/${id}/assigned-missions`,
       STUDENT_ASSIGNED_MISSION_EXEMPT: (studentId: string, missionId: string) => `/api/teacher/students/${studentId}/assigned-missions/${missionId}/exempt`,
       STUDENT_EXCHANGE_REQUESTS: (id: string) => `/api/teacher/students/${id}/exchange-requests`,
+      STUDENT_PETS: (id: string) => `/api/teacher/students/${id}/pets`,
+      STUDENT_PET_EXP_LOGS: (id: string, studentPetId: string) =>
+        `/api/teacher/students/${id}/pets/${studentPetId}/exp-logs`,
       ROSTER: "/api/teacher/roster",
       // Quản lý Vòng quay may mắn
       WHEEL_CONFIG: "/api/teacher/wheel-config",

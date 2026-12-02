@@ -28,6 +28,7 @@ export interface PetPurchaseHistoryItem {
   id: string;
   studentId: string;
   studentName: string;
+  studentPhone?: string;
   studentAvatar?: string;
   className: string;
   itemType: PetPurchaseItemType;

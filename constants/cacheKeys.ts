@@ -75,6 +75,11 @@ export const CACHE_KEYS = {
     /** Danh sách bài tập đã giao cho học sinh cụ thể (Infinite scroll) */
     ASSIGNED_MISSIONS: (studentId: string, tab: string = "all") =>
       `roster-assigned-missions-${studentId}-${tab}`,
+    /** Túi đồ thú cưng & thực phẩm của học sinh */
+    STUDENT_PETS: (studentId: string) => `roster-student-pets-${studentId}`,
+    /** Nhật ký nhận EXP của một thú cưng cụ thể (Infinite scroll) */
+    STUDENT_PET_EXP_LOGS: (studentId: string, studentPetId: string) =>
+      `roster-student-pet-exp-logs-${studentId}-${studentPetId}`,
   },
 
   // 6. Vòng quay may mắn (Lucky Wheel)

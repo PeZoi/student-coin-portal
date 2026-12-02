@@ -64,6 +64,20 @@ const PermanentDeleteStudentModal = dynamic(
     ),
   { ssr: false }
 );
+const StudentExchangeGiftsDialog = dynamic(
+  () =>
+    import(
+      "@/features/teacher/student-roster/components/modals/StudentExchangeGiftsModal"
+    ).then((m) => m.StudentExchangeGiftsDialog),
+  { ssr: false }
+);
+const StudentPetsBagDialog = dynamic(
+  () =>
+    import(
+      "@/features/teacher/student-roster/components/modals/StudentPetsBagModal"
+    ).then((m) => m.StudentPetsBagDialog),
+  { ssr: false }
+);
 
 import { AuthSecurityConfig } from "@/types/systemConfig";
 
@@ -108,6 +122,12 @@ function ManageStudentsContent() {
     totalItems,
     handleResetFilter,
     handleRefresh,
+    isRewardsModalOpen,
+    rewardsStudent,
+    handleCloseRewardsModal,
+    isPetsModalOpen,
+    petsStudent,
+    handleClosePetsModal,
   } = useManageStudentsContext();
 
   return (
@@ -218,6 +238,18 @@ function ManageStudentsContent() {
 
       {/* 9. Modal Xác nhận xóa vĩnh viễn (Admin) */}
       <PermanentDeleteStudentModal />
+
+      {/* 9.1 Modal Quà đã đổi & Túi đồ thú cưng */}
+      <StudentExchangeGiftsDialog
+        student={rewardsStudent}
+        isOpen={isRewardsModalOpen}
+        onClose={handleCloseRewardsModal}
+      />
+      <StudentPetsBagDialog
+        student={petsStudent}
+        isOpen={isPetsModalOpen}
+        onClose={handleClosePetsModal}
+      />
 
       {/* 10. Floating Batch Action Bar */}
       <StudentsBatchBar />

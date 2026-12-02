@@ -86,10 +86,11 @@ export async function getTeacherStudentRosterServer(
 
     const studentIds = studentsData.map((s) => s.id);
 
-    // 3 & 4. Batch query song song: Thống kê bài tập và số lượng đổi quà (Loại bỏ Waterfall)
+    // 3 & 4. Batch query song song: Thống kê bài tập, số lượng đổi quà và thú cưng sở hữu (Loại bỏ Waterfall)
     const [
       { data: missionsAggData, error: missionsError },
       { data: exchangeAggData, error: exchangeError },
+      { data: petsAggData, error: petsError },
     ] = await Promise.all([
       supabase
         .from("student_missions")
@@ -100,6 +101,10 @@ export async function getTeacherStudentRosterServer(
         .select("student_id, status")
         .in("student_id", studentIds)
         .eq("status", ExchangeRequestStatus.COMPLETED),
+      supabase
+        .from("student_pets")
+        .select("student_id")
+        .in("student_id", studentIds),
     ]);
 
     if (missionsError) {
@@ -107,6 +112,9 @@ export async function getTeacherStudentRosterServer(
     }
     if (exchangeError) {
       console.error("Lỗi khi tải thống kê monthly_exchange_requests:", exchangeError.message);
+    }
+    if (petsError) {
+      console.error("Lỗi khi tải thống kê student_pets:", petsError.message);
     }
 
     // Map thống kê bài tập theo student_id
@@ -140,6 +148,12 @@ export async function getTeacherStudentRosterServer(
       redeemedCountsMap.set(sid, (redeemedCountsMap.get(sid) || 0) + 1);
     }
 
+    const petsCountsMap = new Map<string, number>();
+    for (const pet of petsAggData || []) {
+      const sid = pet.student_id;
+      petsCountsMap.set(sid, (petsCountsMap.get(sid) || 0) + 1);
+    }
+
     // 5. Chuẩn hóa sang TeacherRosterStudent[]
     const { max_failed_attempts: maxFailedAttempts } =
       await getAuthSecurityConfig();
@@ -154,6 +168,7 @@ export async function getTeacherStudentRosterServer(
         late: 0,
       };
       const redeemedCount = redeemedCountsMap.get(s.id) || 0;
+      const petsCount = petsCountsMap.get(s.id) || 0;
 
       // Xác định trạng thái mã PIN theo ngưỡng động của hệ thống
       let pinStatus: "ok" | "locked" | "failed_attempts" = "ok";
@@ -188,6 +203,7 @@ export async function getTeacherStudentRosterServer(
         current_coins: s.current_coins ?? 0,
         total_earned_coins: s.total_earned_coins ?? s.current_coins ?? 0,
         redeemed_rewards_count: redeemedCount,
+        pets_count: petsCount,
         completed_missions_count: mStats.approved,
         total_missions_count: mStats.total,
         pending_missions_count: mStats.submitted,

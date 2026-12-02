@@ -1,5 +1,12 @@
 import Image from "next/image";
-import { ShieldCheck, ShieldAlert, School, Lock } from "lucide-react";
+import {
+	ShieldCheck,
+	ShieldAlert,
+	School,
+	Lock,
+	Gift,
+	PawPrint,
+} from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 
 /**
@@ -173,22 +180,42 @@ export function StudentPinBadge({
 
 interface StudentClassBadgeProps {
 	className: string;
+	size?: "sm" | "md";
 }
 
-export function StudentClassBadge({ className }: StudentClassBadgeProps) {
-	const isUnassigned = !className || className === "Chưa phân lớp";
+export function StudentClassBadge({
+	className,
+	size = "md",
+}: StudentClassBadgeProps) {
+	const isUnassigned =
+		!className || className === "—" || className === "Chưa phân lớp";
+	const isSmall = size === "sm";
 
 	if (isUnassigned) {
 		return (
-			<span className='text-slate-400 text-[13px] italic whitespace-nowrap'>
+			<span
+				className={`text-slate-400 italic whitespace-nowrap ${
+					isSmall ? "text-[11px]" : "text-[13px]"
+				}`}
+			>
 				Chưa phân lớp
 			</span>
 		);
 	}
 
 	return (
-		<span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EAF2FF] text-[#0A62D6] border border-[#CFE1FB] whitespace-nowrap'>
-			<School className='w-3.5 h-3.5 text-[#0A62D6] shrink-0' />
+		<span
+			className={`inline-flex items-center bg-[#EAF2FF] text-[#0A62D6] border border-[#CFE1FB] whitespace-nowrap ${
+				isSmall
+					? "gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold"
+					: "gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
+			}`}
+		>
+			<School
+				className={`text-[#0A62D6] shrink-0 ${
+					isSmall ? "w-2.5 h-2.5" : "w-3.5 h-3.5"
+				}`}
+			/>
 			<span>{className}</span>
 		</span>
 	);
@@ -284,4 +311,68 @@ export function StudentCoinsBadge({
 	}
 
 	return content;
+}
+
+interface StudentRewardsPetsBadgesProps {
+	redeemedCount: number;
+	petsCount: number;
+	onViewRewards?: () => void;
+	onViewPets?: () => void;
+}
+
+/**
+ * Hiển thị cột Quà đã đổi & Thú cưng sở hữu dạng pill badge xếp dọc dùng chung cho bảng Quản lý học sinh & Sổ lớp
+ */
+export function StudentRewardsPetsBadges({
+	redeemedCount,
+	petsCount,
+	onViewRewards,
+	onViewPets,
+}: StudentRewardsPetsBadgesProps) {
+	return (
+		<div className='flex flex-col items-center gap-1.5'>
+			{redeemedCount > 0 ? (
+				<Tooltip
+					content='Bấm để xem chi tiết các món quà và tiền mặt đã đổi'
+					side='top'
+				>
+					<button
+						type='button'
+						onClick={onViewRewards}
+						className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#EAF2FF] text-[#0A62D6] border border-[#BFDBFE] hover:bg-[#D8E8FE] hover:border-[#93C5FD] shadow-2xs active:scale-95 transition-all cursor-pointer whitespace-nowrap group'
+					>
+						<Gift
+							className='w-3.5 h-3.5 shrink-0 group-hover:scale-110 transition-transform'
+							aria-hidden='true'
+						/>
+						<span>{redeemedCount} phần quà</span>
+					</button>
+				</Tooltip>
+			) : (
+				<span className='text-xs text-slate-400 italic whitespace-nowrap'>
+					Chưa đổi quà
+				</span>
+			)}
+
+			{petsCount > 0 ? (
+				<Tooltip content='Xem túi đồ thú cưng & nhật ký EXP' side='top'>
+					<button
+						type='button'
+						onClick={onViewPets}
+						className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border whitespace-nowrap bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 hover:border-purple-300 shadow-2xs active:scale-95 transition-all cursor-pointer group'
+					>
+						<PawPrint
+							className='w-3.5 h-3.5 shrink-0 group-hover:scale-110 transition-transform'
+							aria-hidden='true'
+						/>
+						<span>{petsCount} thú cưng</span>
+					</button>
+				</Tooltip>
+			) : (
+				<span className='text-xs text-slate-400 italic whitespace-nowrap'>
+					Chưa có thú cưng
+				</span>
+			)}
+		</div>
+	);
 }

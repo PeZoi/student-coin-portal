@@ -1,6 +1,8 @@
 "use client";
 
-import { Users, Coins, CheckCircle2, ShieldAlert } from "lucide-react";
+import Image from "next/image";
+import { Users, CheckCircle2, ShieldAlert } from "lucide-react";
+import { WHEEL_ASSETS } from "@/constants/wheel";
 import { StudentRosterKpiSkeleton } from "./StudentRosterSkeleton";
 import { useStudentRosterContext } from "../contexts/StudentRosterContext";
 
@@ -37,14 +39,22 @@ export function StudentRosterKpiCards() {
         </div>
       </div>
 
-      {/* 2. Tổng xu Heo Đất */}
+      {/* 2. Tổng xu tích lũy */}
       <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left transition-all hover:shadow-xs">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
-            Heo Đất tích lũy
+            Tổng xu tích lũy
           </span>
-          <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
-            <Coins className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] flex items-center justify-center shrink-0">
+            <Image
+              src={WHEEL_ASSETS.COIN}
+              alt="Xu"
+              width={22}
+              height={22}
+              unoptimized
+              style={{ height: "auto" }}
+              className="w-5.5 h-5.5 object-contain"
+            />
           </div>
         </div>
         <div className="mt-3 flex items-baseline gap-1.5">

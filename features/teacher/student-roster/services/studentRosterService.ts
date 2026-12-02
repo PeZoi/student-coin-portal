@@ -1,7 +1,20 @@
 import { http } from "@/lib/http/httpClient";
 import { ApiResponse } from "@/types/api";
 import { AppRoutes } from "@/constants/routes";
-import { TeacherRosterStudent, MonthlyExchangeRequestItem, RosterAssignedMissionItem } from "../types";
+import { StudentPetBagInitialData } from "@/features/student/pets/types";
+import {
+  TeacherRosterStudent,
+  MonthlyExchangeRequestItem,
+  RosterAssignedMissionItem,
+  RosterPetExpLogsPageResponse,
+} from "../types";
+
+export interface StudentPetsBagResponse extends StudentPetBagInitialData {
+  student: {
+    id: string;
+    full_name: string;
+  };
+}
 
 export interface StudentAssignedMissionsResponse {
   student: {
@@ -113,6 +126,44 @@ export const studentRosterService = {
 
     if (!res.data) {
       throw new Error(res.message || "Không thể tải lịch sử đổi quà của học sinh.");
+    }
+    return res.data;
+  },
+
+  /**
+   * Lấy túi đồ thú cưng & thực phẩm của học sinh
+   */
+  async getStudentPetsBag(studentId: string): Promise<StudentPetsBagResponse> {
+    const res = await http.get<ApiResponse<StudentPetsBagResponse>>(
+      AppRoutes.API.TEACHER.STUDENT_PETS(studentId)
+    );
+
+    if (!res.data) {
+      throw new Error(res.message || "Không thể tải túi đồ thú cưng của học sinh.");
+    }
+    return res.data;
+  },
+
+  /**
+   * Lấy nhật ký nhận EXP phân trang của một thú cưng thuộc học sinh
+   */
+  async getStudentPetExpLogs(
+    studentId: string,
+    studentPetId: string,
+    page: number = 1,
+    pageSize: number = 15
+  ): Promise<RosterPetExpLogsPageResponse> {
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+
+    const res = await http.get<ApiResponse<RosterPetExpLogsPageResponse>>(
+      `${AppRoutes.API.TEACHER.STUDENT_PET_EXP_LOGS(studentId, studentPetId)}?${params.toString()}`
+    );
+
+    if (!res.data) {
+      throw new Error(res.message || "Không thể tải nhật ký nhận EXP của thú cưng.");
     }
     return res.data;
   },

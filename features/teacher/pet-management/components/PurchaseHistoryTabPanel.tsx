@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   Clock,
   PawPrint,
+  Phone,
   ReceiptText,
   Search,
   UtensilsCrossed,
 } from "lucide-react";
+import { StudentClassBadge } from "@/features/teacher/student-management/components/StudentBadges";
 import { Pagination } from "@/components/ui/Pagination";
 import {
   Table,
@@ -81,7 +83,7 @@ export function PurchaseHistoryTabPanel({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Tìm theo tên học sinh, lớp, thú cưng hoặc thực phẩm..."
+              placeholder="Tìm theo tên, SĐT học sinh, lớp, thú cưng hoặc thực phẩm..."
               className="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
             />
           </div>
@@ -218,9 +220,16 @@ export function PurchaseHistoryTabPanel({
                             <p className="text-sm font-bold text-[#0F172A] truncate">
                               {tx.studentName}
                             </p>
-                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">
-                              {tx.className}
-                            </span>
+                            <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
+                              {tx.studentPhone ? (
+                                <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                                  <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span>{tx.studentPhone}</span>
+                                </div>
+                              ) : null}
+
+                              <StudentClassBadge className={tx.className} size="sm" />
+                            </div>
                           </div>
                         </div>
                       </TableCell>

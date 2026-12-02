@@ -22,7 +22,10 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { StudentCoinsBadge } from "@/features/teacher/student-management/components/StudentBadges";
+import {
+  StudentCoinsBadge,
+  StudentRewardsPetsBadges,
+} from "@/features/teacher/student-management/components/StudentBadges";
 import { useStudentRosterContext } from "../contexts/StudentRosterContext";
 import { calculateStudentMissionProgress } from "../utils/missionProgress";
 
@@ -39,6 +42,7 @@ export function StudentRosterTable() {
     handleResetPin: onResetPin,
     handleViewHistory: onViewHistory,
     handleViewRedeemedRewards: onViewRedeemedRewards,
+    handleViewStudentPets: onViewStudentPets,
     handleViewMissions: onViewMissions,
     maxFailedAttempts,
   } = useStudentRosterContext();
@@ -102,14 +106,14 @@ export function StudentRosterTable() {
             </button>
           </TableHead>
 
-          {/* Cột Đã đổi bao nhiêu quà */}
-          <TableHead className="min-w-[130px]">
+          {/* Cột Quà đã đổi & Số thú cưng sở hữu */}
+          <TableHead className="min-w-[130px] text-center">
             <button
               type="button"
               onClick={() => onSortToggle("redeemed_rewards_count")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="w-full flex items-center justify-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
-              <span>Đã đổi quà</span>
+              <span>Quà &amp; Thú cưng</span>
               {renderSortIcon("redeemed_rewards_count")}
             </button>
           </TableHead>
@@ -226,31 +230,14 @@ export function StudentRosterTable() {
                   />
                 </TableCell>
 
-                {/* 4. Đã đổi bao nhiêu quà */}
-                <TableCell className="py-3.5 px-4">
-                  {st.redeemed_rewards_count > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => onViewRedeemedRewards?.(st)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#EAF2FF] text-[#0A62D6] border border-[#BFDBFE] hover:bg-[#D8E8FE] hover:border-[#93C5FD] shadow-2xs hover:shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap group"
-                      title="Bấm để xem chi tiết các món quà và tiền mặt đã đổi"
-                    >
-                      <Image
-                        src="/rewards/shopee_gift.webp"
-                        alt="Quà Heo Đất"
-                        width={20}
-                        height={20}
-                        unoptimized
-                        style={{ height: "auto" }}
-                        className="w-4.5 h-4.5 object-contain group-hover:scale-110 transition-transform shrink-0"
-                      />
-                      <span>{st.redeemed_rewards_count} phần quà</span>
-                    </button>
-                  ) : (
-                    <span className="text-xs text-slate-400 italic">
-                      Chưa từng đổi quà
-                    </span>
-                  )}
+                {/* 4. Quà đã đổi & Số thú cưng sở hữu (Căn giữa, xếp dọc gọn gàng) */}
+                <TableCell className="py-3 px-4 text-center">
+                  <StudentRewardsPetsBadges
+                    redeemedCount={st.redeemed_rewards_count}
+                    petsCount={st.pets_count ?? 0}
+                    onViewRewards={() => onViewRedeemedRewards?.(st)}
+                    onViewPets={() => onViewStudentPets?.(st)}
+                  />
                 </TableCell>
 
                 {/* 5. Tiến độ bài tập */}

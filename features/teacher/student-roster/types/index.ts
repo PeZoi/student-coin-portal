@@ -3,6 +3,7 @@ import {
   MissionSubmissionTypeValue,
   ExchangeRequestStatusType,
   ExchangeChoiceTypeValue,
+  PetExpSourceValue,
 } from "@/constants";
 
 export type StudentRosterStatusFilter = "all" | "active" | "locked";
@@ -58,6 +59,7 @@ export interface TeacherRosterStudent {
   current_coins: number; // users.current_coins
   total_earned_coins: number; // users.total_earned_coins
   redeemed_rewards_count: number; // Đếm số yêu cầu đổi quà đã hoàn thành
+  pets_count?: number; // Đếm số thú cưng Pokémon đang sở hữu
   exchange_requests?: MonthlyExchangeRequestItem[]; // Quan hệ monthly_exchange_requests
   completed_missions_count: number; // Đếm số bài đã duyệt từ student_missions
   total_missions_count: number; // Tổng số bài được giao từ student_missions
@@ -132,4 +134,35 @@ export interface RosterAssignedMissionItem {
   correct_count?: number | null; // homework_submissions.correct_count
   total_questions?: number | null; // homework_submissions.total_questions
   attempt_number?: number; // homework_submissions.attempt_number
+}
+
+/**
+ * Nguồn nhận EXP của thú cưng khớp constraint `pet_exp_logs.source_type`
+ */
+export type RosterPetExpSourceType = PetExpSourceValue;
+
+/**
+ * Bản ghi nhật ký nhận EXP của thú cưng
+ */
+export interface RosterPetExpLogItem {
+  id: string;
+  student_id: string;
+  student_pet_id: string;
+  source_type: RosterPetExpSourceType;
+  source_ref_id: string | null;
+  exp_amount: number;
+  stage_before: number;
+  stage_after: number;
+  created_at: string;
+  created_at_formatted: string;
+}
+
+/**
+ * Dữ liệu phân trang nhật ký nhận EXP thú cưng
+ */
+export interface RosterPetExpLogsPageResponse {
+  items: RosterPetExpLogItem[];
+  hasMore: boolean;
+  page: number;
+  total: number;
 }

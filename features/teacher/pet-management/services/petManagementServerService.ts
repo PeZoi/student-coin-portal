@@ -77,11 +77,13 @@ interface DbPetOrderRow {
   users:
     | {
         full_name: string;
+        phone_zalo: string | null;
         avatar_url: string | null;
         classes: { class_name: string } | { class_name: string }[] | null;
       }
     | {
         full_name: string;
+        phone_zalo: string | null;
         avatar_url: string | null;
         classes: { class_name: string } | { class_name: string }[] | null;
       }[]
@@ -372,7 +374,7 @@ export async function getPetPurchaseOrdersServer(params: {
       supabase
         .from("users")
         .select("id")
-        .ilike("full_name", safePattern)
+        .or(`full_name.ilike.${safePattern},phone_zalo.ilike.${safePattern}`)
         .limit(100),
       supabase
         .from("classes")
@@ -400,7 +402,7 @@ export async function getPetPurchaseOrdersServer(params: {
   let query = supabase
     .from("pet_shop_orders")
     .select(
-      "id, student_id, item_type, pet_id, food_id, item_name_snapshot, unit_price_coins, quantity, total_coins, purchased_at, users!pet_shop_orders_student_id_fkey(full_name, avatar_url, classes!users_class_id_fkey(class_name)), pets(pet_evolutions(sprite_id, stage)), pet_foods(filename)",
+      "id, student_id, item_type, pet_id, food_id, item_name_snapshot, unit_price_coins, quantity, total_coins, purchased_at, users!pet_shop_orders_student_id_fkey(full_name, phone_zalo, avatar_url, classes!users_class_id_fkey(class_name)), pets(pet_evolutions(sprite_id, stage)), pet_foods(filename)",
       { count: "exact" }
     );
 
@@ -447,6 +449,7 @@ export async function getPetPurchaseOrdersServer(params: {
       id: row.id,
       studentId: row.student_id,
       studentName: userObj?.full_name ?? "Học sinh",
+      studentPhone: userObj?.phone_zalo ?? "",
       studentAvatar: userObj?.avatar_url ?? undefined,
       className: classObj?.class_name ?? "—",
       itemType: row.item_type === "food" ? "food" : "pet",

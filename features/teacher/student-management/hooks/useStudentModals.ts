@@ -52,6 +52,33 @@ export function useStudentModals({ isAdmin }: UseStudentModalsProps) {
   // 3. Modal Chuyển lớp hàng loạt
   const [isBatchChangeClassOpen, setIsBatchChangeClassOpen] = useState(false);
 
+  // 8. Modal Quà đã đổi & Túi đồ thú cưng
+  const [isRewardsModalOpen, setIsRewardsModalOpen] = useState(false);
+  const [rewardsStudent, setRewardsStudent] = useState<StudentItem | null>(null);
+
+  const handleOpenRewardsModal = useCallback((item: StudentItem) => {
+    setRewardsStudent(item);
+    setIsRewardsModalOpen(true);
+  }, []);
+
+  const handleCloseRewardsModal = useCallback(() => {
+    setIsRewardsModalOpen(false);
+    setRewardsStudent(null);
+  }, []);
+
+  const [isPetsModalOpen, setIsPetsModalOpen] = useState(false);
+  const [petsStudent, setPetsStudent] = useState<StudentItem | null>(null);
+
+  const handleOpenPetsModal = useCallback((item: StudentItem) => {
+    setPetsStudent(item);
+    setIsPetsModalOpen(true);
+  }, []);
+
+  const handleClosePetsModal = useCallback(() => {
+    setIsPetsModalOpen(false);
+    setPetsStudent(null);
+  }, []);
+
   const handleOpenBatchChangeClass = useCallback(() => {
     setIsBatchChangeClassOpen(true);
   }, []);
@@ -237,6 +264,16 @@ export function useStudentModals({ isAdmin }: UseStudentModalsProps) {
     setViewingTransactionsStudent,
     handleOpenTransactions,
     handleCloseTransactions,
+
+    // Quà đã đổi & Túi đồ thú cưng
+    isRewardsModalOpen,
+    rewardsStudent,
+    handleOpenRewardsModal,
+    handleCloseRewardsModal,
+    isPetsModalOpen,
+    petsStudent,
+    handleOpenPetsModal,
+    handleClosePetsModal,
   };
 }
 

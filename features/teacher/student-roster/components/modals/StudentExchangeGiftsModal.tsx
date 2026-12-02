@@ -32,21 +32,34 @@ import {
   getExchangeChoiceTypeLabel,
 } from "@/constants";
 
+import { MonthlyExchangeRequestItem } from "../../types";
+
 type GiftFilterTab = "all" | "cash" | "gift" | "spin_gift";
 
+export interface StudentExchangeGiftsTarget {
+  id: string;
+  full_name: string;
+  avatar_url?: string | null;
+  phone_zalo?: string | null;
+  current_coins: number;
+  redeemed_rewards_count?: number;
+  exchange_requests?: MonthlyExchangeRequestItem[];
+}
+
+interface StudentExchangeGiftsDialogProps {
+  student: StudentExchangeGiftsTarget | null;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
 /**
- * Modal hiển thị chi tiết lịch sử đổi quà của học sinh
- * - Khớp 100% với schema bảng DB `monthly_exchange_requests`
- * - Hiển thị đẹp mắt, cân xứng và đầy đặn cho cả 2 cách đổi quà:
- *   1. 'cash': Đổi thành tiền thật (VNĐ) với đầy đủ thông tin hình thức trao, tỷ lệ quy đổi và người nhận
- *   2. 'gift': Đổi thành quà tự chọn bằng link kèm ghi chú món đồ và link mua hàng
+ * Dialog dùng chung hiển thị chi tiết lịch sử đổi quà của học sinh
  */
-export function StudentExchangeGiftsModal() {
-  const {
-    isRewardsModalOpen: isOpen,
-    handleCloseRewardsModal: onClose,
-    rewardsStudent: student,
-  } = useStudentRosterContext();
+export function StudentExchangeGiftsDialog({
+  student,
+  isOpen,
+  onClose,
+}: StudentExchangeGiftsDialogProps) {
   const [filterTab, setFilterTab] = useState<GiftFilterTab>("all");
 
   const { data: exchangeData, isLoading } = useSWR(
@@ -126,7 +139,7 @@ export function StudentExchangeGiftsModal() {
           <span className="flex items-center gap-2">
             <strong>{student.full_name}</strong>
             <span>•</span>
-            <span>Đã đổi {student.redeemed_rewards_count} phần quà & tiền mặt</span>
+            <span>Đã đổi {student.redeemed_rewards_count ?? requests.length} phần quà & tiền mặt</span>
           </span>
         }
         onClose={onClose}
@@ -472,5 +485,24 @@ export function StudentExchangeGiftsModal() {
         </button>
       </ModalFooter>
     </Modal>
+  );
+}
+
+/**
+ * Modal hiển thị chi tiết lịch sử đổi quà của học sinh (bọc StudentRosterContext)
+ */
+export function StudentExchangeGiftsModal() {
+  const {
+    isRewardsModalOpen: isOpen,
+    handleCloseRewardsModal: onClose,
+    rewardsStudent: student,
+  } = useStudentRosterContext();
+
+  return (
+    <StudentExchangeGiftsDialog
+      student={student}
+      isOpen={isOpen}
+      onClose={onClose}
+    />
   );
 }

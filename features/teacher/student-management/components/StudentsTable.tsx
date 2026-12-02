@@ -12,6 +12,7 @@ import {
   StudentStatusBadge,
   StudentClassBadge,
   StudentCoinsBadge,
+  StudentRewardsPetsBadges,
 } from "@/features/teacher/student-management/components/StudentBadges";
 import { StudentRowActions } from "./StudentRowActions";
 import { getStudentInitial } from "@/features/teacher/student-management/constants";
@@ -35,6 +36,8 @@ export function StudentsTable() {
     handleSortToggle: onSortToggle,
     handleOpenEditStudent: onEdit,
     handleOpenTransactions: onOpenTransactions,
+    handleOpenRewardsModal: onOpenRewards,
+    handleOpenPetsModal: onOpenPets,
     handleToggleSelect,
     handleSelectAll,
     isSelected,
@@ -85,15 +88,15 @@ export function StudentsTable() {
             </button>
           </TableHead>
 
-          {/* Cột Lớp học */}
-          <TableHead className="min-w-[130px]">
+          {/* Cột Quà & Thú cưng (Thay thế cột Lớp học) */}
+          <TableHead className="min-w-[145px]" align="center">
             <button
               type="button"
-              onClick={() => onSortToggle("class_name")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              onClick={() => onSortToggle("redeemed_rewards_count")}
+              className="flex items-center justify-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none mx-auto"
             >
-              <span>Lớp học</span>
-              {renderSortIcon("class_name")}
+              <span>Quà &amp; Thú cưng</span>
+              {renderSortIcon("redeemed_rewards_count")}
             </button>
           </TableHead>
 
@@ -211,19 +214,28 @@ export function StudentsTable() {
                         </button>
                       </Tooltip>
                     )}
-                    {student.phone_zalo ? (
-                      <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
-                        <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span>{student.phone_zalo}</span>
-                      </div>
-                    ) : null}
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
+                      {student.phone_zalo ? (
+                        <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                          <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span>{student.phone_zalo}</span>
+                        </div>
+                      ) : null}
+
+                      <StudentClassBadge className={student.class_name} size="sm" />
+                    </div>
                   </div>
                 </div>
               </TableCell>
 
-              {/* Lớp học */}
-              <TableCell>
-                <StudentClassBadge className={student.class_name} />
+              {/* Quà & Thú cưng */}
+              <TableCell align="center">
+                <StudentRewardsPetsBadges
+                  redeemedCount={student.redeemed_rewards_count ?? 0}
+                  petsCount={student.pets_count ?? 0}
+                  onViewRewards={() => onOpenRewards?.(student)}
+                  onViewPets={() => onOpenPets?.(student)}
+                />
               </TableCell>
 
               {/* Số xu (Ví / Tổng) */}

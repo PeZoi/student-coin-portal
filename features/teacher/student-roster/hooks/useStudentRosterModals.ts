@@ -33,6 +33,11 @@ export function useStudentRosterModals() {
     useState<TeacherRosterStudent | null>(null);
   const [isResetPinModalOpen, setIsResetPinModalOpen] = useState(false);
 
+  // 6. Modal xem Túi đồ Thú cưng & Thực phẩm của học sinh
+  const [petsStudent, setPetsStudent] =
+    useState<TeacherRosterStudent | null>(null);
+  const [isPetsModalOpen, setIsPetsModalOpen] = useState(false);
+
   // Helper chuyển đổi TeacherRosterStudent sang StudentItem để tái sử dụng modals
   const toStudentItem = useCallback(
     (student: TeacherRosterStudent | null): StudentItem | null => {
@@ -119,11 +124,27 @@ export function useStudentRosterModals() {
     setRewardsStudent(null);
   }, []);
 
+  // Handlers mở / đóng Modal Túi đồ Thú cưng
+  const handleViewStudentPets = useCallback((student: TeacherRosterStudent) => {
+    setPetsStudent(student);
+    setIsPetsModalOpen(true);
+  }, []);
+
+  const handleClosePetsModal = useCallback(() => {
+    setIsPetsModalOpen(false);
+    setPetsStudent(null);
+  }, []);
+
   return {
     rewardsStudent,
     isRewardsModalOpen,
     handleViewRedeemedRewards,
     handleCloseRewardsModal,
+
+    petsStudent,
+    isPetsModalOpen,
+    handleViewStudentPets,
+    handleClosePetsModal,
 
     historyStudent,
     isHistoryModalOpen,

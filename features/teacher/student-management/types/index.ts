@@ -17,6 +17,8 @@ export interface StudentItem {
   current_coins: number;
   free_spins: number;
   total_earned_coins: number;
+  redeemed_rewards_count?: number;
+  pets_count?: number;
   is_active: boolean;
   is_deleted: boolean;
   failed_login_attempts: number;
@@ -47,6 +49,7 @@ export type StudentBatchAction =
 export type StudentSortField =
   | "full_name"
   | "class_name"
+  | "redeemed_rewards_count"
   | "current_coins"
   | "pin_status"
   | "last_login_at"

@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
-import { UserRole } from "@/constants";
+import { UserRole, ExchangeRequestStatus } from "@/constants";
 import { StudentItem } from "@/features/teacher/student-management/types";
 import { formatDate } from "@/lib/date";
 
@@ -125,16 +125,50 @@ export async function getManageStudentsServer(
       return [];
     }
 
-    // 2. Lấy tên lớp học (không cần query bảng auth_logs nhờ tối ưu cột last_login_at trực tiếp trên users)
-    const { data: classesData } = await supabase
-      .from("classes")
-      .select("id, class_name");
+    // 2. Lấy tên lớp học, thống kê đổi quà & thú cưng sở hữu song song
+    const studentIds = studentsData.map((s) => s.id);
+    const [
+      { data: classesData },
+      { data: exchangeAggData },
+      { data: petsAggData },
+    ] = await Promise.all([
+      supabase.from("classes").select("id, class_name"),
+      studentIds.length > 0
+        ? supabase
+            .from("monthly_exchange_requests")
+            .select("student_id")
+            .in("student_id", studentIds)
+            .eq("status", ExchangeRequestStatus.COMPLETED)
+        : Promise.resolve({ data: [] as { student_id: string }[] }),
+      studentIds.length > 0
+        ? supabase
+            .from("student_pets")
+            .select("student_id")
+            .in("student_id", studentIds)
+        : Promise.resolve({ data: [] as { student_id: string }[] }),
+    ]);
 
     const classNameMap = new Map<string, string>();
     if (classesData) {
       for (const cls of classesData) {
         classNameMap.set(cls.id, cls.class_name);
       }
+    }
+
+    const redeemedCountsMap = new Map<string, number>();
+    for (const req of exchangeAggData || []) {
+      redeemedCountsMap.set(
+        req.student_id,
+        (redeemedCountsMap.get(req.student_id) || 0) + 1
+      );
+    }
+
+    const petsCountsMap = new Map<string, number>();
+    for (const pet of petsAggData || []) {
+      petsCountsMap.set(
+        pet.student_id,
+        (petsCountsMap.get(pet.student_id) || 0) + 1
+      );
     }
 
     // 3. Chuẩn hóa dữ liệu sang StudentItem
@@ -172,6 +206,8 @@ export async function getManageStudentsServer(
           : "Chưa phân lớp",
         current_coins: s.current_coins ?? 0,
         total_earned_coins: s.total_earned_coins ?? s.current_coins ?? 0,
+        redeemed_rewards_count: redeemedCountsMap.get(s.id) || 0,
+        pets_count: petsCountsMap.get(s.id) || 0,
         free_spins: s.free_spins ?? 0,
         is_active: s.is_active ?? true,
         is_deleted: s.is_deleted ?? false,
