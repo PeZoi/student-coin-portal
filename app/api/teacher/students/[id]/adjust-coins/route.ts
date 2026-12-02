@@ -127,6 +127,59 @@ export async function POST(req: Request, { params }: RouteParams) {
       }
     }
 
+    // 6. Gửi thông báo cho học sinh khi được thưởng/trừ xu hoặc tặng lượt quay
+    const spinDelta = spins_change ?? 0;
+    if (amount > 0 || spinDelta > 0) {
+      const notifType =
+        amount > 0
+          ? type === "add"
+            ? "coin_rewarded"
+            : "coin_deducted"
+          : "free_spin_granted";
+
+      const notifIcon =
+        notifType === "coin_rewarded"
+          ? "coins"
+          : notifType === "coin_deducted"
+            ? "alert-triangle"
+            : "sparkles";
+
+      const notifTitle =
+        notifType === "coin_rewarded"
+          ? `Bạn nhận được +${amount.toLocaleString("vi-VN")} xu thưởng!`
+          : notifType === "coin_deducted"
+            ? `Số dư Heo Đất bị trừ -${amount.toLocaleString("vi-VN")} xu`
+            : `Bạn nhận được +${spinDelta} lượt quay may mắn!`;
+
+      const reasonText = reason?.trim()
+        ? `Lý do: ${reason.trim()}.`
+        : notifType === "coin_rewarded"
+          ? "Cô giáo đã cộng thưởng vào Heo Đất của bạn."
+          : notifType === "coin_deducted"
+            ? "Cô giáo đã điều chỉnh số dư xu của bạn."
+            : "Cô giáo đã tặng thêm lượt quay miễn phí cho bạn.";
+
+      const spinExtraText =
+        amount > 0 && spinDelta > 0
+          ? ` Kèm thêm +${spinDelta} lượt quay may mắn!`
+          : "";
+
+      const { error: notifErr } = await supabase.from("notifications").insert({
+        user_id: id,
+        title: notifTitle,
+        content: `${reasonText}${spinExtraText}`,
+        type: notifType,
+        icon_type: notifIcon,
+        reference_type: "coin_transactions",
+        reference_id: null,
+        created_by: session.userId,
+      });
+
+      if (notifErr) {
+        console.error("Cảnh báo tạo thông báo điều chỉnh xu:", notifErr.message);
+      }
+    }
+
     return apiSuccess(
       {
         student_id: id,

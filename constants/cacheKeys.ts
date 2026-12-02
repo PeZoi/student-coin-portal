@@ -229,6 +229,8 @@ export const CACHE_KEYS = {
 
   // 14. Thông báo (Notifications)
   NOTIFICATIONS: {
+    /** Danh sách thông báo của học sinh */
+    STUDENT_LIST: "student-notifications-list",
     /** Số lượng thông báo chưa đọc của học sinh */
     STUDENT_UNREAD_COUNT: "student-notifications-unread-count",
   },

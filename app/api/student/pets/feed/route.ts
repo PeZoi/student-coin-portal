@@ -33,6 +33,26 @@ export async function POST(req: Request) {
     }
 
     const result = data as FeedPetApiResult;
+
+    if (result.evolved) {
+      const { error: notifErr } = await supabase.from("notifications").insert({
+        user_id: auth.session.userId,
+        title: `${result.previous_name} đã tiến hóa lên Cấp ${result.new_stage}!`,
+        content: `Nhờ được bạn chăm sóc chu đáo, ${result.previous_name} đã tiến hóa thành ${result.new_name}!`,
+        type: "pet_evolved",
+        icon_type: "sparkles",
+        reference_type: "student_pets",
+        reference_id: validation.data.petId,
+      });
+
+      if (notifErr) {
+        console.error(
+          "POST /api/student/pets/feed notification error:",
+          notifErr.message
+        );
+      }
+    }
+
     revalidatePath(AppRoutes.STUDENT.PETS);
     revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(result);

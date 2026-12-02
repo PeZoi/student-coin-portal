@@ -75,6 +75,8 @@ export const AppRoutes = {
       PET_FEED: "/api/student/pets/feed",
       PET_CLAIM_STARTER: "/api/student/pets/claim-starter",
       PET_ACK_EVOLUTION: "/api/student/pets/ack-evolution",
+      NOTIFICATIONS: "/api/student/notifications",
+      NOTIFICATIONS_READ: "/api/student/notifications/read",
       NOTIFICATIONS_UNREAD_COUNT: "/api/student/notifications/unread-count",
     },
     TEACHER: {
@@ -161,6 +163,10 @@ export const AppRoutes = {
     TEST_AI: {
       GRADE: "/api/test-ai/grade",
     },
+    CRON: {
+      PREFIX: "/api/cron/",
+      CLOSE_LEADERBOARD: "/api/cron/close-leaderboard",
+    },
   },
 } as const;
 
@@ -172,7 +178,7 @@ export const PUBLIC_PAGES: readonly string[] = [
 ];
 
 /**
- * Danh sách các tiền tố API công khai (không yêu cầu token xác thực)
+ * Danh sách các tiền tố API công khai (không yêu cầu token cookie người dùng; cron tự xác thực bằng CRON_SECRET)
  */
 export const PUBLIC_API_PREFIXES: readonly string[] = [
   AppRoutes.API.AUTH.LOGIN,
@@ -180,6 +186,7 @@ export const PUBLIC_API_PREFIXES: readonly string[] = [
   AppRoutes.API.AUTH.LOOKUP,
   AppRoutes.API.AUTH.REGISTER,
   AppRoutes.API.CLASSES,
+  AppRoutes.API.CRON.PREFIX,
 ];
 
 /**

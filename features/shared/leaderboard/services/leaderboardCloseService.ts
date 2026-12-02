@@ -281,6 +281,24 @@ async function awardLeaderboardCoinsForRows(params: {
       );
     }
 
+    const { error: notifErr } = await supabase.from("notifications").insert({
+      user_id: row.student_id,
+      title: `Vinh danh Bảng xếp hạng tháng ${paddedMonth}/${year}!`,
+      content: `Chúc mừng bạn đã lọt Top Bảng vàng và nhận thưởng +${totalBonus.toLocaleString("vi-VN")} xu vào Heo Đất!`,
+      type: "leaderboard_rewarded",
+      icon_type: "trophy",
+      reference_type: "monthly_leaderboard",
+      reference_id: row.id,
+      created_by: actorUserId,
+    });
+
+    if (notifErr) {
+      console.error(
+        `[LeaderboardClose] Lỗi tạo thông báo vinh danh cho ${row.student_id}:`,
+        notifErr.message
+      );
+    }
+
     rewardedStudents += 1;
     awardedCoins += totalBonus;
   }

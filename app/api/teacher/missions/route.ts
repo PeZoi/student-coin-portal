@@ -2,7 +2,8 @@ import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import { HttpStatus } from "@/constants";
+import { HttpStatus, UserRole } from "@/constants";
+import { formatDateTime } from "@/lib/date";
 import { createMissionSchema } from "@/features/teacher/mission-management/schemas/missionSchemas";
 import { getTeacherMissionsServer } from "@/features/teacher/mission-management/services/missionServerService";
 
@@ -104,6 +105,53 @@ export async function POST(req: Request) {
 
       if (assignError) {
         console.error("Lỗi khi phân công lớp cho bài tập:", assignError.message);
+      }
+
+      // 2b. Nếu bài tập đang mở nhận bài, gửi thông báo tới học sinh các lớp được giao
+      if (data.is_active) {
+        const { data: targetStudents } = await supabase
+          .from("users")
+          .select("id")
+          .eq("role", UserRole.STUDENT)
+          .eq("is_deleted", false)
+          .eq("is_active", true)
+          .in("class_id", data.assigned_class_ids);
+
+        if (targetStudents && targetStudents.length > 0) {
+          const dueLabel = formatDateTime(
+            createdMission.due_at,
+            "HH:mm dd/MM/yyyy",
+            ""
+          );
+          const rewardLabel =
+            data.min_reward_coins === data.max_reward_coins
+              ? `${data.max_reward_coins.toLocaleString("vi-VN")} xu`
+              : `${data.min_reward_coins.toLocaleString("vi-VN")}–${data.max_reward_coins.toLocaleString("vi-VN")} xu`;
+
+          const notifRows = targetStudents.map((stu) => ({
+            user_id: stu.id,
+            title: `Bài tập mới: ${data.title}`,
+            content: dueLabel
+              ? `Hạn nộp: ${dueLabel} • Phần thưởng: +${rewardLabel}. Hãy vào hoàn thành sớm nhé!`
+              : `Phần thưởng: +${rewardLabel}. Hãy vào hoàn thành sớm nhé!`,
+            type: "mission_assigned",
+            icon_type: "book-open",
+            reference_type: "missions",
+            reference_id: createdMission.id,
+            created_by: session.userId,
+          }));
+
+          const { error: notifError } = await supabase
+            .from("notifications")
+            .insert(notifRows);
+
+          if (notifError) {
+            console.error(
+              "Cảnh báo tạo thông báo giao bài tập:",
+              notifError.message
+            );
+          }
+        }
       }
     }
 
