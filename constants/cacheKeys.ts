@@ -226,6 +226,12 @@ export const CACHE_KEYS = {
     /** Dữ liệu Túi đồ Thú cưng & Thực phẩm của học sinh */
     STUDENT_BAG: "student-pet-bag",
   },
+
+  // 14. Thông báo (Notifications)
+  NOTIFICATIONS: {
+    /** Số lượng thông báo chưa đọc của học sinh */
+    STUDENT_UNREAD_COUNT: "student-notifications-unread-count",
+  },
 } as const;
 
 export type CacheKeysType = typeof CACHE_KEYS;
