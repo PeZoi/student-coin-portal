@@ -453,6 +453,7 @@ export async function getTeacherDashboardServer(
 
     // --- Xử lý 5: Học sinh cần nhắc nhở (bài bị trả về ưu tiên trước, rồi tới chưa nộp sắp/quá hạn) ---
     const attentionRaw = (attentionMissionsRes.data ?? []) as StudentMissionRow[];
+    const unsubmittedStudentIds = new Set<string>();
     const attentionCandidates: {
       item: DashboardStudentAttentionItem;
       priority: number;
@@ -462,15 +463,12 @@ export async function getTeacherDashboardServer(
     for (const row of attentionRaw) {
       const mission = missionMap.get(row.mission_id);
       const student = studentMap.get(row.student_id);
-      if (!mission || !mission.is_active || !student) continue;
+      if (!mission || !student) continue;
 
       const dueTime = new Date(mission.due_at).getTime();
-      const isExpiredOverOneWeek =
-        !isNaN(dueTime) && now.getTime() - dueTime > ONE_WEEK_MS;
-      // Bỏ qua các bài tập đã lưu trữ (> 1 tuần): đã đóng nhận bài hoàn toàn, không cần nhắc nhở
-      if (isExpiredOverOneWeek) continue;
+      unsubmittedStudentIds.add(row.student_id);
 
-      const isOverdue = dueTime < now.getTime();
+      const isOverdue = !isNaN(dueTime) && dueTime < now.getTime();
       const isRevision = row.status === StudentMissionStatus.REJECTED;
       const className = student.class_id
         ? classMap.get(student.class_id) ?? ""
@@ -518,7 +516,7 @@ export async function getTeacherDashboardServer(
         active_missions_count: activeMissionsCount,
         pending_rewards_count:
           pendingRewardsRes.count ?? pendingRewardsRaw.length,
-        monthly_awarded_coins: coinBreakdown.total_coins_awarded,
+        unsubmitted_students_count: unsubmittedStudentIds.size,
       },
       recentSubmissions,
       attentionStudents,

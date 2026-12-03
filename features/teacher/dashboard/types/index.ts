@@ -24,7 +24,7 @@ export interface TeacherDashboardKpiStats {
   pending_submissions_count: number;
   active_missions_count: number;
   pending_rewards_count: number;
-  monthly_awarded_coins: number;
+  unsubmitted_students_count: number;
 }
 
 /**

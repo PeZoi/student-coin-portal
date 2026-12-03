@@ -1,9 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { FileCheck2, BookOpen, Gift } from "lucide-react";
+import { FileCheck2, BookOpen, Gift, UserX } from "lucide-react";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
-import { DASHBOARD_ASSETS } from "../constants";
 
 /**
  * 4 Thẻ KPI trên Dashboard giáo viên
@@ -77,30 +75,23 @@ export function TeacherDashboardKpis() {
         </div>
       </div>
 
-      {/* 4. Tổng xu đã phát thưởng */}
-      <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left flex flex-col justify-between hover:border-amber-300 transition-colors">
+      {/* 4. Tổng học sinh chưa làm bài */}
+      <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left flex flex-col justify-between hover:border-rose-300 transition-colors">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
-            Xu thưởng tháng này
+            Tổng học sinh chưa làm bài
           </span>
-          <div className="w-10 h-10 rounded-xl bg-amber-50/90 border border-amber-200/60 flex items-center justify-center shrink-0">
-            <Image
-              src={DASHBOARD_ASSETS.COIN_ICON}
-              alt="Xu thưởng"
-              width={24}
-              height={24}
-              style={{ height: "auto" }}
-              className="w-6 h-6 object-contain"
-            />
+          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0">
+            <UserX className="w-5 h-5" />
           </div>
         </div>
 
         <div className="mt-3">
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="text-3xl font-heading font-extrabold text-amber-600 tracking-tight tabular-nums">
-              {kpis.monthly_awarded_coins.toLocaleString("vi-VN")}
+            <span className="text-3xl font-heading font-extrabold text-[#0F172A] tracking-tight tabular-nums">
+              {kpis.unsubmitted_students_count}
             </span>
-            <span className="text-sm font-bold text-amber-600">xu</span>
+            <span className="text-sm font-semibold text-slate-500">học sinh</span>
           </div>
         </div>
       </div>

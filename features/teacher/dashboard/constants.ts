@@ -63,7 +63,7 @@ export function createEmptyDashboardPayload(): TeacherDashboardPayload {
       pending_submissions_count: 0,
       active_missions_count: 0,
       pending_rewards_count: 0,
-      monthly_awarded_coins: 0,
+      unsubmitted_students_count: 0,
     },
     recentSubmissions: [],
     attentionStudents: [],
