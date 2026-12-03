@@ -1,7 +1,13 @@
 import { DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants/system";
 import { REWARD_CONFIG } from "@/constants/rewards";
+import { ALL_MISSION_SUBMISSION_TYPES } from "@/constants/missions";
+import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
 import { TeacherSelectOption } from "@/components/ui/TeacherSelect";
-import { SystemSettingsFormState, SystemSettingsPayload } from "./types";
+import {
+  AiPromptTemplatesMap,
+  SystemSettingsFormState,
+  SystemSettingsPayload,
+} from "./types";
 
 /**
  * Các khóa lưu trữ trong bảng `public.system_settings`
@@ -21,6 +27,28 @@ export const ALL_ADMIN_SETTING_DB_KEYS: readonly string[] = [
   SYSTEM_SETTING_DB_KEYS.AI_SYSTEM_SETTING,
   SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING,
 ];
+
+/**
+ * Tạo bản đồ mẫu Prompt AI mặc định cho toàn bộ loại nhiệm vụ
+ */
+export function buildDefaultAiPromptTemplates(): AiPromptTemplatesMap {
+  const result = {} as AiPromptTemplatesMap;
+  for (const type of ALL_MISSION_SUBMISSION_TYPES) {
+    const meta = DEFAULT_AI_PROMPT_TEMPLATES[type];
+    result[type] = {
+      id: null,
+      promptCode: type,
+      templateName: meta.templateName,
+      description: meta.description,
+      systemPrompt: meta.systemPrompt,
+      maxTokens: meta.maxTokens,
+      temperature: meta.temperature,
+      isActive: meta.isActive,
+      updatedAt: null,
+    };
+  }
+  return result;
+}
 
 /**
  * Giá trị cấu hình mặc định chuẩn của hệ thống (Fallback an toàn & dùng cho nút Đặt lại mặc định)
@@ -60,6 +88,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsFormState = {
     feedbackStyleGuide:
       "Nhận xét bằng giọng văn ấm áp, gần gũi, xưng cô - con. Luôn khen ngợi điểm làm tốt trước khi góp ý nhẹ nhàng những chỗ cần cẩn thận hơn.",
   },
+  aiPromptTemplates: buildDefaultAiPromptTemplates(),
   maintenance: {
     isMaintenanceMode: false,
     maintenanceMessage:

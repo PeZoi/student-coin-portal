@@ -22,7 +22,7 @@ const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   {
     id: "ai",
     label: "Trợ lý chấm bài AI",
-    shortDesc: "Kết nối, mô hình & quy tắc chấm",
+    shortDesc: "Kết nối, quy tắc chấm & mẫu Prompt",
     icon: Bot,
   },
   {

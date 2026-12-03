@@ -10,6 +10,11 @@ import {
   DEFAULT_CACHE_TTL_MS,
   DEFAULT_MAINTENANCE_SETTING_CONFIG,
 } from "@/constants/system";
+import {
+  ALL_MISSION_SUBMISSION_TYPES,
+  MissionSubmissionTypeValue,
+} from "@/constants/missions";
+import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
 import { normalizeExchangeConfig } from "@/lib/system/exchangeRules";
 
 export { DEFAULT_AUTH_SECURITY_CONFIG };
@@ -206,6 +211,129 @@ export async function getPublicSystemConfigs(
     if (cached) return cached.data as SystemPublicConfigs;
     throw error;
   }
+}
+
+/**
+ * Cấu hình Prompt AI hiệu lực dùng cho luồng chấm bài tự động
+ */
+export interface AiPromptTemplateRuntimeConfig {
+  id: string | null;
+  promptCode: MissionSubmissionTypeValue;
+  templateName: string;
+  systemPrompt: string;
+  maxTokens: number;
+  temperature: number;
+  isActive: boolean;
+}
+
+type AiPromptTemplatesRuntimeMap = Record<
+  MissionSubmissionTypeValue,
+  AiPromptTemplateRuntimeConfig
+>;
+
+function buildFallbackPromptTemplatesMap(): AiPromptTemplatesRuntimeMap {
+  const result = {} as AiPromptTemplatesRuntimeMap;
+  for (const type of ALL_MISSION_SUBMISSION_TYPES) {
+    const meta = DEFAULT_AI_PROMPT_TEMPLATES[type];
+    result[type] = {
+      id: null,
+      promptCode: type,
+      templateName: meta.templateName,
+      systemPrompt: meta.systemPrompt,
+      maxTokens: meta.maxTokens,
+      temperature: meta.temperature,
+      isActive: meta.isActive,
+    };
+  }
+  return result;
+}
+
+/**
+ * Lấy danh sách mẫu Prompt AI theo từng loại nhiệm vụ có Server In-Memory Cache
+ */
+export async function getAiPromptTemplatesConfig(
+  ttlMs: number = DEFAULT_CACHE_TTL_MS
+): Promise<AiPromptTemplatesRuntimeMap> {
+  const cacheKey = "__ai_prompt_templates__";
+  const now = Date.now();
+  const cached = memoryCache.get(cacheKey);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.data as AiPromptTemplatesRuntimeMap;
+  }
+
+  const fallbackMap = buildFallbackPromptTemplatesMap();
+
+  try {
+    const { data, error } = await supabase
+      .from("ai_prompt_templates")
+      .select("id, prompt_code, template_name, system_prompt, max_tokens, temperature, is_active");
+
+    if (error || !data) {
+      if (cached) return cached.data as AiPromptTemplatesRuntimeMap;
+      return fallbackMap;
+    }
+
+    const result = { ...fallbackMap };
+    for (const row of data) {
+      const code = row.prompt_code as MissionSubmissionTypeValue;
+      if (!ALL_MISSION_SUBMISSION_TYPES.includes(code)) continue;
+
+      const defaultMeta = DEFAULT_AI_PROMPT_TEMPLATES[code];
+      result[code] = {
+        id: row.id,
+        promptCode: code,
+        templateName: row.template_name?.trim() || defaultMeta.templateName,
+        systemPrompt: row.system_prompt?.trim() || defaultMeta.systemPrompt,
+        maxTokens:
+          typeof row.max_tokens === "number" && row.max_tokens > 0
+            ? row.max_tokens
+            : defaultMeta.maxTokens,
+        temperature:
+          typeof row.temperature === "number" && Number.isFinite(row.temperature)
+            ? row.temperature
+            : defaultMeta.temperature,
+        isActive: typeof row.is_active === "boolean" ? row.is_active : true,
+      };
+    }
+
+    memoryCache.set(cacheKey, {
+      data: result,
+      expiresAt: now + ttlMs,
+    });
+
+    return result;
+  } catch (err: unknown) {
+    const error = err instanceof Error ? err : new Error(String(err));
+    console.error("[ServerCache] Lỗi khi đọc ai_prompt_templates:", error.message);
+    if (cached) return cached.data as AiPromptTemplatesRuntimeMap;
+    return fallbackMap;
+  }
+}
+
+/**
+ * Lấy mẫu Prompt đang kích hoạt cho một loại nhiệm vụ; tự động fallback về mẫu chuẩn nếu bị tắt
+ */
+export async function getActiveAiPromptTemplate(
+  submissionType: MissionSubmissionTypeValue
+): Promise<AiPromptTemplateRuntimeConfig> {
+  const templates = await getAiPromptTemplatesConfig();
+  const configured = templates[submissionType];
+  const defaultMeta = DEFAULT_AI_PROMPT_TEMPLATES[submissionType];
+
+  if (configured && configured.isActive && configured.systemPrompt.trim()) {
+    return configured;
+  }
+
+  return {
+    id: configured?.id ?? null,
+    promptCode: submissionType,
+    templateName: defaultMeta.templateName,
+    systemPrompt: defaultMeta.systemPrompt,
+    maxTokens: defaultMeta.maxTokens,
+    temperature: defaultMeta.temperature,
+    isActive: true,
+  };
 }
 
 /**

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MissionSubmissionType } from "@/constants/missions";
 
 export const securitySettingsSchema = z.object({
   maxFailedAttempts: z
@@ -82,6 +83,44 @@ export const aiGradingSettingsSchema = z.object({
   feedbackStyleGuide: z.string().trim().max(1000),
 });
 
+export const aiPromptTemplateSchema = z.object({
+  id: z.string().uuid().nullable(),
+  promptCode: z.enum([
+    MissionSubmissionType.PLATFORM_PROOF,
+    MissionSubmissionType.SUBJECTIVE_WRITING,
+  ]),
+  templateName: z
+    .string()
+    .trim()
+    .min(2, "Tên mẫu Prompt phải có ít nhất 2 ký tự.")
+    .max(100, "Tên mẫu Prompt tối đa 100 ký tự."),
+  description: z
+    .string()
+    .trim()
+    .max(500, "Mô tả mẫu Prompt tối đa 500 ký tự."),
+  systemPrompt: z
+    .string()
+    .trim()
+    .min(20, "Nội dung System Prompt quá ngắn (tối thiểu 20 ký tự).")
+    .max(15000, "Nội dung System Prompt tối đa 15.000 ký tự."),
+  maxTokens: z
+    .number()
+    .int()
+    .min(100, "Giới hạn token tối thiểu là 100.")
+    .max(8192, "Giới hạn token tối đa là 8.192."),
+  temperature: z
+    .number()
+    .min(0, "Temperature không nhỏ hơn 0.")
+    .max(2, "Temperature tối đa là 2.0."),
+  isActive: z.boolean(),
+  updatedAt: z.string().nullable(),
+});
+
+export const aiPromptTemplatesSchema = z.object({
+  [MissionSubmissionType.PLATFORM_PROOF]: aiPromptTemplateSchema,
+  [MissionSubmissionType.SUBJECTIVE_WRITING]: aiPromptTemplateSchema,
+});
+
 export const maintenanceSettingsSchema = z.object({
   isMaintenanceMode: z.boolean(),
   maintenanceMessage: z.string().trim().max(500),
@@ -92,6 +131,7 @@ export const systemSettingsUpdateSchema = z.object({
   exchange: exchangeSettingsSchema,
   submissionArchive: submissionArchiveSettingsSchema,
   aiGrading: aiGradingSettingsSchema,
+  aiPromptTemplates: aiPromptTemplatesSchema,
   maintenance: maintenanceSettingsSchema,
 });
 

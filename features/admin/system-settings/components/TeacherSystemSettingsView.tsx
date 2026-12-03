@@ -9,6 +9,7 @@ import { SystemSettingsHeader } from "./SystemSettingsHeader";
 import { SystemSettingsNav } from "./SystemSettingsNav";
 import { ExchangeSettingsCard } from "./ExchangeSettingsCard";
 import { AiGradingSettingsCard } from "./AiGradingSettingsCard";
+import { AiPromptTemplatesCard } from "./AiPromptTemplatesCard";
 import { SecuritySettingsCard } from "./SecuritySettingsCard";
 import { SubmissionArchiveSettingsCard } from "./SubmissionArchiveSettingsCard";
 import { MaintenanceSettingsCard } from "./MaintenanceSettingsCard";
@@ -25,7 +26,12 @@ function SystemSettingsContent() {
 
         <div className="min-w-0">
           {activeTab === "exchange" && <ExchangeSettingsCard />}
-          {activeTab === "ai" && <AiGradingSettingsCard />}
+          {activeTab === "ai" && (
+            <div className="space-y-6">
+              <AiGradingSettingsCard />
+              <AiPromptTemplatesCard />
+            </div>
+          )}
           {activeTab === "security" && <SecuritySettingsCard />}
           {activeTab === "archive" && <SubmissionArchiveSettingsCard />}
           {activeTab === "maintenance" && <MaintenanceSettingsCard />}

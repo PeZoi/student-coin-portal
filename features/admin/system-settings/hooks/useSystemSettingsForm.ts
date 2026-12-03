@@ -2,8 +2,14 @@
 
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { MissionSubmissionTypeValue } from "@/constants/missions";
+import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
 import { DEFAULT_SYSTEM_SETTINGS } from "../constants";
-import { SystemSettingsFormState, SystemSettingsTabId } from "../types";
+import {
+  AiPromptTemplateFormState,
+  SystemSettingsFormState,
+  SystemSettingsTabId,
+} from "../types";
 
 interface UseSystemSettingsFormParams {
   serverSettings: SystemSettingsFormState;
@@ -36,6 +42,56 @@ export function useSystemSettingsForm({
     [serverSettings]
   );
 
+  const updatePromptTemplate = useCallback(
+    (
+      promptCode: MissionSubmissionTypeValue,
+      nextValue: AiPromptTemplateFormState
+    ) => {
+      setDraftSettings((prev) => {
+        const base = prev ?? serverSettings;
+        return {
+          ...base,
+          aiPromptTemplates: {
+            ...base.aiPromptTemplates,
+            [promptCode]: nextValue,
+          },
+        };
+      });
+    },
+    [serverSettings]
+  );
+
+  const handleResetPromptTemplate = useCallback(
+    (promptCode: MissionSubmissionTypeValue) => {
+      const meta = DEFAULT_AI_PROMPT_TEMPLATES[promptCode];
+      setDraftSettings((prev) => {
+        const base = prev ?? serverSettings;
+        const current = base.aiPromptTemplates[promptCode];
+        return {
+          ...base,
+          aiPromptTemplates: {
+            ...base.aiPromptTemplates,
+            [promptCode]: {
+              id: current?.id ?? null,
+              promptCode,
+              templateName: meta.templateName,
+              description: meta.description,
+              systemPrompt: meta.systemPrompt,
+              maxTokens: meta.maxTokens,
+              temperature: meta.temperature,
+              isActive: meta.isActive,
+              updatedAt: current?.updatedAt ?? null,
+            },
+          },
+        };
+      });
+      toast.info(
+        `Đã khôi phục mẫu Prompt chuẩn cho "${meta.badgeLabel}". Bấm Lưu cài đặt để áp dụng.`
+      );
+    },
+    [serverSettings]
+  );
+
   const handleResetToDefault = useCallback(() => {
     setDraftSettings(DEFAULT_SYSTEM_SETTINGS);
     toast.info(
@@ -53,6 +109,8 @@ export function useSystemSettingsForm({
     formState,
     hasChanges,
     updateSection,
+    updatePromptTemplate,
+    handleResetPromptTemplate,
     handleResetToDefault,
     clearDraft,
   };

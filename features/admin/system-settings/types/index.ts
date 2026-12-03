@@ -1,3 +1,5 @@
+import { MissionSubmissionTypeValue } from "@/constants/missions";
+
 /**
  * ==============================================================================
  * TYPES: ADMIN SYSTEM SETTINGS
@@ -50,6 +52,23 @@ export interface AiGradingSettingsFormState {
   feedbackStyleGuide: string;
 }
 
+export interface AiPromptTemplateFormState {
+  id: string | null;
+  promptCode: MissionSubmissionTypeValue;
+  templateName: string;
+  description: string;
+  systemPrompt: string;
+  maxTokens: number;
+  temperature: number;
+  isActive: boolean;
+  updatedAt: string | null;
+}
+
+export type AiPromptTemplatesMap = Record<
+  MissionSubmissionTypeValue,
+  AiPromptTemplateFormState
+>;
+
 export interface MaintenanceSettingsFormState {
   isMaintenanceMode: boolean;
   maintenanceMessage: string;
@@ -60,6 +79,7 @@ export interface SystemSettingsFormState {
   exchange: ExchangeSettingsFormState;
   submissionArchive: SubmissionArchiveSettingsFormState;
   aiGrading: AiGradingSettingsFormState;
+  aiPromptTemplates: AiPromptTemplatesMap;
   maintenance: MaintenanceSettingsFormState;
 }
 

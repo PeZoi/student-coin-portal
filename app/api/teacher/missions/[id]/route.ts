@@ -4,6 +4,7 @@ import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { updateMissionSchema } from "@/features/teacher/mission-management/schemas/missionSchemas";
 import { StudentMissionStatus } from "@/constants";
+import { getActiveAiPromptTemplate } from "@/lib/system/serverConfig";
 import {
   safeDeleteMissionServer,
   getTeacherMissionsServer,
@@ -57,8 +58,16 @@ export async function PUT(req: Request, { params }: RouteParams) {
       updatePayload.custom_ai_prompt = data.custom_ai_prompt;
     if (data.allow_late_submission !== undefined)
       updatePayload.allow_late_submission = data.allow_late_submission;
-    if (data.ai_prompt_template_id !== undefined)
+    if (data.ai_prompt_template_id !== undefined) {
       updatePayload.ai_prompt_template_id = data.ai_prompt_template_id;
+    } else if (data.submission_type !== undefined) {
+      const matchedTemplate = await getActiveAiPromptTemplate(
+        data.submission_type
+      );
+      if (matchedTemplate.id) {
+        updatePayload.ai_prompt_template_id = matchedTemplate.id;
+      }
+    }
 
     // 1. Cập nhật bảng missions
     const { error: updateError } = await supabase

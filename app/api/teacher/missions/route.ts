@@ -4,6 +4,7 @@ import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, UserRole } from "@/constants";
 import { formatDateTime } from "@/lib/date";
+import { getActiveAiPromptTemplate } from "@/lib/system/serverConfig";
 import { createMissionSchema } from "@/features/teacher/mission-management/schemas/missionSchemas";
 import { getTeacherMissionsServer } from "@/features/teacher/mission-management/services/missionServerService";
 
@@ -62,6 +63,9 @@ export async function POST(req: Request) {
 
     const data = validation.data;
     const nowIso = new Date().toISOString();
+    const resolvedTemplateId =
+      data.ai_prompt_template_id ||
+      (await getActiveAiPromptTemplate(data.submission_type)).id;
 
     // 1. Thêm bản ghi bài tập vào bảng missions
     const { data: createdMission, error: insertError } = await supabase
@@ -78,7 +82,7 @@ export async function POST(req: Request) {
         grading_focus: data.grading_focus,
         custom_ai_prompt: data.custom_ai_prompt || null,
         allow_late_submission: data.allow_late_submission,
-        ai_prompt_template_id: data.ai_prompt_template_id || null,
+        ai_prompt_template_id: resolvedTemplateId,
         created_by: session.userId,
         updated_by: session.userId,
         created_at: nowIso,

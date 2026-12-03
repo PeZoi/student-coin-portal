@@ -2,12 +2,18 @@ import { supabase } from "@/lib/supabase/db";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
 import { asRecord } from "@/lib/utils";
 import {
+  ALL_MISSION_SUBMISSION_TYPES,
+  MissionSubmissionTypeValue,
+} from "@/constants/missions";
+import {
   ALL_ADMIN_SETTING_DB_KEYS,
+  buildDefaultAiPromptTemplates,
   DEFAULT_SYSTEM_SETTINGS,
   DEFAULT_SYSTEM_SETTINGS_PAYLOAD,
   SYSTEM_SETTING_DB_KEYS,
 } from "../constants";
 import {
+  AiPromptTemplatesMap,
   AiThinkingMode,
   SystemSettingsFormState,
   SystemSettingsPayload,
@@ -18,6 +24,18 @@ import {
 interface SystemSettingRow {
   key: string;
   value: Record<string, unknown> | null;
+  updated_at: string | null;
+}
+
+interface AiPromptTemplateRow {
+  id: string;
+  prompt_code: string;
+  template_name: string;
+  system_prompt: string;
+  max_tokens: number;
+  temperature: number;
+  description: string | null;
+  is_active: boolean | null;
   updated_at: string | null;
 }
 
@@ -79,10 +97,19 @@ function normalizeAiChatEndpoint(rawUrl: string): string {
  */
 export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayload> {
   try {
-    const { data, error } = await supabase
-      .from("system_settings")
-      .select("key, value, updated_at")
-      .in("key", [...ALL_ADMIN_SETTING_DB_KEYS]);
+    const [settingsRes, templatesRes] = await Promise.all([
+      supabase
+        .from("system_settings")
+        .select("key, value, updated_at")
+        .in("key", [...ALL_ADMIN_SETTING_DB_KEYS]),
+      supabase
+        .from("ai_prompt_templates")
+        .select(
+          "id, prompt_code, template_name, system_prompt, max_tokens, temperature, description, is_active, updated_at"
+        ),
+    ]);
+
+    const { data, error } = settingsRes;
 
     if (error || !data) {
       if (error) {
@@ -94,11 +121,54 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
       return DEFAULT_SYSTEM_SETTINGS_PAYLOAD;
     }
 
+    if (templatesRes.error) {
+      console.error(
+        "[SystemSettingsServer] Lỗi đọc ai_prompt_templates:",
+        templatesRes.error.message
+      );
+    }
+
     const rowMap = new Map<string, SystemSettingRow>();
     let latestUpdatedAt: string | null = null;
 
     for (const row of data as SystemSettingRow[]) {
       rowMap.set(row.key, row);
+      if (
+        row.updated_at &&
+        (!latestUpdatedAt || row.updated_at > latestUpdatedAt)
+      ) {
+        latestUpdatedAt = row.updated_at;
+      }
+    }
+
+    const aiPromptTemplates: AiPromptTemplatesMap =
+      buildDefaultAiPromptTemplates();
+    for (const row of (templatesRes.data ?? []) as AiPromptTemplateRow[]) {
+      const code = row.prompt_code as MissionSubmissionTypeValue;
+      if (!ALL_MISSION_SUBMISSION_TYPES.includes(code)) continue;
+
+      const fallback = aiPromptTemplates[code];
+      aiPromptTemplates[code] = {
+        id: row.id,
+        promptCode: code,
+        templateName: row.template_name?.trim() || fallback.templateName,
+        description: row.description ?? fallback.description,
+        systemPrompt: row.system_prompt?.trim() || fallback.systemPrompt,
+        maxTokens:
+          typeof row.max_tokens === "number" && row.max_tokens > 0
+            ? row.max_tokens
+            : fallback.maxTokens,
+        temperature:
+          typeof row.temperature === "number" && Number.isFinite(row.temperature)
+            ? Number(row.temperature)
+            : fallback.temperature,
+        isActive:
+          typeof row.is_active === "boolean"
+            ? row.is_active
+            : fallback.isActive,
+        updatedAt: row.updated_at ?? null,
+      };
+
       if (
         row.updated_at &&
         (!latestUpdatedAt || row.updated_at > latestUpdatedAt)
@@ -256,6 +326,7 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
           DEFAULT_SYSTEM_SETTINGS.aiGrading.feedbackStyleGuide
         ),
       },
+      aiPromptTemplates,
       maintenance: {
         isMaintenanceMode: readBoolean(
           maintenanceRaw,
@@ -396,6 +467,32 @@ export async function updateAdminSystemSettingsServer(
 
   if (error) {
     throw new Error(`Không thể lưu cài đặt hệ thống: ${error.message}`);
+  }
+
+  // Upsert các mẫu Prompt AI theo từng loại nhiệm vụ
+  const templateRowsToUpsert = ALL_MISSION_SUBMISSION_TYPES.map((code) => {
+    const tpl = settings.aiPromptTemplates[code];
+    return {
+      prompt_code: code,
+      template_name: tpl.templateName.trim(),
+      system_prompt: tpl.systemPrompt.trim(),
+      max_tokens: Math.trunc(tpl.maxTokens),
+      temperature: Math.round(tpl.temperature * 100) / 100,
+      description: tpl.description.trim() || null,
+      is_active: tpl.isActive,
+      updated_by: updatedByUserId,
+      updated_at: nowIso,
+    };
+  });
+
+  const { error: templateError } = await supabase
+    .from("ai_prompt_templates")
+    .upsert(templateRowsToUpsert, { onConflict: "prompt_code" });
+
+  if (templateError) {
+    throw new Error(
+      `Không thể lưu mẫu Prompt chấm bài AI: ${templateError.message}`
+    );
   }
 
   // Xóa toàn bộ RAM cache server ngay lập tức để cấu hình mới có hiệu lực tức thì
