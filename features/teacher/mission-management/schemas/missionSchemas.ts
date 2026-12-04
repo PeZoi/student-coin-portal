@@ -63,6 +63,9 @@ export const createMissionSchema = z
     allow_late_submission: z.boolean().default(
       DEFAULT_MISSION_FORM_VALUES.ALLOW_LATE_SUBMISSION
     ),
+    enable_ai_grading: z.boolean().default(
+      DEFAULT_MISSION_FORM_VALUES.ENABLE_AI_GRADING
+    ),
     ai_prompt_template_id: z.string().uuid().optional().nullable(),
   })
   .refine((data) => data.min_reward_coins <= data.max_reward_coins, {
@@ -88,6 +91,7 @@ export const updateMissionSchema = z
     grading_focus: z.array(aiGradingErrorTypeSchema).optional(),
     custom_ai_prompt: z.string().trim().optional().nullable(),
     allow_late_submission: z.boolean().optional(),
+    enable_ai_grading: z.boolean().optional(),
     ai_prompt_template_id: z.string().uuid().optional().nullable(),
   })
   .refine(

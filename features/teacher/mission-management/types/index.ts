@@ -68,6 +68,7 @@ export interface TeacherMissionItem {
   created_at: string;
   grading_focus: AiGradingErrorType[]; // Tiêu chí AI tập trung bắt lỗi (spelling, grammar...)
   allow_late_submission: boolean; // Cho phép nộp sau hạn due_at hay khóa nộp bài
+  enable_ai_grading: boolean; // Bật/tắt AI chấm nháp tự động (false = giáo viên tự chấm tay)
   ai_prompt_template_id: string | null; // Liên kết tới bảng ai_prompt_templates
   custom_ai_prompt: string | null; // Lời dặn / chỉ dẫn riêng của giáo viên dành cho AI khi chấm bài này
 
@@ -160,6 +161,7 @@ export interface MissionFormValues {
   grading_focus: AiGradingErrorType[];
   custom_ai_prompt: string;
   allow_late_submission: boolean;
+  enable_ai_grading: boolean;
   ai_prompt_template_id?: string | null;
 }
 

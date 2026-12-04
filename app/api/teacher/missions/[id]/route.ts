@@ -58,7 +58,11 @@ export async function PUT(req: Request, { params }: RouteParams) {
       updatePayload.custom_ai_prompt = data.custom_ai_prompt;
     if (data.allow_late_submission !== undefined)
       updatePayload.allow_late_submission = data.allow_late_submission;
-    if (data.ai_prompt_template_id !== undefined) {
+    if (data.enable_ai_grading !== undefined)
+      updatePayload.enable_ai_grading = data.enable_ai_grading;
+    if (data.enable_ai_grading === false) {
+      updatePayload.ai_prompt_template_id = null;
+    } else if (data.ai_prompt_template_id !== undefined) {
       updatePayload.ai_prompt_template_id = data.ai_prompt_template_id;
     } else if (data.submission_type !== undefined) {
       const matchedTemplate = await getActiveAiPromptTemplate(

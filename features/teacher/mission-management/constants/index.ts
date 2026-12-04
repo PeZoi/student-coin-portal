@@ -104,6 +104,7 @@ export const MISSION_QUICK_TEMPLATES: MissionQuickTemplate[] = [
       custom_ai_prompt:
         "Đọc chính xác tỷ lệ số câu đúng trên tổng số câu hiển thị trong ảnh chụp màn hình.",
       allow_late_submission: true,
+      enable_ai_grading: true,
       ai_prompt_template_id: null,
     },
   },
@@ -127,6 +128,7 @@ export const MISSION_QUICK_TEMPLATES: MissionQuickTemplate[] = [
       custom_ai_prompt:
         "Chấm nhẹ tay với học sinh tiểu học, khen ngợi các câu có mở rộng ý và giải thích lỗi ngữ pháp bằng tiếng Việt thật dễ hiểu.",
       allow_late_submission: true,
+      enable_ai_grading: true,
       ai_prompt_template_id: null,
     },
   },
@@ -149,6 +151,7 @@ export const MISSION_QUICK_TEMPLATES: MissionQuickTemplate[] = [
       custom_ai_prompt:
         "Kiểm tra xem học sinh có dịch đủ các câu trong bài hội thoại và viết đúng chính tả từ vựng tiếng Anh hay không.",
       allow_late_submission: true,
+      enable_ai_grading: true,
       ai_prompt_template_id: null,
     },
   },
@@ -172,6 +175,7 @@ export const MISSION_QUICK_TEMPLATES: MissionQuickTemplate[] = [
       custom_ai_prompt:
         "Tập trung bắt lỗi thiếu động từ to-be (am/is/are) hoặc chia sai đuôi -ing của động từ.",
       allow_late_submission: false,
+      enable_ai_grading: true,
       ai_prompt_template_id: null,
     },
   },

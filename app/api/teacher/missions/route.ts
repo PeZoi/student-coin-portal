@@ -64,8 +64,10 @@ export async function POST(req: Request) {
     const data = validation.data;
     const nowIso = new Date().toISOString();
     const resolvedTemplateId =
-      data.ai_prompt_template_id ||
-      (await getActiveAiPromptTemplate(data.submission_type)).id;
+      data.enable_ai_grading === false
+        ? null
+        : data.ai_prompt_template_id ||
+          (await getActiveAiPromptTemplate(data.submission_type)).id;
 
     // 1. Thêm bản ghi bài tập vào bảng missions
     const { data: createdMission, error: insertError } = await supabase
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
         grading_focus: data.grading_focus,
         custom_ai_prompt: data.custom_ai_prompt || null,
         allow_late_submission: data.allow_late_submission,
+        enable_ai_grading: data.enable_ai_grading,
         ai_prompt_template_id: resolvedTemplateId,
         created_by: session.userId,
         updated_by: session.userId,

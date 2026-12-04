@@ -1,8 +1,18 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, ReactNode } from "react";
 import Image from "next/image";
-import { Plus, Pencil, Sparkles, GraduationCap } from "lucide-react";
+import {
+	Plus,
+	Pencil,
+	Sparkles,
+	GraduationCap,
+	Bot,
+	Send,
+	Clock,
+	UserCheck,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
 	Modal,
 	ModalHeader,
@@ -112,6 +122,7 @@ function MissionFormDialogContent({
 				grading_focus: editingMission.grading_focus || [...DEFAULT_GRADING_FOCUS],
 				custom_ai_prompt: editingMission.custom_ai_prompt || "",
 				allow_late_submission: editingMission.allow_late_submission ?? true,
+				enable_ai_grading: editingMission.enable_ai_grading ?? true,
 				ai_prompt_template_id: editingMission.ai_prompt_template_id ?? null,
 			};
 		}
@@ -128,6 +139,7 @@ function MissionFormDialogContent({
 			grading_focus: [...DEFAULT_GRADING_FOCUS],
 			custom_ai_prompt: "",
 			allow_late_submission: DEFAULT_MISSION_FORM_VALUES.ALLOW_LATE_SUBMISSION,
+			enable_ai_grading: DEFAULT_MISSION_FORM_VALUES.ENABLE_AI_GRADING,
 			ai_prompt_template_id: null,
 		};
 	});
@@ -357,88 +369,103 @@ function MissionFormDialogContent({
 					onChange={(newValue) => updateField("due_at", newValue)}
 				/>
 
-				{/* 6. Tiêu chí AI Chấm bài (Khớp DB grading_focus) */}
-				<div className='pt-3 border-t border-slate-100 space-y-2.5'>
-					<label className='text-xs font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5'>
-						<Sparkles className='w-3.5 h-3.5' />
-						<span>Tiêu chí AI hỗ trợ chấm bài</span>
-					</label>
+				{/* 6. Trợ lý AI chấm bài (Bật/Tắt & Tiêu chí) */}
+				<div className='pt-3 border-t border-slate-100 space-y-3'>
+					<MissionToggleCard
+						icon={<Bot className='w-4 h-4' />}
+						title='Dùng AI chấm nháp tự động'
+						description={
+							formValues.enable_ai_grading
+								? "AI tự động đọc ảnh, bắt lỗi & gợi ý xu để giáo viên duyệt nhanh"
+								: "Tắt AI — Giáo viên trực tiếp xem bài nộp và tự chấm tay"
+						}
+						checked={formValues.enable_ai_grading}
+						onChange={(next) => updateField("enable_ai_grading", next)}
+						accent='indigo'
+					/>
 
-					<div>
-						<label className='block text-xs font-semibold text-slate-700 mb-1.5'>
-							Các lỗi AI tập trung bắt:
-						</label>
-						<div className='flex items-center gap-1.5 flex-wrap'>
-							{AI_GRADING_FOCUS_OPTIONS.map((focusOpt) => {
-								const active = formValues.grading_focus.includes(
-									focusOpt.id,
-								);
-								return (
-									<button
-										key={focusOpt.id}
-										type='button'
-										onClick={() =>
-											handleToggleGradingFocus(focusOpt.id)
-										}
-										className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-											active
-												? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
-												: "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-										}`}
-									>
-										{focusOpt.label}
-									</button>
-								);
-							})}
+					{formValues.enable_ai_grading ? (
+						<div className='space-y-2.5 pl-1'>
+							<label className='text-xs font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5'>
+								<Sparkles className='w-3.5 h-3.5' />
+								<span>Tiêu chí AI hỗ trợ chấm bài</span>
+							</label>
+
+							<div>
+								<label className='block text-xs font-semibold text-slate-700 mb-1.5'>
+									Các lỗi AI tập trung bắt:
+								</label>
+								<div className='flex items-center gap-1.5 flex-wrap'>
+									{AI_GRADING_FOCUS_OPTIONS.map((focusOpt) => {
+										const active = formValues.grading_focus.includes(
+											focusOpt.id,
+										);
+										return (
+											<button
+												key={focusOpt.id}
+												type='button'
+												onClick={() =>
+													handleToggleGradingFocus(focusOpt.id)
+												}
+												className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+													active
+														? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+														: "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+												}`}
+											>
+												{focusOpt.label}
+											</button>
+										);
+									})}
+								</div>
+							</div>
+
+							{/* Lời dặn / Prompt tùy chỉnh của giáo viên cho AI */}
+							<div>
+								<label className='block text-xs font-semibold text-slate-700 mb-1'>
+									Lời dặn riêng cho AI khi chấm bài này (Tùy chọn)
+								</label>
+								<textarea
+									rows={2}
+									value={formValues.custom_ai_prompt}
+									onChange={(e) =>
+										updateField("custom_ai_prompt", e.target.value)
+									}
+									placeholder='VD: Học sinh lớp 3 mới học bài này, không trừ điểm lỗi thì quá khứ. Hãy khen ngợi các câu học sinh viết sáng tạo và giải thích lỗi bằng tiếng Việt dễ hiểu...'
+									className='w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20 resize-none leading-relaxed'
+								/>
+							</div>
 						</div>
-					</div>
-
-					{/* Lời dặn / Prompt tùy chỉnh của giáo viên cho AI */}
-					<div>
-						<label className='block text-xs font-semibold text-slate-700 mb-1'>
-							Lời dặn riêng cho AI khi chấm bài này (Tùy chọn)
-						</label>
-						<textarea
-							rows={2}
-							value={formValues.custom_ai_prompt}
-							onChange={(e) =>
-								updateField("custom_ai_prompt", e.target.value)
-							}
-							placeholder='VD: Học sinh lớp 3 mới học bài này, không trừ điểm lỗi thì quá khứ. Hãy khen ngợi các câu học sinh viết sáng tạo và giải thích lỗi bằng tiếng Việt dễ hiểu...'
-							className='w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20 resize-none leading-relaxed'
-						/>
-					</div>
+					) : (
+						<div className='flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600'>
+							<UserCheck className='w-4 h-4 text-slate-500 shrink-0 mt-0.5' />
+							<p className='leading-relaxed'>
+								<span className='font-semibold text-slate-800'>
+									Chế độ giáo viên tự chấm:
+								</span>{" "}
+								Học sinh vẫn tải ảnh minh chứng bình thường, hệ thống sẽ không gọi AI và chuyển thẳng sang danh sách chờ cô duyệt tay.
+							</p>
+						</div>
+					)}
 				</div>
 
-				{/* 7. Tùy chọn cài đặt */}
-				<div className='pt-3 border-t border-slate-100 space-y-2 text-xs'>
-					<label className='flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer'>
-						<span className='font-semibold text-slate-700'>
-							Mở nhận bài ngay sau khi lưu
-						</span>
-						<input
-							type='checkbox'
-							checked={formValues.is_active}
-							onChange={(e) =>
-								updateField("is_active", e.target.checked)
-							}
-							className='w-4 h-4 rounded accent-[#0A62D6] cursor-pointer'
-						/>
-					</label>
+				{/* 7. Tùy chọn cài đặt (2 cột cân đối) */}
+				<div className='pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5'>
+					<MissionToggleCard
+						icon={<Send className='w-4 h-4' />}
+						title='Mở nhận bài ngay'
+						description='Học sinh nhìn thấy và nộp bài ngay sau khi lưu'
+						checked={formValues.is_active}
+						onChange={(next) => updateField("is_active", next)}
+					/>
 
-					<label className='flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer'>
-						<span className='font-semibold text-slate-700'>
-							Cho phép học sinh nộp bài trễ hạn
-						</span>
-						<input
-							type='checkbox'
-							checked={formValues.allow_late_submission}
-							onChange={(e) =>
-								updateField("allow_late_submission", e.target.checked)
-							}
-							className='w-4 h-4 rounded accent-[#0A62D6] cursor-pointer'
-						/>
-					</label>
+					<MissionToggleCard
+						icon={<Clock className='w-4 h-4' />}
+						title='Cho phép nộp trễ hạn'
+						description='Vẫn tiếp nhận bài nộp sau thời điểm hết hạn'
+						checked={formValues.allow_late_submission}
+						onChange={(next) => updateField("allow_late_submission", next)}
+					/>
 				</div>
 			</ModalBody>
 
@@ -454,5 +481,89 @@ function MissionFormDialogContent({
 				isSubmitting={isSubmitting}
 			/>
 		</Modal>
+	);
+}
+
+interface MissionToggleCardProps {
+	icon: ReactNode;
+	title: string;
+	description: string;
+	checked: boolean;
+	onChange: (nextValue: boolean) => void;
+	accent?: "blue" | "indigo";
+}
+
+function MissionToggleCard({
+	icon,
+	title,
+	description,
+	checked,
+	onChange,
+	accent = "blue",
+}: MissionToggleCardProps) {
+	const isIndigo = accent === "indigo";
+
+	return (
+		<button
+			type='button'
+			role='switch'
+			aria-checked={checked}
+			onClick={() => onChange(!checked)}
+			className={cn(
+				"w-full flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer",
+				checked
+					? isIndigo
+						? "bg-indigo-50/70 border-indigo-200/90 hover:bg-indigo-50"
+						: "bg-[#EAF2FF]/55 border-blue-200/90 hover:bg-[#EAF2FF]/80"
+					: "bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/70",
+			)}
+		>
+			<div className='flex items-start gap-2.5 min-w-0'>
+				<div
+					className={cn(
+						"w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-colors",
+						checked
+							? isIndigo
+								? "bg-white text-indigo-600 border-indigo-200 shadow-2xs"
+								: "bg-white text-[#0A62D6] border-blue-200 shadow-2xs"
+							: "bg-white text-slate-400 border-slate-200",
+					)}
+				>
+					{icon}
+				</div>
+				<div className='min-w-0'>
+					<span
+						className={cn(
+							"block text-xs font-bold leading-snug",
+							checked ? "text-[#0F172A]" : "text-slate-600",
+						)}
+					>
+						{title}
+					</span>
+					<span className='block text-[11px] text-slate-500 leading-snug mt-0.5'>
+						{description}
+					</span>
+				</div>
+			</div>
+
+			<span
+				aria-hidden='true'
+				className={cn(
+					"relative inline-flex h-5.5 w-10 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200",
+					checked
+						? isIndigo
+							? "bg-indigo-600"
+							: "bg-[#0A62D6]"
+						: "bg-slate-300",
+				)}
+			>
+				<span
+					className={cn(
+						"pointer-events-none inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-200",
+						checked ? "translate-x-4.5" : "translate-x-0",
+					)}
+				/>
+			</span>
+		</button>
 	);
 }

@@ -502,6 +502,7 @@ export type Database = {
           deleted_by: string | null
           description: string | null
           due_at: string
+          enable_ai_grading: boolean
           grading_focus: Database["public"]["Enums"]["ai_error_type"][] | null
           id: string
           is_active: boolean | null
@@ -523,6 +524,7 @@ export type Database = {
           deleted_by?: string | null
           description?: string | null
           due_at: string
+          enable_ai_grading?: boolean
           grading_focus?: Database["public"]["Enums"]["ai_error_type"][] | null
           id?: string
           is_active?: boolean | null
@@ -544,6 +546,7 @@ export type Database = {
           deleted_by?: string | null
           description?: string | null
           due_at?: string
+          enable_ai_grading?: boolean
           grading_focus?: Database["public"]["Enums"]["ai_error_type"][] | null
           id?: string
           is_active?: boolean | null

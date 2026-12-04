@@ -253,13 +253,34 @@ export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
             <span>Chấm bài ({pending})</span>
             <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
           </Link>
-        ) : (
+        ) : submitted === 0 ? (
+          <Link
+            href={detailHref}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Clock className="w-3.5 h-3.5 text-slate-500" />
+            <span>Chưa có bài nộp</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+          </Link>
+        ) : approved >= mission.total_students && rejected === 0 ? (
           <Link
             href={detailHref}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>Đã duyệt xong (100%)</span>
+          </Link>
+        ) : (
+          <Link
+            href={detailHref}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>
+              {rejected > 0
+                ? `Chờ nộp lại (${rejected})`
+                : `Đã duyệt bài đã nộp (${approved}/${submitted})`}
+            </span>
           </Link>
         )}
       </div>
