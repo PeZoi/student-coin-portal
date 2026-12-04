@@ -7,6 +7,27 @@ if (process.platform === "win32") {
   process.env.NEXT_PRIVATE_WORKER_CORES = process.env.NEXT_PRIVATE_WORKER_CORES || "2";
 }
 
+const r2RemotePatterns: { protocol: "https"; hostname: string }[] = [
+  {
+    protocol: "https",
+    hostname: "**.r2.dev",
+  },
+];
+
+if (process.env.R2_PUBLIC_URL) {
+  try {
+    const r2Hostname = new URL(process.env.R2_PUBLIC_URL).hostname;
+    if (r2Hostname && !r2Hostname.endsWith(".r2.dev")) {
+      r2RemotePatterns.push({
+        protocol: "https",
+        hostname: r2Hostname,
+      });
+    }
+  } catch {
+    // Bỏ qua nếu R2_PUBLIC_URL chưa đúng định dạng URL
+  }
+}
+
 const nextConfig: NextConfig = {
   /* config options here */
   images: {
@@ -15,6 +36,7 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "raw.githubusercontent.com",
       },
+      ...r2RemotePatterns,
     ],
   },
   cacheComponents: true,
