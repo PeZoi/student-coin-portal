@@ -1,22 +1,35 @@
 "use client";
 
-import { Camera, FileSpreadsheet, FileText, Upload, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Loader2,
+  Upload,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { ImageLightbox, ImageLightboxItem } from "@/components/ui/ImageLightbox";
+import { MissionUploadConfig } from "@/constants/missions";
 import { cn } from "@/lib/utils";
+import { UploadFileProgress } from "../types";
 
 export interface EvidenceUploaderProps {
   files: File[];
   onFilesChange: (files: File[]) => void;
+  uploadProgress?: UploadFileProgress[];
   disabled?: boolean;
   maxFiles?: number;
   maxSizeMB?: number;
+  compact?: boolean;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
-const DEFAULT_MAX_FILES = 5;
-const DEFAULT_MAX_SIZE_MB = 10;
-const ACCEPTED_EXTENSIONS = "image/*,.xlsx,.xls,.doc,.docx,.pdf";
+const DEFAULT_MAX_FILES = MissionUploadConfig.MAX_FILES;
+const DEFAULT_MAX_SIZE_MB = MissionUploadConfig.MAX_FILE_SIZE_MB;
+const ACCEPTED_EXTENSIONS = "image/jpeg,image/png,image/webp,image/*";
 
 // Phát hiện thiết bị cảm ứng an toàn SSR bằng useSyncExternalStore
 const noopSubscribe = () => () => {};
@@ -28,9 +41,11 @@ const getTouchServerSnapshot = () => false;
 export function EvidenceUploader({
   files,
   onFilesChange,
+  uploadProgress = [],
   disabled = false,
   maxFiles = DEFAULT_MAX_FILES,
   maxSizeMB = DEFAULT_MAX_SIZE_MB,
+  compact = false,
   inputRef: externalInputRef,
 }: EvidenceUploaderProps) {
   const internalInputRef = useRef<HTMLInputElement>(null);
@@ -38,6 +53,7 @@ export function EvidenceUploader({
   const activeInputRef = externalInputRef || internalInputRef;
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const hasTouch = useSyncExternalStore(noopSubscribe, getTouchSnapshot, getTouchServerSnapshot);
 
   // Quản lý URL xem trước và thu hồi bộ nhớ (revokeObjectURL)
@@ -48,6 +64,19 @@ export function EvidenceUploader({
       return { file, isImage, url };
     });
   }, [files]);
+
+  const lightboxImages = useMemo<ImageLightboxItem[]>(
+    () =>
+      previews
+        .filter((p): p is { file: File; isImage: boolean; url: string } =>
+          Boolean(p.url)
+        )
+        .map((p, idx) => ({
+          src: p.url,
+          alt: p.file.name || `Ảnh ${idx + 1}`,
+        })),
+    [previews]
+  );
 
   useEffect(() => {
     return () => {
@@ -70,10 +99,15 @@ export function EvidenceUploader({
     let hasSizeError = false;
 
     for (const file of newFilesArray) {
-      // Kiểm tra dung lượng (10MB)
+      if (!file.type.startsWith("image/")) {
+        toast.error(`Tệp "${file.name}" không phải là hình ảnh! Vui lòng chỉ chọn ảnh chụp bài làm.`);
+        continue;
+      }
+
+      // Kiểm tra dung lượng theo cấu hình hệ thống
       if (file.size > maxSizeMB * 1024 * 1024) {
         hasSizeError = true;
-        toast.error(`Tệp "${file.name}" vượt quá dung lượng ${maxSizeMB}MB cho phép!`);
+        toast.error(`Ảnh "${file.name}" vượt quá dung lượng ${maxSizeMB}MB cho phép!`);
         continue;
       }
       validFiles.push(file);
@@ -132,7 +166,163 @@ export function EvidenceUploader({
         className="hidden"
       />
 
-      {/* 1. KHU VỰC 2 NÚT HÀNH ĐỘNG RÕ RÀNG (CHỤP ẢNH & CHỌN TỆP) */}
+      {/* 1. LƯỚI THUMBNAIL XEM TRƯỚC (1 HÀNG TỐI ĐA 4 Ô, CÒN LẠI GOM VÀO Ô +N) */}
+      {files.length > 0 && (
+        <div className="space-y-1">
+          <div className="flex items-center justify-end text-[11px] font-heading font-medium text-amber-900/70 px-0.5">
+            Đã chọn:{" "}
+            <strong className="font-black text-amber-950 ml-0.5">
+              {files.length}/{maxFiles}
+            </strong>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
+            {previews.slice(0, 4).map(({ file, url }, idx) => {
+              const isOverflowTile = idx === 3 && files.length > 4;
+              const remainingCount = files.length - 3;
+
+              const relevantProgress = isOverflowTile
+                ? uploadProgress.slice(3)
+                : [uploadProgress[idx]];
+
+              const activeUploadIdx = isOverflowTile
+                ? uploadProgress.findIndex(
+                    (p, pIdx) =>
+                      pIdx >= 3 &&
+                      (p.stage === "compressing" || p.stage === "uploading")
+                  )
+                : uploadProgress[idx]?.stage === "compressing" ||
+                  uploadProgress[idx]?.stage === "uploading"
+                ? idx
+                : -1;
+
+              const isActiveUpload = activeUploadIdx !== -1;
+              const activeStage =
+                activeUploadIdx !== -1
+                  ? uploadProgress[activeUploadIdx]?.stage
+                  : "idle";
+              const isDone =
+                relevantProgress.length > 0 &&
+                relevantProgress.every((p) => p?.stage === "done");
+              const isError = relevantProgress.some((p) => p?.stage === "error");
+
+              return (
+                <div
+                  key={`${file.name}-${file.size}-${idx}`}
+                  onClick={() => {
+                    if (url && !isActiveUpload) {
+                      setPreviewIndex(idx);
+                    }
+                  }}
+                  className={cn(
+                    "relative aspect-square rounded-xl bg-amber-50/80 border overflow-hidden shadow-xs flex flex-col items-center justify-center p-1 group transition-colors",
+                    url && !isActiveUpload && "cursor-zoom-in",
+                    isError
+                      ? "border-rose-500 ring-2 ring-rose-300"
+                      : isDone
+                      ? "border-emerald-500 ring-1 ring-emerald-300"
+                      : "border-amber-300/80"
+                  )}
+                >
+                  {url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={url}
+                      alt={file.name}
+                      className="w-full h-full object-cover rounded-lg group-hover:scale-[1.03] transition-transform duration-150"
+                    />
+                  )}
+
+                  {/* Ô tổng hợp +N ảnh còn lại */}
+                  {isOverflowTile && !isActiveUpload && (
+                    <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[1px] flex flex-col items-center justify-center text-white z-10">
+                      <span className="font-heading font-black text-base sm:text-lg leading-none">
+                        +{remainingCount}
+                      </span>
+                      <span className="font-heading font-semibold text-[9.5px] text-white/85 mt-0.5">
+                        Xem tất cả
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Gợi ý phóng to khi hover */}
+                  {url && !isOverflowTile && !isActiveUpload && !isError && (
+                    <div className="pointer-events-none absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <ZoomIn className="w-3 h-3" />
+                    </div>
+                  )}
+
+                  {/* Lớp phủ tiến trình đang nén / đang tải lên */}
+                  {isActiveUpload && (
+                    <div className="absolute inset-0 bg-slate-950/65 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1 p-1.5 text-center z-20">
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                      <span className="text-[10px] font-heading font-bold text-white leading-tight">
+                        {activeStage === "compressing"
+                          ? "Đang tối ưu..."
+                          : `Đang tải ${activeUploadIdx + 1}/${files.length}`}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Huy hiệu hoàn thành tải ảnh */}
+                  {isDone && (
+                    <div
+                      aria-label="Đã tải lên"
+                      className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs z-20 border border-white"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </div>
+                  )}
+
+                  {/* Huy hiệu lỗi tải ảnh */}
+                  {isError && !isActiveUpload && (
+                    <div
+                      title={
+                        relevantProgress.find((p) => p?.stage === "error")
+                          ?.errorMessage
+                      }
+                      className="absolute inset-0 bg-rose-950/60 flex flex-col items-center justify-center gap-1 p-1 text-center z-20"
+                    >
+                      <AlertTriangle className="w-4 h-4 text-rose-200" />
+                      <span className="text-[9.5px] font-heading font-bold text-white leading-tight">
+                        Lỗi tải ảnh
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Nhãn số ảnh (chỉ hiện trên các ô ảnh đơn) */}
+                  {!isOverflowTile && (
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 py-1 pointer-events-none">
+                      <span className="block text-[9.5px] font-heading font-bold text-white truncate text-center">
+                        Ảnh {idx + 1}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Nút xóa thumbnail (chỉ hiện ở các ô ảnh đơn khi chưa upload) */}
+                  {!disabled && !isOverflowTile && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveFile(idx);
+                      }}
+                      aria-label={`Xóa ảnh ${file.name}`}
+                      className="absolute top-0 right-0 w-9 h-9 flex items-start justify-end p-1 z-30 cursor-pointer focus:outline-none"
+                    >
+                      <div className="w-5 h-5 rounded-full bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-xs">
+                        <X className="w-3 h-3 stroke-[3]" />
+                      </div>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 2. KHU VỰC 2 NÚT HÀNH ĐỘNG RÕ RÀNG (CHỤP ẢNH & CHỌN TỆP) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {/* Nút 1: Chụp ảnh trực tiếp từ camera (chỉ hiện trên thiết bị cảm ứng) */}
         {hasTouch && (
@@ -140,36 +330,32 @@ export function EvidenceUploader({
             type="button"
             disabled={disabled || files.length >= maxFiles}
             onClick={() => cameraInputRef.current?.click()}
-            className="min-h-[48px] h-12 flex items-center justify-center gap-2 px-3 rounded-xl bg-gradient-to-b from-[#38BDF8] to-[#0284C7] hover:brightness-105 active:scale-[0.985] text-white font-heading font-black text-xs sm:text-[13px] border border-sky-300 shadow-[0_3px_0_#0369A1] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className={cn(
+              "flex items-center justify-center gap-2 px-3 rounded-xl bg-gradient-to-b from-[#38BDF8] to-[#0284C7] hover:brightness-105 active:scale-[0.985] text-white font-heading font-black text-xs sm:text-[13px] border border-sky-300 shadow-[0_3px_0_#0369A1] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+              compact ? "min-h-[40px] h-10" : "min-h-[48px] h-12"
+            )}
           >
             <Camera className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5] flex-shrink-0" />
             <span>Chụp ảnh bài làm</span>
           </button>
         )}
 
-        {/* Nút 2: Chọn tệp từ thư viện/máy tính */}
+        {/* Nút 2: Chọn ảnh từ thư viện/máy tính */}
         <button
           type="button"
           disabled={disabled || files.length >= maxFiles}
           onClick={() => activeInputRef.current?.click()}
           className={cn(
-            "min-h-[48px] h-12 flex items-center justify-center gap-2 px-3 rounded-xl font-heading font-black text-xs sm:text-[13px] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+            "flex items-center justify-center gap-2 px-3 rounded-xl font-heading font-black text-xs sm:text-[13px] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+            compact ? "min-h-[40px] h-10" : "min-h-[48px] h-12",
             hasTouch
               ? "bg-[#FFFDF7] hover:bg-[#FFF9EA] text-amber-950 border-[1.5px] border-dashed border-amber-400 shadow-xs active:scale-[0.985]"
               : "w-full col-span-2 bg-gradient-to-b from-[#FFFDF7] to-[#FFF5DC] hover:bg-[#FFF9EA] text-amber-950 border-[1.5px] border-dashed border-amber-400 shadow-xs active:scale-[0.985]"
           )}
         >
           <Upload className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 stroke-[2.5] flex-shrink-0" />
-          <span>{hasTouch ? "Chọn từ thư viện" : "Chọn ảnh hoặc tệp bài làm"}</span>
+          <span>{hasTouch ? "Chọn từ thư viện" : `Chọn ảnh bài làm (tối đa ${maxFiles} ảnh)`}</span>
         </button>
-      </div>
-
-      {/* Dòng hướng dẫn ngắn gọn */}
-      <div className="flex items-center justify-between text-[11px] font-heading font-medium text-amber-900/70 px-0.5">
-        <span>Ảnh bài làm hoặc tệp Excel, Word, PDF</span>
-        <span>
-          Đã chọn: <strong className="font-black text-amber-950">{files.length}/{maxFiles}</strong>
-        </span>
       </div>
 
       {/* Thông báo lỗi nếu có */}
@@ -179,56 +365,12 @@ export function EvidenceUploader({
         </div>
       )}
 
-      {/* 2. LƯỚI THUMBNAIL XEM TRƯỚC (3 CỘT) */}
-      {files.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 pt-1">
-          {previews.map(({ file, isImage, url }, idx) => (
-            <div
-              key={`${file.name}-${file.size}-${idx}`}
-              className="relative aspect-square rounded-xl bg-amber-50/80 border border-amber-300/80 overflow-hidden shadow-xs flex flex-col items-center justify-center p-1 group"
-            >
-              {isImage && url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={url}
-                  alt={file.name}
-                  className="w-full h-full object-cover rounded-lg"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center">
-                  {file.name.endsWith(".xlsx") || file.name.endsWith(".xls") ? (
-                    <FileSpreadsheet className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-600 stroke-[1.8] mb-1" />
-                  ) : (
-                    <FileText className="w-7 h-7 sm:w-8 sm:h-8 text-sky-600 stroke-[1.8] mb-1" />
-                  )}
-                  <span className="font-heading font-bold text-[10px] text-amber-950 line-clamp-1 w-full px-1">
-                    {file.name}
-                  </span>
-                </div>
-              )}
-
-              {/* Tên tệp dán mờ ở đáy thumbnail */}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 py-1 pointer-events-none">
-                <span className="block text-[9.5px] font-heading font-bold text-white truncate text-center">
-                  {file.name}
-                </span>
-              </div>
-
-              {/* Nút xóa thumbnail: vùng chạm 44x44 chuẩn a11y */}
-              <button
-                type="button"
-                onClick={() => handleRemoveFile(idx)}
-                aria-label={`Xóa tệp ${file.name}`}
-                className="absolute top-0 right-0 w-11 h-11 flex items-start justify-end p-1.5 z-10 cursor-pointer focus:outline-none"
-              >
-                <div className="w-5 h-5 rounded-full bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-xs">
-                  <X className="w-3 h-3 stroke-[3]" />
-                </div>
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Lightbox xem trước ảnh đã chọn */}
+      <ImageLightbox
+        images={lightboxImages}
+        initialIndex={previewIndex}
+        onClose={() => setPreviewIndex(null)}
+      />
     </div>
   );
 }

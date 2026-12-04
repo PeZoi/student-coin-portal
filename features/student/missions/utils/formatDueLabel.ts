@@ -74,13 +74,33 @@ export function formatDueLabel(
   options?: {
     isCompleted?: boolean;
     status?: string;
+    studentStatus?: string;
     now?: Date | string | number;
   }
 ): DueLabelResult {
-  const { isCompleted = false, status = "pending", now } = options || {};
+  const {
+    isCompleted = false,
+    status = "pending",
+    studentStatus,
+    now,
+  } = options || {};
+
+  if (studentStatus === "rejected") {
+    return {
+      text: "Cần sửa lại",
+      urgency: "overdue",
+    };
+  }
+
+  if (studentStatus === "submitted") {
+    return {
+      text: "Chờ cô chấm",
+      urgency: "normal",
+    };
+  }
 
   // 1. Đã hoàn thành
-  if (isCompleted || status === "completed") {
+  if (studentStatus === "approved" || isCompleted || status === "completed") {
     return {
       text: "Đã hoàn thành",
       urgency: "done",

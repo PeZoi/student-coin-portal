@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Loader2,
   Inbox,
-  X,
   ShieldBan,
   RotateCcw,
   Table2,
@@ -23,6 +22,7 @@ import {
   ChevronDown,
   Eye,
 } from "lucide-react";
+import { ImageLightbox, ImageLightboxItem } from "@/components/ui/ImageLightbox";
 import {
   Modal,
   ModalHeader,
@@ -169,8 +169,25 @@ function StudentAssignedMissionsDialogContent({
     });
   }, [visibleMissions, sortField, sortDirection]);
 
-  // State xem phóng to ảnh minh chứng
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  // State xem phóng to ảnh minh chứng bằng ImageLightbox dùng chung
+  const [lightboxState, setLightboxState] = useState<{
+    images: ImageLightboxItem[];
+    initialIndex: number;
+  } | null>(null);
+
+  const handlePreviewImages = useCallback(
+    (urls: string[], startIndex = 0) => {
+      if (!urls || urls.length === 0) return;
+      setLightboxState({
+        images: urls.map((src, idx) => ({
+          src,
+          alt: `Minh chứng ${idx + 1}`,
+        })),
+        initialIndex: startIndex,
+      });
+    },
+    []
+  );
 
   // State theo dõi id bài tập đang xử lý miễn làm (để loading nút tương ứng)
   const [exemptingMissionId, setExemptingMissionId] = useState<string | null>(
@@ -419,7 +436,7 @@ function StudentAssignedMissionsDialogContent({
                       <MissionTableItem
                         key={item.id}
                         item={item}
-                        onPreviewImage={setPreviewImage}
+                        onPreviewImages={handlePreviewImages}
                         onToggleExempt={handleToggleExempt}
                         isExempting={exemptingMissionId === item.id}
                       />
@@ -432,7 +449,7 @@ function StudentAssignedMissionsDialogContent({
                     <MissionCardItem
                       key={item.id}
                       item={item}
-                      onPreviewImage={setPreviewImage}
+                      onPreviewImages={handlePreviewImages}
                       onToggleExempt={handleToggleExempt}
                       isExempting={exemptingMissionId === item.id}
                     />
@@ -471,39 +488,12 @@ function StudentAssignedMissionsDialogContent({
         </ModalFooter>
       </Modal>
 
-      {/* Lightbox xem ảnh minh chứng phóng to */}
-      {previewImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs overscroll-contain flex items-center justify-center p-4 animate-in fade-in duration-150"
-          onClick={() => setPreviewImage(null)}
-        >
-          <div
-            className="relative max-w-2xl w-full max-h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl p-2"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setPreviewImage(null)}
-              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="w-full h-full max-h-[80vh] flex items-center justify-center overflow-auto rounded-xl">
-              <Image
-                src={previewImage}
-                alt="Minh chứng bài nộp"
-                width={800}
-                height={600}
-                unoptimized
-                style={{ height: "auto" }}
-                className="max-w-full max-h-[80vh] object-contain rounded-lg"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Lightbox xem ảnh minh chứng phóng to dùng chung */}
+      <ImageLightbox
+        images={lightboxState?.images ?? []}
+        initialIndex={lightboxState ? lightboxState.initialIndex : null}
+        onClose={() => setLightboxState(null)}
+      />
     </>
   );
 }
@@ -511,12 +501,12 @@ function StudentAssignedMissionsDialogContent({
 /** Component hàng hiển thị 1 bài tập trong chế độ Bảng */
 function MissionTableItem({
   item,
-  onPreviewImage,
+  onPreviewImages,
   onToggleExempt,
   isExempting = false,
 }: {
   item: RosterAssignedMissionItem;
-  onPreviewImage: (url: string) => void;
+  onPreviewImages: (urls: string[], startIndex?: number) => void;
   onToggleExempt: (missionId: string) => void;
   isExempting?: boolean;
 }) {
@@ -711,7 +701,7 @@ function MissionTableItem({
         ) : item.proof_image_urls && item.proof_image_urls.length > 0 ? (
           <button
             type="button"
-            onClick={() => onPreviewImage(item.proof_image_urls![0])}
+            onClick={() => onPreviewImages(item.proof_image_urls!, 0)}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-[#0A62D6] hover:bg-[#EAF2FF] transition-colors cursor-pointer"
             title="Bấm để xem ảnh minh chứng bài làm"
           >
@@ -729,12 +719,12 @@ function MissionTableItem({
 /** Component thẻ hiển thị 1 bài tập */
 function MissionCardItem({
   item,
-  onPreviewImage,
+  onPreviewImages,
   onToggleExempt,
   isExempting = false,
 }: {
   item: RosterAssignedMissionItem;
-  onPreviewImage: (url: string) => void;
+  onPreviewImages: (urls: string[], startIndex?: number) => void;
   onToggleExempt: (missionId: string) => void;
   isExempting?: boolean;
 }) {
@@ -935,7 +925,7 @@ function MissionCardItem({
               <button
                 key={idx}
                 type="button"
-                onClick={() => onPreviewImage(url)}
+                onClick={() => onPreviewImages(item.proof_image_urls!, idx)}
                 className="group relative w-11 h-11 rounded-lg border border-slate-200 overflow-hidden bg-slate-100 hover:ring-2 hover:ring-[#0A62D6] transition-all cursor-pointer shrink-0 shadow-2xs"
                 title="Bấm để xem ảnh lớn"
               >

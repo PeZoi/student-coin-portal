@@ -1,16 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
-import { submitMission } from "../actions/submitMission";
 import { MissionItem } from "../types";
 
 export interface UseMissionDetailModalProps {
-  mission: MissionItem;
   isExiting: boolean;
+  isSubmitting?: boolean;
   onRequestClose: () => void;
-  onSubmittedSuccess?: (missionId: string) => void;
 }
 
 /**
@@ -76,21 +73,16 @@ export function useMissionDetailSheetLifecycle(
 }
 
 /**
- * Custom hook quản lý toàn bộ tương tác người dùng bên trong Detail Sheet:
+ * Custom hook quản lý toàn bộ tương tác cử chỉ của Bottom Sheet:
  * - Kéo vuốt xuống đóng (Drag to dismiss) trực tiếp trên GPU DOM layer qua requestAnimationFrame (60/120 FPS).
  * - Khóa cuộn trang (body scroll lock).
  * - Phím Escape để đóng.
- * - Quản lý tệp tải lên và gọi Server Action nộp bài.
  */
 export function useMissionDetailModal({
-  mission,
   isExiting,
+  isSubmitting = false,
   onRequestClose,
-  onSubmittedSuccess,
 }: UseMissionDetailModalProps) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   // Drag-to-dismiss refs (Tối ưu GPU - zero re-render khi đang vuốt ngón tay)
   const dragStartYRef = useRef<number | null>(null);
   const currentDeltaYRef = useRef(0);
@@ -108,14 +100,14 @@ export function useMissionDetailModal({
   // Hỗ trợ phím Escape để đóng modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !isSubmitting) {
         onRequestClose();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onRequestClose]);
+  }, [isSubmitting, onRequestClose]);
 
   // ========================================================
   // XỬ LÝ KÉO VUỐT XUỐNG ĐỂ ĐÓNG (DRAG TO DISMISS - 60/120 FPS)
@@ -210,40 +202,7 @@ export function useMissionDetailModal({
     }
   };
 
-  // ========================================================
-  // XỬ LÝ NỘP BÀI TẬP
-  // ========================================================
-  const handleSubmit = async () => {
-    if (files.length === 0) {
-      toast.warning("Vui lòng tải lên ít nhất một ảnh chụp bài làm hoặc tệp trước khi nộp nhé!");
-      fileInputRef.current?.click();
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const res = await submitMission(mission.id, files);
-      if (res.success) {
-        toast.success(res.message || "Nộp bài thành công! 🎉");
-        setFiles([]);
-        if (onSubmittedSuccess) {
-          onSubmittedSuccess(mission.id);
-        }
-        onRequestClose();
-      } else {
-        toast.error(res.message || "Có lỗi xảy ra khi nộp bài!");
-      }
-    } catch {
-      toast.error("Không thể kết nối đến máy chủ. Vui lòng thử lại sau!");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return {
-    files,
-    setFiles,
-    isSubmitting,
     scrollContainerRef,
     sheetRef,
     backdropRef,
@@ -251,6 +210,5 @@ export function useMissionDetailModal({
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
-    handleSubmit,
   };
 }

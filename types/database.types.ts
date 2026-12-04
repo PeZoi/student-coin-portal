@@ -367,6 +367,7 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           student_id: string
+          student_note: string | null
           submission_type: Database["public"]["Enums"]["mission_submission_type"]
           teacher_feedback: string | null
           total_questions: number | null
@@ -395,6 +396,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           student_id: string
+          student_note?: string | null
           submission_type: Database["public"]["Enums"]["mission_submission_type"]
           teacher_feedback?: string | null
           total_questions?: number | null
@@ -423,6 +425,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           student_id?: string
+          student_note?: string | null
           submission_type?: Database["public"]["Enums"]["mission_submission_type"]
           teacher_feedback?: string | null
           total_questions?: number | null

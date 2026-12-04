@@ -183,6 +183,7 @@ export type MissionFilterTabType =
  * Cấu hình tải file bằng chứng nộp bài của học sinh
  */
 export const MissionUploadConfig = {
+  MAX_FILES: 10,
   MAX_FILE_SIZE_MB: 5,
   MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,
   ALLOWED_IMAGE_TYPES: ["image/jpeg", "image/png", "image/webp"],

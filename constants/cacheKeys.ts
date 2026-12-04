@@ -56,6 +56,8 @@ export const CACHE_KEYS = {
     DETAIL: (id: string) => `mission-detail-${id}`,
     /** Danh sách chi tiết tiến độ làm bài của học sinh theo bài tập */
     PROGRESS: (missionId: string) => ["mission-progress", missionId] as const,
+    /** Danh sách bài tập & trạng thái nộp bài phía cổng học sinh */
+    STUDENT_LIST: "student-missions-list",
   },
 
   // 5. Sổ lớp & Điểm danh học sinh (Student Roster)

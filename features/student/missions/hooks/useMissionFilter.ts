@@ -10,7 +10,7 @@ export function checkIsMissionOverdue(mission: MissionItem): boolean {
   if (mission.isCompleted || mission.status === "completed") {
     return false;
   }
-  return mission.status === "overdue";
+  return mission.isOverdue || mission.status === "overdue";
 }
 
 /**
@@ -27,7 +27,7 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
         return missionIdInUrl;
       }
     }
-    return initialMissions[0]?.id || "m1";
+    return initialMissions[0]?.id || "";
   });
   const [isDetailSheetOpen, setIsDetailSheetOpen] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
@@ -48,36 +48,38 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
   // Lọc và sắp xếp nhiệm vụ tương ứng với 3 tab
   const filteredMissions = useMemo(() => {
     const list = initialMissions.filter((mission) => {
-      const isCompleted = mission.status === "completed" || Boolean(mission.isCompleted);
-      const isOverdueMission = checkIsMissionOverdue(mission);
-
       if (selectedFilter === "completed") {
-        return isCompleted;
+        return mission.status === "completed";
       }
       if (selectedFilter === "overdue") {
-        return !isCompleted && isOverdueMission;
+        return mission.status === "overdue";
       }
-      // Tab 'pending' (Chưa xong): Chưa hoàn thành và không ở trạng thái quá hạn
-      return !isCompleted && !isOverdueMission;
+      return mission.status === "pending";
     });
 
     // Sắp xếp:
     // - Tab 'overdue': Quá hạn lâu nhất lên đầu (dueAt nhỏ nhất trong quá khứ)
-    // - Tab 'pending': Hạn gần nhất lên đầu (dueAt nhỏ nhất)
+    // - Tab 'pending': Bài bị yêu cầu sửa lại lên đầu, sau đó hạn gần nhất
     // - Tab 'completed': Mới nộp/hoàn thành gần nhất lên đầu
     return [...list].sort((a, b) => {
       const timeA = new Date(a.dueAt).getTime();
       const timeB = new Date(b.dueAt).getTime();
 
       if (selectedFilter === "completed") {
-        const compA = a.completedAt ? new Date(a.completedAt).getTime() : timeA;
-        const compB = b.completedAt ? new Date(b.completedAt).getTime() : timeB;
+        const compA = new Date(
+          a.completedAt || a.submittedAt || a.dueAt
+        ).getTime();
+        const compB = new Date(
+          b.completedAt || b.submittedAt || b.dueAt
+        ).getTime();
         return compB - compA;
       }
-      if (selectedFilter === "overdue") {
-        return timeA - timeB; // Quá hạn lâu nhất trước
+      if (selectedFilter === "pending") {
+        const aRejected = a.studentStatus === "rejected" ? 0 : 1;
+        const bRejected = b.studentStatus === "rejected" ? 0 : 1;
+        if (aRejected !== bRejected) return aRejected - bRejected;
       }
-      return timeA - timeB; // Hạn chót sắp tới nhất trước
+      return timeA - timeB;
     });
   }, [initialMissions, selectedFilter]);
 
@@ -88,12 +90,9 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
     let overdueCount = 0;
 
     for (const mission of initialMissions) {
-      const isCompleted = mission.status === "completed" || Boolean(mission.isCompleted);
-      const isOverdueMission = checkIsMissionOverdue(mission);
-
-      if (isCompleted) {
+      if (mission.status === "completed") {
         completedCount++;
-      } else if (isOverdueMission) {
+      } else if (mission.status === "overdue") {
         overdueCount++;
       } else {
         pendingCount++;

@@ -1,0 +1,142 @@
+import { HttpStatus, SubmissionApprovalStatus } from "@/constants";
+import { apiError, apiSuccess } from "@/lib/api/response";
+import { validateRequestBody } from "@/lib/api/validation";
+import { authorizeStudentRequest } from "@/lib/auth/guard";
+import { getR2Config } from "@/lib/storage/r2Client";
+import { deleteR2Objects } from "@/lib/storage/r2Service";
+import { supabase } from "@/lib/supabase/db";
+import { submitStudentMissionSchema } from "@/features/student/missions/schemas/studentMissionSchemas";
+import {
+  getStudentMissionsServer,
+  validateStudentMissionSubmissionServer,
+} from "@/features/student/missions/services/studentMissionServerService";
+
+interface RouteParams {
+  params: Promise<{ missionId: string }>;
+}
+
+/**
+ * POST /api/student/missions/[missionId]/submit
+ * Lưu bài nộp (hoặc nộp lại bài) vào bảng homework_submissions
+ */
+export async function POST(req: Request, { params }: RouteParams) {
+  let validatedProofUrls: string[] = [];
+
+  try {
+    const auth = await authorizeStudentRequest(req);
+    if (!auth.success) {
+      return auth.response;
+    }
+
+    const { missionId } = await params;
+    const bodyValidation = await validateRequestBody(
+      req,
+      submitStudentMissionSchema
+    );
+    if (!bodyValidation.success) {
+      return bodyValidation.response;
+    }
+
+    const { proofImageUrls, studentNote } = bodyValidation.data;
+    const { publicUrl } = getR2Config();
+    if (
+      publicUrl &&
+      proofImageUrls.some((url) => !url.startsWith(`${publicUrl}/`))
+    ) {
+      return apiError(
+        "Đường dẫn ảnh minh chứng không thuộc hệ thống lưu trữ hợp lệ.",
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    validatedProofUrls = proofImageUrls;
+
+    const studentId = auth.session.userId;
+    const check = await validateStudentMissionSubmissionServer(
+      studentId,
+      missionId
+    );
+    if (!check.success) {
+      return apiError(check.message, check.status);
+    }
+
+    const { context } = check;
+    const previousPending = context.activePendingSubmission;
+
+    // Nếu đang có bài chờ duyệt -> hủy bài cũ qua RPC có sẵn để mở khóa index uq_submissions_single_active
+    if (previousPending) {
+      const { error: cancelError } = await supabase.rpc(
+        "cancel_homework_submission",
+        {
+          p_submission_id: previousPending.id,
+          p_student_id: studentId,
+        }
+      );
+
+      if (cancelError) {
+        console.error(
+          "Lỗi khi hủy bài nộp cũ để nộp lại:",
+          cancelError.message
+        );
+        return apiError(
+          "Không thể hủy bài nộp cũ trước khi nộp lại. Vui lòng thử lại.",
+          HttpStatus.BAD_REQUEST
+        );
+      }
+    }
+
+    // Lưu bản nộp mới vào homework_submissions (trigger tự đồng bộ student_missions)
+    const { error: insertError } = await supabase
+      .from("homework_submissions")
+      .insert({
+        mission_id: context.missionId,
+        student_id: studentId,
+        submission_type: context.submissionType,
+        proof_image_urls: proofImageUrls,
+        student_note: studentNote?.trim() || null,
+        attempt_number: context.nextAttemptNumber,
+        is_late: context.isLate,
+        approval_status: SubmissionApprovalStatus.PENDING_APPROVAL,
+        readable: true,
+        ai_suggested_coins: 0,
+        updated_by: studentId,
+      });
+
+    if (insertError) {
+      console.error("Lỗi lưu bài nộp mới:", insertError.message);
+      await deleteR2Objects(validatedProofUrls).catch(() => {});
+      return apiError(
+        "Không thể lưu bài làm vào hệ thống. Vui lòng thử lại!",
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+
+    // Dọn ảnh của bài cũ đang chờ duyệt đã bị thay thế trên R2
+    if (previousPending && previousPending.proofImageUrls.length > 0) {
+      void deleteR2Objects(previousPending.proofImageUrls).catch((err) => {
+        console.error("Lỗi dọn ảnh bài nộp cũ trên R2:", err);
+      });
+    }
+
+    const updatedPayload = await getStudentMissionsServer(studentId);
+    const successMessage = previousPending
+      ? "Đã nộp lại bài tập mới thành công! Cô giáo sẽ xem bài mới nhất của em nhé."
+      : context.isLate
+      ? "Đã nộp bài bù thành công! Chờ cô giáo chấm và cộng xu nhé."
+      : "Nộp bài tập thành công! Chờ cô giáo chấm và cộng xu nhé.";
+
+    return apiSuccess(updatedPayload, successMessage);
+  } catch (err: unknown) {
+    const error = err instanceof Error ? err : new Error(String(err));
+    console.error(
+      "Lỗi tại POST /api/student/missions/[missionId]/submit:",
+      error.message
+    );
+    if (validatedProofUrls.length > 0) {
+      await deleteR2Objects(validatedProofUrls).catch(() => {});
+    }
+    return apiError(
+      error.message || "Đã xảy ra lỗi khi nộp bài tập.",
+      HttpStatus.INTERNAL_SERVER_ERROR
+    );
+  }
+}

@@ -61,6 +61,11 @@ export const AppRoutes = {
     },
     CLASSES: "/api/classes",
     STUDENT: {
+      MISSIONS: "/api/student/missions",
+      MISSION_UPLOAD_PROOF: (missionId: string) =>
+        `/api/student/missions/${missionId}/upload-proof`,
+      MISSION_SUBMIT: (missionId: string) =>
+        `/api/student/missions/${missionId}/submit`,
       WHEEL: "/api/student/wheel",
       WHEEL_SPIN: "/api/student/wheel/spin",
       WHEEL_HISTORY: "/api/student/wheel/history",

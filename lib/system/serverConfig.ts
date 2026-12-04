@@ -144,6 +144,45 @@ function normalizeMaintenanceConfig(
 }
 
 /**
+ * Cấu hình quy định nộp bài & giới hạn dung lượng (data_retention_setting)
+ */
+export interface DataRetentionRuntimeConfig {
+  late_submission_grace_days: number;
+  max_upload_file_size_mb: number;
+}
+
+const DEFAULT_DATA_RETENTION_CONFIG: DataRetentionRuntimeConfig = {
+  late_submission_grace_days: 7,
+  max_upload_file_size_mb: 5,
+};
+
+/**
+ * Lấy cấu hình hạn nộp trễ & kích thước ảnh tối đa từ system_settings (có RAM cache)
+ */
+export async function getDataRetentionConfig(): Promise<DataRetentionRuntimeConfig> {
+  const rawConfig = await getSystemSetting<Partial<DataRetentionRuntimeConfig>>(
+    "data_retention_setting"
+  );
+
+  if (!rawConfig) {
+    return DEFAULT_DATA_RETENTION_CONFIG;
+  }
+
+  return {
+    late_submission_grace_days:
+      typeof rawConfig.late_submission_grace_days === "number" &&
+      rawConfig.late_submission_grace_days >= 0
+        ? Math.trunc(rawConfig.late_submission_grace_days)
+        : DEFAULT_DATA_RETENTION_CONFIG.late_submission_grace_days,
+    max_upload_file_size_mb:
+      typeof rawConfig.max_upload_file_size_mb === "number" &&
+      rawConfig.max_upload_file_size_mb > 0
+        ? Math.trunc(rawConfig.max_upload_file_size_mb)
+        : DEFAULT_DATA_RETENTION_CONFIG.max_upload_file_size_mb,
+  };
+}
+
+/**
  * Lấy cấu hình chế độ bảo trì cổng học sinh (maintenance_setting) có sẵn Server In-Memory Cache
  */
 export async function getMaintenanceSettingConfig(): Promise<MaintenanceSettingConfig> {
