@@ -76,6 +76,7 @@ export interface TeacherGradingSubmissionItem {
   ai_suggested_coins: number;
   final_coins: number | null;
   final_score: number | null;
+  student_note: string | null;
   teacher_feedback: string | null;
   approval_status: SubmissionApprovalStatus;
   reviewed_by: string | null;
@@ -117,6 +118,7 @@ export interface MissionSubmissionSummary {
   max_reward_coins: number;
   submission_type: MissionSubmissionType;
   allow_late_submission: boolean;
+  enable_ai_grading?: boolean;
   grading_focus: AiGradingErrorType[] | null;
   total_students: number;
   submitted_count: number;

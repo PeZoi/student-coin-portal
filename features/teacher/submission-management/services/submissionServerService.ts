@@ -455,7 +455,7 @@ export async function getMissionSubmissionDetailServer(
         supabase
           .from("missions")
           .select(
-            "id, title, description, due_at, min_reward_coins, max_reward_coins, submission_type, allow_late_submission, grading_focus, is_deleted"
+            "id, title, description, due_at, min_reward_coins, max_reward_coins, submission_type, allow_late_submission, enable_ai_grading, grading_focus, is_deleted"
           )
           .eq("id", missionId)
           .maybeSingle(),
@@ -484,6 +484,7 @@ export async function getMissionSubmissionDetailServer(
             ai_suggested_coins,
             final_coins,
             final_score,
+            student_note,
             teacher_feedback,
             approval_status,
             reviewed_by,
@@ -630,6 +631,7 @@ export async function getMissionSubmissionDetailServer(
           final_coins: sub.final_coins,
           final_score:
             sub.final_score !== null ? Number(sub.final_score) : null,
+          student_note: sub.student_note ?? null,
           teacher_feedback: sub.teacher_feedback,
           approval_status: sub.approval_status as SubmissionApprovalStatus,
           reviewed_by: sub.reviewed_by,
@@ -751,6 +753,7 @@ export async function getMissionSubmissionDetailServer(
       max_reward_coins: missionRow.max_reward_coins,
       submission_type: missionRow.submission_type as MissionSubmissionType,
       allow_late_submission: missionRow.allow_late_submission,
+      enable_ai_grading: missionRow.enable_ai_grading ?? true,
       grading_focus:
         (missionRow.grading_focus as AiGradingErrorType[] | null) ?? null,
       total_students: Math.max(roster.length, submissions.length),

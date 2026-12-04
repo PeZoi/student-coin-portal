@@ -350,7 +350,7 @@ export function TeacherGradingForm({
         {!isApproved && (
           <div className="space-y-1.5">
             <span className="text-[11px] font-semibold text-slate-400 block">
-              Mẫu nhận xét nhanh (1-click):
+              Mẫu nhận xét nhanh:
             </span>
             <div className="flex flex-wrap gap-1.5">
               {(submission.readable

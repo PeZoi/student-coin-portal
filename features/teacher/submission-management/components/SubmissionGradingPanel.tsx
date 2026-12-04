@@ -8,6 +8,7 @@ import {
   Bot,
   CheckCheck,
   Loader2,
+  MessageSquareText,
   RotateCcw,
   XCircle,
 } from "lucide-react";
@@ -184,6 +185,18 @@ function SubmissionGradingFormContent({
 
       {/* 2. Nội dung cuộn dọc (tách compositor layer + overscroll-contain chống giật / scroll chaining) */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain teacher-scrollbar will-change-scroll [contain:paint] p-4 space-y-4">
+        {submission.student_note && (
+          <div className="rounded-xl bg-amber-50/85 border border-amber-200/90 p-3 space-y-1 shadow-2xs">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+              <MessageSquareText className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span>Ghi chú của học sinh</span>
+            </div>
+            <p className="text-xs text-amber-950/90 leading-relaxed whitespace-pre-line">
+              {submission.student_note}
+            </p>
+          </div>
+        )}
+
         <AiEvaluationSummary
           submission={submission}
           isApproved={isReadOnly}

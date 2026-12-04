@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Clock, AlertCircle, Users, Sparkles } from "lucide-react";
+import { Clock, AlertCircle, Users, Sparkles, UserCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date";
 import { TeacherMissionItem } from "../types";
@@ -305,8 +305,15 @@ export function MissionCard({ item }: MissionCardProps) {
           </div>
         </div>
 
-        {/* Tiêu chí AI chấm bài (Được đặt ngay dưới các KPI theo yêu cầu của giáo viên) */}
-        {item.grading_focus && item.grading_focus.length > 0 && (
+        {/* Chế độ chấm bài & Tiêu chí AI (nằm gọn dưới các KPI, không làm vỡ layout) */}
+        {item.enable_ai_grading === false ? (
+          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+              <UserCheck className="w-3 h-3 text-slate-600 shrink-0" />
+              <span>Giáo viên tự chấm</span>
+            </span>
+          </div>
+        ) : item.grading_focus && item.grading_focus.length > 0 ? (
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50/90 px-2 py-0.5 rounded-md border border-indigo-100">
               <Sparkles className="w-3 h-3 text-indigo-600 shrink-0" />
@@ -325,6 +332,13 @@ export function MissionCard({ item }: MissionCardProps) {
                 </span>
               );
             })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50/90 px-2 py-0.5 rounded-md border border-indigo-100">
+              <Sparkles className="w-3 h-3 text-indigo-600 shrink-0" />
+              <span>AI chấm tự động</span>
+            </span>
           </div>
         )}
       </div>
