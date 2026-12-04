@@ -18,6 +18,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { SubmissionApprovalStatus } from "@/constants";
 import { AppRoutes } from "@/constants/routes";
 import { formatDate } from "@/lib/date";
@@ -121,9 +122,15 @@ export function StudentRosterCard({
           />
 
           <div className="min-w-0">
-            <h4 className="font-extrabold text-sm text-[#0F172A] truncate">
-              {student.student_name}
-            </h4>
+            <Tooltip
+              content={student.student_name}
+              side="top"
+              wrapperClassName="max-w-full min-w-0"
+            >
+              <h4 className="font-extrabold text-sm text-[#0F172A] truncate">
+                {student.student_name}
+              </h4>
+            </Tooltip>
             <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 tabular-nums">
               <Phone className="w-3 h-3 text-slate-400 shrink-0" />
               <span className="truncate">{student.student_phone || "--"}</span>

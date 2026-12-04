@@ -135,7 +135,8 @@ export async function getTeacherMissionsServer(
         query,
         supabase
           .from("homework_submissions")
-          .select("mission_id, student_id, approval_status, is_late, final_coins, ai_score"),
+          .select("mission_id, student_id, approval_status, is_late, final_coins, ai_score")
+          .order("created_at", { ascending: false }),
         supabase
           .from("users")
           .select("class_id")
@@ -189,7 +190,7 @@ export async function getTeacherMissionsServer(
 
     const missionStatsMap = new Map<string, SubmissionStats>();
 
-    // 4.1. Tổng hợp từ bảng homework_submissions chi tiết
+    // 4.1. Tổng hợp từ bảng homework_submissions chi tiết (đã sort mới nhất trước -> chỉ tính 1 lần nộp mới nhất cho mỗi học sinh)
     if (submissionsRes.data) {
       for (const sub of submissionsRes.data) {
         if (!sub.mission_id) continue;
@@ -203,6 +204,14 @@ export async function getTeacherMissionsServer(
           ai_scores: [],
           submitted_student_ids: new Set<string>(),
         };
+
+        // Nếu học sinh này đã có bản ghi mới hơn rồi thì chỉ cộng thêm xu thưởng (nếu có) và bỏ qua không đếm trùng tiến độ
+        if (sub.student_id && stats.submitted_student_ids.has(sub.student_id)) {
+          if (sub.approval_status === SubmissionApprovalStatus.APPROVED) {
+            stats.total_coins_awarded += sub.final_coins ?? 0;
+          }
+          continue;
+        }
 
         if (sub.student_id) {
           stats.submitted_student_ids.add(sub.student_id);
