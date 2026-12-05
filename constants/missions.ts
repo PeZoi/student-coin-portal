@@ -231,6 +231,33 @@ export const AI_GRADING_ERROR_TYPE_LABELS: Record<AiGradingErrorType, string> = 
   [AiGradingErrorType.CONTENT]: "Đúng yêu cầu đề bài",
 };
 
+/** Nhãn ngắn gọn & màu badge dùng chung cho cả Giáo viên và Học sinh */
+export const AI_ERROR_TYPE_META: Record<
+  AiGradingErrorType,
+  { label: string; badgeClass: string }
+> = {
+  [AiGradingErrorType.GRAMMAR]: {
+    label: "Ngữ pháp",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  [AiGradingErrorType.SPELLING]: {
+    label: "Chính tả",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+  },
+  [AiGradingErrorType.VOCAB]: {
+    label: "Từ vựng",
+    badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
+  },
+  [AiGradingErrorType.PUNCTUATION]: {
+    label: "Dấu câu",
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  [AiGradingErrorType.CONTENT]: {
+    label: "Nội dung",
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+};
+
 /**
  * 6. Mức độ nghiêm trọng của lỗi do AI chấm (ai_submission_errors.severity)
  */

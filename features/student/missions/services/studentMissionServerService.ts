@@ -1,4 +1,6 @@
 import {
+  AiGradingErrorType,
+  AiGradingSeverity,
   HttpStatus,
   HttpStatusCode,
   MissionSubmissionType,
@@ -15,6 +17,7 @@ import {
   MissionStatus,
   StudentMissionItem,
   StudentMissionsPayload,
+  StudentSubmissionAiErrorItem,
   StudentSubmissionSummary,
 } from "../types";
 
@@ -68,6 +71,17 @@ function normalizeProofUrls(raw: unknown): string[] {
   return urls;
 }
 
+interface AiSubmissionErrorRow {
+  id: string;
+  submission_id: string;
+  line_number: number | null;
+  student_text: string;
+  correction_text: string;
+  error_type: string;
+  severity: string;
+  explanation: string | null;
+}
+
 function mapSubmissionSummary(
   row: SubmissionQueryRow
 ): StudentSubmissionSummary {
@@ -83,6 +97,7 @@ function mapSubmissionSummary(
     isLate: row.is_late,
     createdAt: row.created_at ?? new Date().toISOString(),
     reviewedAt: row.reviewed_at,
+    aiErrors: [],
   };
 }
 
@@ -244,6 +259,57 @@ export async function getStudentMissionsServer(
         continue;
       }
       latestSubmissionMap.set(row.mission_id, mapSubmissionSummary(row));
+    }
+
+    // Truy vấn batch các lỗi AI (chỉ lấy lỗi chưa bị giáo viên bỏ qua) cho các bài đã chấm xong
+    const reviewedSubmissionIds: string[] = [];
+    for (const sub of latestSubmissionMap.values()) {
+      if (
+        sub.approvalStatus === SubmissionApprovalStatus.APPROVED ||
+        sub.approvalStatus === SubmissionApprovalStatus.REJECTED
+      ) {
+        reviewedSubmissionIds.push(sub.id);
+      }
+    }
+
+    if (reviewedSubmissionIds.length > 0) {
+      const { data: aiErrorRows, error: aiErrorsErr } = await supabase
+        .from("ai_submission_errors")
+        .select(
+          "id, submission_id, line_number, student_text, correction_text, error_type, severity, explanation"
+        )
+        .in("submission_id", reviewedSubmissionIds)
+        .eq("is_dismissed", false)
+        .order("line_number", { ascending: true, nullsFirst: false });
+
+      if (aiErrorsErr) {
+        console.error(
+          "[StudentMissionsServer] Lỗi tải ai_submission_errors:",
+          aiErrorsErr.message
+        );
+      } else {
+        const aiErrorsBySubId = new Map<string, StudentSubmissionAiErrorItem[]>();
+        for (const errRow of (aiErrorRows ?? []) as AiSubmissionErrorRow[]) {
+          const list = aiErrorsBySubId.get(errRow.submission_id) ?? [];
+          list.push({
+            id: errRow.id,
+            lineNumber: errRow.line_number,
+            studentText: errRow.student_text,
+            correctionText: errRow.correction_text,
+            errorType: errRow.error_type as AiGradingErrorType,
+            severity: errRow.severity as AiGradingSeverity,
+            explanation: errRow.explanation,
+          });
+          aiErrorsBySubId.set(errRow.submission_id, list);
+        }
+
+        for (const sub of latestSubmissionMap.values()) {
+          const errors = aiErrorsBySubId.get(sub.id);
+          if (errors && errors.length > 0) {
+            sub.aiErrors = errors;
+          }
+        }
+      }
     }
 
     const items: StudentMissionItem[] = [];

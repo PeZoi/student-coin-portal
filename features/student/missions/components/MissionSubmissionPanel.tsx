@@ -20,6 +20,7 @@ import { formatShortDateTime } from "@/lib/date";
 import { SubmissionPhase } from "../hooks/useMissionSubmission";
 import { StudentMissionItem, UploadFileProgress } from "../types";
 import { EvidenceUploader } from "./EvidenceUploader";
+import { StudentAiErrorsSection } from "./StudentAiErrorsSection";
 
 interface MissionSubmissionPanelProps {
   mission: StudentMissionItem;
@@ -197,11 +198,18 @@ export function MissionSubmissionPanel({
               vào Heo Đất!
             </p>
           </div>
-          {mission.completedAt && (
-            <span className="text-[10px] font-heading font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
-              {formatShortDateTime(mission.completedAt)}
-            </span>
-          )}
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            {mission.completedAt && (
+              <span className="text-[10px] font-heading font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200">
+                {formatShortDateTime(mission.completedAt)}
+              </span>
+            )}
+            {typeof latest?.finalScore === "number" && (
+              <span className="text-[10px] font-heading font-black text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">
+                Điểm: {latest.finalScore}/10
+              </span>
+            )}
+          </div>
         </div>
 
         {latest?.teacherFeedback && (
@@ -209,6 +217,10 @@ export function MissionSubmissionPanel({
             <span className="font-bold text-emerald-700">Lời cô khen: </span>
             <span>{latest.teacherFeedback}</span>
           </div>
+        )}
+
+        {latest && latest.aiErrors.length > 0 && (
+          <StudentAiErrorsSection errors={latest.aiErrors} />
         )}
 
         {latest?.studentNote && (
@@ -303,15 +315,20 @@ export function MissionSubmissionPanel({
     <div className="space-y-2.5">
       {/* Lời nhắn khi bị giáo viên yêu cầu làm lại */}
       {isRejected && (
-        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-heading font-black text-rose-800">
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-            <span>Cô giáo yêu cầu nộp lại bài làm</span>
+        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-heading font-black text-rose-800">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+              <span>Cô giáo yêu cầu nộp lại bài làm</span>
+            </div>
+            {latest?.teacherFeedback && (
+              <p className="text-[11px] sm:text-xs font-heading font-medium text-rose-900 leading-snug">
+                Góp ý: &ldquo;{latest.teacherFeedback}&rdquo;
+              </p>
+            )}
           </div>
-          {latest?.teacherFeedback && (
-            <p className="text-[11px] sm:text-xs font-heading font-medium text-rose-900 leading-snug">
-              Góp ý: &ldquo;{latest.teacherFeedback}&rdquo;
-            </p>
+          {latest && latest.aiErrors.length > 0 && (
+            <StudentAiErrorsSection errors={latest.aiErrors} />
           )}
         </div>
       )}

@@ -1,4 +1,6 @@
-import { AiGradingErrorType } from "@/constants";
+import { AI_ERROR_TYPE_META } from "@/constants";
+
+export { AI_ERROR_TYPE_META };
 
 /**
  * ==============================================================================
@@ -47,35 +49,6 @@ export const SUBMISSION_MEDIA_PATHS = {
   COIN_ICON: "/coin.webp",
   FALLBACK_PROOF_IMAGE: "/book/book.svg",
 } as const;
-
-/**
- * Cấu hình nhãn & màu sắc cho từng loại lỗi AI phát hiện (`ai_submission_errors.error_type`)
- */
-export const AI_ERROR_TYPE_META: Record<
-  AiGradingErrorType,
-  { label: string; badgeClass: string }
-> = {
-  [AiGradingErrorType.GRAMMAR]: {
-    label: "Ngữ pháp",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
-  },
-  [AiGradingErrorType.SPELLING]: {
-    label: "Chính tả",
-    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
-  },
-  [AiGradingErrorType.VOCAB]: {
-    label: "Từ vựng",
-    badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
-  },
-  [AiGradingErrorType.PUNCTUATION]: {
-    label: "Dấu câu",
-    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
-  },
-  [AiGradingErrorType.CONTENT]: {
-    label: "Nội dung",
-    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  },
-};
 
 /**
  * Gợi ý nhận xét nhanh 1-click dành cho Giáo viên khi duyệt bài

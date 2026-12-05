@@ -1,4 +1,6 @@
 import {
+  AiGradingErrorType,
+  AiGradingSeverity,
   MissionSubmissionTypeValue,
   StudentMissionStatusType,
   SubmissionApprovalStatusType,
@@ -12,6 +14,19 @@ import {
  */
 export type MissionStatus = "pending" | "completed" | "overdue";
 export type MissionFilter = MissionStatus;
+
+/**
+ * Chi tiết lỗi sai AI đã chỉ ra (đã loại bỏ các lỗi được giáo viên bỏ qua)
+ */
+export interface StudentSubmissionAiErrorItem {
+  id: string;
+  lineNumber: number | null;
+  studentText: string;
+  correctionText: string;
+  errorType: AiGradingErrorType;
+  severity: AiGradingSeverity;
+  explanation: string | null;
+}
 
 /**
  * Bản tóm tắt lần nộp bài gần nhất của học sinh
@@ -28,6 +43,7 @@ export interface StudentSubmissionSummary {
   isLate: boolean;
   createdAt: string;
   reviewedAt: string | null;
+  aiErrors: StudentSubmissionAiErrorItem[];
 }
 
 /**
