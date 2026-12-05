@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
 import { UserRole, ExchangeRequestStatus } from "@/constants";
 import { StudentItem } from "@/features/teacher/student-management/types";
+import { getStudentMonthlyLeaderboardMapServer } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import { formatDate } from "@/lib/date";
 
 export interface GetManageStudentsOptions {
@@ -125,12 +126,20 @@ export async function getManageStudentsServer(
       return [];
     }
 
-    // 2. Lấy tên lớp học, thống kê đổi quà & thú cưng sở hữu song song
+    // 2. Lấy tên lớp học, thống kê đổi quà, thú cưng sở hữu & BXH tháng hiện tại song song
     const studentIds = studentsData.map((s) => s.id);
+    const uniqueClassIds = Array.from(
+      new Set(
+        studentsData
+          .map((s) => s.class_id)
+          .filter((cid): cid is string => Boolean(cid))
+      )
+    );
     const [
       { data: classesData },
       { data: exchangeAggData },
       { data: petsAggData },
+      monthlyLeaderboardMap,
     ] = await Promise.all([
       supabase.from("classes").select("id, class_name"),
       studentIds.length > 0
@@ -146,6 +155,7 @@ export async function getManageStudentsServer(
             .select("student_id")
             .in("student_id", studentIds)
         : Promise.resolve({ data: [] as { student_id: string }[] }),
+      getStudentMonthlyLeaderboardMapServer(uniqueClassIds),
     ]);
 
     const classNameMap = new Map<string, string>();
@@ -218,6 +228,7 @@ export async function getManageStudentsServer(
           ? formatDate(s.last_login_at, "HH:mm dd/MM/yyyy", "")
           : null,
         created_at: formatDate(s.created_at, "dd/MM/yyyy", ""),
+        monthly_leaderboard: monthlyLeaderboardMap.get(s.id) ?? null,
       };
     });
   } catch (err: unknown) {

@@ -6,6 +6,8 @@
  * ==============================================================================
  */
 
+import { StudentMonthlyLeaderboardSummary } from "@/features/teacher/leaderboard/types";
+
 export interface StudentItem {
   id: string;
   full_name: string;
@@ -26,6 +28,7 @@ export interface StudentItem {
   lock_remaining_text?: string | null;
   last_login_at?: string | null;
   created_at: string;
+  monthly_leaderboard?: StudentMonthlyLeaderboardSummary | null;
 }
 
 export interface StudentClassOption {
@@ -51,6 +54,7 @@ export type StudentSortField =
   | "class_name"
   | "redeemed_rewards_count"
   | "current_coins"
+  | "monthly_leaderboard"
   | "pin_status"
   | "last_login_at"
   | "created_at";

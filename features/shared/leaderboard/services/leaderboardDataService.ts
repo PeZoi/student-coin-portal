@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import {
+  getCurrentVietnamMonthYear,
   getMonthStartVietnamISO,
   getNextMonthYear,
   getPreviousMonthYear,
@@ -10,6 +11,7 @@ import {
   ComputedLeaderboardData,
   MonthlyLeaderboardDataset,
   RawStudentMonthPerformance,
+  StudentMonthlyLeaderboardSummary,
 } from "@/features/teacher/leaderboard/types";
 import { computeThreeLeaderboards } from "@/features/teacher/leaderboard/utils/rankingCalculator";
 
@@ -219,4 +221,84 @@ export async function computeLiveMonthlyLeaderboard(
     dataset,
     computed: computeThreeLeaderboards(dataset),
   };
+}
+
+/**
+ * Shared Server Helper: Tổng hợp nhanh vị trí 2 BXH tháng hiện tại cho danh sách lớp học
+ * - Tái sử dụng `computeLiveMonthlyLeaderboard` để đảm bảo đồng bộ 100% với trang BXH
+ */
+export async function getStudentMonthlyLeaderboardMapServer(
+  classIds: string[]
+): Promise<Map<string, StudentMonthlyLeaderboardSummary>> {
+  const result = new Map<string, StudentMonthlyLeaderboardSummary>();
+  const uniqueClassIds = Array.from(
+    new Set(classIds.map((id) => id.trim()).filter(Boolean))
+  );
+
+  if (uniqueClassIds.length === 0) {
+    return result;
+  }
+
+  const { month: targetMonth, year: targetYear } = getCurrentVietnamMonthYear();
+
+  const classBoards = await Promise.all(
+    uniqueClassIds.map((classId) =>
+      computeLiveMonthlyLeaderboard({
+        targetMonth,
+        targetYear,
+        monthLabel: "",
+        previousMonthLabel: "",
+        classId,
+      })
+    )
+  );
+
+  for (const { computed } of classBoards) {
+    const topCoinsTotal = computed.topCoinsBoard.length;
+    const leadersTotal = computed.progressLeadersBoard.length;
+    const risersTotal = computed.progressRisersBoard.length;
+
+    const progressMap = new Map<
+      string,
+      {
+        group: "leaders" | "risers";
+        rank: number;
+        total: number;
+        deltaCoins: number;
+      }
+    >();
+
+    for (const entry of computed.progressLeadersBoard) {
+      progressMap.set(entry.studentId, {
+        group: "leaders",
+        rank: entry.rank,
+        total: leadersTotal,
+        deltaCoins: entry.deltaCoins,
+      });
+    }
+
+    for (const entry of computed.progressRisersBoard) {
+      progressMap.set(entry.studentId, {
+        group: "risers",
+        rank: entry.rank,
+        total: risersTotal,
+        deltaCoins: entry.deltaCoins,
+      });
+    }
+
+    for (const entry of computed.topCoinsBoard) {
+      const progress = progressMap.get(entry.studentId);
+      result.set(entry.studentId, {
+        topCoinsRank: entry.rank,
+        topCoinsTotal,
+        monthlyEarnedCoins: entry.currentMonthCoins,
+        progressGroup: progress?.group ?? null,
+        progressRank: progress?.rank ?? null,
+        progressTotal: progress?.total ?? 0,
+        deltaCoins: progress?.deltaCoins ?? entry.deltaCoins,
+      });
+    }
+  }
+
+  return result;
 }

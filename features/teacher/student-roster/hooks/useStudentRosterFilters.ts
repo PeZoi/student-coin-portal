@@ -99,6 +99,10 @@ export function useStudentRosterFilters({
           diff = a.current_coins - b.current_coins;
         } else if (sortField === "redeemed_rewards_count") {
           diff = a.redeemed_rewards_count - b.redeemed_rewards_count;
+        } else if (sortField === "monthly_leaderboard") {
+          const coinsA = a.monthly_leaderboard?.monthlyEarnedCoins ?? -1;
+          const coinsB = b.monthly_leaderboard?.monthlyEarnedCoins ?? -1;
+          diff = coinsA - coinsB;
         } else if (sortField === "completed_missions_count") {
           const handledA =
             a.completed_missions_count +

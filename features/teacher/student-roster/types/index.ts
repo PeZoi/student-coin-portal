@@ -5,6 +5,7 @@ import {
   ExchangeChoiceTypeValue,
   PetExpSourceValue,
 } from "@/constants";
+import { StudentMonthlyLeaderboardSummary } from "@/features/teacher/leaderboard/types";
 
 export type StudentRosterStatusFilter = "all" | "active" | "locked";
 
@@ -12,7 +13,8 @@ export type StudentRosterSortField =
   | "full_name"
   | "current_coins"
   | "completed_missions_count"
-  | "redeemed_rewards_count";
+  | "redeemed_rewards_count"
+  | "monthly_leaderboard";
 
 export type SortOrder = "asc" | "desc" | "none";
 
@@ -72,6 +74,7 @@ export interface TeacherRosterStudent {
   locked_until?: string | null; // users.locked_until
   is_active: boolean; // users.is_active
   is_deleted: boolean; // users.is_deleted
+  monthly_leaderboard?: StudentMonthlyLeaderboardSummary | null;
 }
 
 /**

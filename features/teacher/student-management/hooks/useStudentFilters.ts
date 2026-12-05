@@ -185,6 +185,12 @@ export function useStudentFilters({
         case "current_coins":
           cmp = a.current_coins - b.current_coins;
           break;
+        case "monthly_leaderboard": {
+          const coinsA = a.monthly_leaderboard?.monthlyEarnedCoins ?? -1;
+          const coinsB = b.monthly_leaderboard?.monthlyEarnedCoins ?? -1;
+          cmp = coinsA - coinsB;
+          break;
+        }
         case "pin_status":
           cmp = (a.failed_login_attempts ?? 0) - (b.failed_login_attempts ?? 0);
           break;

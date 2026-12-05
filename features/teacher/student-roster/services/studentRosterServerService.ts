@@ -4,6 +4,7 @@ import { getAuthSecurityConfig } from "@/lib/system/serverConfig";
 import { UserRole } from "@/constants/auth";
 import { StudentMissionStatus, ExchangeRequestStatus } from "@/constants";
 import { TeacherRosterStudent } from "../types";
+import { getStudentMonthlyLeaderboardMapServer } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 
@@ -91,6 +92,7 @@ export async function getTeacherStudentRosterServer(
       { data: missionsAggData, error: missionsError },
       { data: exchangeAggData, error: exchangeError },
       { data: petsAggData, error: petsError },
+      monthlyLeaderboardMap,
     ] = await Promise.all([
       supabase
         .from("student_missions")
@@ -105,6 +107,7 @@ export async function getTeacherStudentRosterServer(
         .from("student_pets")
         .select("student_id")
         .in("student_id", studentIds),
+      getStudentMonthlyLeaderboardMapServer([targetClassId]),
     ]);
 
     if (missionsError) {
@@ -215,6 +218,7 @@ export async function getTeacherStudentRosterServer(
         locked_until: s.locked_until ?? null,
         is_active: s.is_active ?? true,
         is_deleted: s.is_deleted ?? false,
+        monthly_leaderboard: monthlyLeaderboardMap.get(s.id) ?? null,
       };
     });
   } catch (err: unknown) {

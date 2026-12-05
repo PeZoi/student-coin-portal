@@ -6,8 +6,12 @@ import {
 	Lock,
 	Gift,
 	PawPrint,
+	Trophy,
+	Flame,
+	TrendingUp,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentMonthlyLeaderboardSummary } from "@/features/teacher/leaderboard/types";
 
 /**
  * Tính toán thời gian khóa còn lại từ timestamp `locked_until`
@@ -374,5 +378,106 @@ export function StudentRewardsPetsBadges({
 				</span>
 			)}
 		</div>
+	);
+}
+
+interface StudentMonthlyLeaderboardBadgeProps {
+	summary?: StudentMonthlyLeaderboardSummary | null;
+}
+
+/**
+ * Hiển thị tóm tắt 2 Bảng xếp hạng tháng hiện tại của học sinh:
+ * - Dòng 1: BXH Top Xu Tháng Này (thứ hạng + số xu kiếm được trong tháng)
+ * - Dòng 2: BXH Tiến Bộ (Nhóm Dẫn Đầu hoặc Nhóm Vươn Lên + thứ hạng)
+ */
+export function StudentMonthlyLeaderboardBadge({
+	summary,
+}: StudentMonthlyLeaderboardBadgeProps) {
+	if (!summary || summary.topCoinsRank === null) {
+		return (
+			<span className='text-xs text-slate-400 italic whitespace-nowrap'>
+				Chưa xếp hạng
+			</span>
+		);
+	}
+
+	const isTopThreeCoins = summary.topCoinsRank <= 3;
+	const deltaText =
+		summary.deltaCoins !== null
+			? ` • ${summary.deltaCoins >= 0 ? "+" : ""}${summary.deltaCoins.toLocaleString("vi-VN")} xu so với tháng trước`
+			: "";
+
+	const tooltipContent = [
+		`Top Xu tháng: Hạng ${summary.topCoinsRank}/${summary.topCoinsTotal} (${summary.monthlyEarnedCoins.toLocaleString("vi-VN")} xu)`,
+		summary.progressGroup === "leaders" && summary.progressRank !== null
+			? `Tiến bộ (Nhóm Dẫn Đầu): Hạng ${summary.progressRank}/${summary.progressTotal}${deltaText}`
+			: summary.progressGroup === "risers" && summary.progressRank !== null
+			? `Tiến bộ (Nhóm Vươn Lên): Hạng ${summary.progressRank}/${summary.progressTotal}${deltaText}`
+			: "BXH Tiến Bộ: Chưa mở",
+	].join(" | ");
+
+	return (
+		<Tooltip content={tooltipContent} side='top'>
+			<div className='inline-flex flex-col items-start justify-center py-1 px-2.5 rounded-xl border border-slate-200/80 bg-slate-50 shadow-2xs min-w-[152px] select-none cursor-default'>
+				{/* Dòng 1: Top Xu Tháng Này */}
+				<div className='inline-flex items-center gap-1.5 whitespace-nowrap'>
+					<Trophy
+						className={`w-3.5 h-3.5 shrink-0 ${
+							isTopThreeCoins ? "text-amber-500" : "text-[#0A62D6]"
+						}`}
+						aria-hidden='true'
+					/>
+					<span
+						className={`font-heading font-black text-xs tabular-nums ${
+							isTopThreeCoins ? "text-amber-700" : "text-[#0A62D6]"
+						}`}
+					>
+						#{summary.topCoinsRank}
+					</span>
+					<span className='text-slate-300 text-[11px]'>•</span>
+					<span className='font-heading font-bold text-xs tabular-nums text-slate-800'>
+						{summary.monthlyEarnedCoins.toLocaleString("vi-VN")}
+					</span>
+					<Image
+						src='/wheel/coin.webp'
+						alt='Xu tháng'
+						width={14}
+						height={14}
+						unoptimized
+						style={{ height: "auto" }}
+						className='w-3.5 h-3.5 object-contain shrink-0'
+					/>
+				</div>
+
+				{/* Vạch ngăn mảnh đồng bộ với hộp Số dư Heo Đất */}
+				<div className='w-full h-[1px] bg-slate-200/70 my-0.5' />
+
+				{/* Dòng 2: BXH Tiến Bộ */}
+				{summary.progressGroup === "leaders" && summary.progressRank !== null ? (
+					<div className='inline-flex items-center gap-1.5 whitespace-nowrap'>
+						<Flame className='w-3.5 h-3.5 text-amber-500 shrink-0' aria-hidden='true' />
+						<span className='text-[11px] font-medium text-slate-600'>Dẫn đầu</span>
+						<span className='font-heading font-bold text-[11px] text-slate-800 tabular-nums'>
+							#{summary.progressRank}
+						</span>
+					</div>
+				) : summary.progressGroup === "risers" && summary.progressRank !== null ? (
+					<div className='inline-flex items-center gap-1.5 whitespace-nowrap'>
+						<TrendingUp
+							className='w-3.5 h-3.5 text-emerald-600 shrink-0'
+							aria-hidden='true'
+						/>
+						<span className='text-[11px] font-medium text-slate-600'>Vươn lên</span>
+						<span className='font-heading font-bold text-[11px] text-slate-800 tabular-nums'>
+							#{summary.progressRank}
+						</span>
+					</div>
+				) : (
+					<span className='text-[11px] text-slate-400 italic whitespace-nowrap'>
+						Tiến bộ: Chưa mở
+					</span>
+				)}
+			</div>
+		</Tooltip>
 	);
 }

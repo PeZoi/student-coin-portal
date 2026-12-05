@@ -13,6 +13,7 @@ import {
   StudentClassBadge,
   StudentCoinsBadge,
   StudentRewardsPetsBadges,
+  StudentMonthlyLeaderboardBadge,
 } from "@/features/teacher/student-management/components/StudentBadges";
 import { StudentRowActions } from "./StudentRowActions";
 import { getStudentInitial } from "@/features/teacher/student-management/constants";
@@ -64,8 +65,8 @@ export function StudentsTable() {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          {/* Cột Checkbox chọn tất cả */}
-          <TableHead className="w-12 px-4">
+          {/* Cột Checkbox chọn tất cả (Cố định trái) */}
+          <TableHead className="w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-20 bg-slate-50">
             <div className="flex items-center justify-center">
               <input
                 type="checkbox"
@@ -76,12 +77,12 @@ export function StudentsTable() {
             </div>
           </TableHead>
 
-          {/* Cột Học sinh & SĐT phụ huynh */}
-          <TableHead className="min-w-[200px]">
+          {/* Cột Học sinh & SĐT phụ huynh (Cố định trái) */}
+          <TableHead className="min-w-[220px] w-[220px] sticky left-12 z-20 bg-slate-50 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)]">
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Học sinh</span>
               {renderSortIcon("full_name")}
@@ -101,14 +102,26 @@ export function StudentsTable() {
           </TableHead>
 
           {/* Cột Số xu (Ví / Tổng) */}
-          <TableHead className="min-w-[140px]" align="center">
+          <TableHead className="min-w-[145px]" align="center">
             <button
               type="button"
               onClick={() => onSortToggle("current_coins")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none mx-auto"
+              className="flex items-center justify-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none mx-auto whitespace-nowrap"
             >
               <span>Số xu (Ví / Tổng)</span>
               {renderSortIcon("current_coins")}
+            </button>
+          </TableHead>
+
+          {/* Cột BXH tháng này */}
+          <TableHead className="min-w-[190px]">
+            <button
+              type="button"
+              onClick={() => onSortToggle("monthly_leaderboard")}
+              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
+            >
+              <span>BXH tháng này</span>
+              {renderSortIcon("monthly_leaderboard")}
             </button>
           </TableHead>
 
@@ -143,9 +156,9 @@ export function StudentsTable() {
             </button>
           </TableHead>
 
-          {/* Cột Thao tác */}
-          <TableHead className="w-20 text-right pr-6">
-            <span className="text-xs font-bold text-slate-700 select-none">
+          {/* Cột Thao tác (Cố định phải) */}
+          <TableHead className="w-20 min-w-[84px] text-right pr-6 sticky right-0 z-20 bg-slate-50 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]">
+            <span className="text-xs font-bold text-slate-700 select-none whitespace-nowrap">
               Thao tác
             </span>
           </TableHead>
@@ -156,18 +169,23 @@ export function StudentsTable() {
         {items.map((student) => {
           const checked = isSelected(student.id);
           const avatarLetter = getStudentInitial(student.full_name);
+          const stickyCellBg = checked
+            ? "bg-[#EFF6FF]"
+            : "bg-white group-hover:bg-[#F8FAFC]";
 
           return (
             <TableRow
               key={student.id}
-              className={`transition-colors ${
+              className={`group transition-colors ${
                 checked
-                  ? "bg-[#EAF2FF]/40 hover:bg-[#EAF2FF]/60"
+                  ? "bg-[#EFF6FF] hover:bg-[#EAF2FF]"
                   : "hover:bg-slate-50/70"
               }`}
             >
-              {/* Checkbox dòng */}
-              <TableCell className="w-12 px-4">
+              {/* Checkbox dòng (Cố định trái) */}
+              <TableCell
+                className={`w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-10 transition-colors ${stickyCellBg}`}
+              >
                 <div className="flex items-center justify-center">
                   <input
                     type="checkbox"
@@ -178,8 +196,10 @@ export function StudentsTable() {
                 </div>
               </TableCell>
 
-              {/* Tên & SĐT phụ huynh */}
-              <TableCell>
+              {/* Tên & SĐT phụ huynh (Cố định trái) */}
+              <TableCell
+                className={`min-w-[220px] w-[220px] sticky left-12 z-10 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+              >
                 <div className="flex items-center gap-3">
                   {student.avatar_url ? (
                     <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-2xs border border-slate-200 bg-slate-100 flex items-center justify-center relative">
@@ -247,6 +267,11 @@ export function StudentsTable() {
                 />
               </TableCell>
 
+              {/* BXH tháng này */}
+              <TableCell>
+                <StudentMonthlyLeaderboardBadge summary={student.monthly_leaderboard} />
+              </TableCell>
+
               {/* Trạng thái học sinh (Gộp trạng thái tài khoản & Bảo mật PIN) */}
               <TableCell>
                 <StudentStatusBadge
@@ -281,8 +306,10 @@ export function StudentsTable() {
                 </span>
               </TableCell>
 
-              {/* Cột Hành động */}
-              <TableCell className="text-right pr-6">
+              {/* Cột Hành động (Cố định phải) */}
+              <TableCell
+                className={`text-right pr-6 sticky right-0 z-10 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+              >
                 <StudentRowActions item={student} />
               </TableCell>
             </TableRow>

@@ -98,3 +98,18 @@ export interface TeacherLeaderboardApiPayload {
   availableMonths: LeaderboardMonthOption[];
   computed: ComputedLeaderboardData;
 }
+
+/**
+ * Tóm tắt vị trí 2 Bảng xếp hạng tháng hiện tại của 1 học sinh:
+ * - BXH 1: Top Xu Tháng Này (`topCoinsRank`)
+ * - BXH 2: BXH Tiến Bộ - Nhóm Dẫn Đầu (`leaders`) hoặc Nhóm Vươn Lên (`risers`)
+ */
+export interface StudentMonthlyLeaderboardSummary {
+  topCoinsRank: number | null;
+  topCoinsTotal: number;
+  monthlyEarnedCoins: number;
+  progressGroup: "leaders" | "risers" | null;
+  progressRank: number | null;
+  progressTotal: number;
+  deltaCoins: number | null;
+}

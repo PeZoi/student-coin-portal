@@ -25,6 +25,7 @@ import {
 import {
   StudentCoinsBadge,
   StudentRewardsPetsBadges,
+  StudentMonthlyLeaderboardBadge,
 } from "@/features/teacher/student-management/components/StudentBadges";
 import { useStudentRosterContext } from "../contexts/StudentRosterContext";
 import { calculateStudentMissionProgress } from "../utils/missionProgress";
@@ -70,8 +71,8 @@ export function StudentRosterTable() {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          {/* Cột Checkbox chọn tất cả */}
-          <TableHead className="w-12 px-4">
+          {/* Cột Checkbox chọn tất cả (Cố định trái) */}
+          <TableHead className="w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-20 bg-slate-50">
             <div className="flex items-center justify-center">
               <input
                 type="checkbox"
@@ -82,12 +83,12 @@ export function StudentRosterTable() {
             </div>
           </TableHead>
 
-          {/* Cột Học sinh */}
-          <TableHead className="min-w-[220px]">
+          {/* Cột Học sinh (Cố định trái) */}
+          <TableHead className="min-w-[220px] w-[220px] sticky left-12 z-20 bg-slate-50 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)]">
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Học sinh</span>
               {renderSortIcon("full_name")}
@@ -95,14 +96,26 @@ export function StudentRosterTable() {
           </TableHead>
 
           {/* Cột Số dư Heo Đất */}
-          <TableHead className="min-w-[150px]">
+          <TableHead className="min-w-[155px]">
             <button
               type="button"
               onClick={() => onSortToggle("current_coins")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Số dư Heo Đất</span>
               {renderSortIcon("current_coins")}
+            </button>
+          </TableHead>
+
+          {/* Cột BXH tháng này */}
+          <TableHead className="min-w-[190px]">
+            <button
+              type="button"
+              onClick={() => onSortToggle("monthly_leaderboard")}
+              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
+            >
+              <span>BXH tháng này</span>
+              {renderSortIcon("monthly_leaderboard")}
             </button>
           </TableHead>
 
@@ -137,9 +150,12 @@ export function StudentRosterTable() {
             </span>
           </TableHead>
 
-          {/* Cột Thao tác */}
-          <TableHead align="right" className="min-w-[140px]">
-            <span className="text-xs font-bold text-slate-700 select-none">
+          {/* Cột Thao tác (Cố định phải) */}
+          <TableHead
+            align="right"
+            className="min-w-[145px] sticky right-0 z-20 bg-slate-50 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]"
+          >
+            <span className="text-xs font-bold text-slate-700 select-none whitespace-nowrap">
               Thao tác
             </span>
           </TableHead>
@@ -149,7 +165,7 @@ export function StudentRosterTable() {
       <TableBody>
         {students.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={7} className="py-12 text-center text-slate-500">
+            <TableCell colSpan={8} className="py-12 text-center text-slate-500">
               <div className="flex flex-col items-center justify-center gap-2">
                 <span className="text-sm font-semibold text-slate-700">
                   Không tìm thấy học sinh nào phù hợp
@@ -170,13 +186,19 @@ export function StudentRosterTable() {
               exempt: st.exempt_missions_count,
             });
 
+            const stickyCellBg = isSelected
+              ? "bg-[#F0F6FE]"
+              : "bg-white group-hover:bg-[#F5F9FF]";
+
             return (
               <TableRow
                 key={st.id}
-                className={isSelected ? "bg-[#F0F6FE]/60" : undefined}
+                className={`group ${isSelected ? "bg-[#F0F6FE]" : ""}`}
               >
-                {/* 1. Checkbox chọn học sinh */}
-                <TableCell className="w-12 px-4">
+                {/* 1. Checkbox chọn học sinh (Cố định trái) */}
+                <TableCell
+                  className={`w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-10 transition-colors ${stickyCellBg}`}
+                >
                   <div className="flex items-center justify-center">
                     <input
                       type="checkbox"
@@ -187,8 +209,10 @@ export function StudentRosterTable() {
                   </div>
                 </TableCell>
 
-                {/* 2. Thông tin Học sinh (Avatar chibi + Họ tên + SĐT Zalo) */}
-                <TableCell className="py-3.5 px-4">
+                {/* 2. Thông tin Học sinh (Cố định trái) */}
+                <TableCell
+                  className={`py-3.5 px-4 min-w-[220px] w-[220px] sticky left-12 z-10 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+                >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs relative">
                       {st.avatar_url ? (
@@ -228,6 +252,11 @@ export function StudentRosterTable() {
                     totalEarnedCoins={st.total_earned_coins ?? st.current_coins}
                     onClick={() => onViewHistory?.(st)}
                   />
+                </TableCell>
+
+                {/* 4. BXH hiện tại trong tháng này */}
+                <TableCell className="py-3.5 px-4">
+                  <StudentMonthlyLeaderboardBadge summary={st.monthly_leaderboard} />
                 </TableCell>
 
                 {/* 4. Quà đã đổi & Số thú cưng sở hữu (Căn giữa, xếp dọc gọn gàng) */}
@@ -339,8 +368,11 @@ export function StudentRosterTable() {
                   )}
                 </TableCell>
 
-                {/* 7. Cột Thao tác */}
-                <TableCell align="right" className="py-3.5 px-4">
+                {/* 8. Cột Thao tác (Cố định phải) */}
+                <TableCell
+                  align="right"
+                  className={`py-3.5 px-4 sticky right-0 z-10 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+                >
                   <div className="inline-flex items-center gap-1">
                     <Tooltip content="Thưởng nóng xu Heo Đất" side="top">
                       <button
