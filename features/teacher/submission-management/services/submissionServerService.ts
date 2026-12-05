@@ -8,6 +8,7 @@ import {
   StudentMissionStatus,
   SubmissionApprovalStatus,
   AiGradingErrorType,
+  AiGradingStatus,
   HttpStatus,
   HttpStatusCode,
 } from "@/constants";
@@ -223,23 +224,25 @@ export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
         ? obj.suggestedRevision
         : undefined;
 
-  const strengths = toStringArray(obj.strengths);
-  const weaknesses = toStringArray(obj.weaknesses);
-  const suggestions = toStringArray(obj.suggestions ?? obj.improvements);
   const uncertainties = toStringArray(obj.uncertainties);
   const detailedReviews = toDetailedReviews(
     obj.detailed_reviews ?? obj.detailedReviews
   );
 
+  const possiblyTruncated =
+    typeof obj.possibly_truncated === "boolean"
+      ? obj.possibly_truncated
+      : typeof obj.possiblyTruncated === "boolean"
+        ? obj.possiblyTruncated
+        : false;
+
   return {
     readable,
     unreadable_reason: unreadableReason,
+    possibly_truncated: possiblyTruncated,
     transcribed_text: transcribedText,
     overall_comment: overallComment,
     suggested_revision: suggestedRevision,
-    strengths,
-    weaknesses,
-    suggestions,
     uncertainties,
     detailed_reviews: detailedReviews,
   };
@@ -492,6 +495,10 @@ export async function getMissionSubmissionDetailServer(
             cancelled_at,
             is_media_purged,
             media_purged_at,
+            ai_grading_status,
+            ai_grading_error,
+            ai_graded_at,
+            ai_model_used,
             created_at,
             student:users!homework_submissions_student_id_fkey (
               id,
@@ -579,7 +586,7 @@ export async function getMissionSubmissionDetailServer(
       const { data: errRows } = await supabase
         .from("ai_submission_errors")
         .select(
-          "id, submission_id, line_number, student_text, correction_text, error_type, severity, explanation"
+          "id, submission_id, line_number, student_text, correction_text, error_type, severity, explanation, is_dismissed"
         )
         .in("submission_id", submissionIds)
         .order("line_number", { ascending: true, nullsFirst: false });
@@ -599,6 +606,7 @@ export async function getMissionSubmissionDetailServer(
           error_type: e.error_type as AiGradingErrorType,
           severity: e.severity,
           explanation: e.explanation,
+          is_dismissed: Boolean(e.is_dismissed),
         });
       }
     }
@@ -635,11 +643,24 @@ export async function getMissionSubmissionDetailServer(
           teacher_feedback: sub.teacher_feedback,
           approval_status: sub.approval_status as SubmissionApprovalStatus,
           reviewed_by: sub.reviewed_by,
-          reviewed_by_name: reviewerObj?.full_name ?? null,
+          reviewed_by_name:
+            reviewerObj?.full_name ??
+            (sub.approval_status === SubmissionApprovalStatus.APPROVED &&
+            !sub.reviewed_by
+              ? "AI tự động duyệt"
+              : null),
           reviewed_at: sub.reviewed_at,
           cancelled_at: sub.cancelled_at,
           is_media_purged: sub.is_media_purged,
           media_purged_at: sub.media_purged_at,
+          ai_grading_status:
+            (sub.ai_grading_status as TeacherGradingSubmissionItem["ai_grading_status"]) ||
+            (sub.ai_raw_response
+              ? AiGradingStatus.COMPLETED
+              : AiGradingStatus.IDLE),
+          ai_grading_error: sub.ai_grading_error ?? null,
+          ai_graded_at: sub.ai_graded_at ?? null,
+          ai_model_used: sub.ai_model_used ?? null,
           created_at: sub.created_at ?? new Date().toISOString(),
           student_name: studentObj?.full_name ?? "Học sinh",
           student_avatar: studentObj?.avatar_url ?? null,
@@ -679,7 +700,7 @@ export async function getMissionSubmissionDetailServer(
           proof_image_count: sub.proof_image_urls.length,
           correct_count: sub.correct_count,
           total_questions: sub.total_questions,
-          error_count: sub.errors.length,
+          error_count: sub.errors.filter((e) => !e.is_dismissed).length,
           ai_score: sub.ai_score,
           approval_status: sub.approval_status,
           ai_suggested_coins: sub.ai_suggested_coins,

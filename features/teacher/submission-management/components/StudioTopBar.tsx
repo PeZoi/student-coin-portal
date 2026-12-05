@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Clock,
   Image as ImageIcon,
+  Maximize2,
+  Minimize2,
   Phone,
 } from "lucide-react";
 import { formatDate } from "@/lib/date";
@@ -21,16 +23,23 @@ import { SubmissionStatusBadge } from "./shared/SubmissionStatusBadge";
  * badge trạng thái và nút chuyển nhanh "Chấm học sinh tiếp theo →"
  */
 export function StudioTopBar() {
-  const { selectedMissionId, activeSubmission, nextPendingSubmission } =
-    useManageSubmissionsContext();
+  const {
+    selectedMissionId,
+    activeSubmission,
+    nextPendingSubmission,
+    isGradingFullscreen,
+    onToggleGradingFullscreen,
+    onExitGradingFullscreen,
+  } = useManageSubmissionsContext();
 
   if (!selectedMissionId) return null;
 
   return (
-    <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
       <div className="flex items-center gap-3 min-w-0">
         <Link
           href={AppRoutes.TEACHER.SUBMISSION_DETAIL(selectedMissionId)}
+          onClick={() => onExitGradingFullscreen?.()}
           className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-4 h-4 text-slate-600" />
@@ -98,7 +107,7 @@ export function StudioTopBar() {
         )}
       </div>
 
-      {/* Phía bên phải: Badge trạng thái + Nút chuyển nhanh học sinh tiếp theo */}
+      {/* Phía bên phải: Badge trạng thái + Chế độ chấm toàn màn hình + Nút chuyển nhanh học sinh tiếp theo */}
       <div className="flex items-center gap-2 flex-wrap shrink-0">
         {activeSubmission && (
           <SubmissionStatusBadge
@@ -108,6 +117,31 @@ export function StudioTopBar() {
               activeSubmission.final_coins ?? activeSubmission.ai_suggested_coins
             }
           />
+        )}
+
+        {activeSubmission && onToggleGradingFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleGradingFullscreen}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+            title={
+              isGradingFullscreen
+                ? "Thu nhỏ về giao diện chuẩn (ESC)"
+                : "Mở rộng toàn màn hình để vừa soi ảnh vừa chấm bài"
+            }
+          >
+            {isGradingFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Thu gọn (ESC)</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Chấm toàn màn hình</span>
+              </>
+            )}
+          </button>
         )}
 
         {nextPendingSubmission && (

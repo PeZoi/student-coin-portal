@@ -1,7 +1,9 @@
 "use client";
 
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { AppRoutes } from "@/constants/routes";
 import {
   ManageSubmissionsProvider,
@@ -22,13 +24,38 @@ import {
 /**
  * Giao diện gốc của Không Gian Duyệt Bài Tập (`/teacher/submissions`)
  * - Kiến trúc 2 tầng (Level 1: Assignment Hub ↔ Level 2: Chi tiết Roster & Studio chấm bài)
- * - Feature Context Pattern (Quy tắc 10 AGENTS.md)
+ * - Hỗ trợ Chế độ chấm toàn màn hình (Fullscreen Grading Mode) giữ nguyên khi chuyển học sinh
  */
 export function ManageSubmissionsView(props: UseManageSubmissionsParams) {
+  const [isGradingFullscreen, setIsGradingFullscreen] = useState(false);
+
+  const handleToggleGradingFullscreen = useCallback(() => {
+    setIsGradingFullscreen((prev) => !prev);
+  }, []);
+
+  const handleExitGradingFullscreen = useCallback(() => {
+    setIsGradingFullscreen(false);
+  }, []);
+
+  // Nhấn ESC để thoát chế độ chấm toàn màn hình
+  useEffect(() => {
+    if (!isGradingFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsGradingFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isGradingFullscreen]);
+
   return (
     <ManageSubmissionsProvider
       key={`${props.initialMissionId ?? "overview"}-${props.initialStudentId ?? "roster"}`}
       {...props}
+      isGradingFullscreen={isGradingFullscreen}
+      onToggleGradingFullscreen={handleToggleGradingFullscreen}
+      onExitGradingFullscreen={handleExitGradingFullscreen}
     >
       <ManageSubmissionsContent />
     </ManageSubmissionsProvider>
@@ -42,6 +69,7 @@ function ManageSubmissionsContent() {
     viewMode,
     activeSubmission,
     isLoadingDetail,
+    isGradingFullscreen,
   } = useManageSubmissionsContext();
 
   // LEVEL 1: Danh sách tổng quan các bài tập cần duyệt
@@ -83,15 +111,30 @@ function ManageSubmissionsContent() {
     );
   }
 
+  const isStudioFullscreen =
+    isGradingFullscreen && viewMode === "studio" && Boolean(activeSubmission);
+
   // LEVEL 2: Chi tiết bài tập (Header + Roster hoặc Studio 2 cột)
   return (
-    <div className="space-y-5">
-      <MissionDetailHeader />
+    <div
+      className={cn(
+        isStudioFullscreen
+          ? "fixed inset-0 z-50 bg-slate-100 flex flex-col p-3 sm:p-4 gap-3 overflow-hidden"
+          : "space-y-5"
+      )}
+    >
+      {!isStudioFullscreen && <MissionDetailHeader />}
 
       {viewMode === "roster" && <StudentRosterView key={selectedMissionId} />}
 
       {viewMode === "studio" && (
-        <div className="space-y-4">
+        <div
+          className={cn(
+            isStudioFullscreen
+              ? "flex flex-col gap-3 flex-1 min-h-0"
+              : "space-y-4"
+          )}
+        >
           <StudioTopBar />
 
           {!activeSubmission ? (
@@ -117,11 +160,26 @@ function ManageSubmissionsContent() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              <div className="lg:col-span-7">
+            <div
+              className={cn(
+                "grid grid-cols-1 lg:grid-cols-12 gap-4",
+                isStudioFullscreen ? "flex-1 min-h-0 items-stretch" : "items-start"
+              )}
+            >
+              <div
+                className={cn(
+                  "lg:col-span-7",
+                  isStudioFullscreen && "h-full min-h-0"
+                )}
+              >
                 <SubmissionImageViewer />
               </div>
-              <div className="lg:col-span-5">
+              <div
+                className={cn(
+                  "lg:col-span-5",
+                  isStudioFullscreen && "h-full min-h-0"
+                )}
+              >
                 <SubmissionGradingPanel />
               </div>
             </div>

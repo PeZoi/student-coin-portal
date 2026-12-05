@@ -3,6 +3,7 @@ import {
   SubmissionApprovalStatus,
   AiGradingErrorType,
   AiGradingSeverity,
+  AiGradingStatus,
 } from "@/constants";
 
 export type {
@@ -10,6 +11,7 @@ export type {
   SubmissionApprovalStatus,
   AiGradingErrorType,
   AiGradingSeverity,
+  AiGradingStatus,
 };
 
 /**
@@ -24,6 +26,14 @@ export interface GradingSubmissionErrorItem {
   error_type: AiGradingErrorType;
   severity: AiGradingSeverity;
   explanation: string | null;
+  is_dismissed?: boolean;
+}
+
+export interface ToggleAiErrorDismissResult {
+  error_id: string;
+  is_dismissed: boolean;
+  ai_score: number | null;
+  ai_suggested_coins: number;
 }
 
 /**
@@ -37,6 +47,17 @@ export interface AiDetailedReviewItem {
   feedback: string;
 }
 
+export interface GradeAiSubmissionResult {
+  success: boolean;
+  submissionId: string;
+  status: "completed" | "failed" | "skipped";
+  autoApproved: boolean;
+  readable?: boolean;
+  aiScore?: number | null;
+  aiSuggestedCoins?: number;
+  errorMessage?: string;
+}
+
 /**
  * Cấu trúc JSON phản hồi từ AI (`homework_submissions.ai_raw_response`)
  * - Đồng bộ 100% theo API AI chấm bài thật nhưng chuẩn hóa tên trường sang snake_case
@@ -44,13 +65,11 @@ export interface AiDetailedReviewItem {
 export interface AiRawResponseData {
   readable?: boolean;
   unreadable_reason?: string | null;
+  possibly_truncated?: boolean;
   transcribed_text?: string;
   uncertainties?: string[];
   suggested_revision?: string;
   overall_comment?: string;
-  strengths?: string[];
-  weaknesses?: string[];
-  suggestions?: string[];
   detailed_reviews?: AiDetailedReviewItem[];
 }
 
@@ -85,6 +104,10 @@ export interface TeacherGradingSubmissionItem {
   cancelled_at?: string | null;
   is_media_purged: boolean;
   media_purged_at: string | null;
+  ai_grading_status: AiGradingStatus;
+  ai_grading_error: string | null;
+  ai_graded_at: string | null;
+  ai_model_used: string | null;
   created_at: string;
 
   // --- Thông tin Học sinh (JOIN `public.users`) ---

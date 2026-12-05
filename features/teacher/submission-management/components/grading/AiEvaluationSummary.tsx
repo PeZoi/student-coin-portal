@@ -7,18 +7,20 @@ import {
   AlertTriangle,
   CheckCircle2,
   FileText,
-  Check,
   ShieldCheck,
   Award,
-  Lightbulb,
-  ThumbsUp,
   ChevronDown,
   ChevronUp,
   Copy,
   Wand2,
   HelpCircle,
+  Loader2,
+  RefreshCw,
+  Scissors,
+  Bot,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AiGradingStatus } from "@/constants";
 import { cn } from "@/lib/utils";
 import { SUBMISSION_MEDIA_PATHS } from "../../constants";
 import { TeacherGradingSubmissionItem } from "../../types";
@@ -26,19 +28,38 @@ import { TeacherGradingSubmissionItem } from "../../types";
 interface AiEvaluationSummaryProps {
   submission: TeacherGradingSubmissionItem;
   isApproved: boolean;
+  isGradingAi?: boolean;
+  isActionDisabled?: boolean;
   onApplyAiComment: (comment: string) => void;
+  onTriggerAiGrading?: () => void;
 }
 
 /**
- * Khối 1 trong Panel Chấm bài: Bảng chỉ số AI tổng quan (4 Mini KPI, Nhận xét AI,
- * Điểm mạnh, Điểm cần lưu ý/cải thiện, Điểm AI chưa chắc chắn và OCR chữ viết tay)
+ * Khối 1 trong Panel Chấm bài: Bảng chỉ số AI tổng quan (Trạng thái chấm AI, 4 Mini KPI,
+ * Nhận xét AI, Điểm AI chưa chắc chắn và OCR chữ viết tay)
  */
 export function AiEvaluationSummary({
   submission,
   isApproved,
+  isGradingAi = false,
+  isActionDisabled = false,
   onApplyAiComment,
+  onTriggerAiGrading,
 }: AiEvaluationSummaryProps) {
   const [showOcrText, setShowOcrText] = useState(false);
+
+  const aiStatus = submission.ai_grading_status;
+  const isAiRunning =
+    aiStatus === AiGradingStatus.PENDING ||
+    aiStatus === AiGradingStatus.PROCESSING;
+  const isAiFailed = aiStatus === AiGradingStatus.FAILED;
+  const isAiNotRunYet =
+    aiStatus === AiGradingStatus.IDLE || aiStatus === AiGradingStatus.SKIPPED;
+  const canTriggerAi =
+    !isApproved && !submission.is_media_purged && Boolean(onTriggerAiGrading);
+  const activeErrorsCount = submission.errors.filter(
+    (e) => !e.is_dismissed
+  ).length;
 
   const handleCopyOcr = () => {
     if (submission.ai_raw_response?.transcribed_text) {
@@ -47,20 +68,125 @@ export function AiEvaluationSummary({
     }
   };
 
-  const improvementNotes = [
-    ...(submission.ai_raw_response?.weaknesses ?? []),
-    ...(submission.ai_raw_response?.suggestions ?? []),
-  ];
-
   return (
     <div
       className={cn(
         "p-3.5 rounded-2xl border space-y-3",
-        !submission.readable
-          ? "bg-rose-50 border-rose-200"
-          : "bg-indigo-50/40 border-indigo-100"
+        isAiFailed
+          ? "bg-rose-50/70 border-rose-200"
+          : !submission.readable
+            ? "bg-rose-50 border-rose-200"
+            : "bg-indigo-50/40 border-indigo-100"
       )}
     >
+      {/* Trạng thái AI đang chạy nền */}
+      {isAiRunning && (
+        <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-indigo-200 text-indigo-900 text-xs">
+          <div className="flex items-start gap-2 min-w-0">
+            <Loader2 className="w-4 h-4 text-indigo-600 animate-spin shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">AI đang chấm bài làm này...</p>
+              <p className="text-[11px] text-indigo-700/80 mt-0.5">
+                Kết quả sẽ tự động cập nhật sau ít giây, cô giáo có thể xem ảnh hoặc chờ giây lát.
+              </p>
+            </div>
+          </div>
+          {canTriggerAi && (
+            <button
+              type="button"
+              disabled={isGradingAi || isActionDisabled}
+              onClick={onTriggerAiGrading}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw
+                className={cn("w-3 h-3", isGradingAi && "animate-spin")}
+              />
+              <span>{isGradingAi ? "Đang chấm..." : "Chấm ngay"}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Trạng thái AI chấm lỗi */}
+      {isAiFailed && (
+        <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-rose-200 text-rose-800 text-xs">
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="font-bold">AI chưa thể chấm tự động bài này</p>
+              <p className="text-[11px] text-rose-600 mt-0.5 break-words">
+                {submission.ai_grading_error ||
+                  "Kết nối AI gặp sự cố tạm thời. Cô giáo có thể thử chấm lại hoặc tự chấm tay."}
+              </p>
+            </div>
+          </div>
+          {canTriggerAi && (
+            <button
+              type="button"
+              disabled={isGradingAi || isActionDisabled}
+              onClick={onTriggerAiGrading}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              {isGradingAi ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3 h-3" />
+              )}
+              <span>{isGradingAi ? "Đang chấm..." : "Thử chấm AI lại"}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Bài tắt AI hoặc bài cũ chưa chấm AI */}
+      {isAiNotRunYet && (
+        <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs">
+          <div className="flex items-start gap-2 min-w-0">
+            <Bot className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-slate-800">
+                {aiStatus === AiGradingStatus.SKIPPED
+                  ? "Bài tập đang bật chế độ giáo viên tự chấm"
+                  : "Bài nộp chưa có dữ liệu chấm nháp AI"}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {submission.is_media_purged
+                  ? "Ảnh bài làm đã được dọn dẹp khỏi lưu trữ."
+                  : "Cô giáo có thể tự chấm điểm hoặc bấm nhờ AI chấm nháp hỗ trợ."}
+              </p>
+            </div>
+          </div>
+          {canTriggerAi && (
+            <button
+              type="button"
+              disabled={isGradingAi || isActionDisabled}
+              onClick={onTriggerAiGrading}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0A62D6] hover:bg-[#0850B0] text-white text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              {isGradingAi ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3" />
+              )}
+              <span>{isGradingAi ? "Đang chấm..." : "Chấm nháp bằng AI"}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Cảnh báo ảnh bị cắt phần cuối */}
+      {submission.ai_raw_response?.possibly_truncated && (
+        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+          <Scissors className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Ảnh bài làm có thể bị cắt mất một phần</p>
+            <p className="text-[11px] text-amber-800/90 mt-0.5">
+              AI nhận thấy dòng cuối hoặc mép ảnh có dấu hiệu bị cắt ngang, cô giáo kiểm tra lại ảnh gốc trước khi chốt điểm nhé.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Cảnh báo ảnh mờ nếu bài không đọc được */}
       {!submission.readable && (
         <div className="flex items-start gap-2 p-2.5 rounded-xl bg-white/90 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -98,9 +224,11 @@ export function AiEvaluationSummary({
             {submission.correct_count !== null &&
             submission.total_questions !== null
               ? `${submission.correct_count}/${submission.total_questions}`
-              : submission.errors.length === 0
-                ? "100%"
-                : `${submission.errors.length} lỗi`}
+              : aiStatus !== AiGradingStatus.COMPLETED || !submission.readable
+                ? "--"
+                : activeErrorsCount === 0
+                  ? "100%"
+                  : `${activeErrorsCount} lỗi`}
           </div>
         </div>
 
@@ -150,65 +278,39 @@ export function AiEvaluationSummary({
               <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               <span>Đánh giá từ AI Trợ Giảng</span>
             </div>
-            {!isApproved && (
-              <button
-                type="button"
-                onClick={() =>
-                  onApplyAiComment(submission.ai_raw_response!.overall_comment!)
-                }
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
-                title="Dùng nội dung này làm lời nhận xét gửi học sinh"
-              >
-                <Wand2 className="w-3 h-3" />
-                <span>Dùng nhận xét này</span>
-              </button>
-            )}
+            <div className="flex items-center gap-2.5">
+              {canTriggerAi && aiStatus === AiGradingStatus.COMPLETED && (
+                <button
+                  type="button"
+                  disabled={isGradingAi || isActionDisabled}
+                  onClick={onTriggerAiGrading}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer disabled:opacity-60"
+                  title="Yêu cầu AI phân tích và chấm lại bài làm này"
+                >
+                  <RefreshCw
+                    className={cn("w-3 h-3", isGradingAi && "animate-spin")}
+                  />
+                  <span>{isGradingAi ? "Đang chấm..." : "Chấm lại AI"}</span>
+                </button>
+              )}
+              {!isApproved && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onApplyAiComment(submission.ai_raw_response!.overall_comment!)
+                  }
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
+                  title="Dùng nội dung này làm lời nhận xét gửi học sinh"
+                >
+                  <Wand2 className="w-3 h-3" />
+                  <span>Dùng nhận xét này</span>
+                </button>
+              )}
+            </div>
           </div>
           <p className="text-xs text-slate-700 leading-relaxed">
             {submission.ai_raw_response.overall_comment}
           </p>
-        </div>
-      )}
-
-      {/* Điểm mạnh */}
-      {submission.ai_raw_response?.strengths &&
-        submission.ai_raw_response.strengths.length > 0 && (
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
-              <ThumbsUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Điểm mạnh nổi bật:</span>
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {submission.ai_raw_response.strengths.map((str, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-medium"
-                >
-                  <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                  <span>{str}</span>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-      {/* Điểm cần lưu ý & cải thiện */}
-      {improvementNotes.length > 0 && (
-        <div className="space-y-1.5">
-          <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1">
-            <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
-            <span>Cần lưu ý &amp; cải thiện:</span>
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {improvementNotes.map((imp, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-medium"
-              >
-                <span>• {imp}</span>
-              </span>
-            ))}
-          </div>
         </div>
       )}
 

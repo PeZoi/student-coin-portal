@@ -19,6 +19,9 @@ export interface UseManageSubmissionsParams {
   initialMissionId?: string;
   initialStudentId?: string;
   initialViewMode?: MissionDetailViewMode;
+  isGradingFullscreen?: boolean;
+  onToggleGradingFullscreen?: () => void;
+  onExitGradingFullscreen?: () => void;
 }
 
 /**
@@ -33,6 +36,9 @@ export function useManageSubmissions({
   initialMissionId,
   initialStudentId,
   initialViewMode,
+  isGradingFullscreen = false,
+  onToggleGradingFullscreen,
+  onExitGradingFullscreen,
 }: UseManageSubmissionsParams = {}) {
   const params = useParams();
   const activeMissionId =
@@ -78,6 +84,9 @@ export function useManageSubmissions({
 
   return {
     workspaceClassId,
+    isGradingFullscreen,
+    onToggleGradingFullscreen,
+    onExitGradingFullscreen,
     ...overviewData,
     ...detailData,
     ...filters,

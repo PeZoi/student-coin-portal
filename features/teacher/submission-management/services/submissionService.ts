@@ -4,9 +4,11 @@ import { ApiResponse } from "@/types/api";
 import {
   ApproveSubmissionResult,
   BatchApproveSubmissionsResult,
+  GradeAiSubmissionResult,
   MissionSubmissionDetailPayload,
   MissionSubmissionSummary,
   RejectSubmissionResult,
+  ToggleAiErrorDismissResult,
 } from "../types";
 import {
   ApproveSubmissionPayload,
@@ -95,6 +97,35 @@ export const submissionService = {
     );
     if (!res.data) {
       throw new Error(res.message || "Không nhận được kết quả duyệt hàng loạt.");
+    }
+    return res.data;
+  },
+
+  /**
+   * Kích hoạt chấm nháp (hoặc chấm lại) bằng AI cho 1 bài nộp
+   */
+  async triggerAiGrading(
+    submissionId: string
+  ): Promise<ApiResponse<GradeAiSubmissionResult>> {
+    return http.post<ApiResponse<GradeAiSubmissionResult>>(
+      AppRoutes.API.TEACHER.SUBMISSION_GRADE_AI(submissionId)
+    );
+  },
+
+  /**
+   * Giáo viên từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai
+   */
+  async toggleAiErrorDismiss(
+    submissionId: string,
+    errorId: string,
+    isDismissed: boolean
+  ): Promise<ToggleAiErrorDismissResult> {
+    const res = await http.patch<ApiResponse<ToggleAiErrorDismissResult>>(
+      AppRoutes.API.TEACHER.SUBMISSION_ERROR_DISMISS(submissionId, errorId),
+      { is_dismissed: isDismissed }
+    );
+    if (!res.data) {
+      throw new Error(res.message || "Không thể cập nhật trạng thái lỗi AI.");
     }
     return res.data;
   },

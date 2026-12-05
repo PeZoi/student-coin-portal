@@ -25,6 +25,8 @@ export const missionSubmissionTypeSchema = z.enum([
   MissionSubmissionType.SUBJECTIVE_WRITING,
 ]);
 
+export const autoApproveOperatorSchema = z.enum(["gte", "gt"]);
+
 /**
  * Schema xác thực dữ liệu khi tạo bài tập mới
  */
@@ -66,6 +68,17 @@ export const createMissionSchema = z
     enable_ai_grading: z.boolean().default(
       DEFAULT_MISSION_FORM_VALUES.ENABLE_AI_GRADING
     ),
+    auto_approve_enabled: z.boolean().default(
+      DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_ENABLED
+    ),
+    auto_approve_operator: autoApproveOperatorSchema.default(
+      DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_OPERATOR
+    ),
+    auto_approve_min_score: z.coerce
+      .number()
+      .min(0, "Mốc điểm tự động duyệt không nhỏ hơn 0")
+      .max(10, "Mốc điểm tự động duyệt tối đa 10")
+      .default(DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_MIN_SCORE),
     ai_prompt_template_id: z.string().uuid().optional().nullable(),
   })
   .refine((data) => data.min_reward_coins <= data.max_reward_coins, {
@@ -92,6 +105,9 @@ export const updateMissionSchema = z
     custom_ai_prompt: z.string().trim().optional().nullable(),
     allow_late_submission: z.boolean().optional(),
     enable_ai_grading: z.boolean().optional(),
+    auto_approve_enabled: z.boolean().optional(),
+    auto_approve_operator: autoApproveOperatorSchema.optional(),
+    auto_approve_min_score: z.coerce.number().min(0).max(10).optional(),
     ai_prompt_template_id: z.string().uuid().optional().nullable(),
   })
   .refine(

@@ -336,6 +336,7 @@ export interface ValidatedMissionSubmissionContext {
   missionId: string;
   missionTitle: string;
   submissionType: MissionSubmissionTypeValue;
+  enableAiGrading: boolean;
   dueAt: string;
   isLate: boolean;
   studentName: string;
@@ -372,7 +373,8 @@ export async function validateStudentMissionSubmissionServer(
             due_at,
             is_active,
             is_deleted,
-            allow_late_submission
+            allow_late_submission,
+            enable_ai_grading
           )
         `
         )
@@ -410,6 +412,7 @@ export async function validateStudentMissionSubmissionServer(
       is_active: boolean | null;
       is_deleted: boolean;
       allow_late_submission: boolean;
+      enable_ai_grading: boolean | null;
     }>
   );
 
@@ -502,6 +505,7 @@ export async function validateStudentMissionSubmissionServer(
       submissionType:
         (mission.submission_type as MissionSubmissionTypeValue) ||
         MissionSubmissionType.SUBJECTIVE_WRITING,
+      enableAiGrading: mission.enable_ai_grading ?? true,
       dueAt: mission.due_at,
       isLate: isPastDue,
       studentName: userRes.data?.full_name?.trim() || "hoc-sinh",

@@ -23,7 +23,6 @@ export const AppRoutes = {
     PET_SHOP: "/student/pet-shop",
     PETS: "/student/pets",
     NOTIFICATIONS: "/student/notifications",
-    TEST_AI: "/student/test-ai",
   },
 
   // Phân hệ Quản trị & Giáo viên dùng chung (Staff / Teacher Portal) - Đã triển khai
@@ -139,6 +138,10 @@ export const AppRoutes = {
         `/api/teacher/submissions/${submissionId}/approve`,
       SUBMISSION_REJECT: (submissionId: string) =>
         `/api/teacher/submissions/${submissionId}/reject`,
+      SUBMISSION_GRADE_AI: (submissionId: string) =>
+        `/api/teacher/submissions/${submissionId}/grade-ai`,
+      SUBMISSION_ERROR_DISMISS: (submissionId: string, errorId: string) =>
+        `/api/teacher/submissions/${submissionId}/errors/${errorId}`,
       SUBMISSION_BATCH_APPROVE: "/api/teacher/submissions/batch-approve",
       // Quản lý Đổi quà & Heo Đất (Reward Management)
       REWARDS: "/api/teacher/rewards",
@@ -168,12 +171,10 @@ export const AppRoutes = {
       SYSTEM_SETTINGS_TEST_AI: "/api/admin/system-settings/test-ai",
       AUDIT_LOGS: "/api/admin/audit-logs",
     },
-    TEST_AI: {
-      GRADE: "/api/test-ai/grade",
-    },
     CRON: {
       PREFIX: "/api/cron/",
       CLOSE_LEADERBOARD: "/api/cron/close-leaderboard",
+      RETRY_AI_GRADING: "/api/cron/retry-ai-grading",
     },
   },
 } as const;

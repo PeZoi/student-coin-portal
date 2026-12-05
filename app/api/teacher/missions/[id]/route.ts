@@ -3,7 +3,7 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { updateMissionSchema } from "@/features/teacher/mission-management/schemas/missionSchemas";
-import { StudentMissionStatus } from "@/constants";
+import { MissionSubmissionType, StudentMissionStatus } from "@/constants";
 import { getActiveAiPromptTemplate } from "@/lib/system/serverConfig";
 import {
   safeDeleteMissionServer,
@@ -60,6 +60,25 @@ export async function PUT(req: Request, { params }: RouteParams) {
       updatePayload.allow_late_submission = data.allow_late_submission;
     if (data.enable_ai_grading !== undefined)
       updatePayload.enable_ai_grading = data.enable_ai_grading;
+    if (data.auto_approve_enabled !== undefined) {
+      const canAutoApprove =
+        data.enable_ai_grading !== false &&
+        (data.submission_type === undefined ||
+          data.submission_type === MissionSubmissionType.PLATFORM_PROOF);
+      updatePayload.auto_approve_enabled = canAutoApprove
+        ? data.auto_approve_enabled
+        : false;
+    } else if (
+      data.enable_ai_grading === false ||
+      (data.submission_type !== undefined &&
+        data.submission_type !== MissionSubmissionType.PLATFORM_PROOF)
+    ) {
+      updatePayload.auto_approve_enabled = false;
+    }
+    if (data.auto_approve_operator !== undefined)
+      updatePayload.auto_approve_operator = data.auto_approve_operator;
+    if (data.auto_approve_min_score !== undefined)
+      updatePayload.auto_approve_min_score = data.auto_approve_min_score;
     if (data.enable_ai_grading === false) {
       updatePayload.ai_prompt_template_id = null;
     } else if (data.ai_prompt_template_id !== undefined) {

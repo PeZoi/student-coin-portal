@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { SubmissionApprovalStatus } from "@/constants";
+import { AiGradingStatus, SubmissionApprovalStatus } from "@/constants";
 import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   TeacherGradingSubmissionItem,
@@ -61,10 +61,11 @@ export function useSubmissionFilters({
       if (sub.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL) {
         pendingCount += 1;
         if (
+          sub.ai_grading_status === AiGradingStatus.COMPLETED &&
           sub.readable &&
-          (sub.ai_score === null ||
-            sub.ai_score >=
-              SUBMISSION_GRADING_CONFIG.VALID_AI_BATCH_APPROVE_MIN_SCORE)
+          sub.ai_score !== null &&
+          sub.ai_score >=
+            SUBMISSION_GRADING_CONFIG.VALID_AI_BATCH_APPROVE_MIN_SCORE
         ) {
           validAiPendingIds.push(sub.id);
           validAiPendingTotalCoins += sub.ai_suggested_coins;

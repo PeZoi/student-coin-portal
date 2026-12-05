@@ -1,38 +1,12 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
-import { HttpStatus } from "@/constants";
+import { verifyCronAuthorization } from "@/lib/auth/guard";
 import { runScheduledLeaderboardClose } from "@/features/shared/leaderboard/services/leaderboardCloseService";
-
-/**
- * Xác thực yêu cầu Cron bằng Bearer Token (`CRON_SECRET`)
- */
-function verifyCronAuthorization(req: Request): { ok: boolean; message?: string } {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) {
-    return {
-      ok: false,
-      message: "Biến môi trường CRON_SECRET chưa được cấu hình trên máy chủ.",
-    };
-  }
-
-  const authHeader = req.headers.get("authorization") ?? "";
-  if (authHeader !== `Bearer ${secret}`) {
-    return {
-      ok: false,
-      message: "Token xác thực Cron không hợp lệ.",
-    };
-  }
-
-  return { ok: true };
-}
 
 async function handleCronRequest(req: Request) {
   try {
     const auth = verifyCronAuthorization(req);
     if (!auth.ok) {
-      return apiError(
-        auth.message || "Không có quyền truy cập Cron.",
-        HttpStatus.UNAUTHORIZED
-      );
+      return auth.response;
     }
 
     const { searchParams } = new URL(req.url);

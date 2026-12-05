@@ -20,6 +20,7 @@ import {
   SubmissionApprovalStatusType,
   AiGradingErrorType as AiGradingErrorTypeEnum,
   AiGradingErrorTypeValue,
+  AutoApproveOperator,
 } from "@/constants";
 
 /**
@@ -69,6 +70,9 @@ export interface TeacherMissionItem {
   grading_focus: AiGradingErrorType[]; // Tiêu chí AI tập trung bắt lỗi (spelling, grammar...)
   allow_late_submission: boolean; // Cho phép nộp sau hạn due_at hay khóa nộp bài
   enable_ai_grading: boolean; // Bật/tắt AI chấm nháp tự động (false = giáo viên tự chấm tay)
+  auto_approve_enabled: boolean; // Tự động duyệt minh chứng platform_proof khi đạt mốc
+  auto_approve_operator: AutoApproveOperator; // Điều kiện so sánh mốc điểm (>= hoặc >)
+  auto_approve_min_score: number; // Mốc điểm tự động duyệt (thang 10)
   ai_prompt_template_id: string | null; // Liên kết tới bảng ai_prompt_templates
   custom_ai_prompt: string | null; // Lời dặn / chỉ dẫn riêng của giáo viên dành cho AI khi chấm bài này
 
@@ -162,6 +166,9 @@ export interface MissionFormValues {
   custom_ai_prompt: string;
   allow_late_submission: boolean;
   enable_ai_grading: boolean;
+  auto_approve_enabled?: boolean;
+  auto_approve_operator?: AutoApproveOperator;
+  auto_approve_min_score?: number;
   ai_prompt_template_id?: string | null;
 }
 

@@ -10,6 +10,7 @@ import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   MissionSubmissionDetailPayload,
   TeacherGradingSubmissionItem,
+  ToggleAiErrorDismissResult,
 } from "../types";
 import { submissionService } from "../services/submissionService";
 
@@ -17,6 +18,8 @@ export type SubmissionMutationAction =
   | "approve"
   | "reject"
   | "batch_approve"
+  | "grade_ai"
+  | "dismiss_error"
   | null;
 
 interface UseSubmissionMutationsParams {
@@ -185,11 +188,78 @@ export function useSubmissionMutations({
     }
   }, [validAiPendingIds, revalidateRelatedCaches]);
 
+  // 4. Kích hoạt chấm nháp / chấm lại bằng AI (`POST /api/teacher/submissions/[id]/grade-ai`)
+  const handleTriggerAiGrading = useCallback(
+    async (submissionId: string): Promise<boolean> => {
+      const target = submissionsList.find((s) => s.id === submissionId);
+      if (!target) return false;
+
+      if (target.is_media_purged) {
+        toast.error(
+          "Ảnh bài làm đã được dọn dẹp khỏi lưu trữ, không thể chấm lại bằng AI."
+        );
+        return false;
+      }
+
+      setSubmittingAction("grade_ai");
+      try {
+        const res = await submissionService.triggerAiGrading(submissionId);
+        await revalidateRelatedCaches();
+        toast.success(res.message || "Đã hoàn tất chấm nháp bằng AI!");
+        return true;
+      } catch (err: unknown) {
+        await revalidateRelatedCaches().catch(() => {});
+        toast.error(
+          getErrorMessage(err, "Không thể chấm bài bằng AI lúc này.")
+        );
+        return false;
+      } finally {
+        setSubmittingAction(null);
+      }
+    },
+    [submissionsList, revalidateRelatedCaches]
+  );
+
+  // 5. Từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai (`PATCH /api/teacher/submissions/[id]/errors/[errorId]`)
+  const handleToggleDismissAiError = useCallback(
+    async (
+      submissionId: string,
+      errorId: string,
+      isDismissed: boolean
+    ): Promise<ToggleAiErrorDismissResult | null> => {
+      setSubmittingAction("dismiss_error");
+      try {
+        const result = await submissionService.toggleAiErrorDismiss(
+          submissionId,
+          errorId,
+          isDismissed
+        );
+        await mutateDetail();
+        toast.success(
+          isDismissed
+            ? "Đã bỏ qua lỗi AI và cập nhật lại điểm đề xuất!"
+            : "Đã khôi phục lỗi AI và cập nhật lại điểm đề xuất!"
+        );
+        return result;
+      } catch (err: unknown) {
+        toast.error(
+          getErrorMessage(err, "Không thể cập nhật trạng thái lỗi AI.")
+        );
+        return null;
+      } finally {
+        setSubmittingAction(null);
+      }
+    },
+    [mutateDetail]
+  );
+
   return {
     isSubmitting,
     submittingAction,
     handleApproveSubmission,
     handleRejectSubmission,
     handleBatchApproveValid,
+    handleTriggerAiGrading,
+    handleToggleDismissAiError,
   };
 }

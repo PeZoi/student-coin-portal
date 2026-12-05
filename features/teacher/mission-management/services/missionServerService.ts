@@ -92,6 +92,9 @@ export async function getTeacherMissionsServer(
         grading_focus,
         allow_late_submission,
         enable_ai_grading,
+        auto_approve_enabled,
+        auto_approve_operator,
+        auto_approve_min_score,
         ai_prompt_template_id,
         custom_ai_prompt,
         users:created_by(full_name),
@@ -370,6 +373,14 @@ export async function getTeacherMissionsServer(
         grading_focus: (raw.grading_focus as AiGradingErrorType[]) || [...DEFAULT_GRADING_FOCUS],
         allow_late_submission: raw.allow_late_submission ?? true,
         enable_ai_grading: raw.enable_ai_grading ?? true,
+        auto_approve_enabled: raw.auto_approve_enabled ?? false,
+        auto_approve_operator:
+          raw.auto_approve_operator === "gt" ? "gt" : "gte",
+        auto_approve_min_score:
+          raw.auto_approve_min_score !== null &&
+          raw.auto_approve_min_score !== undefined
+            ? Number(raw.auto_approve_min_score)
+            : 9,
         ai_prompt_template_id: raw.ai_prompt_template_id ?? null,
         custom_ai_prompt: raw.custom_ai_prompt ?? null,
         assigned_class_ids: assignedClassIds,

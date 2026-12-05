@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase/db";
+import { normalizeAiEndpoint } from "@/lib/ai/aiClient";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
 import { asRecord } from "@/lib/utils";
 import {
@@ -76,17 +77,6 @@ function readThinkingMode(
     return val;
   }
   return fallback;
-}
-
-function normalizeAiChatEndpoint(rawUrl: string): string {
-  const trimmed = rawUrl.trim().replace(/\/+$/, "");
-  if (trimmed.endsWith("/chat/completions")) {
-    return trimmed;
-  }
-  if (trimmed.endsWith("/v1")) {
-    return `${trimmed}/chat/completions`;
-  }
-  return `${trimmed}/v1/chat/completions`;
 }
 
 /**
@@ -530,7 +520,7 @@ export async function testAiConnectionServer(
     );
   }
 
-  const endpoint = normalizeAiChatEndpoint(input.baseUrl);
+  const endpoint = normalizeAiEndpoint(input.baseUrl);
   const timeoutMs = Math.min(20000, (input.timeoutSeconds ?? 15) * 1000);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);

@@ -28,8 +28,13 @@ import { useImageViewer } from "../hooks/useImageViewer";
  * - Tách riêng Canvas nhận `key={activeSubmission.id}` theo Quy tắc 8 để tự động reset Zoom & Xoay khi đổi học sinh
  */
 export function SubmissionImageViewer() {
-  const { activeSubmission, activePhotoIndex, setActivePhotoIndex } =
-    useManageSubmissionsContext();
+  const {
+    activeSubmission,
+    activePhotoIndex,
+    setActivePhotoIndex,
+    isGradingFullscreen,
+    onToggleGradingFullscreen,
+  } = useManageSubmissionsContext();
 
   if (!activeSubmission) return null;
 
@@ -39,6 +44,8 @@ export function SubmissionImageViewer() {
       submission={activeSubmission}
       activePhotoIndex={activePhotoIndex}
       setActivePhotoIndex={setActivePhotoIndex}
+      isStudioFullscreen={isGradingFullscreen}
+      onToggleStudioFullscreen={onToggleGradingFullscreen}
     />
   );
 }
@@ -47,10 +54,14 @@ function SubmissionImageViewerCanvas({
   submission,
   activePhotoIndex,
   setActivePhotoIndex,
+  isStudioFullscreen,
+  onToggleStudioFullscreen,
 }: {
   submission: TeacherGradingSubmissionItem;
   activePhotoIndex: number;
   setActivePhotoIndex: (idx: number) => void;
+  isStudioFullscreen: boolean;
+  onToggleStudioFullscreen?: () => void;
 }) {
   const photos = submission.proof_image_urls;
   const totalPhotos = photos.length;
@@ -58,7 +69,10 @@ function SubmissionImageViewerCanvas({
     photos[activePhotoIndex] || SUBMISSION_MEDIA_PATHS.FALLBACK_PROOF_IMAGE;
 
   const {
+    stageRef,
     zoom,
+    minZoom,
+    maxZoom,
     rotation,
     isFullscreen,
     isDragging,
@@ -83,13 +97,20 @@ function SubmissionImageViewerCanvas({
     setActivePhotoIndex,
   });
 
+  const handleFullscreenAction = onToggleStudioFullscreen ?? toggleFullscreen;
+  const effectiveFullscreen = onToggleStudioFullscreen
+    ? isStudioFullscreen
+    : isFullscreen;
+
   return (
     <div
       className={cn(
         "bg-slate-900 rounded-2xl border border-slate-800 shadow-sm flex flex-col overflow-hidden select-none",
-        isFullscreen
-          ? "fixed inset-3 z-50 h-auto"
-          : "h-[740px]"
+        isStudioFullscreen
+          ? "h-full"
+          : effectiveFullscreen
+            ? "fixed inset-3 z-50 h-auto"
+            : "h-[740px]"
       )}
     >
       {/* 1. Thanh công cụ Soi ảnh chuyên dụng (Top Bar) */}
@@ -116,11 +137,11 @@ function SubmissionImageViewerCanvas({
 
         {/* Cụm nút điều khiển Zoom + Xoay 90° + Toàn màn hình */}
         <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
-          <Tooltip content="Thu nhỏ ảnh" side="bottom">
+          <Tooltip content="Thu nhỏ ảnh (hoặc lăn chuột)" side="bottom">
             <button
               type="button"
               onClick={handleZoomOut}
-              disabled={zoom <= 50}
+              disabled={zoom <= minZoom}
               className="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
             >
               <ZoomOut className="w-4 h-4" />
@@ -131,11 +152,11 @@ function SubmissionImageViewerCanvas({
             {zoom}%
           </span>
 
-          <Tooltip content="Phóng to ảnh để soi chữ viết" side="bottom">
+          <Tooltip content="Phóng to ảnh (hoặc lăn chuột)" side="bottom">
             <button
               type="button"
               onClick={handleZoomIn}
-              disabled={zoom >= 250}
+              disabled={zoom >= maxZoom}
               className="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
             >
               <ZoomIn className="w-4 h-4" />
@@ -180,15 +201,19 @@ function SubmissionImageViewerCanvas({
           <div className="w-px h-4 bg-slate-800 mx-0.5" />
 
           <Tooltip
-            content={isFullscreen ? "Thu nhỏ khung soi" : "Mở rộng toàn màn hình"}
+            content={
+              effectiveFullscreen
+                ? "Thu gọn về giao diện chuẩn"
+                : "Chế độ chấm toàn màn hình"
+            }
             side="bottom"
           >
             <button
               type="button"
-              onClick={toggleFullscreen}
+              onClick={handleFullscreenAction}
               className="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
             >
-              {isFullscreen ? (
+              {effectiveFullscreen ? (
                 <Minimize2 className="w-4 h-4" />
               ) : (
                 <Maximize2 className="w-4 h-4" />
@@ -198,14 +223,15 @@ function SubmissionImageViewerCanvas({
         </div>
       </div>
 
-      {/* 2. Vùng Canvas Soi ảnh chính (Hỗ trợ kéo rê Pan + Chuyển trang Trái/Phải) */}
+      {/* 2. Vùng Canvas Soi ảnh chính (Lăn chuột zoom + Kéo rê Pan + Chuyển trang Trái/Phải) */}
       <div
+        ref={stageRef}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         className={cn(
-          "relative flex-1 overflow-auto flex items-center justify-center p-4 sm:p-6 bg-[#0B1120]",
+          "relative flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4 sm:p-6 bg-[#0B1120]",
           zoom > 100
             ? isDragging
               ? "cursor-grabbing"
@@ -213,13 +239,15 @@ function SubmissionImageViewerCanvas({
             : "cursor-default"
         )}
       >
-        {/* Chỉ dẫn kéo rê khi đang phóng to */}
-        {zoom > 100 && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 pointer-events-none">
-            <Move className="w-3 h-3 text-blue-400" />
-            <span>Giữ chuột và kéo để di chuyển vùng đọc chữ</span>
-          </div>
-        )}
+        {/* Chỉ dẫn thao tác */}
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 pointer-events-none whitespace-nowrap">
+          <Move className="w-3 h-3 text-blue-400" />
+          <span>
+            {zoom > 100
+              ? "Giữ chuột kéo để di chuyển · Lăn chuột để zoom"
+              : "Lăn chuột để phóng to/thu nhỏ · Bấm xoay nếu ảnh bị ngang"}
+          </span>
+        </div>
 
         {/* Nút lật trang trước (nếu có > 1 ảnh) */}
         {totalPhotos > 1 && (

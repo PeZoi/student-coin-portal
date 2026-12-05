@@ -136,4 +136,35 @@ export async function authorizeStudentRequest(
   return auth;
 }
 
+/**
+ * Xác thực yêu cầu Cron bằng Bearer Token (`CRON_SECRET`)
+ */
+export function verifyCronAuthorization(
+  req: Request
+): { ok: true } | { ok: false; response: NextResponse } {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret) {
+    return {
+      ok: false,
+      response: apiError(
+        "Biến môi trường CRON_SECRET chưa được cấu hình trên máy chủ.",
+        HttpStatus.UNAUTHORIZED
+      ),
+    };
+  }
+
+  const authHeader = req.headers.get("authorization") ?? "";
+  if (authHeader !== `Bearer ${secret}`) {
+    return {
+      ok: false,
+      response: apiError(
+        "Token xác thực Cron không hợp lệ.",
+        HttpStatus.UNAUTHORIZED
+      ),
+    };
+  }
+
+  return { ok: true };
+}
+
 

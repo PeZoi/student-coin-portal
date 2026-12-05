@@ -59,6 +59,19 @@ export interface PetSettingConfig {
   enable_starter_pet_gacha: boolean;
 }
 
+export type AiThinkingMode = "off" | "low" | "high";
+
+export interface AiSystemSettingConfig {
+  api_url: string;
+  api_key: string;
+  model_name: string;
+  thinking_mode: AiThinkingMode;
+  timeout_seconds: number;
+  major_error_penalty: number;
+  minor_error_penalty: number;
+  feedback_style_guide: string;
+}
+
 /**
  * Toàn bộ cấu hình hệ thống công khai trả về cho client
  */

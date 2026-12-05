@@ -1,7 +1,13 @@
-import { HttpStatus, SubmissionApprovalStatus } from "@/constants";
+import { after } from "next/server";
+import {
+  AiGradingStatus,
+  HttpStatus,
+  SubmissionApprovalStatus,
+} from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeStudentRequest } from "@/lib/auth/guard";
+import { gradeHomeworkSubmissionById } from "@/lib/ai/submissionAiGrader";
 import { getR2Config } from "@/lib/storage/r2Client";
 import { deleteR2Objects } from "@/lib/storage/r2Service";
 import { supabase } from "@/lib/supabase/db";
@@ -11,6 +17,8 @@ import {
   validateStudentMissionSubmissionServer,
 } from "@/features/student/missions/services/studentMissionServerService";
 
+export const maxDuration = 300;
+
 interface RouteParams {
   params: Promise<{ missionId: string }>;
 }
@@ -18,6 +26,7 @@ interface RouteParams {
 /**
  * POST /api/student/missions/[missionId]/submit
  * Lưu bài nộp (hoặc nộp lại bài) vào bảng homework_submissions
+ * và chạy chấm bài AI tự động trong Next.js `after()` sau khi đã phản hồi cho học sinh
  */
 export async function POST(req: Request, { params }: RouteParams) {
   let validatedProofUrls: string[] = [];
@@ -85,7 +94,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     }
 
     // Lưu bản nộp mới vào homework_submissions (trigger tự đồng bộ student_missions)
-    const { error: insertError } = await supabase
+    const { data: insertedSubmission, error: insertError } = await supabase
       .from("homework_submissions")
       .insert({
         mission_id: context.missionId,
@@ -98,11 +107,16 @@ export async function POST(req: Request, { params }: RouteParams) {
         approval_status: SubmissionApprovalStatus.PENDING_APPROVAL,
         readable: true,
         ai_suggested_coins: 0,
+        ai_grading_status: context.enableAiGrading
+          ? AiGradingStatus.PENDING
+          : AiGradingStatus.SKIPPED,
         updated_by: studentId,
-      });
+      })
+      .select("id")
+      .single();
 
-    if (insertError) {
-      console.error("Lỗi lưu bài nộp mới:", insertError.message);
+    if (insertError || !insertedSubmission?.id) {
+      console.error("Lỗi lưu bài nộp mới:", insertError?.message);
       await deleteR2Objects(validatedProofUrls).catch(() => {});
       return apiError(
         "Không thể lưu bài làm vào hệ thống. Vui lòng thử lại!",
@@ -110,10 +124,20 @@ export async function POST(req: Request, { params }: RouteParams) {
       );
     }
 
-    // Dọn ảnh của bài cũ đang chờ duyệt đã bị thay thế trên R2
+    // Dọn ảnh của bài cũ đang chờ duyệt đã bị thay thế trên R2 sau khi trả response
     if (previousPending && previousPending.proofImageUrls.length > 0) {
-      void deleteR2Objects(previousPending.proofImageUrls).catch((err) => {
-        console.error("Lỗi dọn ảnh bài nộp cũ trên R2:", err);
+      after(async () => {
+        await deleteR2Objects(previousPending.proofImageUrls).catch((err) => {
+          console.error("Lỗi dọn ảnh bài nộp cũ trên R2:", err);
+        });
+      });
+    }
+
+    // Chạy nền AI chấm bài sau khi đã trả response cho học sinh
+    if (context.enableAiGrading) {
+      const targetSubmissionId = insertedSubmission.id;
+      after(async () => {
+        await gradeHomeworkSubmissionById(targetSubmissionId);
       });
     }
 

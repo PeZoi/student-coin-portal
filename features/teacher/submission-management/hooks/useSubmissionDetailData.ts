@@ -2,7 +2,11 @@
 
 import { useMemo } from "react";
 import useSWR from "swr";
-import { CACHE_KEYS } from "@/constants";
+import {
+  AiGradingStatus,
+  CACHE_KEYS,
+  SubmissionApprovalStatus,
+} from "@/constants";
 import {
   MissionSubmissionDetailPayload,
   StudentRosterItem,
@@ -52,6 +56,25 @@ export function useSubmissionDetailData({
       revalidateOnMount: isMatchingInitial ? false : true,
       revalidateIfStale: !isMatchingInitial,
       revalidateOnFocus: false,
+      refreshInterval: (latestData) => {
+        const list = latestData?.submissions ?? [];
+        const nowMs = Date.now();
+        const maxPollAgeMs = 5 * 60 * 1000;
+        const hasRunningAiJob = list.some((sub) => {
+          if (
+            sub.approval_status !== SubmissionApprovalStatus.PENDING_APPROVAL
+          ) {
+            return false;
+          }
+          const isRunning =
+            sub.ai_grading_status === AiGradingStatus.PENDING ||
+            sub.ai_grading_status === AiGradingStatus.PROCESSING;
+          if (!isRunning) return false;
+          const createdMs = new Date(sub.created_at).getTime();
+          return Number.isFinite(createdMs) && nowMs - createdMs < maxPollAgeMs;
+        });
+        return hasRunningAiJob ? 4000 : 0;
+      },
     }
   );
 

@@ -14,13 +14,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MissionSubmissionType, SubmissionApprovalStatus } from "@/constants";
+import { cn } from "@/lib/utils";
 import { AppRoutes } from "@/constants/routes";
 import {
   SUBMISSION_GRADING_CONFIG,
   SUBMISSION_MEDIA_PATHS,
 } from "../constants";
 import { SubmissionMutationAction } from "../hooks/useSubmissionMutations";
-import { TeacherGradingSubmissionItem } from "../types";
+import {
+  TeacherGradingSubmissionItem,
+  ToggleAiErrorDismissResult,
+} from "../types";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { AiEvaluationSummary } from "./grading/AiEvaluationSummary";
 import { AiErrorBreakdownList } from "./grading/AiErrorBreakdownList";
@@ -36,25 +40,31 @@ export function SubmissionGradingPanel() {
     selectedMissionId,
     activeSubmission,
     nextPendingSubmission,
+    isGradingFullscreen,
     isSubmitting,
     submittingAction,
     handleApproveSubmission,
     handleRejectSubmission,
+    handleTriggerAiGrading,
+    handleToggleDismissAiError,
   } = useManageSubmissionsContext();
 
   if (!activeSubmission) return null;
 
   return (
     <SubmissionGradingFormContent
-      key={`${activeSubmission.id}-${activeSubmission.approval_status}`}
+      key={`${activeSubmission.id}-${activeSubmission.approval_status}-${activeSubmission.ai_graded_at ?? "none"}`}
       missionId={selectedMissionId ?? activeSubmission.mission_id}
       submission={activeSubmission}
       nextPendingStudentId={nextPendingSubmission?.student_id ?? null}
       nextPendingStudentName={nextPendingSubmission?.student_name ?? null}
       isSubmitting={isSubmitting}
       submittingAction={submittingAction}
+      isStudioFullscreen={isGradingFullscreen}
       onApprove={handleApproveSubmission}
       onReject={handleRejectSubmission}
+      onTriggerAiGrading={handleTriggerAiGrading}
+      onToggleDismissAiError={handleToggleDismissAiError}
     />
   );
 }
@@ -66,6 +76,7 @@ interface SubmissionGradingFormContentProps {
   nextPendingStudentName: string | null;
   isSubmitting: boolean;
   submittingAction: SubmissionMutationAction;
+  isStudioFullscreen: boolean;
   onApprove: (
     id: string,
     coins: number,
@@ -75,6 +86,12 @@ interface SubmissionGradingFormContentProps {
     totalQuestions?: number | null
   ) => Promise<boolean>;
   onReject: (id: string, reason: string) => Promise<boolean>;
+  onTriggerAiGrading: (id: string) => Promise<boolean>;
+  onToggleDismissAiError: (
+    submissionId: string,
+    errorId: string,
+    isDismissed: boolean
+  ) => Promise<ToggleAiErrorDismissResult | null>;
 }
 
 function SubmissionGradingFormContent({
@@ -84,8 +101,11 @@ function SubmissionGradingFormContent({
   nextPendingStudentName,
   isSubmitting,
   submittingAction,
+  isStudioFullscreen,
   onApprove,
   onReject,
+  onTriggerAiGrading,
+  onToggleDismissAiError,
 }: SubmissionGradingFormContentProps) {
   const isApproved =
     submission.approval_status === SubmissionApprovalStatus.APPROVED;
@@ -110,7 +130,9 @@ function SubmissionGradingFormContent({
       : ""
   );
   const [coinsInput, setCoinsInput] = useState<number>(
-    submission.final_coins ?? submission.ai_suggested_coins
+    isReadOnly
+      ? (submission.final_coins ?? submission.ai_suggested_coins)
+      : submission.ai_suggested_coins
   );
   const [feedbackInput, setFeedbackInput] = useState<string>(
     submission.teacher_feedback ?? ""
@@ -137,6 +159,23 @@ function SubmissionGradingFormContent({
     }
   };
 
+  const handleDismissAiError = async (
+    errorId: string,
+    isDismissed: boolean
+  ) => {
+    const updated = await onToggleDismissAiError(
+      submission.id,
+      errorId,
+      isDismissed
+    );
+    if (updated) {
+      if (updated.ai_score !== null) {
+        setScoreInput(updated.ai_score);
+      }
+      setCoinsInput(updated.ai_suggested_coins);
+    }
+  };
+
   const handleCalcScoreFromQuestions = () => {
     if (
       parsedCorrect !== null &&
@@ -155,7 +194,12 @@ function SubmissionGradingFormContent({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col h-[740px] overflow-hidden">
+    <div
+      className={cn(
+        "bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col overflow-hidden",
+        isStudioFullscreen ? "h-full" : "h-[740px]"
+      )}
+    >
       {/* 1. Top Header */}
       <div className="p-3.5 sm:p-4 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -200,12 +244,19 @@ function SubmissionGradingFormContent({
         <AiEvaluationSummary
           submission={submission}
           isApproved={isReadOnly}
+          isGradingAi={submittingAction === "grade_ai"}
+          isActionDisabled={isSubmitting}
           onApplyAiComment={handleApplyAiComment}
+          onTriggerAiGrading={() => onTriggerAiGrading(submission.id)}
         />
 
         <AiErrorBreakdownList
           errors={submission.errors}
           readable={submission.readable}
+          aiGradingStatus={submission.ai_grading_status}
+          isReadOnly={isReadOnly}
+          isDisabled={isSubmitting}
+          onToggleDismissError={handleDismissAiError}
         />
 
         <TeacherGradingForm
@@ -238,7 +289,9 @@ function SubmissionGradingFormContent({
               <div className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold">
                 <CheckCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  Đã duyệt (+{submission.final_coins ?? coinsInput} xu)
+                  {!submission.reviewed_by
+                    ? `AI tự động duyệt (+${submission.final_coins ?? coinsInput} xu)`
+                    : `Đã duyệt (+${submission.final_coins ?? coinsInput} xu)`}
                 </span>
               </div>
             ) : (

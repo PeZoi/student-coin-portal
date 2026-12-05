@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, MouseEvent } from "react";
+import { useState, useCallback, useEffect, useRef, MouseEvent } from "react";
 
 interface UseImageViewerParams {
   totalPhotos: number;
@@ -8,18 +8,24 @@ interface UseImageViewerParams {
   setActivePhotoIndex: (idx: number) => void;
 }
 
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 350;
+const BUTTON_ZOOM_STEP = 25;
+const WHEEL_ZOOM_STEP = 15;
+
 /**
- * Custom Hook quản lý trạng thái Soi ảnh đa trang (1–5 ảnh):
- * - Phóng to / Thu nhỏ (Zoom 50% -> 250%)
- * - Xoay ảnh 90° Trái / Phải (dành cho ảnh phụ huynh/học sinh chụp ngang)
- * - Kéo rê ảnh (Drag-to-Pan) khi đang phóng to
- * - Chuyển trang ảnh (Trang 1 -> Trang 5)
+ * Custom Hook quản lý trạng thái Soi ảnh đa trang (1–10 ảnh):
+ * - Phóng to / Thu nhỏ (50% -> 350%) bằng nút hoặc lăn chuột (wheel)
+ * - Xoay ảnh 90° Trái / Phải
+ * - Kéo rê ảnh (Drag-to-Pan) khi đang phóng to hoặc đã xoay
+ * - Chuyển trang ảnh
  */
 export function useImageViewer({
   totalPhotos,
   activePhotoIndex,
   setActivePhotoIndex,
 }: UseImageViewerParams) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState<number>(100);
   const [rotation, setRotation] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -32,6 +38,30 @@ export function useImageViewer({
     x: 0,
     y: 0,
   });
+
+  // Zoom bằng con lăn chuột trực tiếp trên vùng soi ảnh (chặn scroll trang/vùng chứa)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const direction = e.deltaY < 0 ? 1 : -1;
+      setZoom((prev) => {
+        const next = Math.max(
+          MIN_ZOOM,
+          Math.min(MAX_ZOOM, prev + direction * WHEEL_ZOOM_STEP)
+        );
+        if (next <= 100) {
+          setPanOffset({ x: 0, y: 0 });
+        }
+        return next;
+      });
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
 
   const handleResetView = useCallback(() => {
     setZoom(100);
@@ -64,12 +94,12 @@ export function useImageViewer({
   }, [activePhotoIndex, totalPhotos, handleSelectPhoto]);
 
   const handleZoomIn = useCallback(() => {
-    setZoom((prev) => Math.min(250, prev + 25));
+    setZoom((prev) => Math.min(MAX_ZOOM, prev + BUTTON_ZOOM_STEP));
   }, []);
 
   const handleZoomOut = useCallback(() => {
     setZoom((prev) => {
-      const next = Math.max(50, prev - 25);
+      const next = Math.max(MIN_ZOOM, prev - BUTTON_ZOOM_STEP);
       if (next <= 100) {
         setPanOffset({ x: 0, y: 0 });
       }
@@ -117,7 +147,10 @@ export function useImageViewer({
   }, []);
 
   return {
+    stageRef,
     zoom,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
     rotation,
     isFullscreen,
     isDragging,

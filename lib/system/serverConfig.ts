@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import {
+  AiSystemSettingConfig,
+  AiThinkingMode,
   AuthSecurityConfig,
   ExchangeSettingConfig,
   MaintenanceSettingConfig,
@@ -351,6 +353,74 @@ export async function getAiPromptTemplatesConfig(
 }
 
 /**
+ * Cấu hình AI chấm bài mặc định nếu DB chưa thiết lập
+ */
+const DEFAULT_AI_SYSTEM_SETTING_CONFIG: AiSystemSettingConfig = {
+  api_url: "https://api.xah.io/v1",
+  api_key: "",
+  model_name: "gpt-4o",
+  thinking_mode: "off",
+  timeout_seconds: 60,
+  major_error_penalty: 1,
+  minor_error_penalty: 0.5,
+  feedback_style_guide:
+    "Nhận xét bằng giọng văn ấm áp, gần gũi, xưng cô - con. Luôn khen ngợi điểm làm tốt trước khi góp ý nhẹ nhàng những chỗ cần cẩn thận hơn.",
+};
+
+/**
+ * Lấy cấu hình kết nối & quy tắc chấm AI (`ai_system_setting`) có Server In-Memory Cache
+ */
+export async function getAiSystemSettingConfig(): Promise<AiSystemSettingConfig> {
+  const rawConfig = await getSystemSetting<Partial<AiSystemSettingConfig>>(
+    "ai_system_setting"
+  );
+
+  if (!rawConfig) {
+    return DEFAULT_AI_SYSTEM_SETTING_CONFIG;
+  }
+
+  const thinkingMode: AiThinkingMode =
+    rawConfig.thinking_mode === "low" || rawConfig.thinking_mode === "high"
+      ? rawConfig.thinking_mode
+      : "off";
+
+  return {
+    api_url:
+      typeof rawConfig.api_url === "string" && rawConfig.api_url.trim()
+        ? rawConfig.api_url.trim()
+        : DEFAULT_AI_SYSTEM_SETTING_CONFIG.api_url,
+    api_key: typeof rawConfig.api_key === "string" ? rawConfig.api_key.trim() : "",
+    model_name:
+      typeof rawConfig.model_name === "string" && rawConfig.model_name.trim()
+        ? rawConfig.model_name.trim()
+        : DEFAULT_AI_SYSTEM_SETTING_CONFIG.model_name,
+    thinking_mode: thinkingMode,
+    timeout_seconds:
+      typeof rawConfig.timeout_seconds === "number" &&
+      Number.isFinite(rawConfig.timeout_seconds) &&
+      rawConfig.timeout_seconds >= 15
+        ? Math.min(180, Math.trunc(rawConfig.timeout_seconds))
+        : DEFAULT_AI_SYSTEM_SETTING_CONFIG.timeout_seconds,
+    major_error_penalty:
+      typeof rawConfig.major_error_penalty === "number" &&
+      Number.isFinite(rawConfig.major_error_penalty) &&
+      rawConfig.major_error_penalty >= 0
+        ? rawConfig.major_error_penalty
+        : DEFAULT_AI_SYSTEM_SETTING_CONFIG.major_error_penalty,
+    minor_error_penalty:
+      typeof rawConfig.minor_error_penalty === "number" &&
+      Number.isFinite(rawConfig.minor_error_penalty) &&
+      rawConfig.minor_error_penalty >= 0
+        ? rawConfig.minor_error_penalty
+        : DEFAULT_AI_SYSTEM_SETTING_CONFIG.minor_error_penalty,
+    feedback_style_guide:
+      typeof rawConfig.feedback_style_guide === "string"
+        ? rawConfig.feedback_style_guide.trim()
+        : DEFAULT_AI_SYSTEM_SETTING_CONFIG.feedback_style_guide,
+  };
+}
+
+/**
  * Lấy mẫu Prompt đang kích hoạt cho một loại nhiệm vụ; tự động fallback về mẫu chuẩn nếu bị tắt
  */
 export async function getActiveAiPromptTemplate(
@@ -373,6 +443,59 @@ export async function getActiveAiPromptTemplate(
     temperature: defaultMeta.temperature,
     isActive: true,
   };
+}
+
+/**
+ * Ưu tiên lấy mẫu Prompt theo `templateId` được gán trên bài tập, fallback sang template active của loại bài
+ */
+export async function getAiPromptTemplateForMission(
+  templateId: string | null | undefined,
+  submissionType: MissionSubmissionTypeValue
+): Promise<AiPromptTemplateRuntimeConfig> {
+  if (templateId) {
+    const templates = await getAiPromptTemplatesConfig();
+    const matched = Object.values(templates).find(
+      (tpl) => tpl.id === templateId && tpl.isActive && tpl.systemPrompt.trim()
+    );
+    if (matched) {
+      return matched;
+    }
+
+    try {
+      const { data } = await supabase
+        .from("ai_prompt_templates")
+        .select(
+          "id, prompt_code, template_name, system_prompt, max_tokens, temperature, is_active"
+        )
+        .eq("id", templateId)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (data && data.system_prompt?.trim()) {
+        const defaultMeta = DEFAULT_AI_PROMPT_TEMPLATES[submissionType];
+        return {
+          id: data.id,
+          promptCode: submissionType,
+          templateName: data.template_name?.trim() || defaultMeta.templateName,
+          systemPrompt: data.system_prompt.trim(),
+          maxTokens:
+            typeof data.max_tokens === "number" && data.max_tokens > 0
+              ? data.max_tokens
+              : defaultMeta.maxTokens,
+          temperature:
+            typeof data.temperature === "number" && Number.isFinite(data.temperature)
+              ? data.temperature
+              : defaultMeta.temperature,
+          isActive: true,
+        };
+      }
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      console.error("[ServerCache] Lỗi đọc template riêng của bài tập:", error.message);
+    }
+  }
+
+  return getActiveAiPromptTemplate(submissionType);
 }
 
 /**

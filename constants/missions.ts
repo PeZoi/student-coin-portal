@@ -254,13 +254,43 @@ export const AI_GRADING_SEVERITY_LABELS: Record<AiGradingSeverity, string> = {
 };
 
 /**
+ * 6b. Trạng thái tiến trình chấm bài tự động của AI (`homework_submissions.ai_grading_status`)
+ */
+export const AiGradingStatus = {
+  IDLE: "idle",
+  PENDING: "pending",
+  PROCESSING: "processing",
+  COMPLETED: "completed",
+  FAILED: "failed",
+  SKIPPED: "skipped",
+} as const;
+
+export type AiGradingStatus =
+  (typeof AiGradingStatus)[keyof typeof AiGradingStatus];
+export type AiGradingStatusType = AiGradingStatus;
+
+export const ALL_AI_GRADING_STATUSES: readonly AiGradingStatus[] = [
+  AiGradingStatus.IDLE,
+  AiGradingStatus.PENDING,
+  AiGradingStatus.PROCESSING,
+  AiGradingStatus.COMPLETED,
+  AiGradingStatus.FAILED,
+  AiGradingStatus.SKIPPED,
+] as const;
+
+/**
  * 7. Cấu hình mặc định khi tạo mới bài tập
  */
+export type AutoApproveOperator = "gte" | "gt";
+
 export const DEFAULT_MISSION_FORM_VALUES = {
   MIN_REWARD_COINS: 20,
   MAX_REWARD_COINS: 40,
   ALLOW_LATE_SUBMISSION: true,
   ENABLE_AI_GRADING: true,
+  AUTO_APPROVE_ENABLED: false,
+  AUTO_APPROVE_OPERATOR: "gte" as AutoApproveOperator,
+  AUTO_APPROVE_MIN_SCORE: 9,
   IS_ACTIVE: true,
   SUBMISSION_TYPE: MissionSubmissionType.SUBJECTIVE_WRITING,
   DEFAULT_GRADING_FOCUS,

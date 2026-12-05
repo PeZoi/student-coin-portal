@@ -111,6 +111,17 @@ export function asRecord(val: unknown): Record<string, unknown> {
   return {};
 }
 
+/**
+ * Chuẩn hóa mảng JSONB chuỗi (ví dụ `proof_image_urls`, `strengths`, `uncertainties`)
+ * - Lọc bỏ phần tử rỗng / không phải string và tự động trim()
+ */
+export function normalizeStringList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+    .map((item) => item.trim());
+}
+
 
 
 

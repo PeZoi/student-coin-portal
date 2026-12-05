@@ -11,6 +11,7 @@ import {
 	Send,
 	Clock,
 	UserCheck,
+	CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -19,6 +20,7 @@ import {
 	ModalBody,
 	ModalFooter,
 } from "@/components/ui/modal";
+import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import {
 	MissionSubmissionType,
 	DEFAULT_GRADING_FOCUS,
@@ -37,6 +39,11 @@ import {
 import { toDatetimeLocalValue } from "../../utils";
 import { useManageMissionsContext } from "../../contexts/ManageMissionsContext";
 import { MissionDateTimePicker } from "./MissionDateTimePicker";
+
+const AUTO_APPROVE_OPERATOR_OPTIONS: TeacherSelectOption[] = [
+	{ value: "gte", label: "Từ mốc điểm trở lên (≥)" },
+	{ value: "gt", label: "Lớn hơn hẳn mốc điểm (>)" },
+];
 
 export function MissionFormModal() {
 	const {
@@ -123,6 +130,13 @@ function MissionFormDialogContent({
 				custom_ai_prompt: editingMission.custom_ai_prompt || "",
 				allow_late_submission: editingMission.allow_late_submission ?? true,
 				enable_ai_grading: editingMission.enable_ai_grading ?? true,
+				auto_approve_enabled: editingMission.auto_approve_enabled ?? false,
+				auto_approve_operator:
+					editingMission.auto_approve_operator ??
+					DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_OPERATOR,
+				auto_approve_min_score:
+					editingMission.auto_approve_min_score ??
+					DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_MIN_SCORE,
 				ai_prompt_template_id: editingMission.ai_prompt_template_id ?? null,
 			};
 		}
@@ -140,6 +154,9 @@ function MissionFormDialogContent({
 			custom_ai_prompt: "",
 			allow_late_submission: DEFAULT_MISSION_FORM_VALUES.ALLOW_LATE_SUBMISSION,
 			enable_ai_grading: DEFAULT_MISSION_FORM_VALUES.ENABLE_AI_GRADING,
+			auto_approve_enabled: DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_ENABLED,
+			auto_approve_operator: DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_OPERATOR,
+			auto_approve_min_score: DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_MIN_SCORE,
 			ai_prompt_template_id: null,
 		};
 	});
@@ -435,6 +452,66 @@ function MissionFormDialogContent({
 									className='w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20 resize-none leading-relaxed'
 								/>
 							</div>
+
+							{/* Tự động duyệt cho bài Minh chứng ứng dụng (platform_proof) */}
+							{formValues.submission_type ===
+								MissionSubmissionType.PLATFORM_PROOF && (
+								<div className='pt-1 space-y-2.5'>
+									<MissionToggleCard
+										icon={<CheckCircle2 className='w-4 h-4' />}
+										title='Tự động duyệt bài khi đạt mốc điểm'
+										description='Nếu học sinh không để lại ghi chú và ảnh rõ nét đạt mốc, hệ thống tự duyệt & cộng xu ngay'
+										checked={Boolean(formValues.auto_approve_enabled)}
+										onChange={(next) =>
+											updateField("auto_approve_enabled", next)
+										}
+										accent='blue'
+									/>
+
+									{formValues.auto_approve_enabled && (
+										<div className='grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#EAF2FF]/50 border border-blue-200/80'>
+											<TeacherSelect
+												label='Điều kiện so sánh'
+												size='sm'
+												searchable={false}
+												options={AUTO_APPROVE_OPERATOR_OPTIONS}
+												value={formValues.auto_approve_operator ?? "gte"}
+												onChange={(val) =>
+													updateField(
+														"auto_approve_operator",
+														val === "gt" ? "gt" : "gte",
+													)
+												}
+											/>
+
+											<div>
+												<label className='block text-xs font-semibold text-slate-700 mb-1'>
+													Mốc điểm tự duyệt (Thang 10)
+												</label>
+												<input
+													type='number'
+													min={0}
+													max={10}
+													step={0.5}
+													value={formValues.auto_approve_min_score ?? 9}
+													onChange={(e) => {
+														const parsed = Number(e.target.value);
+														const clamped = Number.isFinite(parsed)
+															? Math.max(0, Math.min(10, parsed))
+															: 9;
+														updateField("auto_approve_min_score", clamped);
+													}}
+													className='w-full h-9 px-3 rounded-xl bg-white border border-slate-300 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
+												/>
+											</div>
+
+											<p className='sm:col-span-2 text-[11px] text-slate-600 leading-relaxed'>
+												Lưu ý: Nếu học sinh có nhập <strong>ghi chú cho cô</strong>, bài vẫn được giữ ở trạng thái chờ duyệt để cô đọc ghi chú trước khi cộng xu.
+											</p>
+										</div>
+									)}
+								</div>
+							)}
 						</div>
 					) : (
 						<div className='flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600'>

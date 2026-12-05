@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import { HttpStatus, UserRole } from "@/constants";
+import { HttpStatus, MissionSubmissionType, UserRole } from "@/constants";
 import { formatDateTime } from "@/lib/date";
 import { getActiveAiPromptTemplate } from "@/lib/system/serverConfig";
 import { createMissionSchema } from "@/features/teacher/mission-management/schemas/missionSchemas";
@@ -85,6 +85,12 @@ export async function POST(req: Request) {
         custom_ai_prompt: data.custom_ai_prompt || null,
         allow_late_submission: data.allow_late_submission,
         enable_ai_grading: data.enable_ai_grading,
+        auto_approve_enabled:
+          data.enable_ai_grading &&
+          data.submission_type === MissionSubmissionType.PLATFORM_PROOF &&
+          data.auto_approve_enabled,
+        auto_approve_operator: data.auto_approve_operator,
+        auto_approve_min_score: data.auto_approve_min_score,
         ai_prompt_template_id: resolvedTemplateId,
         created_by: session.userId,
         updated_by: session.userId,
