@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Award, ListChecks, Plus, Wand2 } from "lucide-react";
 import { cn, onlyNumberKeyDown } from "@/lib/utils";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   QUICK_REJECT_REASONS,
   QUICK_TEACHER_FEEDBACKS,
@@ -297,23 +298,27 @@ export function TeacherGradingForm({
                   Tối đa ({submission.max_reward_coins})
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCoinsChange(
-                      Math.min(
-                        submission.max_reward_coins +
-                          SUBMISSION_GRADING_CONFIG.MAX_BONUS_OVER_CAP,
-                        coinsInput + SUBMISSION_GRADING_CONFIG.BONUS_STEP_COINS
-                      )
-                    )
-                  }
-                  className="inline-flex items-center gap-0.5 px-2 h-8.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold hover:bg-slate-100 transition-colors cursor-pointer tabular-nums"
-                  title={`Thưởng thêm ${SUBMISSION_GRADING_CONFIG.BONUS_STEP_COINS} xu cho học sinh nỗ lực sáng tạo`}
+                <Tooltip
+                  content={`Thưởng thêm ${SUBMISSION_GRADING_CONFIG.BONUS_STEP_COINS} xu cho học sinh nỗ lực sáng tạo`}
+                  side="top"
                 >
-                  <Plus className="w-3 h-3 text-amber-600" />
-                  <span>{SUBMISSION_GRADING_CONFIG.BONUS_STEP_COINS} xu</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onCoinsChange(
+                        Math.min(
+                          submission.max_reward_coins +
+                            SUBMISSION_GRADING_CONFIG.MAX_BONUS_OVER_CAP,
+                          coinsInput + SUBMISSION_GRADING_CONFIG.BONUS_STEP_COINS
+                        )
+                      )
+                    }
+                    className="inline-flex items-center gap-0.5 px-2 h-8.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-[11px] font-bold hover:bg-slate-100 transition-colors cursor-pointer tabular-nums"
+                  >
+                    <Plus className="w-3 h-3 text-amber-600" />
+                    <span>{SUBMISSION_GRADING_CONFIG.BONUS_STEP_COINS} xu</span>
+                  </button>
+                </Tooltip>
               </>
             )}
           </div>

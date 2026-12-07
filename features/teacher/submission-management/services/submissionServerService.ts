@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { supabase } from "@/lib/supabase/db";
 import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
+import { getAiSystemSettingConfig } from "@/lib/system/serverConfig";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
 import {
   UserRole,
@@ -14,7 +15,6 @@ import {
 } from "@/constants";
 import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
-  AiDetailedReviewItem,
   AiRawResponseData,
   GradingSubmissionErrorItem,
   MissionSubmissionDetailPayload,
@@ -140,49 +140,6 @@ function toStringArray(value: unknown): string[] | undefined {
   return result.length > 0 ? result : [];
 }
 
-function toDetailedReviews(value: unknown): AiDetailedReviewItem[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const items: AiDetailedReviewItem[] = [];
-  for (const rawItem of value) {
-    if (typeof rawItem !== "object" || rawItem === null) continue;
-    const obj = rawItem as Record<string, unknown>;
-    const questionNumber =
-      typeof obj.question_number === "string"
-        ? obj.question_number
-        : typeof obj.questionNumber === "string"
-          ? obj.questionNumber
-          : "";
-    const statusRaw = obj.status;
-    const status: AiDetailedReviewItem["status"] =
-      statusRaw === "correct" ||
-      statusRaw === "partially_correct" ||
-      statusRaw === "incorrect"
-        ? statusRaw
-        : "incorrect";
-    const feedback = typeof obj.feedback === "string" ? obj.feedback : "";
-    if (!questionNumber && !feedback) continue;
-
-    items.push({
-      question_number: questionNumber,
-      status,
-      student_answer:
-        typeof obj.student_answer === "string"
-          ? obj.student_answer
-          : typeof obj.studentAnswer === "string"
-            ? obj.studentAnswer
-            : undefined,
-      correct_answer:
-        typeof obj.correct_answer === "string"
-          ? obj.correct_answer
-          : typeof obj.correctAnswer === "string"
-            ? obj.correctAnswer
-            : undefined,
-      feedback,
-    });
-  }
-  return items;
-}
-
 /**
  * Chuẩn hóa `homework_submissions.ai_raw_response` sang chuẩn `snake_case`
  * (Tương thích ngược cả dữ liệu snake_case lẫn camelCase từ AI API)
@@ -225,9 +182,6 @@ export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
         : undefined;
 
   const uncertainties = toStringArray(obj.uncertainties);
-  const detailedReviews = toDetailedReviews(
-    obj.detailed_reviews ?? obj.detailedReviews
-  );
 
   const possiblyTruncated =
     typeof obj.possibly_truncated === "boolean"
@@ -244,7 +198,6 @@ export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
     overall_comment: overallComment,
     suggested_revision: suggestedRevision,
     uncertainties,
-    detailed_reviews: detailedReviews,
   };
 }
 
@@ -786,10 +739,16 @@ export async function getMissionSubmissionDetailServer(
       is_expired: new Date(missionRow.due_at).getTime() < Date.now(),
     };
 
+    const aiConfig = await getAiSystemSettingConfig();
+
     return {
       mission,
       roster,
       submissions,
+      aiPenaltyConfig: {
+        majorErrorPenalty: aiConfig.major_error_penalty,
+        minorErrorPenalty: aiConfig.minor_error_penalty,
+      },
     };
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));

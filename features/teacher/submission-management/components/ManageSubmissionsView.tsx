@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import {
   useManageSubmissionsContext,
 } from "../contexts/ManageSubmissionsContext";
 import { UseManageSubmissionsParams } from "../hooks/useManageSubmissions";
+import { useSubmissionUiStore } from "../stores/useSubmissionUiStore";
 import { MissionsOverviewView } from "./MissionsOverviewView";
 import { MissionDetailHeader } from "./MissionDetailHeader";
 import { StudentRosterView } from "./StudentRosterView";
@@ -27,34 +28,38 @@ import {
  * - Hỗ trợ Chế độ chấm toàn màn hình (Fullscreen Grading Mode) giữ nguyên khi chuyển học sinh
  */
 export function ManageSubmissionsView(props: UseManageSubmissionsParams) {
-  const [isGradingFullscreen, setIsGradingFullscreen] = useState(false);
-
-  const handleToggleGradingFullscreen = useCallback(() => {
-    setIsGradingFullscreen((prev) => !prev);
-  }, []);
+  const isGradingFullscreen = useSubmissionUiStore(
+    (state) => state.isGradingFullscreen
+  );
+  const setGradingFullscreen = useSubmissionUiStore(
+    (state) => state.setGradingFullscreen
+  );
+  const toggleGradingFullscreen = useSubmissionUiStore(
+    (state) => state.toggleGradingFullscreen
+  );
 
   const handleExitGradingFullscreen = useCallback(() => {
-    setIsGradingFullscreen(false);
-  }, []);
+    setGradingFullscreen(false);
+  }, [setGradingFullscreen]);
 
   // Nhấn ESC để thoát chế độ chấm toàn màn hình
   useEffect(() => {
     if (!isGradingFullscreen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsGradingFullscreen(false);
+        setGradingFullscreen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isGradingFullscreen]);
+  }, [isGradingFullscreen, setGradingFullscreen]);
 
   return (
     <ManageSubmissionsProvider
-      key={`${props.initialMissionId ?? "overview"}-${props.initialStudentId ?? "roster"}`}
+      key={props.initialMissionId ?? "overview"}
       {...props}
       isGradingFullscreen={isGradingFullscreen}
-      onToggleGradingFullscreen={handleToggleGradingFullscreen}
+      onToggleGradingFullscreen={toggleGradingFullscreen}
       onExitGradingFullscreen={handleExitGradingFullscreen}
     >
       <ManageSubmissionsContent />
@@ -172,7 +177,7 @@ function ManageSubmissionsContent() {
                   isStudioFullscreen && "h-full min-h-0"
                 )}
               >
-                <SubmissionImageViewer />
+                <SubmissionImageViewer key={activeSubmission.id} />
               </div>
               <div
                 className={cn(

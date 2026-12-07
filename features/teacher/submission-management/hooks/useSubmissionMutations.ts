@@ -19,23 +19,26 @@ export type SubmissionMutationAction =
   | "reject"
   | "batch_approve"
   | "grade_ai"
+  | "batch_grade_ai"
   | "dismiss_error"
   | null;
 
 interface UseSubmissionMutationsParams {
   submissionsList: TeacherGradingSubmissionItem[];
   validAiPendingIds: string[];
+  batchAiGradableIds: string[];
   mutateDetail: KeyedMutator<MissionSubmissionDetailPayload | null>;
 }
 
 /**
- * Micro-Hook: Xử lý các thao tác ghi dữ liệu thật (Duyệt bài, Yêu cầu nộp lại, Duyệt nhanh hàng loạt)
+ * Micro-Hook: Xử lý các thao tác ghi dữ liệu thật (Duyệt bài, Yêu cầu nộp lại, Duyệt nhanh & Chấm AI hàng loạt)
  * - Gọi API thật -> Postgres RPC Atomic ACID Transaction
  * - Tự động đồng bộ lại SWR Detail, SWR Overview và Sidebar Badges giáo viên
  */
 export function useSubmissionMutations({
   submissionsList,
   validAiPendingIds,
+  batchAiGradableIds,
   mutateDetail,
 }: UseSubmissionMutationsParams) {
   const { mutate: globalMutate } = useSWRConfig();
@@ -253,6 +256,50 @@ export function useSubmissionMutations({
     [mutateDetail]
   );
 
+  // 6. Chấm AI hàng loạt các bài lỗi / chưa chấm (`POST /api/teacher/submissions/batch-grade-ai`)
+  const handleBatchGradeAi = useCallback(async (): Promise<boolean> => {
+    if (batchAiGradableIds.length === 0) {
+      toast.info("Không có bài nộp nào đang cần AI chấm bù.");
+      return false;
+    }
+
+    const targetIds = batchAiGradableIds.slice(
+      0,
+      SUBMISSION_GRADING_CONFIG.MAX_BATCH_AI_GRADE_COUNT
+    );
+
+    setSubmittingAction("batch_grade_ai");
+    try {
+      const result = await submissionService.batchGradeAiSubmissions({
+        submission_ids: targetIds,
+      });
+
+      await revalidateRelatedCaches();
+      if (result.failed > 0 && result.succeeded === 0) {
+        toast.error(
+          `Chấm AI hàng loạt thất bại cả ${result.failed}/${result.total} bài. Vui lòng kiểm tra cấu hình AI hoặc thử lại sau.`
+        );
+      } else {
+        toast.success(
+          `Đã chấm AI xong ${result.succeeded}/${result.total} bài${
+            result.auto_approved > 0
+              ? ` (tự động duyệt ${result.auto_approved} bài)`
+              : ""
+          }${result.failed > 0 ? `, còn ${result.failed} bài lỗi` : ""}!`
+        );
+      }
+      return true;
+    } catch (err: unknown) {
+      await revalidateRelatedCaches().catch(() => {});
+      toast.error(
+        getErrorMessage(err, "Không thể chấm AI hàng loạt lúc này.")
+      );
+      return false;
+    } finally {
+      setSubmittingAction(null);
+    }
+  }, [batchAiGradableIds, revalidateRelatedCaches]);
+
   return {
     isSubmitting,
     submittingAction,
@@ -260,6 +307,7 @@ export function useSubmissionMutations({
     handleRejectSubmission,
     handleBatchApproveValid,
     handleTriggerAiGrading,
+    handleBatchGradeAi,
     handleToggleDismissAiError,
   };
 }

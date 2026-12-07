@@ -4,6 +4,7 @@ import { ApiResponse } from "@/types/api";
 import {
   ApproveSubmissionResult,
   BatchApproveSubmissionsResult,
+  BatchGradeAiSubmissionsResult,
   GradeAiSubmissionResult,
   MissionSubmissionDetailPayload,
   MissionSubmissionSummary,
@@ -13,6 +14,7 @@ import {
 import {
   ApproveSubmissionPayload,
   BatchApproveSubmissionsPayload,
+  BatchGradeAiSubmissionsPayload,
   RejectSubmissionPayload,
 } from "../schemas/submissionSchemas";
 
@@ -110,6 +112,22 @@ export const submissionService = {
     return http.post<ApiResponse<GradeAiSubmissionResult>>(
       AppRoutes.API.TEACHER.SUBMISSION_GRADE_AI(submissionId)
     );
+  },
+
+  /**
+   * Chấm AI hàng loạt các bài nộp bị lỗi hoặc chưa chấm AI
+   */
+  async batchGradeAiSubmissions(
+    payload: BatchGradeAiSubmissionsPayload
+  ): Promise<BatchGradeAiSubmissionsResult> {
+    const res = await http.post<ApiResponse<BatchGradeAiSubmissionsResult>>(
+      AppRoutes.API.TEACHER.SUBMISSION_BATCH_GRADE_AI,
+      payload
+    );
+    if (!res.data) {
+      throw new Error(res.message || "Không nhận được kết quả chấm AI hàng loạt.");
+    }
+    return res.data;
   },
 
   /**

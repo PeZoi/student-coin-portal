@@ -37,9 +37,9 @@ export function SubmissionStatusBadge({
     }
 
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-extrabold whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold whitespace-nowrap">
         <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-        <span>Đang chờ giáo viên duyệt</span>
+        <span>Đang chờ duyệt</span>
       </span>
     );
   }

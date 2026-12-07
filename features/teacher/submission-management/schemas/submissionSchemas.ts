@@ -89,3 +89,20 @@ export const batchApproveSubmissionsSchema = z.object({
 export type BatchApproveSubmissionsPayload = z.infer<
   typeof batchApproveSubmissionsSchema
 >;
+
+/**
+ * Schema xác thực payload Chấm AI hàng loạt (`POST /api/teacher/submissions/batch-grade-ai`)
+ */
+export const batchGradeAiSubmissionsSchema = z.object({
+  submission_ids: z
+    .array(z.string().uuid("Mã bài nộp không đúng định dạng UUID."))
+    .min(1, "Vui lòng chọn ít nhất 1 bài nộp cần chấm bằng AI.")
+    .max(
+      SUBMISSION_GRADING_CONFIG.MAX_BATCH_AI_GRADE_COUNT,
+      `Mỗi lượt chỉ chấm tối đa ${SUBMISSION_GRADING_CONFIG.MAX_BATCH_AI_GRADE_COUNT} bài để đảm bảo ổn định.`
+    ),
+});
+
+export type BatchGradeAiSubmissionsPayload = z.infer<
+  typeof batchGradeAiSubmissionsSchema
+>;

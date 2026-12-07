@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MissionSubmissionType, SubmissionApprovalStatus } from "@/constants";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { AppRoutes } from "@/constants/routes";
 import {
@@ -40,6 +41,7 @@ export function SubmissionGradingPanel() {
     selectedMissionId,
     activeSubmission,
     nextPendingSubmission,
+    aiPenaltyConfig,
     isGradingFullscreen,
     isSubmitting,
     submittingAction,
@@ -56,6 +58,8 @@ export function SubmissionGradingPanel() {
       key={`${activeSubmission.id}-${activeSubmission.approval_status}-${activeSubmission.ai_graded_at ?? "none"}`}
       missionId={selectedMissionId ?? activeSubmission.mission_id}
       submission={activeSubmission}
+      majorErrorPenalty={aiPenaltyConfig.majorErrorPenalty}
+      minorErrorPenalty={aiPenaltyConfig.minorErrorPenalty}
       nextPendingStudentId={nextPendingSubmission?.student_id ?? null}
       nextPendingStudentName={nextPendingSubmission?.student_name ?? null}
       isSubmitting={isSubmitting}
@@ -72,6 +76,8 @@ export function SubmissionGradingPanel() {
 interface SubmissionGradingFormContentProps {
   missionId: string;
   submission: TeacherGradingSubmissionItem;
+  majorErrorPenalty: number;
+  minorErrorPenalty: number;
   nextPendingStudentId: string | null;
   nextPendingStudentName: string | null;
   isSubmitting: boolean;
@@ -97,6 +103,8 @@ interface SubmissionGradingFormContentProps {
 function SubmissionGradingFormContent({
   missionId,
   submission,
+  majorErrorPenalty,
+  minorErrorPenalty,
   nextPendingStudentId,
   nextPendingStudentName,
   isSubmitting,
@@ -254,6 +262,8 @@ function SubmissionGradingFormContent({
           errors={submission.errors}
           readable={submission.readable}
           aiGradingStatus={submission.ai_grading_status}
+          majorErrorPenalty={majorErrorPenalty}
+          minorErrorPenalty={minorErrorPenalty}
           isReadOnly={isReadOnly}
           isDisabled={isSubmitting}
           onToggleDismissError={handleDismissAiError}
@@ -302,21 +312,26 @@ function SubmissionGradingFormContent({
             )}
 
             {nextPendingStudentId && (
-              <Link
-                href={AppRoutes.TEACHER.STUDENT_GRADING(
-                  missionId,
-                  nextPendingStudentId
-                )}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs sm:text-sm font-bold transition-all shadow-xs shrink-0"
-                title={
+              <Tooltip
+                content={
                   nextPendingStudentName
                     ? `Chấm tiếp bài của ${nextPendingStudentName}`
-                    : undefined
+                    : "Chấm học sinh tiếp theo"
                 }
+                side="top"
+                wrapperClassName="w-full sm:w-auto"
               >
-                <span>Chấm học sinh tiếp theo</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </Link>
+                <Link
+                  href={AppRoutes.TEACHER.STUDENT_GRADING(
+                    missionId,
+                    nextPendingStudentId
+                  )}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs sm:text-sm font-bold transition-all shadow-xs shrink-0"
+                >
+                  <span>Chấm học sinh tiếp theo</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </Link>
+              </Tooltip>
             )}
           </>
         ) : (

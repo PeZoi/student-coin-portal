@@ -53,6 +53,9 @@ interface SubmissionQueryRow {
   proof_image_urls: unknown;
   final_coins: number | null;
   final_score: number | null;
+  correct_count: number | null;
+  total_questions: number | null;
+  ai_raw_response: unknown;
   student_note: string | null;
   teacher_feedback: string | null;
   is_late: boolean;
@@ -82,9 +85,27 @@ interface AiSubmissionErrorRow {
   explanation: string | null;
 }
 
+function extractSuggestedRevision(raw: unknown): string | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  const val =
+    typeof obj.suggested_revision === "string"
+      ? obj.suggested_revision
+      : typeof obj.suggestedRevision === "string"
+        ? obj.suggestedRevision
+        : "";
+  const trimmed = val.trim();
+  return trimmed ? trimmed : null;
+}
+
 function mapSubmissionSummary(
   row: SubmissionQueryRow
 ): StudentSubmissionSummary {
+  const isApproved =
+    row.approval_status === SubmissionApprovalStatus.APPROVED;
+
   return {
     id: row.id,
     attemptNumber: row.attempt_number,
@@ -92,6 +113,11 @@ function mapSubmissionSummary(
     proofImageUrls: normalizeProofUrls(row.proof_image_urls),
     finalCoins: row.final_coins,
     finalScore: row.final_score,
+    correctCount: row.correct_count,
+    totalQuestions: row.total_questions,
+    suggestedRevision: isApproved
+      ? extractSuggestedRevision(row.ai_raw_response)
+      : null,
     studentNote: row.student_note,
     teacherFeedback: row.teacher_feedback,
     isLate: row.is_late,
@@ -218,6 +244,9 @@ export async function getStudentMissionsServer(
           proof_image_urls,
           final_coins,
           final_score,
+          correct_count,
+          total_questions,
+          ai_raw_response,
           student_note,
           teacher_feedback,
           is_late,

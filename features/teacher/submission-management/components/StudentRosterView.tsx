@@ -8,10 +8,11 @@ import { SubmissionStatusFilter } from "../types";
 import { StudentRosterToolbar } from "./roster/StudentRosterToolbar";
 import { StudentRosterCard } from "./roster/StudentRosterCard";
 import { BatchApproveConfirmModal } from "./roster/BatchApproveConfirmModal";
+import { BatchAiGradeConfirmModal } from "./roster/BatchAiGradeConfirmModal";
 
 /**
  * Giao diện Danh sách toàn bộ Học sinh của Bài tập (Student Roster View)
- * - Đã tách gọn Toolbar, StudentRosterCard & BatchApproveConfirmModal
+ * - Đã tách gọn Toolbar, StudentRosterCard & các Modal xác nhận hàng loạt
  */
 export function StudentRosterView() {
   const {
@@ -20,14 +21,18 @@ export function StudentRosterView() {
     selectedMissionId,
     validAiPendingCount,
     validAiPendingTotalCoins,
+    batchAiGradableCount,
     isSubmitting,
+    submittingAction,
     handleBatchApproveValid,
+    handleBatchGradeAi,
   } = useManageSubmissionsContext();
 
   const [statusFilter, setStatusFilter] =
     useState<SubmissionStatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+  const [isBatchAiModalOpen, setIsBatchAiModalOpen] = useState(false);
 
   // Đếm số lượng cho từng tab lọc
   const counts = useMemo(() => {
@@ -82,8 +87,11 @@ export function StudentRosterView() {
         onSearchChange={setSearchQuery}
         counts={counts}
         validAiPendingCount={validAiPendingCount}
+        batchAiGradableCount={batchAiGradableCount}
         isSubmitting={isSubmitting}
+        isBatchGradingAi={submittingAction === "batch_grade_ai"}
         onBatchApprove={() => setIsBatchModalOpen(true)}
+        onBatchGradeAi={() => setIsBatchAiModalOpen(true)}
       />
 
       <BatchApproveConfirmModal
@@ -93,6 +101,14 @@ export function StudentRosterView() {
         isSubmitting={isSubmitting}
         validCount={validAiPendingCount}
         totalEstimatedCoins={validAiPendingTotalCoins}
+      />
+
+      <BatchAiGradeConfirmModal
+        isOpen={isBatchAiModalOpen}
+        onClose={() => setIsBatchAiModalOpen(false)}
+        onConfirm={handleBatchGradeAi}
+        isSubmitting={submittingAction === "batch_grade_ai"}
+        gradableCount={batchAiGradableCount}
       />
 
       {filteredRoster.length === 0 ? (

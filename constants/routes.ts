@@ -143,6 +143,7 @@ export const AppRoutes = {
       SUBMISSION_ERROR_DISMISS: (submissionId: string, errorId: string) =>
         `/api/teacher/submissions/${submissionId}/errors/${errorId}`,
       SUBMISSION_BATCH_APPROVE: "/api/teacher/submissions/batch-approve",
+      SUBMISSION_BATCH_GRADE_AI: "/api/teacher/submissions/batch-grade-ai",
       // Quản lý Đổi quà & Heo Đất (Reward Management)
       REWARDS: "/api/teacher/rewards",
       REWARD_APPROVE: (id: string) => `/api/teacher/rewards/${id}/approve`,

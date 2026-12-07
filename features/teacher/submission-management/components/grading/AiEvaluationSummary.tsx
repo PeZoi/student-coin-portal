@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AiGradingStatus } from "@/constants";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SUBMISSION_MEDIA_PATHS } from "../../constants";
 import { TeacherGradingSubmissionItem } from "../../types";
@@ -47,6 +48,7 @@ export function AiEvaluationSummary({
   onTriggerAiGrading,
 }: AiEvaluationSummaryProps) {
   const [showOcrText, setShowOcrText] = useState(false);
+  const [showSuggestedRevision, setShowSuggestedRevision] = useState(false);
 
   const aiStatus = submission.ai_grading_status;
   const isAiRunning =
@@ -61,10 +63,10 @@ export function AiEvaluationSummary({
     (e) => !e.is_dismissed
   ).length;
 
-  const handleCopyOcr = () => {
-    if (submission.ai_raw_response?.transcribed_text) {
-      navigator.clipboard.writeText(submission.ai_raw_response.transcribed_text);
-      toast.success("Đã sao chép văn bản nhận diện OCR vào bộ nhớ tạm!");
+  const handleCopyText = (text: string | undefined, successMsg: string) => {
+    if (text) {
+      navigator.clipboard.writeText(text);
+      toast.success(successMsg);
     }
   };
 
@@ -280,31 +282,39 @@ export function AiEvaluationSummary({
             </div>
             <div className="flex items-center gap-2.5">
               {canTriggerAi && aiStatus === AiGradingStatus.COMPLETED && (
-                <button
-                  type="button"
-                  disabled={isGradingAi || isActionDisabled}
-                  onClick={onTriggerAiGrading}
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer disabled:opacity-60"
-                  title="Yêu cầu AI phân tích và chấm lại bài làm này"
+                <Tooltip
+                  content="Yêu cầu AI phân tích và chấm lại bài làm này"
+                  side="top"
                 >
-                  <RefreshCw
-                    className={cn("w-3 h-3", isGradingAi && "animate-spin")}
-                  />
-                  <span>{isGradingAi ? "Đang chấm..." : "Chấm lại AI"}</span>
-                </button>
+                  <button
+                    type="button"
+                    disabled={isGradingAi || isActionDisabled}
+                    onClick={onTriggerAiGrading}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={cn("w-3 h-3", isGradingAi && "animate-spin")}
+                    />
+                    <span>{isGradingAi ? "Đang chấm..." : "Chấm lại AI"}</span>
+                  </button>
+                </Tooltip>
               )}
               {!isApproved && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onApplyAiComment(submission.ai_raw_response!.overall_comment!)
-                  }
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
-                  title="Dùng nội dung này làm lời nhận xét gửi học sinh"
+                <Tooltip
+                  content="Dùng nội dung này làm lời nhận xét gửi học sinh"
+                  side="top"
                 >
-                  <Wand2 className="w-3 h-3" />
-                  <span>Dùng nhận xét này</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onApplyAiComment(submission.ai_raw_response!.overall_comment!)
+                    }
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>Dùng nhận xét này</span>
+                  </button>
+                </Tooltip>
               )}
             </div>
           </div>
@@ -359,15 +369,69 @@ export function AiEvaluationSummary({
                 <span>Nội dung AI trích xuất từ chữ viết tay:</span>
                 <button
                   type="button"
-                  onClick={handleCopyOcr}
+                  onClick={() =>
+                    handleCopyText(
+                      submission.ai_raw_response?.transcribed_text,
+                      "Đã sao chép văn bản nhận diện OCR vào bộ nhớ tạm!"
+                    )
+                  }
                   className="inline-flex items-center gap-1 text-[#0A62D6] hover:underline cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   <span>Sao chép</span>
                 </button>
               </div>
-              <p className="leading-relaxed font-mono text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+              <p className="leading-relaxed font-mono text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-100 whitespace-pre-line">
                 &ldquo;{submission.ai_raw_response.transcribed_text}&rdquo;
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Khung Bản viết lại gợi ý từ AI */}
+      {submission.ai_raw_response?.suggested_revision && (
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowSuggestedRevision((prev) => !prev)}
+            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/80 text-xs font-bold text-emerald-800 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-1.5">
+              <Wand2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>
+                {showSuggestedRevision
+                  ? "Ẩn bản viết lại gợi ý (AI)"
+                  : "Xem bản viết lại gợi ý (AI)"}
+              </span>
+            </div>
+            {showSuggestedRevision ? (
+              <ChevronUp className="w-4 h-4 text-emerald-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-emerald-500" />
+            )}
+          </button>
+
+          {showSuggestedRevision && (
+            <div className="mt-2 p-3 rounded-xl bg-white border border-emerald-200 text-xs text-slate-700 space-y-2 shadow-2xs">
+              <div className="flex items-center justify-between text-[11px] text-emerald-700 font-semibold border-b border-emerald-100 pb-1.5">
+                <span>Đoạn văn gợi ý sau khi đã sửa lỗi:</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleCopyText(
+                      submission.ai_raw_response?.suggested_revision,
+                      "Đã sao chép bản viết lại gợi ý vào bộ nhớ tạm!"
+                    )
+                  }
+                  className="inline-flex items-center gap-1 text-emerald-700 hover:underline cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Sao chép</span>
+                </button>
+              </div>
+              <p className="leading-relaxed text-slate-800 bg-emerald-50/40 p-2.5 rounded-lg border border-emerald-100 whitespace-pre-line">
+                {submission.ai_raw_response.suggested_revision}
               </p>
             </div>
           )}

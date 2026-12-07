@@ -204,11 +204,20 @@ export function MissionSubmissionPanel({
                 {formatShortDateTime(mission.completedAt)}
               </span>
             )}
-            {typeof latest?.finalScore === "number" && (
-              <span className="text-[10px] font-heading font-black text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">
-                Điểm: {latest.finalScore}/10
-              </span>
-            )}
+            <div className="flex items-center gap-1 flex-wrap justify-end">
+              {typeof latest?.correctCount === "number" &&
+                typeof latest?.totalQuestions === "number" &&
+                latest.totalQuestions > 0 && (
+                  <span className="text-[10px] font-heading font-black text-sky-800 bg-sky-100/90 px-2 py-0.5 rounded-full border border-sky-300">
+                    Đúng: {latest.correctCount}/{latest.totalQuestions} câu
+                  </span>
+                )}
+              {typeof latest?.finalScore === "number" && (
+                <span className="text-[10px] font-heading font-black text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">
+                  Điểm: {latest.finalScore}/10
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -219,8 +228,11 @@ export function MissionSubmissionPanel({
           </div>
         )}
 
-        {latest && latest.aiErrors.length > 0 && (
-          <StudentAiErrorsSection errors={latest.aiErrors} />
+        {latest && (latest.aiErrors.length > 0 || latest.suggestedRevision) && (
+          <StudentAiErrorsSection
+            errors={latest.aiErrors}
+            suggestedRevision={latest.suggestedRevision}
+          />
         )}
 
         {latest?.studentNote && (

@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCheck, Loader2, Search, X } from "lucide-react";
+import { Bot, CheckCheck, Loader2, Search, Sparkles, X } from "lucide-react";
 import { SubmissionApprovalStatus } from "@/constants";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SubmissionStatusFilter } from "../../types";
 
@@ -20,12 +21,15 @@ interface StudentRosterToolbarProps {
   onSearchChange: (query: string) => void;
   counts: RosterTabCounts;
   validAiPendingCount: number;
+  batchAiGradableCount: number;
   isSubmitting: boolean;
+  isBatchGradingAi: boolean;
   onBatchApprove: () => void;
+  onBatchGradeAi: () => void;
 }
 
 /**
- * Thanh công cụ lọc trạng thái, tìm kiếm học sinh và nút Duyệt nhanh bài hợp lệ
+ * Thanh công cụ lọc trạng thái, tìm kiếm học sinh, Chấm AI hàng loạt và Duyệt nhanh bài hợp lệ
  */
 export function StudentRosterToolbar({
   statusFilter,
@@ -34,8 +38,11 @@ export function StudentRosterToolbar({
   onSearchChange,
   counts,
   validAiPendingCount,
+  batchAiGradableCount,
   isSubmitting,
+  isBatchGradingAi,
   onBatchApprove,
+  onBatchGradeAi,
 }: StudentRosterToolbarProps) {
   const tabs: {
     key: SubmissionStatusFilter;
@@ -114,25 +121,59 @@ export function StudentRosterToolbar({
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={validAiPendingCount === 0 || isSubmitting}
-          onClick={onBatchApprove}
-          className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0"
-          title="Duyệt nhanh toàn bộ bài có ảnh rõ nét và điểm AI >= 8.0"
+        {batchAiGradableCount > 0 && (
+          <Tooltip
+            content={
+              isBatchGradingAi
+                ? "Đang chấm AI hàng loạt..."
+                : `AI chấm hàng loạt (${batchAiGradableCount} bài lỗi / chưa chấm)`
+            }
+            side="top"
+          >
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={onBatchGradeAi}
+              className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white transition-all shadow-xs cursor-pointer active:scale-95 disabled:cursor-not-allowed shrink-0"
+            >
+              {isBatchGradingAi ? (
+                <Loader2 className="w-4.5 h-4.5 animate-spin" />
+              ) : (
+                <span className="relative inline-flex items-center justify-center">
+                  <Bot className="w-4.5 h-4.5" />
+                  <Sparkles className="w-2.5 h-2.5 text-amber-300 fill-amber-300 absolute -bottom-1 -right-1.5" />
+                </span>
+              )}
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black leading-none flex items-center justify-center border-2 border-white shadow-2xs tabular-nums">
+                {batchAiGradableCount}
+              </span>
+            </button>
+          </Tooltip>
+        )}
+
+        <Tooltip
+          content="Duyệt nhanh toàn bộ bài có ảnh rõ nét và điểm AI >= 8.0"
+          side="top"
         >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              <span>Đang duyệt nhanh...</span>
-            </>
-          ) : (
-            <>
-              <CheckCheck className="w-4 h-4 shrink-0" />
-              <span>Duyệt nhanh bài hợp lệ ({validAiPendingCount})</span>
-            </>
-          )}
-        </button>
+          <button
+            type="button"
+            disabled={validAiPendingCount === 0 || isSubmitting}
+            onClick={onBatchApprove}
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0"
+          >
+            {isSubmitting && !isBatchGradingAi ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Đang duyệt nhanh...</span>
+              </>
+            ) : (
+              <>
+                <CheckCheck className="w-4 h-4 shrink-0" />
+                <span>Duyệt nhanh bài hợp lệ ({validAiPendingCount})</span>
+              </>
+            )}
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

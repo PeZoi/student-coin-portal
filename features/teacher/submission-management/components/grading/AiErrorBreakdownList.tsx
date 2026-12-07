@@ -12,12 +12,25 @@ interface AiErrorBreakdownListProps {
   errors: GradingSubmissionErrorItem[];
   readable: boolean;
   aiGradingStatus: AiGradingStatus;
+  majorErrorPenalty?: number;
+  minorErrorPenalty?: number;
   isReadOnly?: boolean;
   isDisabled?: boolean;
   onToggleDismissError?: (
     errorId: string,
     isDismissed: boolean
   ) => Promise<void>;
+}
+
+function formatSeverityLabel(
+  severity: AiGradingSeverity,
+  majorPenalty: number,
+  minorPenalty: number
+): string {
+  const isMajor = severity === AiGradingSeverity.MAJOR;
+  const penalty = isMajor ? majorPenalty : minorPenalty;
+  const baseLabel = isMajor ? "Lỗi nặng" : "Lỗi nhẹ";
+  return penalty > 0 ? `${baseLabel} (-${penalty}đ)` : baseLabel;
 }
 
 /**
@@ -28,6 +41,8 @@ export function AiErrorBreakdownList({
   errors,
   readable,
   aiGradingStatus,
+  majorErrorPenalty = 1,
+  minorErrorPenalty = 0.5,
   isReadOnly = false,
   isDisabled = false,
   onToggleDismissError,
@@ -143,9 +158,11 @@ export function AiErrorBreakdownList({
                             : "bg-amber-50 text-amber-700 border border-amber-200"
                       )}
                     >
-                      {err.severity === AiGradingSeverity.MAJOR
-                        ? "Lỗi nặng (-1đ)"
-                        : "Lỗi nhẹ (-0.5đ)"}
+                      {formatSeverityLabel(
+                        err.severity,
+                        majorErrorPenalty,
+                        minorErrorPenalty
+                      )}
                     </span>
 
                     {!isReadOnly && onToggleDismissError && (

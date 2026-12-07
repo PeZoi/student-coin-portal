@@ -251,15 +251,21 @@ function SubmissionImageViewerCanvas({
 
         {/* Nút lật trang trước (nếu có > 1 ảnh) */}
         {totalPhotos > 1 && (
-          <button
-            type="button"
-            onClick={handlePrevPhoto}
+          <Tooltip
+            content="Trang ảnh trước"
+            side="right"
             disabled={!hasPrevPhoto}
-            title="Trang ảnh trước"
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-[#0A62D6] text-white border border-slate-700 flex items-center justify-center transition-all cursor-pointer shadow-lg disabled:opacity-25 disabled:pointer-events-none"
+            wrapperClassName="absolute left-3 top-1/2 -translate-y-1/2 z-20"
           >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
+            <button
+              type="button"
+              onClick={handlePrevPhoto}
+              disabled={!hasPrevPhoto}
+              className="w-10 h-10 rounded-full bg-slate-900/85 hover:bg-[#0A62D6] text-white border border-slate-700 flex items-center justify-center transition-all cursor-pointer shadow-lg disabled:opacity-25 disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          </Tooltip>
         )}
 
         {/* Khung chứa ảnh minh chứng được biến đổi tỉ lệ & góc xoay */}
@@ -289,15 +295,21 @@ function SubmissionImageViewerCanvas({
 
         {/* Nút lật trang tiếp theo (nếu có > 1 ảnh) */}
         {totalPhotos > 1 && (
-          <button
-            type="button"
-            onClick={handleNextPhoto}
+          <Tooltip
+            content="Trang ảnh tiếp theo"
+            side="left"
             disabled={!hasNextPhoto}
-            title="Trang ảnh tiếp theo"
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-[#0A62D6] text-white border border-slate-700 flex items-center justify-center transition-all cursor-pointer shadow-lg disabled:opacity-25 disabled:pointer-events-none"
+            wrapperClassName="absolute right-3 top-1/2 -translate-y-1/2 z-20"
           >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+            <button
+              type="button"
+              onClick={handleNextPhoto}
+              disabled={!hasNextPhoto}
+              className="w-10 h-10 rounded-full bg-slate-900/85 hover:bg-[#0A62D6] text-white border border-slate-700 flex items-center justify-center transition-all cursor-pointer shadow-lg disabled:opacity-25 disabled:pointer-events-none"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </Tooltip>
         )}
       </div>
 

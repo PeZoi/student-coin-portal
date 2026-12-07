@@ -79,6 +79,7 @@ export function useManageSubmissions({
   const mutations = useSubmissionMutations({
     submissionsList: detailData.submissionsList,
     validAiPendingIds: filters.validAiPendingIds,
+    batchAiGradableIds: filters.batchAiGradableIds,
     mutateDetail: detailData.mutateDetail,
   });
 

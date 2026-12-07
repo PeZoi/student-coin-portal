@@ -15,14 +15,6 @@ interface AiRawErrorItem {
   explanation?: string;
 }
 
-export interface AiDetailedReviewItem {
-  questionNumber: string;
-  status: "correct" | "partially_correct" | "incorrect";
-  studentAnswer?: string;
-  correctAnswer?: string;
-  feedback: string;
-}
-
 export interface AiGradingRawResponse {
   readable?: boolean;
   unreadableReason?: string | null;
@@ -35,9 +27,9 @@ export interface AiGradingRawResponse {
   score?: number;
   isFullScore?: boolean;
   overallComment?: string;
+  suggestedRevision?: string;
   comment?: string;
   feedback?: string;
-  detailedReviews?: AiDetailedReviewItem[];
   [key: string]: unknown;
 }
 

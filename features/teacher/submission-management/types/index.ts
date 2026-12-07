@@ -36,17 +36,6 @@ export interface ToggleAiErrorDismissResult {
   ai_suggested_coins: number;
 }
 
-/**
- * Chi tiết từng câu hỏi do AI nhận diện (trong `ai_raw_response.detailed_reviews`)
- */
-export interface AiDetailedReviewItem {
-  question_number: string;
-  status: "correct" | "partially_correct" | "incorrect";
-  student_answer?: string;
-  correct_answer?: string;
-  feedback: string;
-}
-
 export interface GradeAiSubmissionResult {
   success: boolean;
   submissionId: string;
@@ -70,7 +59,11 @@ export interface AiRawResponseData {
   uncertainties?: string[];
   suggested_revision?: string;
   overall_comment?: string;
-  detailed_reviews?: AiDetailedReviewItem[];
+}
+
+export interface AiPenaltyDisplayConfig {
+  majorErrorPenalty: number;
+  minorErrorPenalty: number;
 }
 
 /**
@@ -190,6 +183,15 @@ export interface MissionSubmissionDetailPayload {
   mission: MissionSubmissionSummary;
   roster: StudentRosterItem[];
   submissions: TeacherGradingSubmissionItem[];
+  aiPenaltyConfig?: AiPenaltyDisplayConfig;
+}
+
+export interface BatchGradeAiSubmissionsResult {
+  total: number;
+  succeeded: number;
+  failed: number;
+  skipped: number;
+  auto_approved: number;
 }
 
 /**

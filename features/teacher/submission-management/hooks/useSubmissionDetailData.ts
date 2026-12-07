@@ -8,6 +8,7 @@ import {
   SubmissionApprovalStatus,
 } from "@/constants";
 import {
+  AiPenaltyDisplayConfig,
   MissionSubmissionDetailPayload,
   StudentRosterItem,
   TeacherGradingSubmissionItem,
@@ -90,11 +91,21 @@ export function useSubmissionDetailData({
     [data?.submissions]
   );
 
+  const aiPenaltyConfig = useMemo<AiPenaltyDisplayConfig>(
+    () =>
+      data?.aiPenaltyConfig ?? {
+        majorErrorPenalty: 1,
+        minorErrorPenalty: 0.5,
+      },
+    [data?.aiPenaltyConfig]
+  );
+
   return {
     detailData: data ?? null,
     selectedMission,
     studentRoster,
     submissionsList,
+    aiPenaltyConfig,
     mutateDetail,
     isLoadingDetail,
     isDetailError: Boolean(detailError),

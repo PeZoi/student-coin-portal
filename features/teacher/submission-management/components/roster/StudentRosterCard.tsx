@@ -197,23 +197,22 @@ export function StudentRosterCard({
 
                 {student.ai_suggested_coins != null &&
                 student.ai_suggested_coins > 0 ? (
-                  <span
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 shrink-0 tabular-nums whitespace-nowrap"
-                    title="Xu AI đề xuất"
-                  >
-                    <span>AI</span>
-                    <Image
-                      src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
-                      alt="Xu Heo Đất"
-                      width={14}
-                      height={14}
-                      style={{ height: "auto" }}
-                      className="w-3.5 select-none shrink-0"
-                    />
-                    <span className="font-extrabold text-amber-700">
-                      +{student.ai_suggested_coins} xu
+                  <Tooltip content="Xu AI đề xuất" side="top">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 shrink-0 tabular-nums whitespace-nowrap">
+                      <span>AI</span>
+                      <Image
+                        src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
+                        alt="Xu Heo Đất"
+                        width={14}
+                        height={14}
+                        style={{ height: "auto" }}
+                        className="w-3.5 select-none shrink-0"
+                      />
+                      <span className="font-extrabold text-amber-700">
+                        +{student.ai_suggested_coins} xu
+                      </span>
                     </span>
-                  </span>
+                  </Tooltip>
                 ) : (
                   <span
                     className={cn(
@@ -272,13 +271,17 @@ export function StudentRosterCard({
               <>
                 <div className="flex items-center gap-1.5 min-w-0">
                   <MessageSquareText className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                  <p
-                    className="text-[11px] text-rose-700 truncate"
-                    title={student.teacher_feedback || undefined}
+                  <Tooltip
+                    content={student.teacher_feedback || ""}
+                    disabled={!student.teacher_feedback}
+                    side="top"
+                    wrapperClassName="min-w-0"
                   >
-                    {student.teacher_feedback ||
-                      "Đã yêu cầu nộp lại bài"}
-                  </p>
+                    <p className="text-[11px] text-rose-700 truncate">
+                      {student.teacher_feedback ||
+                        "Đã yêu cầu nộp lại bài"}
+                    </p>
+                  </Tooltip>
                 </div>
 
                 {student.is_late && (
@@ -293,13 +296,12 @@ export function StudentRosterCard({
           {isPending && (
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 text-[11px]">
               {student.ai_score !== null ? (
-                <span
-                  className="inline-flex items-center gap-1 font-extrabold text-indigo-700 whitespace-nowrap tabular-nums"
-                  title="Điểm AI chấm"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  <span>{student.ai_score}/10</span>
-                </span>
+                <Tooltip content="Điểm AI chấm" side="top">
+                  <span className="inline-flex items-center gap-1 font-extrabold text-indigo-700 whitespace-nowrap tabular-nums">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span>{student.ai_score}/10</span>
+                  </span>
+                </Tooltip>
               ) : (
                 <span className="inline-flex items-center gap-1 font-bold text-amber-700 whitespace-nowrap">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -314,41 +316,42 @@ export function StudentRosterCard({
           {isApproved && (
             <>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 text-[11px]">
-                <span
-                  className="inline-flex items-center gap-1 font-extrabold text-emerald-700 whitespace-nowrap tabular-nums"
-                  title="Điểm giáo viên chốt"
-                >
-                  <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>
-                    {(student.final_score ?? student.ai_score) !== null
-                      ? `${student.final_score ?? student.ai_score}/10`
-                      : "Đã chấm"}
+                <Tooltip content="Điểm giáo viên chốt" side="top">
+                  <span className="inline-flex items-center gap-1 font-extrabold text-emerald-700 whitespace-nowrap tabular-nums">
+                    <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>
+                      {(student.final_score ?? student.ai_score) !== null
+                        ? `${student.final_score ?? student.ai_score}/10`
+                        : "Đã chấm"}
+                    </span>
                   </span>
-                </span>
+                </Tooltip>
                 {renderQuestionSummary(student)}
               </div>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 text-[11px] text-slate-500">
-                <span
-                  className="inline-flex items-center gap-1 min-w-0 font-medium text-slate-600"
-                  title={`Người duyệt: ${student.reviewed_by_name || SUBMISSION_GRADING_CONFIG.DEFAULT_REVIEWER_NAME}`}
+                <Tooltip
+                  content={`Người duyệt: ${student.reviewed_by_name || SUBMISSION_GRADING_CONFIG.DEFAULT_REVIEWER_NAME}`}
+                  side="top"
+                  wrapperClassName="min-w-0"
                 >
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span className="truncate">
-                    {student.reviewed_by_name ||
-                      SUBMISSION_GRADING_CONFIG.DEFAULT_REVIEWER_NAME}
+                  <span className="inline-flex items-center gap-1 min-w-0 font-medium text-slate-600">
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="truncate">
+                      {student.reviewed_by_name ||
+                        SUBMISSION_GRADING_CONFIG.DEFAULT_REVIEWER_NAME}
+                    </span>
                   </span>
-                </span>
-                <span
-                  className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums shrink-0 text-slate-500"
-                  title="Thời gian duyệt"
-                >
-                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>
-                    {student.reviewed_at
-                      ? formatDate(student.reviewed_at, "HH:mm - dd/MM")
-                      : "--"}
+                </Tooltip>
+                <Tooltip content="Thời gian duyệt" side="top">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums shrink-0 text-slate-500">
+                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>
+                      {student.reviewed_at
+                        ? formatDate(student.reviewed_at, "HH:mm - dd/MM")
+                        : "--"}
+                    </span>
                   </span>
-                </span>
+                </Tooltip>
               </div>
             </>
           )}

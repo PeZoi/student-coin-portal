@@ -38,6 +38,10 @@ export const SUBMISSION_GRADING_CONFIG = {
   /** Lời phê mặc định khi duyệt nhanh hàng loạt */
   DEFAULT_BATCH_APPROVE_FEEDBACK:
     "Bài làm đạt chuẩn, cô duyệt thưởng xu theo đề xuất của AI! 🌟",
+  /** Số bài tối đa cho mỗi lượt Chấm AI hàng loạt để đảm bảo thời gian phản hồi */
+  MAX_BATCH_AI_GRADE_COUNT: 15,
+  /** Số lượng luồng AI chạy song song mỗi nhịp trong Chấm AI hàng loạt */
+  BATCH_AI_CONCURRENCY: 2,
 } as const;
 
 /**

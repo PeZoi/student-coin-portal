@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Tooltip } from "@/components/ui/tooltip";
 import { AppRoutes } from "@/constants/routes";
 import { SUBMISSION_MEDIA_PATHS } from "../constants";
 import { MissionSubmissionSummary } from "../types";
@@ -73,14 +74,13 @@ export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
           />
 
           <div className="min-w-0 flex-1">
-            <Link href={detailHref} className="block">
-              <h3
-                className="text-base font-extrabold text-[#0F172A] group-hover:text-[#0A62D6] transition-colors cursor-pointer line-clamp-2 leading-snug"
-                title={mission.title}
-              >
-                {mission.title}
-              </h3>
-            </Link>
+            <Tooltip content={mission.title} side="top" wrapperClassName="w-full">
+              <Link href={detailHref} className="block">
+                <h3 className="text-base font-extrabold text-[#0F172A] group-hover:text-[#0A62D6] transition-colors cursor-pointer line-clamp-2 leading-snug">
+                  {mission.title}
+                </h3>
+              </Link>
+            </Tooltip>
           </div>
         </div>
 
@@ -150,35 +150,38 @@ export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
           </div>
 
           {/* Progress Bar với 4 phân đoạn màu */}
-          <div
-            className="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden flex"
-            title={`Đã duyệt: ${approved} | Chờ duyệt: ${pending} | Cần sửa: ${rejected} | Chưa nộp: ${unsubmitted}`}
+          <Tooltip
+            content={`Đã duyệt: ${approved} | Chờ duyệt: ${pending} | Cần sửa: ${rejected} | Chưa nộp: ${unsubmitted}`}
+            side="top"
+            wrapperClassName="w-full"
           >
-            {approvedPercent > 0 && (
-              <div
-                style={{ width: `${approvedPercent}%` }}
-                className="bg-emerald-500 transition-all duration-300"
-              />
-            )}
-            {pendingPercent > 0 && (
-              <div
-                style={{ width: `${pendingPercent}%` }}
-                className="bg-amber-500 transition-all duration-300"
-              />
-            )}
-            {rejectedPercent > 0 && (
-              <div
-                style={{ width: `${rejectedPercent}%` }}
-                className="bg-rose-500 transition-all duration-300"
-              />
-            )}
-            {unsubmittedPercent > 0 && (
-              <div
-                style={{ width: `${unsubmittedPercent}%` }}
-                className="bg-slate-300 transition-all duration-300"
-              />
-            )}
-          </div>
+            <div className="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden flex">
+              {approvedPercent > 0 && (
+                <div
+                  style={{ width: `${approvedPercent}%` }}
+                  className="bg-emerald-500 transition-all duration-300"
+                />
+              )}
+              {pendingPercent > 0 && (
+                <div
+                  style={{ width: `${pendingPercent}%` }}
+                  className="bg-amber-500 transition-all duration-300"
+                />
+              )}
+              {rejectedPercent > 0 && (
+                <div
+                  style={{ width: `${rejectedPercent}%` }}
+                  className="bg-rose-500 transition-all duration-300"
+                />
+              )}
+              {unsubmittedPercent > 0 && (
+                <div
+                  style={{ width: `${unsubmittedPercent}%` }}
+                  className="bg-slate-300 transition-all duration-300"
+                />
+              )}
+            </div>
+          </Tooltip>
         </div>
 
         {/* 4 Thẻ Pills thống kê học sinh (Đảm bảo chữ KHÔNG BAO GIỜ bị rớt dòng) */}

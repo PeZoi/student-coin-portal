@@ -3,7 +3,6 @@ import { normalizeStringList } from "@/lib/utils";
 import {
   AI_GRADING_ERROR_TYPE_LABELS,
   AiGradingErrorType,
-  AiGradingSeverity,
   AiGradingStatus,
   AutoApproveOperator,
   MissionSubmissionType,
@@ -15,7 +14,6 @@ import {
   getAiSystemSettingConfig,
 } from "@/lib/system/serverConfig";
 import {
-  AiDetailedReviewItem,
   AiGradingRawResponse,
   callAiChatCompletionWithRetry,
   cleanStudentTranscribedText,
@@ -81,14 +79,12 @@ function buildCombinedPrompt(params: {
   baseSystemPrompt: string;
   submissionType: MissionSubmissionTypeValue;
   mission: JoinedMissionRow;
-  studentNote: string | null;
   feedbackStyleGuide: string;
 }): string {
   const {
     baseSystemPrompt,
     submissionType,
     mission,
-    studentNote,
     feedbackStyleGuide,
   } = params;
 
@@ -100,11 +96,11 @@ Hãy đọc ảnh chụp màn hình minh chứng trắc nghiệm và trích xu�
 
   const focusList = Array.isArray(mission.grading_focus)
     ? mission.grading_focus
-        .map(
-          (key) =>
-            AI_GRADING_ERROR_TYPE_LABELS[key as AiGradingErrorType] || key
-        )
-        .filter(Boolean)
+      .map(
+        (key) =>
+          AI_GRADING_ERROR_TYPE_LABELS[key as AiGradingErrorType] || key
+      )
+      .filter(Boolean)
     : [];
 
   const sections: string[] = [
@@ -132,11 +128,97 @@ Hãy đọc ảnh chụp màn hình minh chứng trắc nghiệm và trích xu�
     sections.push(`- Phong cách nhận xét mong muốn: "${feedbackStyleGuide.trim()}"`);
   }
 
+  if (!baseSystemPrompt.includes("suggestedRevision")) {
+    sections.push(
+      '- Bổ sung khóa "suggestedRevision" vào JSON: bản viết lại hoàn chỉnh bằng tiếng Anh dựa trên "transcribedText" (giữ nguyên ý và xuống dòng), chỉ sửa các lỗi đã chỉ ra sao cho đúng ngữ pháp; nếu bài không có lỗi thì trả chuỗi rỗng "".'
+    );
+  }
+
   sections.push(
-    "Hãy đọc kỹ ảnh bài viết tay của học sinh theo đúng thứ tự trang, thực hiện chấm nháp theo đúng thứ tự (1) chép chữ -> (2) liệt kê lỗi -> (3) nhận xét và trả về duy nhất một JSON hợp lệ."
+    "Hãy đọc kỹ ảnh bài viết tay của học sinh theo đúng thứ tự trang, thực hiện chấm nháp theo đúng thứ tự (1) chép chữ -> (2) liệt kê lỗi -> (3) nhận xét -> (4) gợi ý viết lại và trả về duy nhất một JSON hợp lệ."
   );
 
   return sections.join("\n");
+}
+
+function parseFiniteMetricNumber(raw: unknown): number | null {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) ? raw : null;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+async function markSubmissionUnreadable(params: {
+  submissionId: string;
+  unreadableReason: string;
+  modelName: string;
+  ms: number;
+  attempt: number;
+  usage: unknown;
+  nowIso: string;
+}): Promise<GradeSubmissionAiResult> {
+  const {
+    submissionId,
+    unreadableReason,
+    modelName,
+    ms,
+    attempt,
+    usage,
+    nowIso,
+  } = params;
+
+  await supabase
+    .from("ai_submission_errors")
+    .delete()
+    .eq("submission_id", submissionId);
+
+  await supabase
+    .from("homework_submissions")
+    .update({
+      readable: false,
+      unreadable_reason: unreadableReason,
+      ai_score: null,
+      correct_count: null,
+      total_questions: null,
+      ai_suggested_coins: 0,
+      ai_raw_response: {
+        readable: false,
+        unreadable_reason: unreadableReason,
+        possibly_truncated: false,
+        transcribed_text: "",
+        uncertainties: [],
+        overall_comment: unreadableReason,
+        suggested_revision: null,
+        _meta: {
+          model: modelName,
+          ms,
+          attempt,
+          usage,
+        },
+      },
+      ai_grading_status: AiGradingStatus.COMPLETED,
+      ai_grading_error: null,
+      ai_graded_at: nowIso,
+      ai_model_used: modelName,
+    })
+    .eq("id", submissionId)
+    .eq("approval_status", SubmissionApprovalStatus.PENDING_APPROVAL);
+
+  return {
+    success: true,
+    submissionId,
+    status: AiGradingStatus.COMPLETED,
+    autoApproved: false,
+    readable: false,
+    aiScore: null,
+    aiSuggestedCoins: 0,
+  };
 }
 
 async function markSubmissionAiFailed(
@@ -328,7 +410,6 @@ export async function gradeHomeworkSubmissionById(
       baseSystemPrompt: promptTemplate.systemPrompt,
       submissionType,
       mission,
-      studentNote: sub.student_note,
       feedbackStyleGuide: aiConfig.feedback_style_guide,
     });
 
@@ -391,52 +472,15 @@ export async function gradeHomeworkSubmissionById(
         : "Ảnh bài làm bị mờ hoặc không nhận diện được chữ viết tay.";
       const unreadableReason = data.unreadableReason?.trim() || defaultReason;
 
-      await supabase
-        .from("ai_submission_errors")
-        .delete()
-        .eq("submission_id", submissionId);
-
-      await supabase
-        .from("homework_submissions")
-        .update({
-          readable: false,
-          unreadable_reason: unreadableReason,
-          ai_score: null,
-          correct_count: null,
-          total_questions: null,
-          ai_suggested_coins: 0,
-          ai_raw_response: {
-            readable: false,
-            unreadable_reason: unreadableReason,
-            possibly_truncated: false,
-            transcribed_text: "",
-            uncertainties: [],
-            overall_comment: unreadableReason,
-            detailed_reviews: [],
-            _meta: {
-              model: aiConfig.model_name,
-              ms: aiOutput.rawResult.ms,
-              attempt: aiOutput.attempt,
-              usage: aiOutput.rawResult.usage,
-            },
-          },
-          ai_grading_status: AiGradingStatus.COMPLETED,
-          ai_grading_error: null,
-          ai_graded_at: nowIso,
-          ai_model_used: aiConfig.model_name,
-        })
-        .eq("id", submissionId)
-        .eq("approval_status", SubmissionApprovalStatus.PENDING_APPROVAL);
-
-      return {
-        success: true,
+      return markSubmissionUnreadable({
         submissionId,
-        status: AiGradingStatus.COMPLETED,
-        autoApproved: false,
-        readable: false,
-        aiScore: null,
-        aiSuggestedCoins: 0,
-      };
+        unreadableReason,
+        modelName: aiConfig.model_name,
+        ms: aiOutput.rawResult.ms,
+        attempt: aiOutput.attempt,
+        usage: aiOutput.rawResult.usage,
+        nowIso,
+      });
     }
 
     // 8. Tính toán kết quả cho từng loại bài
@@ -450,17 +494,33 @@ export async function gradeHomeworkSubmissionById(
     const maxCoins = mission.max_reward_coins ?? 0;
 
     if (isPlatformProof) {
-      const safeTotal = Math.max(1, Number(data.totalQuestions) || 10);
+      const parsedTotal = parseFiniteMetricNumber(data.totalQuestions);
+      const parsedCorrect = parseFiniteMetricNumber(data.correctCount);
+
+      if (
+        parsedTotal === null ||
+        parsedTotal <= 0 ||
+        parsedCorrect === null ||
+        parsedCorrect < 0
+      ) {
+        return markSubmissionUnreadable({
+          submissionId,
+          unreadableReason:
+            data.unreadableReason?.trim() ||
+            "AI chưa trích xuất được rõ số câu đúng và tổng số câu trên ảnh minh chứng.",
+          modelName: aiConfig.model_name,
+          ms: aiOutput.rawResult.ms,
+          attempt: aiOutput.attempt,
+          usage: aiOutput.rawResult.usage,
+          nowIso,
+        });
+      }
+
+      const safeTotal = Math.max(1, Math.round(parsedTotal));
       const safeCorrect = Math.max(
         0,
-        Math.min(
-          safeTotal,
-          data.correctCount !== undefined
-            ? Number(data.correctCount)
-            : safeTotal
-        )
+        Math.min(safeTotal, Math.round(parsedCorrect))
       );
-      const incorrectCount = Math.max(0, safeTotal - safeCorrect);
       const percentage = Math.round((safeCorrect / safeTotal) * 100);
       const isFull = safeCorrect === safeTotal;
 
@@ -474,33 +534,11 @@ export async function gradeHomeworkSubmissionById(
         maxCoins
       );
 
-      const detailedReviews: AiDetailedReviewItem[] = [
-        {
-          questionNumber: "Số câu trả lời đúng",
-          status: isFull ? "correct" : "partially_correct",
-          studentAnswer: `${safeCorrect} / ${safeTotal} câu đúng (${percentage}%)`,
-          correctAnswer: `${safeTotal} / ${safeTotal} câu (100%)`,
-          feedback: isFull
-            ? "Xuất sắc! Đạt độ chính xác tuyệt đối 100%."
-            : `Làm đúng ${safeCorrect} câu hỏi trên hệ thống.`,
-        },
-        {
-          questionNumber: "Số câu chưa chính xác",
-          status: incorrectCount === 0 ? "correct" : "incorrect",
-          studentAnswer: `${incorrectCount} câu`,
-          correctAnswer: "0 câu",
-          feedback:
-            incorrectCount === 0
-              ? "Không có câu trả lời sai nào."
-              : `Có ${incorrectCount} câu làm chưa đúng.`,
-        },
-      ];
-
       const autoApproveOperator: AutoApproveOperator =
         mission.auto_approve_operator === "gt" ? "gt" : "gte";
       const autoApproveMinScore =
         mission.auto_approve_min_score !== null &&
-        mission.auto_approve_min_score !== undefined
+          mission.auto_approve_min_score !== undefined
           ? Number(mission.auto_approve_min_score)
           : 9;
       const meetsAutoApproveScore =
@@ -530,7 +568,7 @@ export async function gradeHomeworkSubmissionById(
         transcribed_text: `Minh chứng ứng dụng: ${safeCorrect}/${safeTotal} câu đúng (${percentage}%) - Điểm quy đổi: ${aiScore}/10đ`,
         uncertainties,
         overall_comment: overallComment,
-        detailed_reviews: detailedReviews,
+        suggested_revision: null,
         _meta: {
           model: aiConfig.model_name,
           ms: aiOutput.rawResult.ms,
@@ -624,20 +662,14 @@ export async function gradeHomeworkSubmissionById(
       data.transcribedText || ""
     );
 
-    const detailedReviews: AiDetailedReviewItem[] = normalizedErrors.map(
-      (err, idx) => ({
-        questionNumber: `Dòng ${err.line_number || idx + 1} (${
-          AI_GRADING_ERROR_TYPE_LABELS[err.error_type] || err.error_type
-        })`,
-        status:
-          err.severity === AiGradingSeverity.MAJOR
-            ? "incorrect"
-            : "partially_correct",
-        studentAnswer: err.student_text,
-        correctAnswer: err.correction_text,
-        feedback: err.explanation || "",
-      })
-    );
+    const rawSuggestedRevision =
+      typeof data.suggestedRevision === "string"
+        ? data.suggestedRevision.trim()
+        : "";
+    const suggestedRevision =
+      normalizedErrors.length > 0 && rawSuggestedRevision
+        ? rawSuggestedRevision
+        : null;
 
     rawResponsePayload = {
       readable: true,
@@ -648,7 +680,7 @@ export async function gradeHomeworkSubmissionById(
       overall_comment:
         data.overallComment?.trim() ||
         "Bài làm đã được AI chấm nháp và phân tích chi tiết các điểm cần sửa.",
-      detailed_reviews: detailedReviews,
+      suggested_revision: suggestedRevision,
       _meta: {
         model: aiConfig.model_name,
         ms: aiOutput.rawResult.ms,
@@ -721,7 +753,7 @@ export async function gradeHomeworkSubmissionById(
     await markSubmissionAiFailed(
       submissionId,
       error.message || "Đã xảy ra lỗi không xác định khi AI chấm bài."
-    ).catch(() => {});
+    ).catch(() => { });
 
     return {
       success: false,

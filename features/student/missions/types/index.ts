@@ -38,6 +38,9 @@ export interface StudentSubmissionSummary {
   proofImageUrls: string[];
   finalCoins: number | null;
   finalScore: number | null;
+  correctCount: number | null;
+  totalQuestions: number | null;
+  suggestedRevision: string | null;
   studentNote: string | null;
   teacherFeedback: string | null;
   isLate: boolean;

@@ -1,20 +1,19 @@
 "use client";
 
+import { AppRoutes } from "@/constants/routes";
+import { formatDate } from "@/lib/date";
+import { cn } from "@/lib/utils";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  FileCheck2,
+  TrendingUp,
+  UserX
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Clock,
-  AlertCircle,
-  TrendingUp,
-  FileCheck2,
-  CheckCircle2,
-  AlertTriangle,
-  UserX,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatDate } from "@/lib/date";
-import { AppRoutes } from "@/constants/routes";
 import { SUBMISSION_MEDIA_PATHS } from "../constants";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { MissionThumbnail } from "./shared/MissionThumbnail";
@@ -101,12 +100,6 @@ export function MissionDetailHeader() {
                 ? formatDate(selectedMission.due_at, "HH:mm - dd/MM/yyyy")
                 : "--"}
             </span>
-            {isExpired && (
-              <span className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-md bg-rose-100/80 text-rose-700 text-[10px] font-bold">
-                <AlertCircle className="w-3 h-3 shrink-0" />
-                <span>Đã quá hạn</span>
-              </span>
-            )}
           </div>
 
           {selectedMission && (

@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { formatDate } from "@/lib/date";
 import { AppRoutes } from "@/constants/routes";
+import { Tooltip } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { StudentAvatar } from "./shared/StudentAvatar";
 import { SubmissionStatusBadge } from "./shared/SubmissionStatusBadge";
@@ -27,6 +29,7 @@ export function StudioTopBar() {
     selectedMissionId,
     activeSubmission,
     nextPendingSubmission,
+    selectStudentInStudio,
     isGradingFullscreen,
     onToggleGradingFullscreen,
     onExitGradingFullscreen,
@@ -120,42 +123,49 @@ export function StudioTopBar() {
         )}
 
         {activeSubmission && onToggleGradingFullscreen && (
-          <button
-            type="button"
-            onClick={onToggleGradingFullscreen}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
-            title={
+          <Tooltip
+            content={
               isGradingFullscreen
-                ? "Thu nhỏ về giao diện chuẩn (ESC)"
-                : "Mở rộng toàn màn hình để vừa soi ảnh vừa chấm bài"
+                ? "Thu gọn giao diện (ESC)"
+                : "Chấm toàn màn hình"
             }
+            side="top"
           >
-            {isGradingFullscreen ? (
-              <>
-                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Thu gọn (ESC)</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Chấm toàn màn hình</span>
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={onToggleGradingFullscreen}
+              className={cn(
+                "inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors cursor-pointer shrink-0",
+                isGradingFullscreen
+                  ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+              )}
+            >
+              {isGradingFullscreen ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
+              )}
+            </button>
+          </Tooltip>
         )}
 
         {nextPendingSubmission && (
-          <Link
-            href={AppRoutes.TEACHER.STUDENT_GRADING(
-              selectedMissionId,
-              nextPendingSubmission.student_id
-            )}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#EAF2FF] hover:bg-[#0A62D6] text-[#0A62D6] hover:text-white border border-blue-200 text-xs font-bold transition-colors whitespace-nowrap"
-            title={`Chuyển sang chấm bài của ${nextPendingSubmission.student_name}`}
+          <Tooltip
+            content={`Chấm tiếp: ${nextPendingSubmission.student_name}`}
+            side="top"
           >
-            <span>Chấm học sinh tiếp theo</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-          </Link>
+            <button
+              type="button"
+              onClick={() =>
+                selectStudentInStudio(nextPendingSubmission.student_id)
+              }
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-bold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+            >
+              <span>Học sinh tiếp</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </Tooltip>
         )}
       </div>
     </div>

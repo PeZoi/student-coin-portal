@@ -34,7 +34,7 @@ async function StudentGradingDataContainer({
 
   return (
     <ManageSubmissionsView
-      key={`${id}-${studentId}`}
+      key={id}
       initialMissionId={id}
       initialStudentId={studentId}
       initialViewMode="studio"
