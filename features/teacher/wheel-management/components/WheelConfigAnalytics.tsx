@@ -3,18 +3,14 @@
 import { WHEEL_PRIZE_TYPES } from "@/constants/wheel";
 import { WheelSpinner } from "@/features/student/lucky-wheel/components/WheelSpinner";
 import {
-  Award,
   BarChart3,
   Coins,
-  Play,
-  RotateCcw,
-  RotateCw,
   Save,
   Settings,
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Undo2,
+  Undo2
 } from "lucide-react";
 import { useMemo } from "react";
 import { useWheelConfigContext } from "../contexts/WheelConfigContext";
@@ -42,11 +38,6 @@ export function WheelConfigAnalytics() {
 
   const {
     activeSlots,
-    isSpinning,
-    rotationAngle,
-    lastWonSlot,
-    handleTestSpin,
-    handleResetSimulator,
   } = simulator;
 
   // Tính toán các chỉ số kỳ vọng toán học trên mỗi lượt quay (Expected Value) từ cấu hình thực tế
@@ -320,63 +311,6 @@ export function WheelConfigAnalytics() {
           {/* Đĩa Vòng Quay Thử Nghiệm */}
           <div className="py-2 flex flex-col items-center justify-center">
             <WheelSpinner />
-
-            {/* Cụm nút điều khiển quay thử & đặt lại */}
-            <div className="mt-1.5 flex flex-col items-center gap-2 w-full">
-              <div className="flex items-center gap-2 flex-wrap justify-center">
-                <button
-                  type="button"
-                  onClick={handleTestSpin}
-                  disabled={isSpinning || activeSlots.length === 0}
-                  className={`inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm cursor-pointer ${
-                    isSpinning
-                      ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                      : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white hover:scale-[1.02] active:scale-98"
-                  }`}
-                >
-                  {isSpinning ? (
-                    <>
-                      <RotateCw className="w-4 h-4 animate-spin" />
-                      <span>Đang quay thử...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>Bấm Để Quay Thử</span>
-                    </>
-                  )}
-                </button>
-
-                {rotationAngle > 0 && !isSpinning && (
-                  <button
-                    type="button"
-                    onClick={handleResetSimulator}
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-98"
-                    title="Đặt lại kim chỉ và góc quay về trạng thái 0 độ ban đầu"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Đặt lại vị trí</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Khối hiển thị kết quả với chiều cao cố định (min-h-8) để không làm giật bố cục */}
-              <div className="min-h-8 flex items-center justify-center">
-                {lastWonSlot && !isSpinning ? (
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900 animate-in fade-in zoom-in-95">
-                    <Award className="w-3.5 h-3.5 text-[#0A62D6] shrink-0" />
-                    <span>Kết quả quay thử:</span>
-                    <span className="text-[#0A62D6] font-extrabold">
-                      {lastWonSlot.label}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-[11px] text-slate-400 font-medium">
-                    Nhấn nút &ldquo;QUAY THỬ NGHIỆM&rdquo; ở tâm vòng quay để kiểm tra xác suất
-                  </span>
-                )}
-              </div>
-            </div>
           </div>
         </div>
 
