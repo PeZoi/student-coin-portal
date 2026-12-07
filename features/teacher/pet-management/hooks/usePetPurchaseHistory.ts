@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
 import { TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import { CACHE_KEYS } from "@/constants";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import { usePetManagementContext } from "../contexts/PetManagementContext";
 import { petManagementService } from "../services/petManagementService";
 import { PetPurchaseItemType } from "../types";
@@ -16,8 +17,10 @@ export function usePetPurchaseHistory() {
     "all" | PetPurchaseItemType
   >("all");
   const [historyClassFilter, setHistoryClassFilter] = useState("all");
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyPageSize, setHistoryPageSize] = useState(10);
+  const [historyPage, setHistoryPage] = useState<number>(TABLE_PAGINATION_DEFAULTS.PAGE);
+  const [historyPageSize, setHistoryPageSize] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+  );
 
   const classOptions = useMemo<TeacherSelectOption[]>(
     () => [

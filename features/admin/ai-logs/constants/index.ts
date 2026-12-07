@@ -4,13 +4,8 @@ import {
   AiGradingTriggerSource,
   AiGradingTriggerSourceType,
 } from "@/constants/missions";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import { AiLogsPagePayload, AiLogsRangeFilter, AiLogsTab } from "../types";
-
-export const AI_LOGS_DEFAULT_PAGE = 1;
-export const AI_LOGS_DEFAULT_PAGE_SIZE = 20;
-export const AI_LOGS_MIN_PAGE_SIZE = 5;
-export const AI_LOGS_MAX_PAGE_SIZE = 50;
-export const AI_LOGS_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
 export const AI_LOGS_TABS = ["calls", "dismissed_errors"] as const;
 export const AI_LOGS_DEFAULT_TAB: AiLogsTab = "calls";
@@ -97,8 +92,8 @@ export const EMPTY_AI_LOGS_PAYLOAD: AiLogsPagePayload = {
     dismissRatePercent: 0,
   },
   pagination: {
-    page: AI_LOGS_DEFAULT_PAGE,
-    pageSize: AI_LOGS_DEFAULT_PAGE_SIZE,
+    page: TABLE_PAGINATION_DEFAULTS.PAGE,
+    pageSize: TABLE_PAGINATION_DEFAULTS.PAGE_SIZE,
     totalItems: 0,
     totalPages: 1,
   },

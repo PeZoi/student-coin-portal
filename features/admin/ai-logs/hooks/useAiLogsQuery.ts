@@ -2,9 +2,8 @@
 
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import {
-  AI_LOGS_DEFAULT_PAGE,
-  AI_LOGS_DEFAULT_PAGE_SIZE,
   AI_LOGS_DEFAULT_RANGE,
   AI_LOGS_DEFAULT_TAB,
   AI_LOGS_DETAIL_SWR_DEDUPE_MS,
@@ -60,8 +59,8 @@ export function useAiLogsQuery({
   const isMatchingInitialDefault = Boolean(
     initialData &&
       activeTab === AI_LOGS_DEFAULT_TAB &&
-      page === AI_LOGS_DEFAULT_PAGE &&
-      pageSize === AI_LOGS_DEFAULT_PAGE_SIZE &&
+      page === TABLE_PAGINATION_DEFAULTS.PAGE &&
+      pageSize === TABLE_PAGINATION_DEFAULTS.PAGE_SIZE &&
       debouncedSearch === "" &&
       statusFilter === "all" &&
       submissionTypeFilter === "all" &&

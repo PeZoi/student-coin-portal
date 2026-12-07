@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import { cn } from "@/lib/utils";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
 
@@ -34,11 +35,11 @@ export interface PaginationProps {
 export function Pagination({
   currentPage,
   totalPages,
-  pageSize = 10,
+  pageSize = TABLE_PAGINATION_DEFAULTS.PAGE_SIZE,
   totalItems,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [10, 20, 50],
+  pageSizeOptions = [...TABLE_PAGINATION_DEFAULTS.PAGE_SIZE_OPTIONS],
   itemLabel = "học sinh",
   className,
 }: PaginationProps) {

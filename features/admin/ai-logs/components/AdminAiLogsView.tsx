@@ -1,7 +1,7 @@
 "use client";
 
 import { Pagination } from "@/components/ui/Pagination";
-import { AI_LOGS_PAGE_SIZE_OPTIONS } from "../constants";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import { AiLogsProvider, useAiLogsContext } from "../contexts/AiLogsContext";
 import { AiLogsPagePayload } from "../types";
 import { AiCallsTable } from "./AiCallsTable";
@@ -65,7 +65,7 @@ function AdminAiLogsContent() {
               pageSize={pageSize}
               onPageChange={setCurrentPage}
               onPageSizeChange={handlePageSizeChange}
-              pageSizeOptions={[...AI_LOGS_PAGE_SIZE_OPTIONS]}
+              pageSizeOptions={[...TABLE_PAGINATION_DEFAULTS.PAGE_SIZE_OPTIONS]}
               itemLabel={
                 activeTab === "calls" ? "lượt gọi AI" : "lỗi bị bỏ qua"
               }

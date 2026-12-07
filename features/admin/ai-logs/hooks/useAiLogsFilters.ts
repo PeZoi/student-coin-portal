@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import {
-  AI_LOGS_DEFAULT_PAGE,
-  AI_LOGS_DEFAULT_PAGE_SIZE,
   AI_LOGS_DEFAULT_RANGE,
   AI_LOGS_DEFAULT_TAB,
   AI_LOGS_SEARCH_DEBOUNCE_MS,
@@ -37,8 +36,12 @@ export function useAiLogsFilters() {
     useState<AiLogErrorTypeFilter>("all");
   const [severityFilter, setSeverityFilter] =
     useState<AiLogSeverityFilter>("all");
-  const [currentPage, setCurrentPage] = useState<number>(AI_LOGS_DEFAULT_PAGE);
-  const [pageSize, setPageSize] = useState<number>(AI_LOGS_DEFAULT_PAGE_SIZE);
+  const [currentPage, setCurrentPage] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE
+  );
+  const [pageSize, setPageSize] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+  );
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,7 +56,7 @@ export function useAiLogsFilters() {
 
   const handleChangeTab = useCallback((tab: AiLogsTab) => {
     setActiveTab(tab);
-    setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+    setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
   }, []);
 
   const handleSearchChange = useCallback((value: string) => {
@@ -63,19 +66,19 @@ export function useAiLogsFilters() {
     }
     searchTimerRef.current = setTimeout(() => {
       setDebouncedSearch(value.trim());
-      setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+      setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
     }, AI_LOGS_SEARCH_DEBOUNCE_MS);
   }, []);
 
   const handleStatusFilterChange = useCallback((val: AiLogStatusFilter) => {
     setStatusFilter(val);
-    setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+    setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
   }, []);
 
   const handleSubmissionTypeFilterChange = useCallback(
     (val: AiLogSubmissionTypeFilter) => {
       setSubmissionTypeFilter(val);
-      setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+      setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
     },
     []
   );
@@ -83,32 +86,32 @@ export function useAiLogsFilters() {
   const handleTriggerSourceFilterChange = useCallback(
     (val: AiLogTriggerSourceFilter) => {
       setTriggerSourceFilter(val);
-      setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+      setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
     },
     []
   );
 
   const handleRangeFilterChange = useCallback((val: AiLogsRangeFilter) => {
     setRangeFilter(val);
-    setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+    setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
   }, []);
 
   const handleErrorTypeFilterChange = useCallback(
     (val: AiLogErrorTypeFilter) => {
       setErrorTypeFilter(val);
-      setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+      setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
     },
     []
   );
 
   const handleSeverityFilterChange = useCallback((val: AiLogSeverityFilter) => {
     setSeverityFilter(val);
-    setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+    setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
   }, []);
 
   const handlePageSizeChange = useCallback((nextSize: number) => {
     setPageSize(nextSize);
-    setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+    setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
   }, []);
 
   const handleResetFilters = useCallback(() => {
@@ -123,7 +126,7 @@ export function useAiLogsFilters() {
     setRangeFilter(AI_LOGS_DEFAULT_RANGE);
     setErrorTypeFilter("all");
     setSeverityFilter("all");
-    setCurrentPage(AI_LOGS_DEFAULT_PAGE);
+    setCurrentPage(TABLE_PAGINATION_DEFAULTS.PAGE);
   }, []);
 
   const hasActiveFilter = useMemo(() => {

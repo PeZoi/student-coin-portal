@@ -9,6 +9,7 @@ import {
 } from "@/features/teacher/class-management/types";
 import { normalizeText } from "@/lib/utils";
 import { parseDate } from "@/lib/date";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 
 interface UseClassFiltersProps {
   classesList: TeacherClassItem[];
@@ -26,8 +27,12 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
   const [sortDirection, setSortDirection] = useState<SortDirection>("none");
 
   // State phân trang (Pagination)
-  const [currentPage, setCurrentPageState] = useState<number>(1);
-  const [pageSize, setPageSizeState] = useState<number>(10);
+  const [currentPage, setCurrentPageState] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE
+  );
+  const [pageSize, setPageSizeState] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+  );
 
   // Đổi bộ lọc trạng thái và tự động gọi hook ngoài (xóa selection) & reset về trang 1
   const setStatusFilter = useCallback(

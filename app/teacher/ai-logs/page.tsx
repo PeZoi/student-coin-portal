@@ -1,10 +1,9 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { UserRole } from "@/constants";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import { requireAuth } from "@/lib/auth/guard";
 import {
-  AI_LOGS_DEFAULT_PAGE,
-  AI_LOGS_DEFAULT_PAGE_SIZE,
   AI_LOGS_DEFAULT_RANGE,
   AI_LOGS_DEFAULT_TAB,
 } from "@/features/admin/ai-logs/constants";
@@ -25,8 +24,8 @@ async function AiLogsDataContainer() {
   await requireAuth([UserRole.ADMIN]);
   const initialData = await getAdminAiLogsServer({
     tab: AI_LOGS_DEFAULT_TAB,
-    page: AI_LOGS_DEFAULT_PAGE,
-    pageSize: AI_LOGS_DEFAULT_PAGE_SIZE,
+    page: TABLE_PAGINATION_DEFAULTS.PAGE,
+    pageSize: TABLE_PAGINATION_DEFAULTS.PAGE_SIZE,
     search: "",
     status: "all",
     submissionType: "all",

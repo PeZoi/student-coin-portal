@@ -1,7 +1,8 @@
 import { MissionSubmissionType, AiGradingErrorType } from "@/constants";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import { MissionQuickTemplate } from "../types";
 
-export const DEFAULT_MISSION_PAGE_SIZE = 10;
+export const DEFAULT_MISSION_PAGE_SIZE: number = TABLE_PAGINATION_DEFAULTS.PAGE_SIZE;
 
 /**
  * Hằng số đường dẫn hình ảnh icon theo hình thức nộp bài

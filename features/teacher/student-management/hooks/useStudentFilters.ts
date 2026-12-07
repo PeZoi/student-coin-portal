@@ -11,6 +11,7 @@ import { calculateLockRemainingText } from "@/features/teacher/student-managemen
 import { useMinuteTicker } from "./useMinuteTicker";
 import { normalizeText } from "@/lib/utils";
 import { parseDateTime } from "@/lib/date";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 
 interface UseStudentFiltersProps {
   studentsList: StudentItem[];
@@ -33,8 +34,12 @@ export function useStudentFilters({
   const [sortDirection, setSortDirection] = useState<SortDirection>("none");
 
   // State phân trang (Pagination)
-  const [currentPage, setCurrentPageState] = useState<number>(1);
-  const [pageSize, setPageSizeState] = useState<number>(10);
+  const [currentPage, setCurrentPageState] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE
+  );
+  const [pageSize, setPageSizeState] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+  );
 
   // Đổi bộ lọc và tự động xóa checkbox chọn hàng loạt & reset về trang 1
   const setStatusFilter = useCallback(

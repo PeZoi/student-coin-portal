@@ -10,6 +10,7 @@ import {
   SortOrder,
 } from "../types";
 import { ExchangeRequestStatus } from "@/constants/rewards";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 
 export interface UseRewardFiltersProps {
   requests: TeacherExchangeRequestItem[];
@@ -41,8 +42,12 @@ export function useRewardFilters({
   const [sortOrder, setSortOrder] = useState<SortOrder>("none");
 
   // 3. Phân trang (Pagination)
-  const [currentPage, setCurrentPageState] = useState(1);
-  const [pageSize, setPageSizeState] = useState(10);
+  const [currentPage, setCurrentPageState] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE
+  );
+  const [pageSize, setPageSizeState] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+  );
 
   const resetPage = useCallback(() => {
     setCurrentPageState(1);

@@ -6,27 +6,24 @@ import {
   ALL_AI_GRADING_TRIGGER_SOURCES,
   ALL_MISSION_SUBMISSION_TYPES,
 } from "@/constants/missions";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import {
-  AI_LOGS_DEFAULT_PAGE,
-  AI_LOGS_DEFAULT_PAGE_SIZE,
   AI_LOGS_DEFAULT_RANGE,
   AI_LOGS_DEFAULT_TAB,
-  AI_LOGS_MAX_PAGE_SIZE,
   AI_LOGS_MAX_SEARCH_LENGTH,
-  AI_LOGS_MIN_PAGE_SIZE,
   AI_LOGS_RANGES,
   AI_LOGS_TABS,
 } from "../constants";
 
 export const aiLogsQuerySchema = z.object({
   tab: z.enum(AI_LOGS_TABS).default(AI_LOGS_DEFAULT_TAB),
-  page: z.coerce.number().int().min(1).default(AI_LOGS_DEFAULT_PAGE),
+  page: z.coerce.number().int().min(1).default(TABLE_PAGINATION_DEFAULTS.PAGE),
   pageSize: z.coerce
     .number()
     .int()
-    .min(AI_LOGS_MIN_PAGE_SIZE)
-    .max(AI_LOGS_MAX_PAGE_SIZE)
-    .default(AI_LOGS_DEFAULT_PAGE_SIZE),
+    .min(TABLE_PAGINATION_DEFAULTS.MIN_PAGE_SIZE)
+    .max(TABLE_PAGINATION_DEFAULTS.MAX_PAGE_SIZE)
+    .default(TABLE_PAGINATION_DEFAULTS.PAGE_SIZE),
   search: z.string().trim().max(AI_LOGS_MAX_SEARCH_LENGTH).default(""),
   status: z
     .enum(["all", ...ALL_AI_GRADING_LOG_STATUSES])

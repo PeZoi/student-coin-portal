@@ -10,6 +10,17 @@ import {
  */
 
 /**
+ * Cấu hình phân trang dùng chung cho toàn bộ các bảng dữ liệu (Tables)
+ */
+export const TABLE_PAGINATION_DEFAULTS = {
+  PAGE: 1,
+  PAGE_SIZE: 10,
+  MIN_PAGE_SIZE: 5,
+  MAX_PAGE_SIZE: 100,
+  PAGE_SIZE_OPTIONS: [10, 20, 50] as readonly number[],
+} as const;
+
+/**
  * Thời gian sống mặc định của In-Memory Cache trên Server: 5 phút (300.000 ms)
  */
 export const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;

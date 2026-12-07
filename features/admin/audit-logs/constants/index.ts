@@ -1,4 +1,5 @@
 import { AuthFailureReason } from "@/constants/auth";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import {
   ActivityScope,
   AuditLogsPagePayload,
@@ -7,9 +8,10 @@ import {
   LogUserRole,
 } from "../types";
 
-export const AUDIT_LOGS_DEFAULT_PAGE = 1;
-export const AUDIT_LOGS_DEFAULT_PAGE_SIZE = 10;
-export const AUDIT_LOGS_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+export const AUDIT_LOGS_DEFAULT_PAGE = TABLE_PAGINATION_DEFAULTS.PAGE;
+export const AUDIT_LOGS_DEFAULT_PAGE_SIZE = TABLE_PAGINATION_DEFAULTS.PAGE_SIZE;
+export const AUDIT_LOGS_PAGE_SIZE_OPTIONS =
+  TABLE_PAGINATION_DEFAULTS.PAGE_SIZE_OPTIONS;
 
 export const ROLE_LABELS: Record<LogUserRole, string> = {
   student: "Học sinh",
