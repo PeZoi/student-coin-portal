@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase/db";
 
 const markReadSchema = z
   .object({
-    notificationId: z.string().uuid("Mã thông báo không hợp lệ.").optional(),
+    notificationId: z.string().trim().min(1, "Mã thông báo không hợp lệ.").optional(),
     markAll: z.boolean().optional(),
   })
   .refine((val) => Boolean(val.notificationId) || Boolean(val.markAll), {

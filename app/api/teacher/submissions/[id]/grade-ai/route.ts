@@ -1,6 +1,6 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import { HttpStatus } from "@/constants/http";
+import { AiGradingTriggerSource, HttpStatus } from "@/constants";
 import { gradeHomeworkSubmissionById } from "@/lib/ai/submissionAiGrader";
 import { assertTeacherCanGradeSubmissionsServer } from "@/features/teacher/submission-management/services/submissionServerService";
 
@@ -33,7 +33,11 @@ export async function POST(req: Request, { params }: RouteParams) {
       return apiError(permission.message, permission.status);
     }
 
-    const result = await gradeHomeworkSubmissionById(id, { force: true });
+    const result = await gradeHomeworkSubmissionById(id, {
+      force: true,
+      triggerSource: AiGradingTriggerSource.TEACHER_MANUAL,
+      triggeredBy: auth.session.userId,
+    });
 
     if (!result.success) {
       return apiError(

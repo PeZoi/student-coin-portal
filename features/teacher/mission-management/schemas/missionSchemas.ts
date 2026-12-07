@@ -56,7 +56,7 @@ export const createMissionSchema = z
       .min(10, "Hạn chót nộp bài không hợp lệ"),
     is_active: z.boolean().default(DEFAULT_MISSION_FORM_VALUES.IS_ACTIVE),
     assigned_class_ids: z
-      .array(z.string().uuid("ID lớp học không hợp lệ"))
+      .array(z.string().trim().min(1, "ID lớp học không hợp lệ"))
       .default([]),
     grading_focus: z
       .array(aiGradingErrorTypeSchema)
@@ -79,7 +79,7 @@ export const createMissionSchema = z
       .min(0, "Mốc điểm tự động duyệt không nhỏ hơn 0")
       .max(10, "Mốc điểm tự động duyệt tối đa 10")
       .default(DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_MIN_SCORE),
-    ai_prompt_template_id: z.string().uuid().optional().nullable(),
+    ai_prompt_template_id: z.string().trim().min(1).optional().nullable(),
   })
   .refine((data) => data.min_reward_coins <= data.max_reward_coins, {
     message: "Xu thưởng tối thiểu không được lớn hơn xu thưởng tối đa",
@@ -100,7 +100,7 @@ export const updateMissionSchema = z
     max_reward_coins: z.coerce.number().int().positive().optional(),
     due_at: z.string().min(10).optional(),
     is_active: z.boolean().optional(),
-    assigned_class_ids: z.array(z.string().uuid()).optional(),
+    assigned_class_ids: z.array(z.string().trim().min(1)).optional(),
     grading_focus: z.array(aiGradingErrorTypeSchema).optional(),
     custom_ai_prompt: z.string().trim().optional().nullable(),
     allow_late_submission: z.boolean().optional(),
@@ -108,7 +108,7 @@ export const updateMissionSchema = z
     auto_approve_enabled: z.boolean().optional(),
     auto_approve_operator: autoApproveOperatorSchema.optional(),
     auto_approve_min_score: z.coerce.number().min(0).max(10).optional(),
-    ai_prompt_template_id: z.string().uuid().optional().nullable(),
+    ai_prompt_template_id: z.string().trim().min(1).optional().nullable(),
   })
   .refine(
     (data) => {
@@ -149,7 +149,7 @@ export const batchMissionActionSchema = z.object({
     "delete_permanent",
   ]),
   ids: z
-    .array(z.string().uuid("ID bài tập không hợp lệ"))
+    .array(z.string().trim().min(1, "ID bài tập không hợp lệ"))
     .min(1, "Vui lòng chọn ít nhất một bài tập"),
 });
 

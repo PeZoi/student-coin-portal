@@ -45,6 +45,7 @@ export const AppRoutes = {
     WHEEL_CONFIG: "/teacher/wheel-config",
     LEADERBOARD_CONFIG: "/teacher/leaderboard-config",
     PET_MANAGEMENT: "/teacher/pet-management",
+    AI_LOGS: "/teacher/ai-logs",
     AUDIT_LOGS: "/teacher/audit-logs",
   },
 
@@ -170,12 +171,15 @@ export const AppRoutes = {
     ADMIN: {
       SYSTEM_SETTINGS: "/api/admin/system-settings",
       SYSTEM_SETTINGS_TEST_AI: "/api/admin/system-settings/test-ai",
+      AI_LOGS: "/api/admin/ai-logs",
+      AI_LOG_DETAIL: (id: string) => `/api/admin/ai-logs/${id}`,
       AUDIT_LOGS: "/api/admin/audit-logs",
     },
     CRON: {
       PREFIX: "/api/cron/",
       CLOSE_LEADERBOARD: "/api/cron/close-leaderboard",
       RETRY_AI_GRADING: "/api/cron/retry-ai-grading",
+      CLEANUP_AI_LOGS: "/api/cron/cleanup-ai-logs",
     },
   },
 } as const;

@@ -306,6 +306,42 @@ export const ALL_AI_GRADING_STATUSES: readonly AiGradingStatus[] = [
 ] as const;
 
 /**
+ * 6c. Trạng thái & Nguồn kích hoạt trong Nhật ký chấm AI (`public.ai_grading_logs`)
+ */
+export const AiGradingLogStatus = {
+  COMPLETED: "completed",
+  UNREADABLE: "unreadable",
+  FAILED: "failed",
+} as const;
+
+export type AiGradingLogStatusType =
+  (typeof AiGradingLogStatus)[keyof typeof AiGradingLogStatus];
+
+export const ALL_AI_GRADING_LOG_STATUSES: readonly AiGradingLogStatusType[] = [
+  AiGradingLogStatus.COMPLETED,
+  AiGradingLogStatus.UNREADABLE,
+  AiGradingLogStatus.FAILED,
+] as const;
+
+export const AiGradingTriggerSource = {
+  STUDENT_SUBMIT_AFTER: "student_submit_after",
+  TEACHER_MANUAL: "teacher_manual",
+  TEACHER_BATCH: "teacher_batch",
+  CRON_RETRY: "cron_retry",
+} as const;
+
+export type AiGradingTriggerSourceType =
+  (typeof AiGradingTriggerSource)[keyof typeof AiGradingTriggerSource];
+
+export const ALL_AI_GRADING_TRIGGER_SOURCES: readonly AiGradingTriggerSourceType[] =
+  [
+    AiGradingTriggerSource.STUDENT_SUBMIT_AFTER,
+    AiGradingTriggerSource.TEACHER_MANUAL,
+    AiGradingTriggerSource.TEACHER_BATCH,
+    AiGradingTriggerSource.CRON_RETRY,
+  ] as const;
+
+/**
  * 7. Cấu hình mặc định khi tạo mới bài tập
  */
 export type AutoApproveOperator = "gte" | "gt";

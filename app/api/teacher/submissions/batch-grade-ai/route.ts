@@ -1,3 +1,4 @@
+import { AiGradingTriggerSource } from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
@@ -55,7 +56,11 @@ export async function POST(req: Request) {
       const chunk = uniqueIds.slice(i, i + concurrency);
       const chunkResults = await Promise.all(
         chunk.map((submissionId) =>
-          gradeHomeworkSubmissionById(submissionId, { force: false })
+          gradeHomeworkSubmissionById(submissionId, {
+            force: false,
+            triggerSource: AiGradingTriggerSource.TEACHER_BATCH,
+            triggeredBy: auth.session.userId,
+          })
         )
       );
       allResults.push(...chunkResults);

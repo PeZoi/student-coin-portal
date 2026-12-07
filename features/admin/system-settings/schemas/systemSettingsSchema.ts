@@ -84,7 +84,7 @@ export const aiGradingSettingsSchema = z.object({
 });
 
 export const aiPromptTemplateSchema = z.object({
-  id: z.string().uuid().nullable(),
+  id: z.string().trim().min(1).nullable(),
   promptCode: z.enum([
     MissionSubmissionType.PLATFORM_PROOF,
     MissionSubmissionType.SUBJECTIVE_WRITING,

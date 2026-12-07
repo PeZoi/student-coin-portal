@@ -21,6 +21,7 @@ import {
 	CircleDot,
 	ShieldAlert,
 	PawPrint,
+	Bot,
 } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
@@ -278,6 +279,11 @@ export function TeacherSidebar({
 			label: "Cấu hình Hệ thống",
 			href: AppRoutes.TEACHER.SYSTEM_SETTINGS,
 			icon: Sliders,
+		},
+		{
+			label: "Nhật ký AI Chấm bài",
+			href: AppRoutes.TEACHER.AI_LOGS,
+			icon: Bot,
 		},
 		{
 			label: "Nhật ký An ninh & Logs",

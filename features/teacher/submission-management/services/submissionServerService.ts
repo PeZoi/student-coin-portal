@@ -24,13 +24,6 @@ import {
   TeacherGradingSubmissionItem,
 } from "../types";
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isValidUuid(value: string | null | undefined): value is string {
-  return typeof value === "string" && UUID_REGEX.test(value.trim());
-}
-
 function normalizeClassIdParam(classId?: string | null): string | null {
   if (!classId) return null;
   const trimmed = classId.trim();
@@ -42,7 +35,7 @@ function normalizeClassIdParam(classId?: string | null): string | null {
   ) {
     return null;
   }
-  return isValidUuid(trimmed) ? trimmed : null;
+  return trimmed;
 }
 
 interface AuthorizedClassScope {
@@ -355,7 +348,7 @@ export async function getMissionSubmissionDetailServer(
   requestedClassId?: string | null
 ): Promise<MissionSubmissionDetailPayload | null> {
   try {
-    if (!isValidUuid(missionId)) {
+    if (!missionId || !missionId.trim()) {
       return null;
     }
 
@@ -767,7 +760,9 @@ export async function assertTeacherCanGradeSubmissionsServer(
   | { ok: true }
   | { ok: false; status: HttpStatusCode; message: string }
 > {
-  const validIds = submissionIds.filter((id) => isValidUuid(id));
+  const validIds = submissionIds
+    .map((id) => (typeof id === "string" ? id.trim() : ""))
+    .filter((id) => id.length > 0);
   if (validIds.length === 0 || validIds.length !== submissionIds.length) {
     return {
       ok: false,

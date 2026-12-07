@@ -77,7 +77,7 @@ export type RejectSubmissionPayload = z.infer<typeof rejectSubmissionSchema>;
  */
 export const batchApproveSubmissionsSchema = z.object({
   submission_ids: z
-    .array(z.string().uuid("Mã bài nộp không đúng định dạng UUID."))
+    .array(z.string().trim().min(1, "Mã bài nộp không hợp lệ."))
     .min(1, "Vui lòng chọn ít nhất 1 bài nộp hợp lệ để duyệt nhanh."),
   teacher_feedback: z
     .string()
@@ -95,7 +95,7 @@ export type BatchApproveSubmissionsPayload = z.infer<
  */
 export const batchGradeAiSubmissionsSchema = z.object({
   submission_ids: z
-    .array(z.string().uuid("Mã bài nộp không đúng định dạng UUID."))
+    .array(z.string().trim().min(1, "Mã bài nộp không hợp lệ."))
     .min(1, "Vui lòng chọn ít nhất 1 bài nộp cần chấm bằng AI.")
     .max(
       SUBMISSION_GRADING_CONFIG.MAX_BATCH_AI_GRADE_COUNT,

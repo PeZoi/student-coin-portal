@@ -1,6 +1,11 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { verifyCronAuthorization } from "@/lib/auth/guard";
-import { AiGradingStatus, HttpStatus, SubmissionApprovalStatus } from "@/constants";
+import {
+  AiGradingStatus,
+  AiGradingTriggerSource,
+  HttpStatus,
+  SubmissionApprovalStatus,
+} from "@/constants";
 import { supabase } from "@/lib/supabase/db";
 import {
   gradeHomeworkSubmissionById,
@@ -73,7 +78,11 @@ async function handleRetryAiGrading(req: Request) {
         continue;
       }
 
-      const res = await gradeHomeworkSubmissionById(row.id, { force: true });
+      const res = await gradeHomeworkSubmissionById(row.id, {
+        force: true,
+        triggerSource: AiGradingTriggerSource.CRON_RETRY,
+        triggeredBy: null,
+      });
       results.push(res);
     }
 

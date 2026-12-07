@@ -3,7 +3,11 @@ import { normalizeStringList } from "@/lib/utils";
 import {
   AI_GRADING_ERROR_TYPE_LABELS,
   AiGradingErrorType,
+  AiGradingLogStatus,
+  AiGradingLogStatusType,
   AiGradingStatus,
+  AiGradingTriggerSource,
+  AiGradingTriggerSourceType,
   AutoApproveOperator,
   MissionSubmissionType,
   MissionSubmissionTypeValue,
@@ -53,9 +57,14 @@ interface JoinedMissionRow {
   auto_approve_min_score: number | null;
 }
 
+interface JoinedStudentRow {
+  full_name: string | null;
+}
+
 interface SubmissionContextRow {
   id: string;
   mission_id: string;
+  student_id: string;
   submission_type: string;
   proof_image_urls: unknown;
   student_note: string | null;
@@ -64,15 +73,105 @@ interface SubmissionContextRow {
   ai_grading_status: string;
   updated_at: string | null;
   missions: JoinedMissionRow | JoinedMissionRow[] | null;
+  student: JoinedStudentRow | JoinedStudentRow[] | null;
 }
 
 const PROCESSING_LOCK_WINDOW_MS = 3 * 60 * 1000;
 
-function unwrapMission(
-  raw: JoinedMissionRow | JoinedMissionRow[] | null
-): JoinedMissionRow | null {
+function unwrapSingle<T>(raw: T | T[] | null): T | null {
   if (!raw) return null;
   return Array.isArray(raw) ? (raw[0] ?? null) : raw;
+}
+
+interface AiGradingLogInsertParams {
+  submissionId: string;
+  missionId: string;
+  studentId: string;
+  triggeredBy: string | null;
+  studentNameSnapshot: string | null;
+  missionTitleSnapshot: string;
+  triggerSource: AiGradingTriggerSourceType;
+  submissionType: MissionSubmissionTypeValue;
+  status: AiGradingLogStatusType;
+  modelName: string;
+  thinkingMode: string;
+  temperature: number | null;
+  maxTokens: number | null;
+  promptTemplateId: string | null;
+  templateNameSnapshot: string | null;
+  promptSent: string;
+  proofImageUrls: readonly string[];
+  httpStatus: number | null;
+  attempt: number;
+  durationMs: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+  readable: boolean | null;
+  aiScore: number | null;
+  correctCount: number | null;
+  totalQuestions: number | null;
+  errorsCount: number;
+  autoApproved: boolean;
+  errorMessage: string | null;
+  rawResponseText: string | null;
+  parsedResponse: Record<string, unknown> | null;
+}
+
+async function insertAiGradingLog(
+  params: AiGradingLogInsertParams
+): Promise<void> {
+  try {
+    const { error } = await supabase.from("ai_grading_logs").insert({
+      submission_id: params.submissionId,
+      mission_id: params.missionId,
+      student_id: params.studentId,
+      triggered_by: params.triggeredBy,
+      student_name_snapshot: params.studentNameSnapshot,
+      mission_title_snapshot: params.missionTitleSnapshot,
+      trigger_source: params.triggerSource,
+      submission_type: params.submissionType,
+      status: params.status,
+      model_name: params.modelName,
+      thinking_mode: params.thinkingMode,
+      temperature: params.temperature,
+      max_tokens: params.maxTokens,
+      prompt_template_id: params.promptTemplateId,
+      template_name_snapshot: params.templateNameSnapshot,
+      prompt_sent: params.promptSent,
+      image_count: params.proofImageUrls.length,
+      proof_image_urls: params.proofImageUrls,
+      http_status: params.httpStatus,
+      attempt: params.attempt,
+      duration_ms: Math.max(0, Math.round(params.durationMs)),
+      prompt_tokens: params.promptTokens,
+      completion_tokens: params.completionTokens,
+      total_tokens: params.totalTokens,
+      readable: params.readable,
+      ai_score: params.aiScore,
+      correct_count: params.correctCount,
+      total_questions: params.totalQuestions,
+      errors_count: params.errorsCount,
+      auto_approved: params.autoApproved,
+      error_message: params.errorMessage
+        ? params.errorMessage.slice(0, 1000)
+        : null,
+      raw_response_text: params.rawResponseText
+        ? params.rawResponseText.slice(0, 30000)
+        : null,
+      parsed_response: params.parsedResponse,
+    });
+
+    if (error) {
+      console.warn(
+        `[AI Log] Không thể ghi ai_grading_logs (${params.submissionId}):`,
+        error.message
+      );
+    }
+  } catch (err: unknown) {
+    const error = err instanceof Error ? err : new Error(String(err));
+    console.warn("[AI Log] Ngoại lệ khi ghi ai_grading_logs:", error.message);
+  }
 }
 
 function buildCombinedPrompt(params: {
@@ -235,23 +334,48 @@ async function markSubmissionAiFailed(
     .eq("approval_status", SubmissionApprovalStatus.PENDING_APPROVAL);
 }
 
+export interface GradeSubmissionAiOptions {
+  force?: boolean;
+  triggerSource?: AiGradingTriggerSourceType;
+  triggeredBy?: string | null;
+}
+
 /**
  * Core Server Grader: Chấm bài tập bằng AI Vision từ dữ liệu thật trong DB & Cloudflare R2
  * - Dùng chung cho Next.js `after()` lúc học sinh nộp bài, nút "Chấm lại AI" của giáo viên, và Cronjob Fallback
- * - Luôn an toàn tuyệt đối (không ném unhandled error), có chống Race Condition
+ * - Luôn an toàn tuyệt đối (không ném unhandled error), có chống Race Condition và ghi Log AI chi tiết
  */
 export async function gradeHomeworkSubmissionById(
   submissionId: string,
-  options?: { force?: boolean }
+  options?: GradeSubmissionAiOptions
 ): Promise<GradeSubmissionAiResult> {
+  const triggerSource: AiGradingTriggerSourceType =
+    options?.triggerSource ?? AiGradingTriggerSource.STUDENT_SUBMIT_AFTER;
+  const triggeredBy: string | null = options?.triggeredBy ?? null;
+  let earlyLogContext: Omit<
+    AiGradingLogInsertParams,
+    | "status"
+    | "readable"
+    | "aiScore"
+    | "correctCount"
+    | "totalQuestions"
+    | "errorsCount"
+    | "autoApproved"
+    | "errorMessage"
+    | "rawResponseText"
+    | "parsedResponse"
+  > | null = null;
+  let hasLoggedAttempt = false;
+
   try {
-    // 1. Tải thông tin bài nộp + bài tập tương ứng
+    // 1. Tải thông tin bài nộp + bài tập + tên học sinh
     const { data: rawSub, error: fetchError } = await supabase
       .from("homework_submissions")
       .select(
         `
         id,
         mission_id,
+        student_id,
         submission_type,
         proof_image_urls,
         student_note,
@@ -273,6 +397,9 @@ export async function gradeHomeworkSubmissionById(
           auto_approve_enabled,
           auto_approve_operator,
           auto_approve_min_score
+        ),
+        student:users!homework_submissions_student_id_fkey (
+          full_name
         )
       `
       )
@@ -290,7 +417,9 @@ export async function gradeHomeworkSubmissionById(
     }
 
     const sub = rawSub as unknown as SubmissionContextRow;
-    const mission = unwrapMission(sub.missions);
+    const mission = unwrapSingle(sub.missions);
+    const studentInfo = unwrapSingle(sub.student);
+    const studentNameSnapshot = studentInfo?.full_name?.trim() || null;
 
     if (!mission) {
       return {
@@ -389,10 +518,51 @@ export async function gradeHomeworkSubmissionById(
       ),
     ]);
 
+    earlyLogContext = {
+      submissionId,
+      missionId: mission.id,
+      studentId: sub.student_id,
+      triggeredBy,
+      studentNameSnapshot,
+      missionTitleSnapshot: mission.title,
+      triggerSource,
+      submissionType,
+      modelName: aiConfig.model_name || "unknown",
+      thinkingMode: aiConfig.thinking_mode || "off",
+      temperature: promptTemplate.temperature,
+      maxTokens: promptTemplate.maxTokens,
+      promptTemplateId: promptTemplate.id,
+      templateNameSnapshot: promptTemplate.templateName,
+      promptSent: "(Lỗi xảy ra ở bước chuẩn bị trước khi gọi AI)",
+      proofImageUrls: proofUrls,
+      httpStatus: null,
+      attempt: 1,
+      durationMs: 0,
+      promptTokens: null,
+      completionTokens: null,
+      totalTokens: null,
+    };
+
     if (!aiConfig.api_url || !aiConfig.api_key) {
       const configMsg =
         "Hệ thống chưa cấu hình đầy đủ URL hoặc API Key cho trợ lý AI.";
-      await markSubmissionAiFailed(submissionId, configMsg);
+      hasLoggedAttempt = true;
+      await Promise.all([
+        markSubmissionAiFailed(submissionId, configMsg),
+        insertAiGradingLog({
+          ...earlyLogContext,
+          status: AiGradingLogStatus.FAILED,
+          readable: null,
+          aiScore: null,
+          correctCount: null,
+          totalQuestions: null,
+          errorsCount: 0,
+          autoApproved: false,
+          errorMessage: configMsg,
+          rawResponseText: null,
+          parsedResponse: null,
+        }),
+      ]);
       return {
         success: false,
         submissionId,
@@ -412,6 +582,7 @@ export async function gradeHomeworkSubmissionById(
       mission,
       feedbackStyleGuide: aiConfig.feedback_style_guide,
     });
+    earlyLogContext.promptSent = combinedPrompt;
 
     const aiOutput = await callAiChatCompletionWithRetry({
       apiUrl: aiConfig.api_url,
@@ -425,11 +596,53 @@ export async function gradeHomeworkSubmissionById(
       timeoutMs: aiConfig.timeout_seconds * 1000,
     });
 
+    const buildLogBase = () => ({
+      submissionId,
+      missionId: mission.id,
+      studentId: sub.student_id,
+      triggeredBy,
+      studentNameSnapshot,
+      missionTitleSnapshot: mission.title,
+      triggerSource,
+      submissionType,
+      modelName: aiConfig.model_name,
+      thinkingMode: aiConfig.thinking_mode,
+      temperature: promptTemplate.temperature,
+      maxTokens: promptTemplate.maxTokens,
+      promptTemplateId: promptTemplate.id,
+      templateNameSnapshot: promptTemplate.templateName,
+      promptSent: combinedPrompt,
+      proofImageUrls: proofUrls,
+      httpStatus: aiOutput.rawResult.status,
+      attempt: aiOutput.attempt,
+      durationMs: aiOutput.rawResult.ms,
+      promptTokens: aiOutput.rawResult.usage?.prompt_tokens ?? null,
+      completionTokens: aiOutput.rawResult.usage?.completion_tokens ?? null,
+      totalTokens: aiOutput.rawResult.usage?.total_tokens ?? null,
+    });
+
     if (!aiOutput.success || !aiOutput.data) {
       const failMsg =
         aiOutput.errorMessage ||
         "AI không trả về kết quả phân tích hợp lệ.";
-      await markSubmissionAiFailed(submissionId, failMsg);
+      hasLoggedAttempt = true;
+      await Promise.all([
+        markSubmissionAiFailed(submissionId, failMsg),
+        insertAiGradingLog({
+          ...buildLogBase(),
+          status: AiGradingLogStatus.FAILED,
+          readable: null,
+          aiScore: null,
+          correctCount: null,
+          totalQuestions: null,
+          errorsCount: 0,
+          autoApproved: false,
+          errorMessage: failMsg,
+          rawResponseText:
+            aiOutput.rawResult.content || aiOutput.rawResult.rawError || null,
+          parsedResponse: null,
+        }),
+      ]);
       return {
         success: false,
         submissionId,
@@ -472,6 +685,21 @@ export async function gradeHomeworkSubmissionById(
         : "Ảnh bài làm bị mờ hoặc không nhận diện được chữ viết tay.";
       const unreadableReason = data.unreadableReason?.trim() || defaultReason;
 
+      hasLoggedAttempt = true;
+      await insertAiGradingLog({
+        ...buildLogBase(),
+        status: AiGradingLogStatus.UNREADABLE,
+        readable: false,
+        aiScore: null,
+        correctCount: null,
+        totalQuestions: null,
+        errorsCount: 0,
+        autoApproved: false,
+        errorMessage: unreadableReason,
+        rawResponseText: aiOutput.rawResult.content || null,
+        parsedResponse: data as Record<string, unknown>,
+      });
+
       return markSubmissionUnreadable({
         submissionId,
         unreadableReason,
@@ -503,11 +731,28 @@ export async function gradeHomeworkSubmissionById(
         parsedCorrect === null ||
         parsedCorrect < 0
       ) {
+        const unreadableReason =
+          data.unreadableReason?.trim() ||
+          "AI chưa trích xuất được rõ số câu đúng và tổng số câu trên ảnh minh chứng.";
+
+        hasLoggedAttempt = true;
+        await insertAiGradingLog({
+          ...buildLogBase(),
+          status: AiGradingLogStatus.UNREADABLE,
+          readable: false,
+          aiScore: null,
+          correctCount: null,
+          totalQuestions: null,
+          errorsCount: 0,
+          autoApproved: false,
+          errorMessage: unreadableReason,
+          rawResponseText: aiOutput.rawResult.content || null,
+          parsedResponse: data as Record<string, unknown>,
+        });
+
         return markSubmissionUnreadable({
           submissionId,
-          unreadableReason:
-            data.unreadableReason?.trim() ||
-            "AI chưa trích xuất được rõ số câu đúng và tổng số câu trên ảnh minh chứng.",
+          unreadableReason,
           modelName: aiConfig.model_name,
           ms: aiOutput.rawResult.ms,
           attempt: aiOutput.attempt,
@@ -626,6 +871,21 @@ export async function gradeHomeworkSubmissionById(
         }
       }
 
+      hasLoggedAttempt = true;
+      await insertAiGradingLog({
+        ...buildLogBase(),
+        status: AiGradingLogStatus.COMPLETED,
+        readable: true,
+        aiScore,
+        correctCount,
+        totalQuestions,
+        errorsCount: 0,
+        autoApproved,
+        errorMessage: null,
+        rawResponseText: aiOutput.rawResult.content || null,
+        parsedResponse: rawResponsePayload,
+      });
+
       return {
         success: true,
         submissionId,
@@ -717,23 +977,39 @@ export async function gradeHomeworkSubmissionById(
       }
     }
 
-    await supabase
-      .from("homework_submissions")
-      .update({
+    hasLoggedAttempt = true;
+    await Promise.all([
+      supabase
+        .from("homework_submissions")
+        .update({
+          readable: true,
+          unreadable_reason: null,
+          ai_score: aiScore,
+          correct_count: null,
+          total_questions: null,
+          ai_suggested_coins: aiSuggestedCoins,
+          ai_raw_response: rawResponsePayload,
+          ai_grading_status: AiGradingStatus.COMPLETED,
+          ai_grading_error: null,
+          ai_graded_at: nowIso,
+          ai_model_used: aiConfig.model_name,
+        })
+        .eq("id", submissionId)
+        .eq("approval_status", SubmissionApprovalStatus.PENDING_APPROVAL),
+      insertAiGradingLog({
+        ...buildLogBase(),
+        status: AiGradingLogStatus.COMPLETED,
         readable: true,
-        unreadable_reason: null,
-        ai_score: aiScore,
-        correct_count: null,
-        total_questions: null,
-        ai_suggested_coins: aiSuggestedCoins,
-        ai_raw_response: rawResponsePayload,
-        ai_grading_status: AiGradingStatus.COMPLETED,
-        ai_grading_error: null,
-        ai_graded_at: nowIso,
-        ai_model_used: aiConfig.model_name,
-      })
-      .eq("id", submissionId)
-      .eq("approval_status", SubmissionApprovalStatus.PENDING_APPROVAL);
+        aiScore,
+        correctCount: null,
+        totalQuestions: null,
+        errorsCount: normalizedErrors.length,
+        autoApproved: false,
+        errorMessage: null,
+        rawResponseText: aiOutput.rawResult.content || null,
+        parsedResponse: rawResponsePayload,
+      }),
+    ]);
 
     return {
       success: true,
@@ -746,14 +1022,31 @@ export async function gradeHomeworkSubmissionById(
     };
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
+    const errMsg =
+      error.message || "Đã xảy ra lỗi không xác định khi AI chấm bài.";
     console.error(
       `[AI Grader] Ngoại lệ khi chấm bài ${submissionId}:`,
-      error.message
+      errMsg
     );
-    await markSubmissionAiFailed(
-      submissionId,
-      error.message || "Đã xảy ra lỗi không xác định khi AI chấm bài."
-    ).catch(() => { });
+
+    await Promise.all([
+      markSubmissionAiFailed(submissionId, errMsg).catch(() => {}),
+      !hasLoggedAttempt && earlyLogContext
+        ? insertAiGradingLog({
+            ...earlyLogContext,
+            status: AiGradingLogStatus.FAILED,
+            readable: null,
+            aiScore: null,
+            correctCount: null,
+            totalQuestions: null,
+            errorsCount: 0,
+            autoApproved: false,
+            errorMessage: errMsg,
+            rawResponseText: null,
+            parsedResponse: null,
+          })
+        : Promise.resolve(),
+    ]);
 
     return {
       success: false,

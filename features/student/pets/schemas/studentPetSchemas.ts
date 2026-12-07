@@ -3,25 +3,25 @@ import { HttpStatus } from "@/constants";
 import { HttpStatusCode } from "@/types/api";
 
 export const buyPetSchema = z.object({
-  petId: z.string().uuid("Mã thú cưng không hợp lệ."),
+  petId: z.string().trim().min(1, "Mã thú cưng không hợp lệ."),
 });
 
 export const buyFoodSchema = z.object({
-  foodId: z.string().uuid("Mã thực phẩm không hợp lệ."),
+  foodId: z.string().trim().min(1, "Mã thực phẩm không hợp lệ."),
   quantity: z.number().int().min(1).max(99).default(1),
 });
 
 export const deployPetSchema = z.object({
-  petId: z.string().uuid("Mã thú cưng không hợp lệ."),
+  petId: z.string().trim().min(1, "Mã thú cưng không hợp lệ."),
 });
 
 export const feedPetSchema = z.object({
-  petId: z.string().uuid("Mã thú cưng không hợp lệ."),
-  foodId: z.string().uuid("Mã thực phẩm không hợp lệ."),
+  petId: z.string().trim().min(1, "Mã thú cưng không hợp lệ."),
+  foodId: z.string().trim().min(1, "Mã thực phẩm không hợp lệ."),
 });
 
 export const ackEvolutionSchema = z.object({
-  studentPetId: z.string().uuid("Mã thú cưng sở hữu không hợp lệ."),
+  studentPetId: z.string().trim().min(1, "Mã thú cưng sở hữu không hợp lệ."),
 });
 
 const RPC_ERROR_MAP: Record<

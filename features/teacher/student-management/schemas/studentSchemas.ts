@@ -70,7 +70,7 @@ export type ChangeStudentClassInput = z.infer<typeof changeStudentClassSchema>;
  */
 export const batchChangeStudentClassSchema = z.object({
   student_ids: z
-    .array(z.string().uuid("Mã học sinh không đúng định dạng UUID."))
+    .array(z.string().trim().min(1, "Mã học sinh không hợp lệ."))
     .min(1, "Vui lòng chọn ít nhất 1 học sinh để chuyển lớp."),
   new_class_id: z.string().trim().optional().nullable(),
   reset_progress: z.boolean().optional().default(false),

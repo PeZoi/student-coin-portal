@@ -180,6 +180,34 @@ export const CACHE_KEYS = {
         params.role,
         params.scope,
       ] as const,
+    /** Nhật ký AI chấm bài phân trang Server */
+    AI_LOGS: (params: {
+      tab: string;
+      page: number;
+      pageSize: number;
+      search: string;
+      status: string;
+      submissionType: string;
+      triggerSource: string;
+      range: string;
+      errorType: string;
+      severity: string;
+    }) =>
+      [
+        "admin-ai-logs",
+        params.tab,
+        params.page,
+        params.pageSize,
+        params.search,
+        params.status,
+        params.submissionType,
+        params.triggerSource,
+        params.range,
+        params.errorType,
+        params.severity,
+      ] as const,
+    /** Chi tiết 1 lượt gọi AI (Prompt + Response + Ảnh đối chiếu) */
+    AI_LOG_DETAIL: (id: string) => ["admin-ai-log-detail", id] as const,
   },
 
   // 11. Layout & Sidebar Badges

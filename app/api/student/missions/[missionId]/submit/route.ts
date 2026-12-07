@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import {
   AiGradingStatus,
+  AiGradingTriggerSource,
   HttpStatus,
   SubmissionApprovalStatus,
 } from "@/constants";
@@ -137,7 +138,10 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (context.enableAiGrading) {
       const targetSubmissionId = insertedSubmission.id;
       after(async () => {
-        await gradeHomeworkSubmissionById(targetSubmissionId);
+        await gradeHomeworkSubmissionById(targetSubmissionId, {
+          triggerSource: AiGradingTriggerSource.STUDENT_SUBMIT_AFTER,
+          triggeredBy: studentId,
+        });
       });
     }
 

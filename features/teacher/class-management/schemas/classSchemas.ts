@@ -50,7 +50,7 @@ export type AssignTeachersInput = z.infer<typeof assignTeachersSchema>;
  */
 export const batchClassActionSchema = z.object({
   ids: z
-    .array(z.string().uuid("Mã lớp học không hợp lệ."))
+    .array(z.string().trim().min(1, "Mã lớp học không hợp lệ."))
     .min(1, "Vui lòng chọn ít nhất một lớp học.")
     .max(100, "Mỗi lần chỉ được chọn tối đa 100 lớp học."),
   action: z.enum(

@@ -105,7 +105,7 @@ export type ResetTeacherPasswordInput = z.infer<typeof resetTeacherPasswordSchem
  */
 export const teacherBatchActionSchema = z.object({
   ids: z
-    .array(z.string().uuid("Mã giáo viên không hợp lệ."))
+    .array(z.string().trim().min(1, "Mã giáo viên không hợp lệ."))
     .min(1, "Vui lòng chọn ít nhất một giáo viên.")
     .max(100, "Mỗi lần chỉ được chọn tối đa 100 giáo viên."),
   action: z.enum(
