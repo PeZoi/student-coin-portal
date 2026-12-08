@@ -23,9 +23,37 @@ export function AdjustStudentCoinsModal() {
 	const onClose = manageCtx
 		? manageCtx.handleCloseAdjustCoins
 		: (rosterCtx?.handleCloseAwardModal ?? (() => {}));
+	const selectedRosterStudents =
+		rosterCtx && !rosterCtx.awardStudent && rosterCtx.selectedIds.length > 0
+			? rosterCtx.students.filter((s) => rosterCtx.selectedIds.includes(s.id))
+			: [];
+
+	const batchStudentItem: StudentItem | null =
+		selectedRosterStudents.length > 0
+			? {
+					id: "batch",
+					full_name: `${selectedRosterStudents.length} học sinh đã chọn`,
+					phone_zalo: "",
+					avatar_url: null,
+					class_id: null,
+					class_name: selectedRosterStudents[0]?.class_name || "Lớp học",
+					current_coins: Math.min(
+						...selectedRosterStudents.map((s) => s.current_coins ?? 0),
+					),
+					free_spins: 0,
+					total_earned_coins: 0,
+					pin_number: null,
+					is_active: true,
+					is_deleted: false,
+					failed_login_attempts: 0,
+					locked_until: null,
+					created_at: "",
+				}
+			: null;
+
 	const studentItem = manageCtx
 		? manageCtx.adjustingCoinsStudent
-		: (rosterCtx?.toStudentItem(rosterCtx.awardStudent) ?? null);
+		: (rosterCtx?.toStudentItem(rosterCtx.awardStudent) ?? batchStudentItem);
 	const onSubmit = manageCtx
 		? manageCtx.handleAdjustCoinsSubmit
 		: rosterCtx?.handleAwardSubmit;
@@ -70,7 +98,7 @@ function AdjustStudentCoinsDialogContent({
 	const [coinType, setCoinType] = useState<"add" | "deduct">("add");
 	const [amount, setAmount] = useState<number>(50);
 	const [coinReason, setCoinReason] = useState(
-		"Thưởng làm bài tập chăm chỉ và đạt điểm cao",
+		"Thưởng phát biểu",
 	);
 
 	// State cho Tab Thưởng / Trừ lượt quay
@@ -254,7 +282,7 @@ function AdjustStudentCoinsDialogContent({
 									onClick={() => {
 										setCoinType("add");
 										setCoinReason(
-											"Thưởng làm bài tập chăm chỉ và đạt điểm cao",
+											"Thưởng phát biểu",
 										);
 										if (errorMessage) setErrorMessage("");
 									}}

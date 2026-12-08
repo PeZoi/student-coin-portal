@@ -14,10 +14,10 @@ import {
  */
 export const TABLE_PAGINATION_DEFAULTS = {
   PAGE: 1,
-  PAGE_SIZE: 10,
+  PAGE_SIZE: 5,
   MIN_PAGE_SIZE: 5,
   MAX_PAGE_SIZE: 100,
-  PAGE_SIZE_OPTIONS: [10, 20, 50] as readonly number[],
+  PAGE_SIZE_OPTIONS: [5, 10, 20, 50] as readonly number[],
 } as const;
 
 /**
