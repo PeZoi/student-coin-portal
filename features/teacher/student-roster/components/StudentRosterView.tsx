@@ -6,7 +6,6 @@ import { Pagination } from "@/components/ui/Pagination";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { AuthSecurityConfig } from "@/types/systemConfig";
 import { TeacherRosterStudent } from "../types";
-import { ROSTER_PAGE_SIZE_OPTIONS } from "../constants";
 import {
   StudentRosterProvider,
   useStudentRosterContext,
@@ -167,7 +166,6 @@ function StudentRosterContent() {
                   setPageSize(newSize);
                   setCurrentPage(1);
                 }}
-                pageSizeOptions={ROSTER_PAGE_SIZE_OPTIONS}
                 itemLabel="học sinh"
               />
             </div>

@@ -109,7 +109,6 @@ function TeacherRewardsContent() {
               totalItems={totalItems}
               onPageChange={setCurrentPage}
               onPageSizeChange={setPageSize}
-              pageSizeOptions={[5, 10, 20]}
               itemLabel="yêu cầu"
             />
           </div>

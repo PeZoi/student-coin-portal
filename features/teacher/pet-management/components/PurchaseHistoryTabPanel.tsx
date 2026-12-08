@@ -327,7 +327,6 @@ export function PurchaseHistoryTabPanel({
               totalItems={totalItems}
               onPageChange={onPageChange}
               onPageSizeChange={onPageSizeChange}
-              pageSizeOptions={[10, 20, 50]}
               itemLabel="giao dịch"
             />
           </div>

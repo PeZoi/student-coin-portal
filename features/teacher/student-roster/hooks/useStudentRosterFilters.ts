@@ -7,7 +7,7 @@ import {
   StudentRosterStatusFilter,
   TeacherRosterStudent,
 } from "../types";
-import { DEFAULT_ROSTER_PAGE_SIZE } from "../constants";
+import { TABLE_PAGINATION_DEFAULTS } from "@/constants";
 
 interface UseStudentRosterFiltersProps {
   students: TeacherRosterStudent[];
@@ -29,8 +29,12 @@ export function useStudentRosterFilters({
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
 
   // State phân trang
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_ROSTER_PAGE_SIZE);
+  const [currentPage, setCurrentPage] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE
+  );
+  const [pageSize, setPageSize] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+  );
 
   // 1. Thống kê KPI tổng quan
   const kpiData = useMemo(() => {
