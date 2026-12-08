@@ -1,4 +1,5 @@
 import { HttpStatus } from "@/constants";
+import { SYSTEM_SETTING_DB_KEYS } from "@/features/admin/system-settings/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { verifyCronAuthorization } from "@/lib/auth/guard";
 import { supabase } from "@/lib/supabase/db";
@@ -14,10 +15,34 @@ async function handleCleanupAiLogs(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const rawDays = Number(searchParams.get("days"));
-    const retentionDays =
-      Number.isFinite(rawDays) && rawDays >= 1
-        ? Math.min(365, Math.trunc(rawDays))
-        : DEFAULT_AI_LOG_PAYLOAD_RETENTION_DAYS;
+
+    let retentionDays = DEFAULT_AI_LOG_PAYLOAD_RETENTION_DAYS;
+    if (Number.isFinite(rawDays) && rawDays >= 1) {
+      retentionDays = Math.min(365, Math.trunc(rawDays));
+    } else {
+      const { data: settingRow } = await supabase
+        .from("system_settings")
+        .select("value")
+        .eq("key", SYSTEM_SETTING_DB_KEYS.DATA_RETENTION_SETTING)
+        .maybeSingle();
+
+      const settingValue =
+        settingRow?.value && typeof settingRow.value === "object"
+          ? (settingRow.value as Record<string, unknown>)
+          : null;
+
+      if (settingValue?.auto_cleanup_enabled === false) {
+        return apiSuccess(
+          { skipped: true, purgedCount: 0 },
+          "Tự động dọn dẹp dữ liệu cũ đang tắt trong Cài đặt hệ thống."
+        );
+      }
+
+      const configuredDays = Number(settingValue?.ai_logs_days);
+      if (Number.isFinite(configuredDays) && configuredDays >= 7) {
+        retentionDays = Math.min(365, Math.trunc(configuredDays));
+      }
+    }
 
     const { data, error } = await supabase.rpc(
       "purge_expired_ai_grading_log_payloads",

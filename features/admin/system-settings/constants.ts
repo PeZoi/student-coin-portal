@@ -71,11 +71,13 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsFormState = {
   submissionArchive: {
     lateSubmissionGraceDays: 7,
     maxUploadFileSizeMb: 5,
+    maxUploadImages: 5,
     autoPurgeOldMedia: true,
     mediaRetentionDays: 60,
     authLogsDays: 90,
     auditLogsDays: 365,
     readNotificationsDays: 60,
+    aiLogsDays: 30,
   },
   aiGrading: {
     baseUrl: "https://api.xah.io/v1",

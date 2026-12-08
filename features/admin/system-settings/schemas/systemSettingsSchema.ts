@@ -54,11 +54,13 @@ export const exchangeSettingsSchema = z
 export const submissionArchiveSettingsSchema = z.object({
   lateSubmissionGraceDays: z.number().int().min(0).max(30),
   maxUploadFileSizeMb: z.number().int().min(1).max(25),
+  maxUploadImages: z.number().int().min(1).max(20),
   autoPurgeOldMedia: z.boolean(),
   mediaRetentionDays: z.number().int().min(7).max(365),
   authLogsDays: z.number().int().min(7).max(730),
   auditLogsDays: z.number().int().min(30).max(1095),
   readNotificationsDays: z.number().int().min(7).max(365),
+  aiLogsDays: z.number().int().min(7).max(365),
 });
 
 export const aiGradingSettingsSchema = z.object({

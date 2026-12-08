@@ -34,11 +34,13 @@ export interface ExchangeSettingsFormState {
 export interface SubmissionArchiveSettingsFormState {
   lateSubmissionGraceDays: number;
   maxUploadFileSizeMb: number;
+  maxUploadImages: number;
   autoPurgeOldMedia: boolean;
   mediaRetentionDays: number;
   authLogsDays: number;
   auditLogsDays: number;
   readNotificationsDays: number;
+  aiLogsDays: number;
 }
 
 export interface AiGradingSettingsFormState {

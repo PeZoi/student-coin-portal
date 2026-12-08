@@ -251,6 +251,11 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
           "max_upload_file_size_mb",
           DEFAULT_SYSTEM_SETTINGS.submissionArchive.maxUploadFileSizeMb
         ),
+        maxUploadImages: readNumber(
+          retentionRaw,
+          "max_upload_images",
+          DEFAULT_SYSTEM_SETTINGS.submissionArchive.maxUploadImages
+        ),
         autoPurgeOldMedia: readBoolean(
           retentionRaw,
           "auto_cleanup_enabled",
@@ -275,6 +280,11 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
           retentionRaw,
           "read_notifications_days",
           DEFAULT_SYSTEM_SETTINGS.submissionArchive.readNotificationsDays
+        ),
+        aiLogsDays: readNumber(
+          retentionRaw,
+          "ai_logs_days",
+          DEFAULT_SYSTEM_SETTINGS.submissionArchive.aiLogsDays
         ),
       },
       aiGrading: {
@@ -408,12 +418,14 @@ export async function updateAdminSystemSettingsServer(
         late_submission_grace_days:
           settings.submissionArchive.lateSubmissionGraceDays,
         max_upload_file_size_mb: settings.submissionArchive.maxUploadFileSizeMb,
+        max_upload_images: settings.submissionArchive.maxUploadImages,
         auto_cleanup_enabled: settings.submissionArchive.autoPurgeOldMedia,
         submission_media_days: settings.submissionArchive.mediaRetentionDays,
         auth_logs_days: settings.submissionArchive.authLogsDays,
         audit_logs_days: settings.submissionArchive.auditLogsDays,
         read_notifications_days:
           settings.submissionArchive.readNotificationsDays,
+        ai_logs_days: settings.submissionArchive.aiLogsDays,
       },
       description:
         "Cấu hình quy định nộp bài, thời gian lưu trữ và dọn dẹp dữ liệu tự động (Private/Internal)",

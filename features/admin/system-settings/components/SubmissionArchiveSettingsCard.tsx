@@ -1,9 +1,104 @@
 "use client";
 
+import { useState } from "react";
 import { Archive } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { useSystemSettingsContext } from "../contexts/SystemSettingsContext";
 import { SettingsSectionRow } from "./SettingsSectionRow";
 import { SettingsToggleRow } from "./SettingsToggleRow";
+
+interface NumericSettingInputProps {
+  id: string;
+  label: string;
+  unit: string;
+  value: number;
+  disabled?: boolean;
+  onCommit: (nextValue: number) => void;
+}
+
+/**
+ * Input số cho phép xóa trắng để nhập lại, không ép min/max và cảnh báo khi blur lúc trống
+ */
+function NumericSettingInput({
+  id,
+  label,
+  unit,
+  value,
+  disabled = false,
+  onCommit,
+}: NumericSettingInputProps) {
+  const [isFocused, setIsFocused] = useState(false);
+  const [draft, setDraft] = useState<string>(String(value));
+  const [hasEmptyError, setHasEmptyError] = useState(false);
+
+  const displayValue = isFocused
+    ? draft
+    : hasEmptyError
+      ? ""
+      : String(value);
+
+  const handleFocus = () => {
+    setIsFocused(true);
+    setDraft(hasEmptyError ? "" : String(value));
+  };
+
+  const handleChange = (raw: string) => {
+    setDraft(raw);
+    const trimmed = raw.trim();
+    if (trimmed !== "" && Number.isFinite(Number(trimmed))) {
+      setHasEmptyError(false);
+      onCommit(Number(trimmed));
+    }
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
+    const trimmed = draft.trim();
+    if (trimmed === "" || !Number.isFinite(Number(trimmed))) {
+      setHasEmptyError(true);
+      toast.warning(`Vui lòng nhập giá trị cho "${label}".`);
+      return;
+    }
+    setHasEmptyError(false);
+  };
+
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="block text-xs font-semibold text-slate-700 mb-1.5"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type="number"
+          disabled={disabled}
+          value={displayValue}
+          onFocus={handleFocus}
+          onChange={(e) => handleChange(e.target.value)}
+          onBlur={handleBlur}
+          className={cn(
+            "w-full h-10 pl-3.5 pr-14 rounded-xl bg-white border text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:ring-2 transition-all",
+            hasEmptyError && !disabled
+              ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15"
+              : "border-slate-200 focus:border-[#0A62D6] focus:ring-[#0A62D6]/15"
+          )}
+        />
+        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
+          {unit}
+        </span>
+      </div>
+      {hasEmptyError && !disabled && (
+        <p className="mt-1 text-[11px] font-medium text-rose-600">
+          Vui lòng không để trống trường này.
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * Panel Quy định nộp bài & Lưu trữ tự động (đọc trực tiếp từ Context)
@@ -36,67 +131,33 @@ export function SubmissionArchiveSettingsCard() {
           description="Sau thời gian cho phép nộp bù, bài tập sẽ tự chuyển vào mục Lưu trữ và đóng nhận bài."
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label
-                htmlFor="late-grace-days"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Thời gian nộp bù sau hạn
-              </label>
-              <div className="relative">
-                <input
-                  id="late-grace-days"
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={value.lateSubmissionGraceDays}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      lateSubmissionGraceDays: Math.max(
-                        0,
-                        Number(e.target.value) || 0
-                      ),
-                    })
-                  }
-                  className="w-full h-10 pl-3.5 pr-14 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
-                />
-                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
-                  ngày
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="max-upload-size"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Dung lượng ảnh tối đa
-              </label>
-              <div className="relative">
-                <input
-                  id="max-upload-size"
-                  type="number"
-                  min={1}
-                  max={25}
-                  value={value.maxUploadFileSizeMb}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      maxUploadFileSizeMb: Math.max(
-                        1,
-                        Number(e.target.value) || 1
-                      ),
-                    })
-                  }
-                  className="w-full h-10 pl-3.5 pr-12 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
-                />
-                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
-                  MB
-                </span>
-              </div>
-            </div>
+            <NumericSettingInput
+              id="late-grace-days"
+              label="Thời gian nộp bù sau hạn"
+              unit="ngày"
+              value={value.lateSubmissionGraceDays}
+              onCommit={(nextValue) =>
+                onChange({ ...value, lateSubmissionGraceDays: nextValue })
+              }
+            />
+            <NumericSettingInput
+              id="max-upload-size"
+              label="Dung lượng ảnh tối đa"
+              unit="MB"
+              value={value.maxUploadFileSizeMb}
+              onCommit={(nextValue) =>
+                onChange({ ...value, maxUploadFileSizeMb: nextValue })
+              }
+            />
+            <NumericSettingInput
+              id="max-upload-images"
+              label="Số ảnh tối đa mỗi lần nộp"
+              unit="ảnh"
+              value={value.maxUploadImages}
+              onCommit={(nextValue) =>
+                onChange({ ...value, maxUploadImages: nextValue })
+              }
+            />
           </div>
         </SettingsSectionRow>
 
@@ -118,127 +179,56 @@ export function SubmissionArchiveSettingsCard() {
               !value.autoPurgeOldMedia ? "opacity-50 pointer-events-none" : ""
             }`}
           >
-            <div>
-              <label
-                htmlFor="media-retention-days"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Lưu ảnh bài làm đã duyệt
-              </label>
-              <div className="relative">
-                <input
-                  id="media-retention-days"
-                  type="number"
-                  min={7}
-                  max={365}
-                  disabled={!value.autoPurgeOldMedia}
-                  value={value.mediaRetentionDays}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      mediaRetentionDays: Math.max(
-                        7,
-                        Number(e.target.value) || 7
-                      ),
-                    })
-                  }
-                  className="w-full h-9.5 pl-3.5 pr-12 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
-                  ngày
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="read-notifications-days"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Lưu thông báo đã đọc
-              </label>
-              <div className="relative">
-                <input
-                  id="read-notifications-days"
-                  type="number"
-                  min={7}
-                  max={365}
-                  disabled={!value.autoPurgeOldMedia}
-                  value={value.readNotificationsDays}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      readNotificationsDays: Math.max(
-                        7,
-                        Number(e.target.value) || 7
-                      ),
-                    })
-                  }
-                  className="w-full h-9.5 pl-3.5 pr-12 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
-                  ngày
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="auth-logs-days"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Lưu nhật ký đăng nhập
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-logs-days"
-                  type="number"
-                  min={7}
-                  max={730}
-                  disabled={!value.autoPurgeOldMedia}
-                  value={value.authLogsDays}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      authLogsDays: Math.max(7, Number(e.target.value) || 7),
-                    })
-                  }
-                  className="w-full h-9.5 pl-3.5 pr-12 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
-                  ngày
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="audit-logs-days"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Lưu nhật ký hoạt động hệ thống
-              </label>
-              <div className="relative">
-                <input
-                  id="audit-logs-days"
-                  type="number"
-                  min={30}
-                  max={1095}
-                  disabled={!value.autoPurgeOldMedia}
-                  value={value.auditLogsDays}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      auditLogsDays: Math.max(30, Number(e.target.value) || 30),
-                    })
-                  }
-                  className="w-full h-9.5 pl-3.5 pr-12 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
-                  ngày
-                </span>
-              </div>
-            </div>
+            <NumericSettingInput
+              id="media-retention-days"
+              label="Lưu ảnh bài làm đã duyệt"
+              unit="ngày"
+              disabled={!value.autoPurgeOldMedia}
+              value={value.mediaRetentionDays}
+              onCommit={(nextValue) =>
+                onChange({ ...value, mediaRetentionDays: nextValue })
+              }
+            />
+            <NumericSettingInput
+              id="read-notifications-days"
+              label="Lưu thông báo đã đọc"
+              unit="ngày"
+              disabled={!value.autoPurgeOldMedia}
+              value={value.readNotificationsDays}
+              onCommit={(nextValue) =>
+                onChange({ ...value, readNotificationsDays: nextValue })
+              }
+            />
+            <NumericSettingInput
+              id="auth-logs-days"
+              label="Lưu nhật ký đăng nhập"
+              unit="ngày"
+              disabled={!value.autoPurgeOldMedia}
+              value={value.authLogsDays}
+              onCommit={(nextValue) =>
+                onChange({ ...value, authLogsDays: nextValue })
+              }
+            />
+            <NumericSettingInput
+              id="audit-logs-days"
+              label="Lưu nhật ký hoạt động hệ thống"
+              unit="ngày"
+              disabled={!value.autoPurgeOldMedia}
+              value={value.auditLogsDays}
+              onCommit={(nextValue) =>
+                onChange({ ...value, auditLogsDays: nextValue })
+              }
+            />
+            <NumericSettingInput
+              id="ai-logs-days"
+              label="Lưu nhật ký logs AI"
+              unit="ngày"
+              disabled={!value.autoPurgeOldMedia}
+              value={value.aiLogsDays}
+              onCommit={(nextValue) =>
+                onChange({ ...value, aiLogsDays: nextValue })
+              }
+            />
           </div>
         </SettingsSectionRow>
       </div>
