@@ -12,13 +12,16 @@ export function isMissionExpired(dueAt: string): boolean {
 }
 
 /**
- * Kiểm tra xem bài tập đã hết hạn quá 1 tuần (7 ngày) hay chưa
+ * Kiểm tra xem bài tập đã hết hạn quá số ngày cho phép nộp bù (`graceDays`) để chuyển sang Lưu trữ hay chưa
  */
-export function isMissionExpiredOverOneWeek(dueAt: string): boolean {
+export function isMissionExpiredOverOneWeek(
+  dueAt: string,
+  graceDays: number = 7
+): boolean {
   const date = toValidDate(dueAt);
   if (!date) return false;
-  const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-  return Date.now() - date.getTime() > ONE_WEEK_MS;
+  const graceMs = Math.max(0, graceDays) * 24 * 60 * 60 * 1000;
+  return Date.now() - date.getTime() > graceMs;
 }
 
 /**
@@ -42,7 +45,8 @@ export function formatRewardCoinsLabel(
 export function getMissionDeadlineMeta(
   dueAt: string,
   isActive: boolean,
-  isDeleted: boolean
+  isDeleted: boolean,
+  graceDays: number = 7
 ): {
   formattedDate: string;
   formattedTime: string;
@@ -71,8 +75,8 @@ export function getMissionDeadlineMeta(
     };
   }
 
-  // Nếu bài tập đã hết hạn quá 1 tuần: đã chuyển vào mục lưu trữ và đóng nhận bài
-  if (isMissionExpiredOverOneWeek(dueAt)) {
+  // Nếu bài tập đã hết hạn quá thời gian cho phép nộp bù: đã chuyển vào mục lưu trữ và đóng nhận bài
+  if (isMissionExpiredOverOneWeek(dueAt, graceDays)) {
     return {
       formattedDate,
       formattedTime,

@@ -8,6 +8,7 @@ import { StudentMissionsPayload } from "../types";
 const EMPTY_MISSIONS_PAYLOAD: StudentMissionsPayload = {
   missions: [],
   maxUploadFileSizeMb: 5,
+  maxUploadImages: 5,
   lateSubmissionGraceDays: 7,
   serverNowIso: "",
 };
@@ -32,6 +33,7 @@ export function useStudentMissionsData(initialData?: StudentMissionsPayload) {
   return {
     missions: payload.missions,
     maxUploadFileSizeMb: payload.maxUploadFileSizeMb,
+    maxUploadImages: payload.maxUploadImages,
     lateSubmissionGraceDays: payload.lateSubmissionGraceDays,
     isLoading: isLoading && !data && !initialData,
     isError: Boolean(error),

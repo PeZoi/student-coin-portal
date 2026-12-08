@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
+import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import {
   UserRole,
   StudentMissionStatus,
@@ -115,15 +116,17 @@ export async function getTeacherMissionsServer(
       query = query.eq("is_deleted", false);
     }
 
-    // Lọc theo trạng thái hoạt động gần đây / lưu trữ
+    // Lọc theo trạng thái hoạt động gần đây / lưu trữ (đọc graceDays từ Cài đặt hệ thống)
     if (options?.status && options.status !== "all" && options.status !== "deleted") {
-      const oneWeekAgoIso = new Date(
-        Date.now() - 7 * 24 * 60 * 60 * 1000
+      const retentionConfig = await getDataRetentionConfig();
+      const graceCutoffIso = new Date(
+        Date.now() -
+          retentionConfig.late_submission_grace_days * 24 * 60 * 60 * 1000
       ).toISOString();
       if (options.status === "recent") {
-        query = query.gte("due_at", oneWeekAgoIso);
+        query = query.gte("due_at", graceCutoffIso);
       } else if (options.status === "archived") {
-        query = query.lt("due_at", oneWeekAgoIso);
+        query = query.lt("due_at", graceCutoffIso);
       }
     }
 

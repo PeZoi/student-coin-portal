@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import {
+  Archive,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -63,7 +64,7 @@ function SubmissionImageViewerCanvas({
   isStudioFullscreen: boolean;
   onToggleStudioFullscreen?: () => void;
 }) {
-  const photos = submission.proof_image_urls;
+  const photos = submission.is_media_purged ? [] : submission.proof_image_urls;
   const totalPhotos = photos.length;
   const currentPhotoUrl =
     photos[activePhotoIndex] || SUBMISSION_MEDIA_PATHS.FALLBACK_PROOF_IMAGE;
@@ -101,6 +102,37 @@ function SubmissionImageViewerCanvas({
   const effectiveFullscreen = onToggleStudioFullscreen
     ? isStudioFullscreen
     : isFullscreen;
+
+  if (submission.is_media_purged || totalPhotos === 0) {
+    return (
+      <div
+        className={cn(
+          "bg-slate-900 rounded-2xl border border-slate-800 shadow-sm flex flex-col items-center justify-center text-center p-8 select-none",
+          isStudioFullscreen ? "h-full" : "h-[740px]"
+        )}
+      >
+        <div className="w-16 h-16 rounded-2xl bg-slate-800/90 border border-slate-700 text-amber-400 flex items-center justify-center mb-4 shadow-inner">
+          <Archive className="w-8 h-8" />
+        </div>
+        <h3 className="text-base font-bold text-white">
+          {submission.is_media_purged
+            ? "Ảnh bài làm đã được dọn dẹp tự động"
+            : "Không có ảnh minh chứng"}
+        </h3>
+        <p className="text-xs text-slate-400 max-w-md mt-2 leading-relaxed">
+          {submission.is_media_purged
+            ? "Tệp ảnh trên lưu trữ đám mây đã hết thời hạn lưu trữ và được hệ thống xóa tự động. Điểm số, nhận xét và chi tiết lỗi AI ở khung bên phải vẫn được bảo toàn nguyên vẹn."
+            : "Bài nộp này hiện không có tệp ảnh minh chứng đính kèm."}
+        </p>
+        {submission.is_media_purged && submission.media_purged_at && (
+          <span className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 tabular-nums">
+            <Clock className="w-3.5 h-3.5 text-slate-400" />
+            Đã dọn ngày {formatDate(submission.media_purged_at, "dd/MM/yyyy HH:mm")}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

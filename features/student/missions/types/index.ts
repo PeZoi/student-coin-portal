@@ -46,6 +46,8 @@ export interface StudentSubmissionSummary {
   isLate: boolean;
   createdAt: string;
   reviewedAt: string | null;
+  isMediaPurged: boolean;
+  mediaPurgedAt: string | null;
   aiErrors: StudentSubmissionAiErrorItem[];
 }
 
@@ -87,6 +89,7 @@ export type MissionItem = StudentMissionItem;
 export interface StudentMissionsPayload {
   missions: StudentMissionItem[];
   maxUploadFileSizeMb: number;
+  maxUploadImages: number;
   lateSubmissionGraceDays: number;
   serverNowIso: string;
 }

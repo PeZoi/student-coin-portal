@@ -201,35 +201,85 @@ export async function uploadSubmissionFilesToR2(params: {
   );
 }
 
+export interface R2DeleteResult {
+  requestedCount: number;
+  deletedCount: number;
+  failedKeys: string[];
+}
+
+const R2_DELETE_BATCH_SIZE = 500;
+
 /**
  * Xóa một hoặc nhiều object trên R2 (nhận URL công khai hoặc Object Key)
+ * - Tự động loại bỏ key trùng lặp và chia batch 500 keys/lệnh (an toàn dưới giới hạn 1.000 của R2/S3)
+ * - Trả về báo cáo số key đã xóa và danh sách key lỗi (nếu có)
  */
-export async function deleteR2Objects(urlsOrKeys: string[]): Promise<void> {
-  const keys = urlsOrKeys
-    .map((item) => extractR2KeyFromUrl(item))
-    .filter(Boolean);
+export async function deleteR2Objects(
+  urlsOrKeys: string[]
+): Promise<R2DeleteResult> {
+  const uniqueKeys = Array.from(
+    new Set(
+      urlsOrKeys.map((item) => extractR2KeyFromUrl(item)).filter(Boolean)
+    )
+  );
 
-  if (keys.length === 0) return;
+  if (uniqueKeys.length === 0) {
+    return { requestedCount: 0, deletedCount: 0, failedKeys: [] };
+  }
 
   const { client, config } = getR2Client();
 
-  if (keys.length === 1) {
-    await client.send(
-      new DeleteObjectCommand({
-        Bucket: config.bucketName,
-        Key: keys[0],
-      })
-    );
-    return;
+  if (uniqueKeys.length === 1) {
+    const key = uniqueKeys[0];
+    try {
+      await client.send(
+        new DeleteObjectCommand({
+          Bucket: config.bucketName,
+          Key: key,
+        })
+      );
+      return { requestedCount: 1, deletedCount: 1, failedKeys: [] };
+    } catch {
+      return { requestedCount: 1, deletedCount: 0, failedKeys: [key] };
+    }
   }
 
-  await client.send(
-    new DeleteObjectsCommand({
-      Bucket: config.bucketName,
-      Delete: {
-        Objects: keys.map((Key) => ({ Key })),
-        Quiet: true,
-      },
-    })
-  );
+  const failedKeys: string[] = [];
+  let deletedCount = 0;
+
+  for (let i = 0; i < uniqueKeys.length; i += R2_DELETE_BATCH_SIZE) {
+    const chunk = uniqueKeys.slice(i, i + R2_DELETE_BATCH_SIZE);
+    try {
+      const response = await client.send(
+        new DeleteObjectsCommand({
+          Bucket: config.bucketName,
+          Delete: {
+            Objects: chunk.map((Key) => ({ Key })),
+            Quiet: false,
+          },
+        })
+      );
+
+      const errorKeys = new Set(
+        (response.Errors ?? [])
+          .map((err) => err.Key)
+          .filter((k): k is string => Boolean(k))
+      );
+
+      for (const k of errorKeys) {
+        failedKeys.push(k);
+      }
+      deletedCount += Math.max(0, chunk.length - errorKeys.size);
+    } catch {
+      for (const k of chunk) {
+        failedKeys.push(k);
+      }
+    }
+  }
+
+  return {
+    requestedCount: uniqueKeys.length,
+    deletedCount,
+    failedKeys,
+  };
 }

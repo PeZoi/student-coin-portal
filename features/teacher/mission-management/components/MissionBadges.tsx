@@ -12,6 +12,7 @@ import {
 	isMissionExpired,
 	isMissionExpiredOverOneWeek,
 } from "../utils";
+import { useManageMissionsContext } from "../contexts/ManageMissionsContext";
 
 /**
  * 1. Hàm tiện ích tính toán các tỷ lệ phần trăm tiến độ nộp và duyệt bài
@@ -310,7 +311,13 @@ export function MissionDeadlineCell({
 	isActive: boolean;
 	isDeleted: boolean;
 }) {
-	const meta = getMissionDeadlineMeta(dueAt, isActive, isDeleted);
+	const { lateSubmissionGraceDays } = useManageMissionsContext();
+	const meta = getMissionDeadlineMeta(
+		dueAt,
+		isActive,
+		isDeleted,
+		lateSubmissionGraceDays
+	);
 
 	const badgeColors =
 		meta.urgency === "expired"
@@ -354,6 +361,7 @@ export function MissionStatusBadge({
 	isDeleted: boolean;
 	dueAt: string;
 }) {
+	const { lateSubmissionGraceDays } = useManageMissionsContext();
 	if (isDeleted) {
 		return (
 			<span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 whitespace-nowrap'>
@@ -372,7 +380,7 @@ export function MissionStatusBadge({
 		);
 	}
 
-	if (isMissionExpiredOverOneWeek(dueAt)) {
+	if (isMissionExpiredOverOneWeek(dueAt, lateSubmissionGraceDays)) {
 		return (
 			<span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap'>
 				<span className='w-1.5 h-1.5 rounded-full bg-slate-400' />

@@ -11,8 +11,9 @@ import { authorizeStudentRequest } from "@/lib/auth/guard";
 import { gradeHomeworkSubmissionById } from "@/lib/ai/submissionAiGrader";
 import { getR2Config } from "@/lib/storage/r2Client";
 import { deleteR2Objects } from "@/lib/storage/r2Service";
+import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import { supabase } from "@/lib/supabase/db";
-import { submitStudentMissionSchema } from "@/features/student/missions/schemas/studentMissionSchemas";
+import { createSubmitStudentMissionSchema } from "@/features/student/missions/schemas/studentMissionSchemas";
 import {
   getStudentMissionsServer,
   validateStudentMissionSubmissionServer,
@@ -39,9 +40,14 @@ export async function POST(req: Request, { params }: RouteParams) {
     }
 
     const { missionId } = await params;
+    const retentionConfig = await getDataRetentionConfig();
+    const dynamicSubmitSchema = createSubmitStudentMissionSchema(
+      retentionConfig.max_upload_images
+    );
+
     const bodyValidation = await validateRequestBody(
       req,
-      submitStudentMissionSchema
+      dynamicSubmitSchema
     );
     if (!bodyValidation.success) {
       return bodyValidation.response;

@@ -61,6 +61,8 @@ interface SubmissionQueryRow {
   is_late: boolean;
   created_at: string | null;
   reviewed_at: string | null;
+  is_media_purged: boolean | null;
+  media_purged_at: string | null;
 }
 
 function normalizeProofUrls(raw: unknown): string[] {
@@ -105,12 +107,13 @@ function mapSubmissionSummary(
 ): StudentSubmissionSummary {
   const isApproved =
     row.approval_status === SubmissionApprovalStatus.APPROVED;
+  const isMediaPurged = Boolean(row.is_media_purged);
 
   return {
     id: row.id,
     attemptNumber: row.attempt_number,
     approvalStatus: row.approval_status as SubmissionApprovalStatusType,
-    proofImageUrls: normalizeProofUrls(row.proof_image_urls),
+    proofImageUrls: isMediaPurged ? [] : normalizeProofUrls(row.proof_image_urls),
     finalCoins: row.final_coins,
     finalScore: row.final_score,
     correctCount: row.correct_count,
@@ -123,6 +126,8 @@ function mapSubmissionSummary(
     isLate: row.is_late,
     createdAt: row.created_at ?? new Date().toISOString(),
     reviewedAt: row.reviewed_at,
+    isMediaPurged,
+    mediaPurgedAt: row.media_purged_at ?? null,
     aiErrors: [],
   };
 }
@@ -251,7 +256,9 @@ export async function getStudentMissionsServer(
           teacher_feedback,
           is_late,
           created_at,
-          reviewed_at
+          reviewed_at,
+          is_media_purged,
+          media_purged_at
         `
         )
         .eq("student_id", studentId)
@@ -269,6 +276,7 @@ export async function getStudentMissionsServer(
       return {
         missions: [],
         maxUploadFileSizeMb: retentionConfig.max_upload_file_size_mb,
+        maxUploadImages: retentionConfig.max_upload_images,
         lateSubmissionGraceDays: retentionConfig.late_submission_grace_days,
         serverNowIso: nowIso,
       };
@@ -409,6 +417,7 @@ export async function getStudentMissionsServer(
     return {
       missions: items,
       maxUploadFileSizeMb: retentionConfig.max_upload_file_size_mb,
+      maxUploadImages: retentionConfig.max_upload_images,
       lateSubmissionGraceDays: retentionConfig.late_submission_grace_days,
       serverNowIso: nowIso,
     };
@@ -421,6 +430,7 @@ export async function getStudentMissionsServer(
     return {
       missions: [],
       maxUploadFileSizeMb: 5,
+      maxUploadImages: 5,
       lateSubmissionGraceDays: 7,
       serverNowIso: nowIso,
     };

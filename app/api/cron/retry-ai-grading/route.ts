@@ -1,5 +1,6 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { verifyCronAuthorization } from "@/lib/auth/guard";
+import { CronExecutionStatus, logCronExecution } from "@/lib/cron/cronLogger";
 import {
   AiGradingStatus,
   AiGradingTriggerSource,
@@ -24,6 +25,8 @@ interface StuckSubmissionRow {
 }
 
 async function handleRetryAiGrading(req: Request) {
+  const startedAt = Date.now();
+
   try {
     const auth = verifyCronAuthorization(req);
     if (!auth.ok) {
@@ -51,6 +54,16 @@ async function handleRetryAiGrading(req: Request) {
         "[Cron Retry AI] Lỗi truy vấn danh sách bài cần chấm lại:",
         queryError.message
       );
+      await logCronExecution({
+        jobName: "retry-ai-grading",
+        triggerType: "cron",
+        status: "failed",
+        affectedCount: 0,
+        failedCount: 1,
+        summary: "Lỗi truy vấn danh sách bài nộp cần chấm lại AI.",
+        errorMessage: queryError.message,
+        durationMs: Date.now() - startedAt,
+      });
       return apiError(
         "Lỗi truy vấn bài nộp cần chấm lại AI.",
         HttpStatus.INTERNAL_SERVER_ERROR
@@ -89,6 +102,27 @@ async function handleRetryAiGrading(req: Request) {
     const succeeded = results.filter((r) => r.success).length;
     const failed = results.length - succeeded;
 
+    if (results.length > 0) {
+      const status: CronExecutionStatus =
+        failed === 0 ? "success" : succeeded > 0 ? "partial" : "failed";
+
+      await logCronExecution({
+        jobName: "retry-ai-grading",
+        triggerType: "cron",
+        status,
+        affectedCount: succeeded,
+        failedCount: failed,
+        summary: `Chấm lại AI ${results.length} bài nộp bị lỗi/kẹt (thành công: ${succeeded}, lỗi: ${failed}).`,
+        details: {
+          scanned: rows.length,
+          processed: results.length,
+          succeeded,
+          failed,
+        },
+        durationMs: Date.now() - startedAt,
+      });
+    }
+
     return apiSuccess(
       {
         scanned: rows.length,
@@ -102,6 +136,18 @@ async function handleRetryAiGrading(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("[Cron Retry AI] Lỗi ngoại lệ:", error.message);
+
+    await logCronExecution({
+      jobName: "retry-ai-grading",
+      triggerType: "cron",
+      status: "failed",
+      affectedCount: 0,
+      failedCount: 1,
+      summary: "Lỗi hệ thống khi chạy Cron chấm lại AI.",
+      errorMessage: error.message,
+      durationMs: Date.now() - startedAt,
+    });
+
     return apiError(
       "Đã xảy ra lỗi máy chủ khi chạy Cron chấm lại AI.",
       HttpStatus.INTERNAL_SERVER_ERROR

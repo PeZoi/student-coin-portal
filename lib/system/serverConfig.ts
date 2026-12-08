@@ -146,42 +146,106 @@ function normalizeMaintenanceConfig(
 }
 
 /**
- * Cấu hình quy định nộp bài & giới hạn dung lượng (data_retention_setting)
+ * Cấu hình quy định nộp bài & lưu trữ / dọn dẹp dữ liệu (data_retention_setting)
  */
 export interface DataRetentionRuntimeConfig {
   late_submission_grace_days: number;
   max_upload_file_size_mb: number;
+  max_upload_images: number;
+  auto_cleanup_enabled: boolean;
+  submission_media_days: number;
+  read_notifications_days: number;
+  auth_logs_days: number;
+  audit_logs_days: number;
+  ai_logs_days: number;
 }
 
 const DEFAULT_DATA_RETENTION_CONFIG: DataRetentionRuntimeConfig = {
   late_submission_grace_days: 7,
   max_upload_file_size_mb: 5,
+  max_upload_images: 5,
+  auto_cleanup_enabled: true,
+  submission_media_days: 60,
+  read_notifications_days: 60,
+  auth_logs_days: 90,
+  audit_logs_days: 365,
+  ai_logs_days: 30,
 };
 
-/**
- * Lấy cấu hình hạn nộp trễ & kích thước ảnh tối đa từ system_settings (có RAM cache)
- */
-export async function getDataRetentionConfig(): Promise<DataRetentionRuntimeConfig> {
-  const rawConfig = await getSystemSetting<Partial<DataRetentionRuntimeConfig>>(
-    "data_retention_setting"
-  );
+function normalizePositiveInt(raw: unknown, fallback: number, minValue = 1): number {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw >= minValue) {
+    return Math.trunc(raw);
+  }
+  return fallback;
+}
 
+export function normalizeDataRetentionConfig(
+  rawConfig?: Partial<DataRetentionRuntimeConfig> | null
+): DataRetentionRuntimeConfig {
   if (!rawConfig) {
     return DEFAULT_DATA_RETENTION_CONFIG;
   }
 
   return {
-    late_submission_grace_days:
-      typeof rawConfig.late_submission_grace_days === "number" &&
-      rawConfig.late_submission_grace_days >= 0
-        ? Math.trunc(rawConfig.late_submission_grace_days)
-        : DEFAULT_DATA_RETENTION_CONFIG.late_submission_grace_days,
-    max_upload_file_size_mb:
-      typeof rawConfig.max_upload_file_size_mb === "number" &&
-      rawConfig.max_upload_file_size_mb > 0
-        ? Math.trunc(rawConfig.max_upload_file_size_mb)
-        : DEFAULT_DATA_RETENTION_CONFIG.max_upload_file_size_mb,
+    late_submission_grace_days: normalizePositiveInt(
+      rawConfig.late_submission_grace_days,
+      DEFAULT_DATA_RETENTION_CONFIG.late_submission_grace_days,
+      0
+    ),
+    max_upload_file_size_mb: normalizePositiveInt(
+      rawConfig.max_upload_file_size_mb,
+      DEFAULT_DATA_RETENTION_CONFIG.max_upload_file_size_mb,
+      1
+    ),
+    max_upload_images: normalizePositiveInt(
+      rawConfig.max_upload_images,
+      DEFAULT_DATA_RETENTION_CONFIG.max_upload_images,
+      1
+    ),
+    auto_cleanup_enabled:
+      typeof rawConfig.auto_cleanup_enabled === "boolean"
+        ? rawConfig.auto_cleanup_enabled
+        : DEFAULT_DATA_RETENTION_CONFIG.auto_cleanup_enabled,
+    submission_media_days: normalizePositiveInt(
+      rawConfig.submission_media_days,
+      DEFAULT_DATA_RETENTION_CONFIG.submission_media_days,
+      1
+    ),
+    read_notifications_days: normalizePositiveInt(
+      rawConfig.read_notifications_days,
+      DEFAULT_DATA_RETENTION_CONFIG.read_notifications_days,
+      1
+    ),
+    auth_logs_days: normalizePositiveInt(
+      rawConfig.auth_logs_days,
+      DEFAULT_DATA_RETENTION_CONFIG.auth_logs_days,
+      1
+    ),
+    audit_logs_days: normalizePositiveInt(
+      rawConfig.audit_logs_days,
+      DEFAULT_DATA_RETENTION_CONFIG.audit_logs_days,
+      1
+    ),
+    ai_logs_days: normalizePositiveInt(
+      rawConfig.ai_logs_days,
+      DEFAULT_DATA_RETENTION_CONFIG.ai_logs_days,
+      1
+    ),
   };
+}
+
+/**
+ * Lấy toàn bộ cấu hình nộp bài & lưu trữ từ system_settings (có RAM cache, hỗ trợ bypassCache cho Cron)
+ */
+export async function getDataRetentionConfig(
+  options?: { bypassCache?: boolean }
+): Promise<DataRetentionRuntimeConfig> {
+  const rawConfig = await getSystemSetting<Partial<DataRetentionRuntimeConfig>>(
+    "data_retention_setting",
+    options?.bypassCache ? 0 : DEFAULT_CACHE_TTL_MS
+  );
+
+  return normalizeDataRetentionConfig(rawConfig);
 }
 
 /**

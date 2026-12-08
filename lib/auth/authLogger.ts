@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { supabase } from "@/lib/supabase/db";
 import {
   AuthAction,
@@ -104,35 +105,44 @@ export function getDeviceType(userAgent: string | null): DeviceType {
 }
 
 /**
- * Ghi nhật ký xác thực (Authentication Log) vào bảng `auth_logs`
- * - Hoạt động BẤT ĐỒNG BỘ (Non-blocking): Không làm gián đoạn hay làm chậm luồng của người dùng
+ * Ghi nhật ký xác thực (Authentication Log) vào bảng `auth_logs` qua Next.js `after()`
+ * - Trích xuất IP, vị trí, User-Agent đồng bộ khi request còn mở
+ * - Thực thi INSERT vào Supabase sau khi API đã trả response cho người dùng (0ms độ trễ, không bị drop trên Serverless)
  * - Tự động bao bọc trong try/catch an toàn tuyệt đối
  */
-export async function logAuthEvent(params: LogAuthEventParams): Promise<void> {
-  try {
-    const ip = getClientIp(params.req);
-    const location = getClientLocation(params.req);
-    const userAgent = params.req.headers.get("user-agent") || null;
-    const deviceType = getDeviceType(userAgent);
+export function logAuthEvent(params: LogAuthEventParams): void {
+  const ip = getClientIp(params.req);
+  const location = getClientLocation(params.req);
+  const userAgent = params.req.headers.get("user-agent") || null;
+  const deviceType = getDeviceType(userAgent);
 
-    const { error } = await supabase.from("auth_logs").insert({
-      user_id: params.userId || null,
-      phone_zalo: params.phoneZalo,
-      role: params.role || "student",
-      auth_action: params.authAction,
-      status: params.status,
-      failure_reason: params.failureReason || null,
-      ip_address: ip,
-      location: location,
-      user_agent: userAgent,
-      device_type: deviceType,
-    });
+  const persistAuthLog = async () => {
+    try {
+      const { error } = await supabase.from("auth_logs").insert({
+        user_id: params.userId || null,
+        phone_zalo: params.phoneZalo,
+        role: params.role || "student",
+        auth_action: params.authAction,
+        status: params.status,
+        failure_reason: params.failureReason || null,
+        ip_address: ip,
+        location: location,
+        user_agent: userAgent,
+        device_type: deviceType,
+      });
 
-    if (error) {
-      console.error("[AuthLogger] Lỗi khi ghi auth_logs:", error.message);
+      if (error) {
+        console.error("[AuthLogger] Lỗi khi ghi auth_logs:", error.message);
+      }
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      console.error("[AuthLogger] Ngoại lệ khi ghi log xác thực:", error.message);
     }
-  } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("[AuthLogger] Ngoại lệ khi ghi log xác thực:", error.message);
+  };
+
+  try {
+    after(persistAuthLog);
+  } catch {
+    void persistAuthLog();
   }
 }

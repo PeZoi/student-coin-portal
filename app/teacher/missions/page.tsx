@@ -6,6 +6,7 @@ import { ManageMissionsView } from "@/features/teacher/mission-management/compon
 import { MissionsSkeleton } from "@/features/teacher/mission-management/components/MissionsSkeleton";
 import { getTeacherMissionsServer } from "@/features/teacher/mission-management/services/missionServerService";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
+import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
 
 export const metadata: Metadata = {
@@ -36,10 +37,13 @@ async function MissionsDataContainer() {
     ? teacherClasses[0].id
     : undefined;
 
-  // 3. Tải bài tập của đúng lớp đó trên server
-  const initialMissions = await getTeacherMissionsServer(session, {
-    classId: activeClassId,
-  });
+  // 3. Tải bài tập của đúng lớp đó và quy định nộp bù trên server song song
+  const [initialMissions, retentionConfig] = await Promise.all([
+    getTeacherMissionsServer(session, {
+      classId: activeClassId,
+    }),
+    getDataRetentionConfig(),
+  ]);
 
   const initialClasses = teacherClasses.map((c) => ({
     id: c.id,
@@ -54,6 +58,7 @@ async function MissionsDataContainer() {
       initialClasses={initialClasses}
       userRole={session.role}
       initialClassId={activeClassId}
+      lateSubmissionGraceDays={retentionConfig.late_submission_grace_days}
     />
   );
 }

@@ -66,6 +66,7 @@ export function MissionProgressModal() {
     isProgressModalOpen: isOpen,
     handleCloseProgressModal: onClose,
     viewingProgressMission: mission,
+    lateSubmissionGraceDays,
   } = useManageMissionsContext();
 
   if (!isOpen || !mission) return null;
@@ -74,6 +75,7 @@ export function MissionProgressModal() {
     <MissionProgressModalContent
       key={mission.id}
       mission={mission}
+      lateSubmissionGraceDays={lateSubmissionGraceDays}
       onClose={onClose}
     />
   );
@@ -81,11 +83,13 @@ export function MissionProgressModal() {
 
 interface MissionProgressModalContentProps {
   mission: TeacherMissionItem;
+  lateSubmissionGraceDays: number;
   onClose: () => void;
 }
 
 function MissionProgressModalContent({
   mission,
+  lateSubmissionGraceDays,
   onClose,
 }: MissionProgressModalContentProps) {
   const router = useRouter();
@@ -321,7 +325,8 @@ function MissionProgressModalContent({
   const deadlineMeta = getMissionDeadlineMeta(
     mission.due_at,
     mission.is_active,
-    mission.is_deleted
+    mission.is_deleted,
+    lateSubmissionGraceDays
   );
 
   // Danh sách tùy chọn cho TeacherSelect lọc theo lớp

@@ -19,6 +19,7 @@ import {
 
 interface UseMissionFiltersParams {
   missionsList: TeacherMissionItem[];
+  lateSubmissionGraceDays?: number;
   onFilterChange?: () => void;
 }
 
@@ -27,6 +28,7 @@ interface UseMissionFiltersParams {
  */
 export function useMissionFilters({
   missionsList,
+  lateSubmissionGraceDays = 7,
   onFilterChange,
 }: UseMissionFiltersParams) {
   // Snapshot mốc thời gian bằng state để đảm bảo tính Idempotent thuần khiết (tránh gọi Date.now() trong render)
@@ -130,7 +132,10 @@ export function useMissionFilters({
 
     for (const m of nonDeleted) {
       const expired = isMissionExpired(m.due_at);
-      const expiredOverOneWeek = isMissionExpiredOverOneWeek(m.due_at);
+      const expiredOverOneWeek = isMissionExpiredOverOneWeek(
+        m.due_at,
+        lateSubmissionGraceDays
+      );
 
       if (expiredOverOneWeek) {
         archivedCount += 1;
@@ -178,7 +183,7 @@ export function useMissionFilters({
       totalSubmittedSum,
       totalAssignedStudentsSum,
     };
-  }, [missionsList]);
+  }, [missionsList, lateSubmissionGraceDays]);
 
   // 2. Lọc và Sắp xếp danh sách bài tập
   const filteredMissions = useMemo(() => {
@@ -190,7 +195,10 @@ export function useMissionFilters({
         if (!item.is_deleted) return false;
       } else {
         if (item.is_deleted) return false;
-        const expiredOverOneWeek = isMissionExpiredOverOneWeek(item.due_at);
+        const expiredOverOneWeek = isMissionExpiredOverOneWeek(
+          item.due_at,
+          lateSubmissionGraceDays
+        );
 
         // 1. Hoạt động gần đây (Mặc định: ẩn bài tập hết hạn quá 1 tuần)
         if (statusFilter === "recent") {
@@ -288,6 +296,7 @@ export function useMissionFilters({
     sortField,
     sortDirection,
     currentSnapshotTime,
+    lateSubmissionGraceDays,
   ]);
 
   // 3. Phân trang

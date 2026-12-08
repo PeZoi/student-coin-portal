@@ -1,8 +1,11 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { verifyCronAuthorization } from "@/lib/auth/guard";
+import { logCronExecution } from "@/lib/cron/cronLogger";
 import { runScheduledLeaderboardClose } from "@/features/shared/leaderboard/services/leaderboardCloseService";
 
 async function handleCronRequest(req: Request) {
+  const startedAt = Date.now();
+
   try {
     const auth = verifyCronAuthorization(req);
     if (!auth.ok) {
@@ -13,6 +16,19 @@ async function handleCronRequest(req: Request) {
     const force = searchParams.get("force") === "true";
 
     const result = await runScheduledLeaderboardClose({ force });
+
+    if (result.triggered) {
+      await logCronExecution({
+        jobName: "close-leaderboard",
+        triggerType: force ? "manual" : "cron",
+        status: "success",
+        affectedCount: 1,
+        failedCount: 0,
+        summary: "Chốt sổ bảng xếp hạng tháng và trao thưởng tự động thành công.",
+        details: { ...result },
+        durationMs: Date.now() - startedAt,
+      });
+    }
 
     return apiSuccess(
       result,
@@ -26,6 +42,18 @@ async function handleCronRequest(req: Request) {
       "Lỗi máy chủ tại /api/cron/close-leaderboard:",
       error.message
     );
+
+    await logCronExecution({
+      jobName: "close-leaderboard",
+      triggerType: "cron",
+      status: "failed",
+      affectedCount: 0,
+      failedCount: 1,
+      summary: "Lỗi hệ thống khi chạy Cron chốt sổ bảng xếp hạng.",
+      errorMessage: error.message,
+      durationMs: Date.now() - startedAt,
+    });
+
     return apiError(
       error.message || "Đã xảy ra lỗi máy chủ khi chạy Cron chốt sổ."
     );

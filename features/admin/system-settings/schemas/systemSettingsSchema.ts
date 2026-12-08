@@ -52,15 +52,39 @@ export const exchangeSettingsSchema = z
   );
 
 export const submissionArchiveSettingsSchema = z.object({
-  lateSubmissionGraceDays: z.number().int().min(0).max(30),
-  maxUploadFileSizeMb: z.number().int().min(1).max(25),
-  maxUploadImages: z.number().int().min(1).max(20),
+  lateSubmissionGraceDays: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(0, "Thời gian nộp bù không được nhỏ hơn 0 ngày."),
+  maxUploadFileSizeMb: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Dung lượng ảnh tối đa phải từ 1 MB trở lên."),
+  maxUploadImages: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Số ảnh tối đa phải từ 1 trở lên."),
   autoPurgeOldMedia: z.boolean(),
-  mediaRetentionDays: z.number().int().min(7).max(365),
-  authLogsDays: z.number().int().min(7).max(730),
-  auditLogsDays: z.number().int().min(30).max(1095),
-  readNotificationsDays: z.number().int().min(7).max(365),
-  aiLogsDays: z.number().int().min(7).max(365),
+  mediaRetentionDays: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Số ngày lưu ảnh phải từ 1 ngày trở lên."),
+  authLogsDays: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Số ngày lưu nhật ký đăng nhập phải từ 1 ngày trở lên."),
+  auditLogsDays: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Số ngày lưu nhật ký hệ thống phải từ 1 ngày trở lên."),
+  readNotificationsDays: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Số ngày lưu thông báo phải từ 1 ngày trở lên."),
+  aiLogsDays: z
+    .number()
+    .int("Phải là số nguyên.")
+    .min(1, "Số ngày lưu nhật ký AI phải từ 1 ngày trở lên."),
 });
 
 export const aiGradingSettingsSchema = z.object({

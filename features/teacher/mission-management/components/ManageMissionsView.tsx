@@ -43,6 +43,7 @@ interface ManageMissionsViewProps {
   initialClasses?: MissionAvailableClass[];
   userRole?: string;
   initialClassId?: string;
+  lateSubmissionGraceDays?: number;
 }
 
 export function ManageMissionsView({
@@ -50,6 +51,7 @@ export function ManageMissionsView({
   initialClasses,
   userRole,
   initialClassId,
+  lateSubmissionGraceDays,
 }: ManageMissionsViewProps) {
   return (
     <ManageMissionsProvider
@@ -57,6 +59,7 @@ export function ManageMissionsView({
       initialClasses={initialClasses}
       userRole={userRole}
       initialClassId={initialClassId}
+      lateSubmissionGraceDays={lateSubmissionGraceDays}
     >
       <ManageMissionsContent />
     </ManageMissionsProvider>

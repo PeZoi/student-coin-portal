@@ -16,6 +16,7 @@ interface ManageMissionsProviderProps {
   initialClasses?: MissionAvailableClass[];
   userRole?: string;
   initialClassId?: string;
+  lateSubmissionGraceDays?: number;
 }
 
 export function ManageMissionsProvider({
@@ -24,12 +25,14 @@ export function ManageMissionsProvider({
   initialClasses,
   userRole,
   initialClassId,
+  lateSubmissionGraceDays = 7,
 }: ManageMissionsProviderProps) {
   const value = useManageMissions(
     initialMissions,
     initialClasses,
     userRole,
-    initialClassId
+    initialClassId,
+    lateSubmissionGraceDays
   );
 
   return (

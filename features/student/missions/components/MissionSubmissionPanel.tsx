@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import {
   AlertTriangle,
+  Archive,
   CheckCircle2,
   Clock,
   Loader2,
@@ -37,6 +38,7 @@ interface MissionSubmissionPanelProps {
   currentFileNumber: number;
   totalFilesCount: number;
   maxUploadFileSizeMb: number;
+  maxUploadImages?: number;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   compact?: boolean;
 }
@@ -169,6 +171,7 @@ export function MissionSubmissionPanel({
   currentFileNumber,
   totalFilesCount,
   maxUploadFileSizeMb,
+  maxUploadImages = MissionUploadConfig.MAX_FILES,
   fileInputRef,
   compact = false,
 }: MissionSubmissionPanelProps) {
@@ -242,8 +245,18 @@ export function MissionSubmissionPanel({
           </div>
         )}
 
-        {latest && latest.proofImageUrls.length > 0 && (
-          <SubmittedImagesGrid urls={latest.proofImageUrls} />
+        {latest && latest.isMediaPurged ? (
+          <div className="p-2.5 rounded-xl bg-white/75 border border-emerald-200/80 flex items-start gap-2 text-[11px] font-heading text-emerald-900">
+            <Archive className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span>
+              Ảnh bài làm đã được hệ thống dọn dẹp tự động sau thời gian lưu trữ. Điểm số, nhận xét của cô và số xu thưởng vẫn được giữ nguyên.
+            </span>
+          </div>
+        ) : (
+          latest &&
+          latest.proofImageUrls.length > 0 && (
+            <SubmittedImagesGrid urls={latest.proofImageUrls} />
+          )
         )}
       </div>
     );
@@ -291,8 +304,18 @@ export function MissionSubmissionPanel({
           </div>
         )}
 
-        {latest && latest.proofImageUrls.length > 0 && (
-          <SubmittedImagesGrid urls={latest.proofImageUrls} />
+        {latest && latest.isMediaPurged ? (
+          <div className="p-2.5 rounded-xl bg-white/75 border border-sky-200 flex items-start gap-2 text-[11px] font-heading text-sky-900">
+            <Archive className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+            <span>
+              Ảnh bài làm đã được hệ thống dọn dẹp sau thời gian lưu trữ.
+            </span>
+          </div>
+        ) : (
+          latest &&
+          latest.proofImageUrls.length > 0 && (
+            <SubmittedImagesGrid urls={latest.proofImageUrls} />
+          )
         )}
 
         {!mission.canResubmit && (
@@ -379,7 +402,7 @@ export function MissionSubmissionPanel({
           uploadProgress={uploadProgress}
           disabled={isSubmitting}
           inputRef={fileInputRef}
-          maxFiles={MissionUploadConfig.MAX_FILES}
+          maxFiles={maxUploadImages}
           maxSizeMB={maxUploadFileSizeMb}
           compact={compact}
         />

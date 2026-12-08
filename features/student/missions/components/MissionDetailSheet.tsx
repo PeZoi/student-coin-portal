@@ -46,7 +46,8 @@ function MissionDetailSheetModal({
   isExiting,
   onRequestClose,
 }: MissionDetailSheetModalProps) {
-  const { maxUploadFileSizeMb, mutate } = useStudentMissionsContext();
+  const { maxUploadFileSizeMb, maxUploadImages, mutate } =
+    useStudentMissionsContext();
 
   const {
     scrollContainerRef,
@@ -258,6 +259,7 @@ function MissionDetailSheetModal({
               currentFileNumber={currentFileNumber}
               totalFilesCount={totalFilesCount}
               maxUploadFileSizeMb={maxUploadFileSizeMb}
+              maxUploadImages={maxUploadImages}
               fileInputRef={fileInputRef}
             />
           </div>

@@ -60,6 +60,13 @@ export async function POST(req: Request, { params }: RouteParams) {
       return apiError(validation.message, validation.status);
     }
 
+    if (fileIndex > retentionConfig.max_upload_images) {
+      return apiError(
+        `Chỉ được tải lên tối đa ${retentionConfig.max_upload_images} ảnh minh chứng cho mỗi lần nộp.`,
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
     const maxBytes = retentionConfig.max_upload_file_size_mb * 1024 * 1024;
     if (rawFile.size > maxBytes) {
       return apiError(

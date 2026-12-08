@@ -24,7 +24,8 @@ export function useManageMissions(
   initialMissions?: TeacherMissionItem[],
   initialClasses?: MissionAvailableClass[],
   userRole?: string,
-  initialClassId?: string
+  initialClassId?: string,
+  lateSubmissionGraceDays: number = 7
 ) {
   const { student } = useUserStore();
   const currentRole = userRole || student?.role || UserRole.TEACHER;
@@ -83,6 +84,7 @@ export function useManageMissions(
   // 4. Micro-Hook 1: Bộ lọc, Tìm kiếm, Sắp xếp, Phân trang và KPIs
   const filters = useMissionFilters({
     missionsList,
+    lateSubmissionGraceDays,
     onFilterChange: selection.handleClearSelection,
   });
 
@@ -118,6 +120,7 @@ export function useManageMissions(
     isAdmin,
     canSoftDelete,
     userRole: currentRole,
+    lateSubmissionGraceDays,
     missionsList,
     availableClasses,
     isLoading,

@@ -28,7 +28,8 @@ interface MissionDetailSideProps {
 
 export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { maxUploadFileSizeMb, mutate } = useStudentMissionsContext();
+  const { maxUploadFileSizeMb, maxUploadImages, mutate } =
+    useStudentMissionsContext();
 
   const {
     files,
@@ -231,6 +232,7 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
           currentFileNumber={currentFileNumber}
           totalFilesCount={totalFilesCount}
           maxUploadFileSizeMb={maxUploadFileSizeMb}
+          maxUploadImages={maxUploadImages}
           fileInputRef={fileInputRef}
           compact
         />
