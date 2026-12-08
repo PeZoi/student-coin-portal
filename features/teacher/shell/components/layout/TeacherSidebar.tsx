@@ -22,6 +22,7 @@ import {
 	ShieldAlert,
 	PawPrint,
 	Bot,
+	Clock,
 } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
@@ -279,6 +280,11 @@ export function TeacherSidebar({
 			label: "Cấu hình Hệ thống",
 			href: AppRoutes.TEACHER.SYSTEM_SETTINGS,
 			icon: Sliders,
+		},
+		{
+			label: "Quản lý Cronjob",
+			href: AppRoutes.TEACHER.CRON_JOBS,
+			icon: Clock,
 		},
 		{
 			label: "Nhật ký AI Chấm bài",

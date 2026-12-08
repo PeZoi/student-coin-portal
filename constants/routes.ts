@@ -47,6 +47,7 @@ export const AppRoutes = {
     PET_MANAGEMENT: "/teacher/pet-management",
     AI_LOGS: "/teacher/ai-logs",
     AUDIT_LOGS: "/teacher/audit-logs",
+    CRON_JOBS: "/teacher/cron-jobs",
   },
 
   // API Endpoints nội bộ - Đã triển khai
@@ -175,6 +176,14 @@ export const AppRoutes = {
       AI_LOGS: "/api/admin/ai-logs",
       AI_LOG_DETAIL: (id: string) => `/api/admin/ai-logs/${id}`,
       AUDIT_LOGS: "/api/admin/audit-logs",
+      CRON_JOBS: "/api/admin/cron-jobs",
+      CRON_JOB_DETAIL: (jobId: number | string) =>
+        `/api/admin/cron-jobs/${jobId}`,
+      CRON_JOB_HISTORY: (jobId: number | string) =>
+        `/api/admin/cron-jobs/${jobId}/history`,
+      CRON_JOB_HISTORY_ITEM: (jobId: number | string, identifier: string) =>
+        `/api/admin/cron-jobs/${jobId}/history/${encodeURIComponent(identifier)}`,
+      CRON_JOB_TEST_RUN: "/api/admin/cron-jobs/test-run",
     },
     CRON: {
       PREFIX: "/api/cron/",
