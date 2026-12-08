@@ -3,7 +3,7 @@ import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
 import { AuthTokenPayload } from "@/lib/auth/jwt";
 import { unstable_rethrow } from "next/navigation";
 import { formatShortDateTime } from "@/lib/date";
-import { getDisplayName } from "@/lib/utils";
+import { getDisplayName, logServerError } from "@/lib/utils";
 import { getExchangeSettingConfig } from "@/lib/system/serverConfig";
 import {
   WHEEL_CONSTANTS,
@@ -149,7 +149,7 @@ export async function getStudentWheelInitialDataServer(
     };
   } catch (error) {
     unstable_rethrow(error);
-    console.error("Lỗi khi tải dữ liệu vòng quay học sinh trên server:", error);
+    logServerError("Lỗi khi tải dữ liệu vòng quay học sinh trên server:", error);
     return {
       config: defaultWheelConfig,
       allWinners: [],
@@ -205,7 +205,7 @@ export async function getStudentWheelHistoryPageServer({
         .range(from, to);
 
       if (error) {
-        console.error("Lỗi khi tải lịch sử quay cá nhân:", error.message);
+        logServerError("Lỗi khi tải lịch sử quay cá nhân:", error);
         return {
           items: [],
           pagination: {
@@ -255,7 +255,7 @@ export async function getStudentWheelHistoryPageServer({
       .range(from, to);
 
     if (error) {
-      console.error("Lỗi khi tải lịch sử quay toàn bộ:", error.message);
+      logServerError("Lỗi khi tải lịch sử quay toàn bộ:", error);
       return {
         items: [],
         pagination: {
@@ -282,8 +282,7 @@ export async function getStudentWheelHistoryPageServer({
       },
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ khi tải lịch sử quay:", error.message);
+    logServerError("Lỗi ngoại lệ khi tải lịch sử quay:", err);
     return {
       items: [],
       pagination: {

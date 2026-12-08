@@ -13,6 +13,7 @@ import {
 import { supabase } from "@/lib/supabase/db";
 import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
 import { getDataRetentionConfig } from "@/lib/system/serverConfig";
+import { logServerError } from "@/lib/utils";
 import {
   MissionStatus,
   StudentMissionItem,
@@ -269,9 +270,9 @@ export async function getStudentMissionsServer(
     ]);
 
     if (missionsRes.error) {
-      console.error(
+      logServerError(
         "[StudentMissionsServer] Lỗi tải student_missions:",
-        missionsRes.error.message
+        missionsRes.error
       );
       return {
         missions: [],
@@ -283,9 +284,9 @@ export async function getStudentMissionsServer(
     }
 
     if (submissionsRes.error) {
-      console.error(
+      logServerError(
         "[StudentMissionsServer] Lỗi tải homework_submissions:",
-        submissionsRes.error.message
+        submissionsRes.error
       );
     }
 
@@ -320,9 +321,9 @@ export async function getStudentMissionsServer(
         .order("line_number", { ascending: true, nullsFirst: false });
 
       if (aiErrorsErr) {
-        console.error(
+        logServerError(
           "[StudentMissionsServer] Lỗi tải ai_submission_errors:",
-          aiErrorsErr.message
+          aiErrorsErr
         );
       } else {
         const aiErrorsBySubId = new Map<string, StudentSubmissionAiErrorItem[]>();
@@ -422,10 +423,9 @@ export async function getStudentMissionsServer(
       serverNowIso: nowIso,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
+    logServerError(
       "[StudentMissionsServer] Lỗi ngoại lệ getStudentMissionsServer:",
-      error.message
+      err
     );
     return {
       missions: [],

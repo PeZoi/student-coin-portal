@@ -18,6 +18,7 @@ import {
 } from "@/constants/missions";
 import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
 import { normalizeExchangeConfig } from "@/lib/system/exchangeRules";
+import { logServerError } from "@/lib/utils";
 
 export { DEFAULT_AUTH_SECURITY_CONFIG };
 
@@ -77,8 +78,7 @@ export async function getSystemSetting<T>(
 
     return value;
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(`[ServerCache] Lỗi khi đọc system_settings [${key}]:`, error.message);
+    logServerError(`[ServerCache] Lỗi khi đọc system_settings [${key}]:`, err);
     if (cached) return cached.data as T;
     return null;
   }
@@ -312,7 +312,7 @@ export async function getPublicSystemConfigs(
     return result;
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("[ServerCache] Lỗi khi đọc danh sách cấu hình công khai:", error.message);
+    logServerError("[ServerCache] Lỗi khi đọc danh sách cấu hình công khai:", error);
     if (cached) return cached.data as SystemPublicConfigs;
     throw error;
   }
@@ -409,8 +409,7 @@ export async function getAiPromptTemplatesConfig(
 
     return result;
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("[ServerCache] Lỗi khi đọc ai_prompt_templates:", error.message);
+    logServerError("[ServerCache] Lỗi khi đọc ai_prompt_templates:", err);
     if (cached) return cached.data as AiPromptTemplatesRuntimeMap;
     return fallbackMap;
   }
@@ -554,8 +553,7 @@ export async function getAiPromptTemplateForMission(
         };
       }
     } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      console.error("[ServerCache] Lỗi đọc template riêng của bài tập:", error.message);
+      logServerError("[ServerCache] Lỗi đọc template riêng của bài tập:", err);
     }
   }
 

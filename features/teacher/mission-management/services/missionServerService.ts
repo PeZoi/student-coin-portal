@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
 import { getDataRetentionConfig } from "@/lib/system/serverConfig";
+import { logServerError } from "@/lib/utils";
 import {
   UserRole,
   StudentMissionStatus,
@@ -58,7 +59,7 @@ export async function getTeacherMissionsServer(
         .eq("teacher_id", session.userId);
 
       if (assignError) {
-        console.error("Lỗi khi kiểm tra phân công lớp của giáo viên:", assignError.message);
+        logServerError("Lỗi khi kiểm tra phân công lớp của giáo viên:", assignError);
         return [];
       }
 
@@ -154,10 +155,9 @@ export async function getTeacherMissionsServer(
       ]);
 
     if (missionsRes.error || !missionsRes.data) {
-      console.error(
-        "Lỗi khi tải danh sách bài tập trên server:",
-        missionsRes.error?.message
-      );
+      if (missionsRes.error) {
+        logServerError("Lỗi khi tải danh sách bài tập trên server:", missionsRes.error);
+      }
       return [];
     }
 
@@ -401,8 +401,7 @@ export async function getTeacherMissionsServer(
 
     return result;
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ tại getTeacherMissionsServer:", error.message);
+    logServerError("Lỗi ngoại lệ tại getTeacherMissionsServer:", err);
     return [];
   }
 }

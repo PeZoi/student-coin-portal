@@ -8,6 +8,7 @@ import {
   WHEEL_PRIZE_TYPES,
 } from "@/constants/wheel";
 import { formatShortDateTime } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import {
   WheelSlotItem,
   WheelGeneralSettings,
@@ -90,7 +91,7 @@ export async function getWheelSpinHistoryPageServer(
 
   if (error || !data) {
     if (error) {
-      console.error("Lỗi truy vấn lịch sử vòng quay:", error.message);
+      logServerError("Lỗi truy vấn lịch sử vòng quay:", error);
     }
     return {
       items: [],
@@ -310,7 +311,7 @@ export async function getInitialWheelConfigServer(
     };
   } catch (error) {
     unstable_rethrow(error);
-    console.error("Lỗi khi tải cấu hình vòng quay trên server:", error);
+    logServerError("Lỗi khi tải cấu hình vòng quay trên server:", error);
     return {
       slots: [],
       settings: DEFAULT_WHEEL_SETTINGS,

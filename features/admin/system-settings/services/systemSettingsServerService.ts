@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { normalizeAiEndpoint } from "@/lib/ai/aiClient";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
-import { asRecord } from "@/lib/utils";
+import { asRecord, logServerError } from "@/lib/utils";
 import {
   ALL_MISSION_SUBMISSION_TYPES,
   MissionSubmissionTypeValue,
@@ -103,18 +103,15 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
 
     if (error || !data) {
       if (error) {
-        console.error(
-          "[SystemSettingsServer] Lỗi đọc system_settings:",
-          error.message
-        );
+        logServerError("[SystemSettingsServer] Lỗi đọc system_settings:", error);
       }
       return DEFAULT_SYSTEM_SETTINGS_PAYLOAD;
     }
 
     if (templatesRes.error) {
-      console.error(
+      logServerError(
         "[SystemSettingsServer] Lỗi đọc ai_prompt_templates:",
-        templatesRes.error.message
+        templatesRes.error
       );
     }
 
@@ -347,10 +344,9 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
       updatedAt: latestUpdatedAt,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
+    logServerError(
       "[SystemSettingsServer] Lỗi ngoại lệ getAdminSystemSettingsServer:",
-      error.message
+      err
     );
     return DEFAULT_SYSTEM_SETTINGS_PAYLOAD;
   }

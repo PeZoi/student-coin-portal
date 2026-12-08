@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
-import { asRecord } from "@/lib/utils";
+import { asRecord, logServerError } from "@/lib/utils";
 import { getCurrentVietnamMonthYear, getNextMonthYear } from "@/lib/date";
 import { MonthlyRewardSettingConfig } from "@/types/systemConfig";
 import {
@@ -135,9 +135,9 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
 
     if (error || !data) {
       if (error) {
-        console.error(
+        logServerError(
           "[LeaderboardConfigServer] Lỗi đọc cấu hình bảng xếp hạng:",
-          error.message
+          error
         );
       }
       return {
@@ -158,10 +158,9 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
       nextEffectiveMonthLabel,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
+    logServerError(
       "[LeaderboardConfigServer] Lỗi ngoại lệ getLeaderboardConfigServer:",
-      error.message
+      err
     );
     return {
       ...DEFAULT_LEADERBOARD_CONFIG_PAYLOAD,

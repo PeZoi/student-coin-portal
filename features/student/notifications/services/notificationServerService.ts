@@ -1,5 +1,6 @@
 import { formatDateTime } from "@/lib/date";
 import { supabase } from "@/lib/supabase/db";
+import { logServerError } from "@/lib/utils";
 import { getNotificationMeta } from "../constants";
 import {
   StudentNotificationItem,
@@ -36,10 +37,7 @@ export async function getStudentNotificationsServer(
   ]);
 
   if (listRes.error) {
-    console.error(
-      "getStudentNotificationsServer list error:",
-      listRes.error.message
-    );
+    logServerError("getStudentNotificationsServer list error:", listRes.error);
   }
 
   const rows = (listRes.data ?? []) as DbNotificationRow[];

@@ -7,6 +7,7 @@ import {
   TeacherAssignedClassItem,
 } from "@/features/teacher/class-management/types";
 import { formatDate } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import { unstable_rethrow } from "next/navigation";
 
 /**
@@ -45,7 +46,9 @@ export async function getTeacherClassesServer(
     const { data: classesData, error: classesError } = await classesQuery;
 
     if (classesError || !classesData) {
-      console.error("Lỗi khi tải danh sách lớp học trên server:", classesError?.message);
+      if (classesError) {
+        logServerError("Lỗi khi tải danh sách lớp học trên server:", classesError);
+      }
       return [];
     }
 
@@ -122,7 +125,10 @@ export async function getTeacherClassesServer(
     });
   } catch (error) {
     unstable_rethrow(error);
-    console.error("Lỗi máy chủ khi tải danh sách lớp học tại getTeacherClassesServer:", error);
+    logServerError(
+      "Lỗi máy chủ khi tải danh sách lớp học tại getTeacherClassesServer:",
+      error
+    );
     return [];
   }
 }
@@ -160,7 +166,10 @@ export async function getAvailableTeachersServer(
     ]);
 
     if (teachersRes.error) {
-      console.error("Lỗi khi tải danh sách giáo viên từ Supabase:", teachersRes.error.message);
+      logServerError(
+        "Lỗi khi tải danh sách giáo viên từ Supabase:",
+        teachersRes.error
+      );
       return [];
     }
 
@@ -186,7 +195,10 @@ export async function getAvailableTeachersServer(
     }));
   } catch (error) {
     unstable_rethrow(error);
-    console.error("Lỗi máy chủ khi tải danh sách giáo viên tại getAvailableTeachersServer:", error);
+    logServerError(
+      "Lỗi máy chủ khi tải danh sách giáo viên tại getAvailableTeachersServer:",
+      error
+    );
     return [];
   }
 }
@@ -226,7 +238,7 @@ export async function getMyAssignedClassesServer(
         .eq("teacher_id", session.userId);
 
       if (assignError) {
-        console.error("Lỗi khi tải phân công lớp giáo viên:", assignError.message);
+        logServerError("Lỗi khi tải phân công lớp giáo viên:", assignError);
         return [];
       }
 
@@ -256,10 +268,12 @@ export async function getMyAssignedClassesServer(
     ]);
 
     if (classesRes.error || !classesRes.data) {
-      console.error(
-        "Lỗi khi tải danh sách lớp học theo phân quyền:",
-        classesRes.error?.message
-      );
+      if (classesRes.error) {
+        logServerError(
+          "Lỗi khi tải danh sách lớp học theo phân quyền:",
+          classesRes.error
+        );
+      }
       return [];
     }
 
@@ -278,8 +292,7 @@ export async function getMyAssignedClassesServer(
       student_count: studentCountMap.get(c.id) ?? 0,
     }));
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ tại getMyAssignedClassesServer:", error.message);
+    logServerError("Lỗi ngoại lệ tại getMyAssignedClassesServer:", err);
     return [];
   }
 }

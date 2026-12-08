@@ -1,5 +1,6 @@
 import { DEFAULT_PET_SETTING, FoodSizeEnum } from "@/constants";
 import { supabase } from "@/lib/supabase/db";
+import { logServerError } from "@/lib/utils";
 import { PetSettingConfig } from "@/types/systemConfig";
 import { FOOD_SIZE_META } from "../constants/petUiMeta";
 import {
@@ -175,7 +176,7 @@ export async function getManagedPetsServer(): Promise<ManagedPetItem[]> {
     .order("price_coins", { ascending: true });
 
   if (error) {
-    console.error("Lỗi tải danh mục thú cưng:", error.message);
+    logServerError("Lỗi tải danh mục thú cưng:", error);
     return [];
   }
 
@@ -192,7 +193,7 @@ export async function getManagedFoodsServer(): Promise<ManagedFoodItem[]> {
     .order("price_coins", { ascending: true });
 
   if (error) {
-    console.error("Lỗi tải danh mục thực phẩm:", error.message);
+    logServerError("Lỗi tải danh mục thực phẩm:", error);
     return [];
   }
 
@@ -307,7 +308,9 @@ export async function getPetManagementStatsServer(): Promise<PetManagementStats>
   const { data, error } = await supabase.rpc("get_pet_management_stats");
 
   if (error || !data) {
-    console.error("Lỗi lấy thống kê Pet KPI:", error?.message);
+    if (error) {
+      logServerError("Lỗi lấy thống kê Pet KPI:", error);
+    }
     return {
       totalPets: 0,
       activePets: 0,
@@ -433,7 +436,7 @@ export async function getPetPurchaseOrdersServer(params: {
     .range(from, to);
 
   if (error) {
-    console.error("Lỗi lấy lịch sử mua hàng Pet Shop:", error.message);
+    logServerError("Lỗi lấy lịch sử mua hàng Pet Shop:", error);
     return { items: [], totalItems: 0, totalPages: 1, page, pageSize };
   }
 

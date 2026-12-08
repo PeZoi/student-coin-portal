@@ -11,7 +11,7 @@ import {
 import { formatDate } from "@/lib/date";
 import { supabase } from "@/lib/supabase/db";
 import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
-import { normalizeStringList } from "@/lib/utils";
+import { logServerError, normalizeStringList } from "@/lib/utils";
 import { EMPTY_AI_LOGS_PAYLOAD } from "../constants";
 import {
   AiErrorTypeDismissStat,
@@ -497,8 +497,7 @@ export async function getAdminAiLogsServer(
       },
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("[AdminAiLogs] Lỗi ngoại lệ getAdminAiLogsServer:", error.message);
+    logServerError("[AdminAiLogs] Lỗi ngoại lệ getAdminAiLogsServer:", err);
     return EMPTY_AI_LOGS_PAYLOAD;
   }
 }

@@ -4,6 +4,7 @@ import { UserRole, ExchangeRequestStatus } from "@/constants";
 import { StudentItem } from "@/features/teacher/student-management/types";
 import { getStudentMonthlyLeaderboardMapServer } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import { formatDate } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 
 export interface GetManageStudentsOptions {
   page?: number;
@@ -119,10 +120,9 @@ export async function getManageStudentsServer(
     const { data: studentsData, error: studentsError } = await studentsQuery;
 
     if (studentsError || !studentsData) {
-      console.error(
-        "Lỗi khi tải danh sách học sinh trên server:",
-        studentsError?.message
-      );
+      if (studentsError) {
+        logServerError("Lỗi khi tải danh sách học sinh trên server:", studentsError);
+      }
       return [];
     }
 
@@ -232,8 +232,7 @@ export async function getManageStudentsServer(
       };
     });
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ tại getManageStudentsServer:", error.message);
+    logServerError("Lỗi ngoại lệ tại getManageStudentsServer:", err);
     return [];
   }
 }
@@ -313,8 +312,7 @@ export async function getPaginatedManageStudentsServer(
       totalPages,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ tại getPaginatedManageStudentsServer:", error.message);
+    logServerError("Lỗi ngoại lệ tại getPaginatedManageStudentsServer:", err);
     return { data: [], total: 0, page, pageSize, totalPages: 0 };
   }
 }

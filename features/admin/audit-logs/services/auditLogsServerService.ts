@@ -2,6 +2,7 @@ import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import { supabase } from "@/lib/supabase/db";
 import { formatDate } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import { AuthStatus } from "@/constants/auth";
 import {
   AUDIT_LOGS_DEFAULT_PAGE,
@@ -194,10 +195,7 @@ export async function getAdminAuditLogsServer(
       ]);
 
       if (authRes.error) {
-        console.error(
-          "[AuditLogsServer] Lỗi truy vấn auth_logs:",
-          authRes.error.message
-        );
+        logServerError("[AuditLogsServer] Lỗi truy vấn auth_logs:", authRes.error);
         return { ...EMPTY_AUDIT_LOGS_PAYLOAD, tab, kpiStats };
       }
 
@@ -305,10 +303,7 @@ export async function getAdminAuditLogsServer(
     ]);
 
     if (activityRes.error) {
-      console.error(
-        "[AuditLogsServer] Lỗi truy vấn audit_logs:",
-        activityRes.error.message
-      );
+      logServerError("[AuditLogsServer] Lỗi truy vấn audit_logs:", activityRes.error);
       return { ...EMPTY_AUDIT_LOGS_PAYLOAD, tab, kpiStats };
     }
 
@@ -340,11 +335,7 @@ export async function getAdminAuditLogsServer(
       },
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
-      "[AuditLogsServer] Lỗi ngoại lệ getAdminAuditLogsServer:",
-      error.message
-    );
+    logServerError("[AuditLogsServer] Lỗi ngoại lệ getAdminAuditLogsServer:", err);
     return { ...EMPTY_AUDIT_LOGS_PAYLOAD, tab };
   }
 }

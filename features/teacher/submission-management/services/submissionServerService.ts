@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase/db";
 import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
 import { getAiSystemSettingConfig } from "@/lib/system/serverConfig";
+import { logServerError } from "@/lib/utils";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
 import {
   UserRole,
@@ -262,10 +263,9 @@ export async function getSubmissionMissionsOverviewServer(
     );
 
     if (error || !data) {
-      console.error(
-        "Lỗi RPC get_submission_missions_overview:",
-        error?.message
-      );
+      if (error) {
+        logServerError("Lỗi RPC get_submission_missions_overview:", error);
+      }
       return [];
     }
 
@@ -307,11 +307,7 @@ export async function getSubmissionMissionsOverviewServer(
       is_expired: row.is_expired,
     }));
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
-      "Lỗi tại getSubmissionMissionsOverviewServer:",
-      error.message
-    );
+    logServerError("Lỗi tại getSubmissionMissionsOverviewServer:", err);
     return [];
   }
 }
@@ -744,8 +740,7 @@ export async function getMissionSubmissionDetailServer(
       },
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi tại getMissionSubmissionDetailServer:", error.message);
+    logServerError("Lỗi tại getMissionSubmissionDetailServer:", err);
     return null;
   }
 }

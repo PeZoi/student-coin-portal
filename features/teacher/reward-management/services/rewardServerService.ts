@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
 import { UserRole } from "@/constants/auth";
+import { logServerError } from "@/lib/utils";
 import { TeacherExchangeRequestItem } from "@/features/teacher/reward-management/types";
 
 export interface GetTeacherRewardRequestsOptions {
@@ -46,7 +47,7 @@ export async function getTeacherRewardRequestsServer(
         .eq("teacher_id", session.userId);
 
       if (tcError) {
-        console.error("Lỗi lấy danh sách lớp của giáo viên:", tcError.message);
+        logServerError("Lỗi lấy danh sách lớp của giáo viên:", tcError);
         return [];
       }
 
@@ -126,10 +127,7 @@ export async function getTeacherRewardRequestsServer(
     }
 
     if (reqError) {
-      console.error(
-        "Lỗi khi tải monthly_exchange_requests trên server:",
-        reqError.message
-      );
+      logServerError("Lỗi khi tải monthly_exchange_requests trên server:", reqError);
       return [];
     }
 
@@ -207,8 +205,7 @@ export async function getTeacherRewardRequestsServer(
 
     return formatted;
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ tại getTeacherRewardRequestsServer:", error.message);
+    logServerError("Lỗi ngoại lệ tại getTeacherRewardRequestsServer:", err);
     return [];
   }
 }

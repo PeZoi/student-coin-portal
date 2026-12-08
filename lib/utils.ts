@@ -122,6 +122,38 @@ export function normalizeStringList(raw: unknown): string[] {
     .map((item) => item.trim());
 }
 
+const NEXT_PRERENDER_ABORT_TEXT = "During prerendering, fetch() rejects";
+
+function extractErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof (error as { message: unknown }).message === "string"
+  ) {
+    return (error as { message: string }).message;
+  }
+  return String(error ?? "Unknown error");
+}
+
+/**
+ * Kiểm tra xem lỗi có phải do Next.js chủ động hủy fetch() khi kết thúc prerender shell hay không
+ */
+export function isNextPrerenderAbortError(error: unknown): boolean {
+  return extractErrorMessage(error).includes(NEXT_PRERENDER_ABORT_TEXT);
+}
+
+/**
+ * Ghi log lỗi server an toàn: tự động bỏ qua lỗi ngắt fetch() do Next.js prerender để giữ sạch Vercel Logs
+ */
+export function logServerError(prefix: string, error: unknown): void {
+  if (isNextPrerenderAbortError(error)) {
+    return;
+  }
+  console.error(prefix, extractErrorMessage(error));
+}
+
 
 
 

@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { AuthTokenPayload } from "@/lib/auth/jwt";
 import { getCurrentVietnamMonthYear, getPreviousMonthYear } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import { UserRole } from "@/constants/auth";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
 import { computeLiveMonthlyLeaderboard } from "@/features/shared/leaderboard/services/leaderboardDataService";
@@ -319,10 +320,9 @@ export async function getTeacherLeaderboardServer(
       computed,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
+    logServerError(
       "[LeaderboardServer] Lỗi ngoại lệ getTeacherLeaderboardServer:",
-      error.message
+      err
     );
     return createEmptyLeaderboardPayload(
       requestedClassId,

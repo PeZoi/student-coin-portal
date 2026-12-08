@@ -7,6 +7,7 @@ import {
   StaffRole,
 } from "@/features/teacher/teacher-management/types";
 import { formatDate } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import { unstable_rethrow } from "next/navigation";
 
 /**
@@ -66,10 +67,9 @@ export async function getManageTeachersServer(
     const { data: teachersData, error: teachersError } = await teachersQuery;
 
     if (teachersError || !teachersData) {
-      console.error(
-        "Lỗi khi tải danh sách giáo viên trên server:",
-        teachersError?.message
-      );
+      if (teachersError) {
+        logServerError("Lỗi khi tải danh sách giáo viên trên server:", teachersError);
+      }
       return [];
     }
 
@@ -151,7 +151,7 @@ export async function getManageTeachersServer(
     });
   } catch (error) {
     unstable_rethrow(error);
-    console.error(
+    logServerError(
       "Lỗi máy chủ khi tải danh sách giáo viên tại getManageTeachersServer:",
       error
     );
@@ -194,9 +194,9 @@ export async function getAvailableClassesForTeachersServer(
     ]);
 
     if (classesRes.error) {
-      console.error(
+      logServerError(
         "Lỗi khi tải danh sách lớp học tại getAvailableClassesForTeachersServer:",
-        classesRes.error.message
+        classesRes.error
       );
       return [];
     }
@@ -221,7 +221,7 @@ export async function getAvailableClassesForTeachersServer(
     }));
   } catch (error) {
     unstable_rethrow(error);
-    console.error(
+    logServerError(
       "Lỗi máy chủ khi tải lớp học tại getAvailableClassesForTeachersServer:",
       error
     );

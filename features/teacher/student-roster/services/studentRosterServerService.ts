@@ -7,6 +7,7 @@ import { TeacherRosterStudent } from "../types";
 import { getStudentMonthlyLeaderboardMapServer } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
+import { logServerError } from "@/lib/utils";
 
 export interface GetStudentRosterOptions {
   classId?: string;
@@ -80,7 +81,7 @@ export async function getTeacherStudentRosterServer(
 
     if (studentsError || !studentsData || studentsData.length === 0) {
       if (studentsError) {
-        console.error("Lỗi khi tải danh sách học sinh theo lớp:", studentsError.message);
+        logServerError("Lỗi khi tải danh sách học sinh theo lớp:", studentsError);
       }
       return [];
     }
@@ -111,13 +112,13 @@ export async function getTeacherStudentRosterServer(
     ]);
 
     if (missionsError) {
-      console.error("Lỗi khi tải thống kê student_missions:", missionsError.message);
+      logServerError("Lỗi khi tải thống kê student_missions:", missionsError);
     }
     if (exchangeError) {
-      console.error("Lỗi khi tải thống kê monthly_exchange_requests:", exchangeError.message);
+      logServerError("Lỗi khi tải thống kê monthly_exchange_requests:", exchangeError);
     }
     if (petsError) {
-      console.error("Lỗi khi tải thống kê student_pets:", petsError.message);
+      logServerError("Lỗi khi tải thống kê student_pets:", petsError);
     }
 
     // Map thống kê bài tập theo student_id
@@ -222,8 +223,7 @@ export async function getTeacherStudentRosterServer(
       };
     });
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi ngoại lệ tại getTeacherStudentRosterServer:", error.message);
+    logServerError("Lỗi ngoại lệ tại getTeacherStudentRosterServer:", err);
     return [];
   }
 }

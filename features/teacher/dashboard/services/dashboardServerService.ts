@@ -12,6 +12,7 @@ import {
   UserRole,
 } from "@/constants";
 import { formatDate, getStartOfMonthVietnamISO } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import {
   DashboardCoinBreakdownStats,
   DashboardCoinSourceItem,
@@ -525,11 +526,7 @@ export async function getTeacherDashboardServer(
       coinBreakdown,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
-      "Lỗi máy chủ tại getTeacherDashboardServer:",
-      error.message
-    );
+    logServerError("Lỗi máy chủ tại getTeacherDashboardServer:", err);
     return emptyPayload;
   }
 }

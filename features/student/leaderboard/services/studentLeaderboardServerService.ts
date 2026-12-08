@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { AuthTokenPayload } from "@/lib/auth/jwt";
 import { getCurrentVietnamMonthYear, getPreviousMonthYear } from "@/lib/date";
+import { logServerError } from "@/lib/utils";
 import { getSystemSetting } from "@/lib/system/serverConfig";
 import { UserRole } from "@/constants/auth";
 import { MonthlyRewardSettingConfig } from "@/types/systemConfig";
@@ -497,10 +498,9 @@ export async function getStudentLeaderboardServer(
       rewardConfig,
     };
   } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error(
+    logServerError(
       "[StudentLeaderboardServer] Lỗi ngoại lệ getStudentLeaderboardServer:",
-      error.message
+      err
     );
     return buildEmptyStudentPayload({
       period,
