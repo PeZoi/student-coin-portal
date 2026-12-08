@@ -23,6 +23,7 @@ import {
 	PawPrint,
 	Bot,
 	Clock,
+	Mail,
 } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
@@ -272,6 +273,11 @@ export function TeacherSidebar({
 			label: "Cấu hình Bảng xếp hạng",
 			href: AppRoutes.TEACHER.LEADERBOARD_CONFIG,
 			icon: SlidersHorizontal,
+		},
+		{
+			label: "Cấu hình Báo cáo",
+			href: AppRoutes.TEACHER.REPORT_CONFIG,
+			icon: Mail,
 		},
 	];
 
