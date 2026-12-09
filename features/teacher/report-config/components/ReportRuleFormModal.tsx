@@ -5,10 +5,12 @@ import {
   Clock,
   FileText,
   Mail,
+  Plus,
   Save,
   School,
   Search,
   Send,
+  X,
 } from "lucide-react";
 import {
   Modal,
@@ -30,6 +32,7 @@ import {
   ReportClassOption,
   ReportFrequency,
   ReportRuleFormState,
+  ReportRuleSubmitData,
 } from "../types";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -44,15 +47,21 @@ const FREQUENCY_OPTIONS: TeacherSelectOption[] = (
 const WEEKDAY_OPTIONS: TeacherSelectOption[] = REPORT_WEEKDAYS.map((w) => ({
   value: String(w.value),
   label: w.label,
+  triggerLabel: w.shortLabel,
 }));
 
-const MONTH_DAY_OPTIONS: TeacherSelectOption[] = Array.from(
-  { length: 31 },
-  (_, i) => ({
+const MONTH_DAY_OPTIONS: TeacherSelectOption[] = [
+  ...Array.from({ length: 31 }, (_, i) => ({
     value: String(i + 1),
     label: `Ngày ${i + 1}`,
-  })
-);
+    triggerLabel: `N${i + 1}`,
+  })),
+  {
+    value: "last",
+    label: "Ngày cuối tháng",
+    triggerLabel: "Cuối tháng",
+  },
+];
 
 const HOUR_OPTIONS: TeacherSelectOption[] = Array.from(
   { length: 24 },
@@ -62,7 +71,10 @@ const HOUR_OPTIONS: TeacherSelectOption[] = Array.from(
   })
 );
 
-const MINUTE_OPTIONS: TeacherSelectOption[] = [0, 15, 30, 45].map((m) => ({
+const MINUTE_OPTIONS: TeacherSelectOption[] = Array.from(
+  { length: 12 },
+  (_, i) => i * 5
+).map((m) => ({
   value: String(m),
   label: `${pad2(m)} phút`,
 }));
@@ -85,10 +97,10 @@ export function ReportRuleFormModal() {
       <ModalHeader
         title={
           editingRuleId
-            ? "Chỉnh sửa cấu hình gửi báo cáo"
-            : "Thêm email nhận báo cáo mới"
+            ? "Chỉnh sửa cấu hình báo cáo"
+            : "Tạo cấu hình báo cáo mới"
         }
-        description="Thiết lập địa chỉ email, danh sách lớp phụ trách, thời gian và nội dung báo cáo tự động"
+        description="Thiết lập tên báo cáo, danh sách email nhận, các lớp học và lịch gửi tự động"
         icon={<Mail className="w-5 h-5" />}
         onClose={handleCloseForm}
       />
@@ -111,8 +123,8 @@ interface ReportRuleFormBodyProps {
   initialFormState: ReportRuleFormState;
   classes: ReportClassOption[];
   onCancel: () => void;
-  onSave: (form: ReportRuleFormState) => void;
-  onTest: (form: ReportRuleFormState) => void;
+  onSave: (form: ReportRuleSubmitData) => void;
+  onTest: (form: ReportRuleSubmitData) => void;
 }
 
 function ReportRuleFormBody({
@@ -126,6 +138,10 @@ function ReportRuleFormBody({
   const {
     formState,
     setFormState,
+    emailInput,
+    setEmailInput,
+    addEmailsFromInput,
+    removeEmail,
     classSearchQuery,
     setClassSearchQuery,
     filteredClasses,
@@ -133,23 +149,27 @@ function ReportRuleFormBody({
     toggleClassId,
     selectAllClasses,
     clearAllClasses,
-    toggleSection,
-    validateForm,
+    selectSection,
+    setDaysOfWeek,
+    setMonthDayValues,
+    buildValidatedState,
   } = useReportRuleForm({ initialFormState, classes });
 
+  const monthDaySelectedValues = [
+    ...formState.daysOfMonth.map(String),
+    ...(formState.includeLastDayOfMonth ? ["last"] : []),
+  ];
+
   const handleSubmitClick = () => {
-    if (!validateForm()) return;
-    onSave({
-      ...formState,
-      email: formState.email.trim(),
-      recipientName: formState.recipientName.trim(),
-      note: formState.note.trim(),
-    });
+    const validated = buildValidatedState();
+    if (!validated) return;
+    onSave(validated);
   };
 
   const handleTestClick = () => {
-    if (!validateForm()) return;
-    onTest(formState);
+    const validated = buildValidatedState();
+    if (!validated) return;
+    onTest(validated);
   };
 
   return (
@@ -161,12 +181,12 @@ function ReportRuleFormBody({
           </div>
         )}
 
-        {/* Khối 1: Thông tin người nhận & Email */}
+        {/* Khối 1: Tên báo cáo & Danh sách Email nhận */}
         <div className="rounded-2xl border border-slate-200 p-4 space-y-3.5 bg-slate-50/40">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <Mail className="w-4 h-4 text-[#0A62D6]" />
-              <span>1. Thông tin người nhận</span>
+              <span>1. Tên báo cáo &amp; Email nhận</span>
             </h3>
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
               <input
@@ -181,61 +201,80 @@ function ReportRuleFormBody({
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Tên người nhận / Vai trò
-              </label>
-              <input
-                type="text"
-                value={formState.recipientName}
-                onChange={(e) =>
-                  setFormState({ ...formState, recipientName: e.target.value })
-                }
-                placeholder="VD: Cô Nguyễn Minh Anh hoặc Ban Giám Hiệu"
-                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Địa chỉ Email nhận báo cáo <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="email"
-                value={formState.email}
-                onChange={(e) =>
-                  setFormState({ ...formState, email: e.target.value })
-                }
-                placeholder="VD: giaovien@truong.edu.vn"
-                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
-              />
-            </div>
-          </div>
-
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Ghi chú (tùy chọn)
+              Tên báo cáo (Mục đích gửi) <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
-              value={formState.note}
+              value={formState.reportName}
               onChange={(e) =>
-                setFormState({ ...formState, note: e.target.value })
+                setFormState({ ...formState, reportName: e.target.value })
               }
-              placeholder="VD: Gửi tổng kết đầu tuần cho khối tiểu học..."
-              className="w-full h-9.5 px-3.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6]"
+              placeholder="VD: Báo cáo tổng kết đầu tuần Ban Giám Hiệu"
+              className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-700">
+              Danh sách Email nhận báo cáo ({formState.emails.length}){" "}
+              <span className="text-rose-500">*</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    addEmailsFromInput();
+                  }
+                }}
+                placeholder="Nhập 1 hoặc nhiều email (ngăn cách bằng dấu phẩy hoặc Enter)..."
+                className="flex-1 h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
+              />
+              <button
+                type="button"
+                onClick={() => addEmailsFromInput()}
+                className="inline-flex items-center gap-1 h-10 px-3.5 rounded-xl bg-[#EAF2FF] hover:bg-[#DCEAFE] text-[#0A62D6] text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Thêm</span>
+              </button>
+            </div>
+
+            {formState.emails.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {formState.emails.map((em) => (
+                  <span
+                    key={em}
+                    className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-white border border-blue-200 text-xs font-semibold text-[#0A62D6] shadow-2xs"
+                  >
+                    <span>{em}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeEmail(em)}
+                      title={`Xóa ${em}`}
+                      className="w-4 h-4 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Khối 2: Chọn nhiều lớp học cho email này */}
+        {/* Khối 2: Chọn nhiều lớp học cho báo cáo này */}
         <div className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-slate-50/40">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <School className="w-4 h-4 text-[#0A62D6]" />
               <span>
-                2. Các lớp nhận báo cáo ({formState.classIds.length}/{classes.length})
+                2. Các lớp tổng hợp ({formState.classIds.length}/{classes.length})
               </span>
             </h3>
             <div className="flex items-center gap-2 text-xs">
@@ -319,7 +358,7 @@ function ReportRuleFormBody({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-[#0A62D6]" />
-              <span>3. Thời gian Cronjob kiểm tra &amp; gửi</span>
+              <span>3. Thời gian kiểm tra &amp; gửi</span>
             </h3>
             <span className="text-[11px] font-bold text-[#0A62D6] bg-[#EAF2FF] px-2.5 py-1 rounded-full">
               {describeReportSchedule(formState)} (GMT+7)
@@ -344,10 +383,11 @@ function ReportRuleFormBody({
               <TeacherSelect
                 label="Ngày trong tuần"
                 size="sm"
-                value={String(formState.dayOfWeek)}
-                onChange={(val) =>
-                  setFormState({ ...formState, dayOfWeek: Number(val) })
-                }
+                multiple
+                selectAllLabel="Chọn tất cả"
+                placeholder="Chọn thứ..."
+                values={formState.daysOfWeek.map(String)}
+                onValuesChange={(vals) => setDaysOfWeek(vals.map(Number))}
                 options={WEEKDAY_OPTIONS}
               />
             )}
@@ -356,10 +396,13 @@ function ReportRuleFormBody({
               <TeacherSelect
                 label="Ngày trong tháng"
                 size="sm"
-                value={String(formState.dayOfMonth)}
-                onChange={(val) =>
-                  setFormState({ ...formState, dayOfMonth: Number(val) })
-                }
+                multiple
+                searchable
+                searchPlaceholder="Tìm ngày..."
+                selectAllLabel="Chọn tất cả"
+                placeholder="Chọn ngày..."
+                values={monthDaySelectedValues}
+                onValuesChange={setMonthDayValues}
                 options={MONTH_DAY_OPTIONS}
               />
             )}
@@ -389,25 +432,29 @@ function ReportRuleFormBody({
           <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
             <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-[#0A62D6]" />
-              <span>Nội dung tổng hợp trong Email báo cáo</span>
+              <span>
+                Nội dung tổng hợp trong Email báo cáo{" "}
+                <span className="text-rose-500">*</span>
+              </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {REPORT_CONTENT_SECTIONS.map((sec) => {
-                const checked = formState.sections.includes(sec.id);
+                const checked = formState.section === sec.id;
                 return (
                   <label
                     key={sec.id}
                     className={cn(
                       "flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors",
                       checked
-                        ? "bg-white border-[#0A62D6]/40"
+                        ? "bg-white border-[#0A62D6]/50 ring-1 ring-[#0A62D6]/15"
                         : "bg-white/60 border-slate-200 hover:bg-white"
                     )}
                   >
                     <input
-                      type="checkbox"
+                      type="radio"
+                      name="reportContentSection"
                       checked={checked}
-                      onChange={() => toggleSection(sec.id)}
+                      onChange={() => selectSection(sec.id)}
                       className="mt-0.5 w-4 h-4 accent-[#0A62D6] cursor-pointer shrink-0"
                     />
                     <div>

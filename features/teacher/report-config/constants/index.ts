@@ -24,15 +24,19 @@ export const REPORT_FREQUENCY_META: Record<
   },
 };
 
-export const REPORT_WEEKDAYS: { value: number; label: string }[] = [
-  { value: 1, label: "Thứ Hai" },
-  { value: 2, label: "Thứ Ba" },
-  { value: 3, label: "Thứ Tư" },
-  { value: 4, label: "Thứ Năm" },
-  { value: 5, label: "Thứ Sáu" },
-  { value: 6, label: "Thứ Bảy" },
-  { value: 0, label: "Chủ Nhật" },
-];
+export const REPORT_WEEKDAYS: {
+  value: number;
+  label: string;
+  shortLabel: string;
+}[] = [
+    { value: 1, label: "Thứ Hai", shortLabel: "T2" },
+    { value: 2, label: "Thứ Ba", shortLabel: "T3" },
+    { value: 3, label: "Thứ Tư", shortLabel: "T4" },
+    { value: 4, label: "Thứ Năm", shortLabel: "T5" },
+    { value: 5, label: "Thứ Sáu", shortLabel: "T6" },
+    { value: 6, label: "Thứ Bảy", shortLabel: "T7" },
+    { value: 0, label: "Chủ Nhật", shortLabel: "CN" },
+  ];
 
 export const REPORT_CONTENT_SECTIONS: {
   id: ReportContentSection;
@@ -45,48 +49,34 @@ export const REPORT_CONTENT_SECTIONS: {
     description: "Tỷ lệ hoàn thành bài tập, bài quá hạn và bài chờ duyệt.",
   },
   {
-    id: "coins",
-    label: "Tổng kết xu Heo Đất",
-    description: "Tổng xu thưởng trong kỳ và các lượt thưởng/trừ xu nổi bật.",
-  },
-  {
     id: "rewards",
     label: "Yêu cầu đổi quà & trả thưởng",
     description: "Số lượt đổi quà mới và các đơn đang chờ giáo viên xác nhận.",
   },
-  {
-    id: "leaderboard",
-    label: "Top bảng xếp hạng thi đua",
-    description: "Học sinh dẫn đầu xu tháng và nhóm tiến bộ vượt bậc.",
-  },
-  {
-    id: "students_attention",
-    label: "Học sinh cần lưu ý",
-    description: "Danh sách học sinh bỏ lỡ nhiều bài hoặc tài khoản bị khóa PIN.",
-  },
 ];
 
 export const DEFAULT_REPORT_RULE_FORM: ReportRuleFormState = {
-  recipientName: "",
-  email: "",
+  reportName: "",
+  emails: [],
   classIds: [],
   frequency: "weekly",
-  dayOfWeek: 1,
-  dayOfMonth: 1,
+  daysOfWeek: [1],
+  daysOfMonth: [1],
+  includeLastDayOfMonth: false,
   sendHour: 7,
   sendMinute: 30,
   timezone: "Asia/Ho_Chi_Minh",
-  sections: ["submissions", "coins", "rewards", "students_attention"],
+  section: null,
   enabled: true,
-  note: "",
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function describeReportSchedule(rule: {
   frequency: ReportFrequency;
-  dayOfWeek: number;
-  dayOfMonth: number;
+  daysOfWeek: number[];
+  daysOfMonth: number[];
+  includeLastDayOfMonth?: boolean;
   sendHour: number;
   sendMinute: number;
 }): string {
@@ -95,12 +85,33 @@ export function describeReportSchedule(rule: {
     return `Mỗi ngày lúc ${timeLabel}`;
   }
   if (rule.frequency === "weekly") {
-    const weekday =
-      REPORT_WEEKDAYS.find((w) => w.value === rule.dayOfWeek)?.label ??
-      "Thứ Hai";
-    return `${weekday} hàng tuần lúc ${timeLabel}`;
+    const ordered = REPORT_WEEKDAYS.filter((w) =>
+      rule.daysOfWeek.includes(w.value)
+    );
+    if (ordered.length === 0) {
+      return `Chưa chọn ngày trong tuần lúc ${timeLabel}`;
+    }
+    if (ordered.length === 7) {
+      return `Mỗi ngày (T2 - CN) lúc ${timeLabel}`;
+    }
+    if (ordered.length === 1) {
+      return `${ordered[0].label} hàng tuần lúc ${timeLabel}`;
+    }
+    return `${ordered.map((w) => w.shortLabel).join(", ")} hàng tuần lúc ${timeLabel}`;
   }
-  return `Ngày ${rule.dayOfMonth} hàng tháng lúc ${timeLabel}`;
+
+  const sortedDays = [...rule.daysOfMonth].sort((a, b) => a - b);
+  const parts: string[] = [];
+  if (sortedDays.length > 0) {
+    parts.push(`Ngày ${sortedDays.join(", ")}`);
+  }
+  if (rule.includeLastDayOfMonth) {
+    parts.push("Ngày cuối tháng");
+  }
+  if (parts.length === 0) {
+    return `Chưa chọn ngày trong tháng lúc ${timeLabel}`;
+  }
+  return `${parts.join(" & ")} hàng tháng lúc ${timeLabel}`;
 }
 
 export function buildInitialMockReportRules(
@@ -112,45 +123,39 @@ export function buildInitialMockReportRules(
   return [
     {
       id: "rule-demo-1",
-      recipientName: "Ban Giám Hiệu / Quản lý cơ sở",
-      email: "quanly@studentcoin.edu.vn",
+      reportName: "Báo cáo tổng kết đầu tuần toàn trường",
+      emails: ["quanly@studentcoin.edu.vn", "bgh@studentcoin.edu.vn"],
       classIds: allIds,
       frequency: "weekly",
-      dayOfWeek: 1,
-      dayOfMonth: 1,
+      daysOfWeek: [1],
+      daysOfMonth: [1],
+      includeLastDayOfMonth: false,
       sendHour: 7,
       sendMinute: 30,
       timezone: "Asia/Ho_Chi_Minh",
-      sections: [
-        "submissions",
-        "coins",
-        "rewards",
-        "leaderboard",
-        "students_attention",
-      ],
+      section: "submissions",
       enabled: true,
-      note: "Báo cáo tổng hợp toàn bộ các lớp đầu tuần.",
       lastSentAt: null,
     },
     ...(firstTwoIds.length > 0
       ? [
-          {
-            id: "rule-demo-2",
-            recipientName: "Cô Nguyễn Minh Anh (Chủ nhiệm)",
-            email: "minhanh.gv@studentcoin.edu.vn",
-            classIds: firstTwoIds,
-            frequency: "daily" as const,
-            dayOfWeek: 5,
-            dayOfMonth: 1,
-            sendHour: 20,
-            sendMinute: 0,
+        {
+          id: "rule-demo-2",
+          reportName: "Nhắc tiến độ nộp bài buổi tối",
+          emails: ["minhanh.gv@studentcoin.edu.vn"],
+          classIds: firstTwoIds,
+          frequency: "daily" as const,
+          daysOfWeek: [5],
+          daysOfMonth: [1],
+          includeLastDayOfMonth: false,
+          sendHour: 20,
+          sendMinute: 0,
             timezone: "Asia/Ho_Chi_Minh",
-            sections: ["submissions", "students_attention"] as ReportContentSection[],
+            section: "rewards" as ReportContentSection,
             enabled: true,
-            note: "Nhắc tiến độ nộp bài buổi tối cuối ngày.",
-            lastSentAt: null,
-          },
-        ]
+          lastSentAt: null,
+        },
+      ]
       : []),
   ];
 }

@@ -28,9 +28,12 @@ export function DeleteReportRuleModal() {
 
       <ModalBody>
         <p className="text-sm text-slate-600">
-          Bạn có chắc muốn xóa lịch gửi báo cáo tới email{" "}
-          <strong className="text-[#0F172A]">{deletingRule?.email}</strong>{" "}
-          không? Email này sẽ ngừng nhận báo cáo tự động ở các chu kỳ tiếp theo.
+          Bạn có chắc muốn xóa cấu hình báo cáo{" "}
+          <strong className="text-[#0F172A]">
+            &ldquo;{deletingRule?.reportName}&rdquo;
+          </strong>{" "}
+          ({deletingRule?.emails.length ?? 0} email nhận) không? Các email trong
+          danh sách sẽ ngừng nhận báo cáo tự động ở các chu kỳ tiếp theo.
         </p>
       </ModalBody>
 

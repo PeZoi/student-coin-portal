@@ -7,6 +7,7 @@ import {
   ReportClassOption,
   ReportRecipientRule,
   ReportRuleFormState,
+  ReportRuleSubmitData,
 } from "../types";
 import { useReportConfigData } from "./useReportConfigData";
 import { useReportConfigFilters } from "./useReportConfigFilters";
@@ -44,18 +45,18 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
   const handleOpenEdit = useCallback((rule: ReportRecipientRule) => {
     setEditingRuleId(rule.id);
     setInitialFormState({
-      recipientName: rule.recipientName,
-      email: rule.email,
+      reportName: rule.reportName,
+      emails: [...rule.emails],
       classIds: [...rule.classIds],
       frequency: rule.frequency,
-      dayOfWeek: rule.dayOfWeek,
-      dayOfMonth: rule.dayOfMonth,
+      daysOfWeek: [...rule.daysOfWeek],
+      daysOfMonth: [...rule.daysOfMonth],
+      includeLastDayOfMonth: rule.includeLastDayOfMonth,
       sendHour: rule.sendHour,
       sendMinute: rule.sendMinute,
       timezone: rule.timezone,
-      sections: [...rule.sections],
+      section: rule.section,
       enabled: rule.enabled,
-      note: rule.note,
     });
     setIsFormOpen(true);
   }, []);
@@ -65,7 +66,7 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
   }, []);
 
   const handleSaveForm = useCallback(
-    (nextForm: ReportRuleFormState) => {
+    (nextForm: ReportRuleSubmitData) => {
       data.handleCreateOrUpdateRule(editingRuleId, nextForm);
       setIsFormOpen(false);
     },
@@ -77,7 +78,7 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
   }, []);
 
   const handleOpenTestFromForm = useCallback(
-    (form: ReportRuleFormState) => {
+    (form: ReportRuleSubmitData) => {
       setTestingRule({
         ...form,
         id: editingRuleId ?? "preview-draft",
@@ -101,7 +102,7 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
     }
     setIsSendingTest(false);
     toast.success(
-      `Đã chạy kiểm tra mẫu báo cáo gửi tới ${testingRule.email} (chế độ giao diện xem trước).`
+      `Đã chạy kiểm tra mẫu "${testingRule.reportName}" tới ${testingRule.emails.length} email (chế độ xem trước).`
     );
     setTestingRule(null);
   }, [data, isSendingTest, testingRule]);

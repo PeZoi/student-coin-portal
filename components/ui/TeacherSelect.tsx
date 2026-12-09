@@ -25,8 +25,12 @@ export interface TeacherSelectProps {
   required?: boolean;
   icon?: React.ReactNode;
   options: TeacherSelectOption[];
-  value: string;
-  onChange: (value: string) => void;
+  value?: string;
+  onChange?: (value: string) => void;
+  multiple?: boolean;
+  values?: string[];
+  onValuesChange?: (values: string[]) => void;
+  selectAllLabel?: string;
   placeholder?: string;
   size?: "xs" | "sm" | "md";
   disabled?: boolean;
@@ -60,8 +64,12 @@ export function TeacherSelect({
   required = false,
   icon,
   options,
-  value,
+  value = "",
   onChange,
+  multiple = false,
+  values = [],
+  onValuesChange,
+  selectAllLabel,
   placeholder = "Chọn một mục...",
   size = "md",
   disabled = false,
@@ -85,11 +93,37 @@ export function TeacherSelect({
   const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Tìm option hiện tại đang được chọn
+  // Tìm option hiện tại đang được chọn (Single hoặc Multiple)
   const selectedOption = useMemo(
-    () => options.find((opt) => opt.value === value),
-    [options, value]
+    () => (multiple ? undefined : options.find((opt) => opt.value === value)),
+    [multiple, options, value]
   );
+
+  const selectedOptions = useMemo(
+    () => (multiple ? options.filter((opt) => values.includes(opt.value)) : []),
+    [multiple, options, values]
+  );
+
+  const selectableOptionValues = useMemo(
+    () => options.filter((opt) => !opt.disabled).map((opt) => opt.value),
+    [options]
+  );
+
+  const isAllSelected = useMemo(
+    () =>
+      multiple &&
+      selectableOptionValues.length > 0 &&
+      selectableOptionValues.every((v) => values.includes(v)),
+    [multiple, selectableOptionValues, values]
+  );
+
+  const multipleTriggerText = useMemo(() => {
+    if (!multiple || selectedOptions.length === 0) return "";
+    if (isAllSelected && selectAllLabel) return selectAllLabel;
+    const labels = selectedOptions.map((o) => o.triggerLabel || o.label);
+    if (labels.length <= 3) return labels.join(", ");
+    return `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+  }, [isAllSelected, multiple, selectAllLabel, selectedOptions]);
 
   // Lọc options khi bật tìm kiếm
   const filteredOptions = useMemo(() => {
@@ -143,10 +177,27 @@ export function TeacherSelect({
 
   const handleSelectOption = (opt: TeacherSelectOption) => {
     if (opt.disabled) return;
-    onChange(opt.value);
+    if (multiple) {
+      const exists = values.includes(opt.value);
+      const next = exists
+        ? values.filter((v) => v !== opt.value)
+        : [...values, opt.value];
+      onValuesChange?.(next);
+      return;
+    }
+    onChange?.(opt.value);
     setIsOpen(false);
     setSearchQuery("");
     triggerRef.current?.focus();
+  };
+
+  const handleToggleSelectAll = () => {
+    if (!multiple) return;
+    if (isAllSelected) {
+      onValuesChange?.([]);
+    } else {
+      onValuesChange?.(selectableOptionValues);
+    }
   };
 
   // Đóng khi click ra ngoài, cuộn trang ngoài hoặc bấm Escape
@@ -246,7 +297,17 @@ export function TeacherSelect({
             </span>
           )}
 
-          {selectedOption ? (
+          {multiple ? (
+            multipleTriggerText ? (
+              <span className="font-semibold text-[#0F172A] truncate">
+                {multipleTriggerText}
+              </span>
+            ) : (
+              <span className="font-medium text-slate-400 truncate">
+                {placeholder}
+              </span>
+            )
+          ) : selectedOption ? (
             <span className="font-semibold text-[#0F172A] truncate">
               {selectedOption.triggerLabel || selectedOption.label}
             </span>
@@ -327,13 +388,41 @@ export function TeacherSelect({
 
             {/* Danh sách Options */}
             <div className="max-h-56 overflow-y-auto space-y-0.5 scrollbar-thin">
+              {multiple && selectAllLabel && !searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAll}
+                  className={cn(
+                    "w-full text-left font-semibold transition-colors flex items-center justify-between gap-2 cursor-pointer select-none border-b border-slate-100 mb-1 pb-2",
+                    size === "xs"
+                      ? "px-2 py-1.5 rounded-md text-xs"
+                      : "px-3 py-2 rounded-lg text-xs sm:text-sm",
+                    isAllSelected
+                      ? "bg-[#EAF2FF] text-[#0A62D6]"
+                      : "text-[#0F172A] hover:bg-slate-50"
+                  )}
+                >
+                  <span className="truncate">{selectAllLabel}</span>
+                  {isAllSelected && (
+                    <Check
+                      className={cn(
+                        size === "xs" ? "w-3.5 h-3.5" : "w-4 h-4",
+                        "text-[#0A62D6] shrink-0 stroke-[2.5]"
+                      )}
+                    />
+                  )}
+                </button>
+              )}
+
               {filteredOptions.length === 0 ? (
                 <div className="py-3 px-2 text-center text-xs text-slate-400">
                   Không tìm thấy kết quả phù hợp
                 </div>
               ) : (
                 filteredOptions.map((opt) => {
-                  const isSelected = opt.value === value;
+                  const isSelected = multiple
+                    ? values.includes(opt.value)
+                    : opt.value === value;
 
                   return (
                     <button

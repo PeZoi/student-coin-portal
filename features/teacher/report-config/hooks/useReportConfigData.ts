@@ -10,11 +10,11 @@ import {
   ReportClassOption,
   ReportConfigKpiSummary,
   ReportRecipientRule,
-  ReportRuleFormState,
+  ReportRuleSubmitData,
 } from "../types";
 
 /**
- * Micro-Hook 1: Quản lý danh sách quy tắc Email nhận báo cáo, thống kê KPI & thao tác Test gửi thử
+ * Micro-Hook 1: Quản lý danh sách cấu hình báo cáo, thống kê KPI & thao tác Test gửi thử
  */
 export function useReportConfigData(initialClasses: ReportClassOption[]) {
   const [rules, setRules] = useState<ReportRecipientRule[]>(() =>
@@ -30,6 +30,13 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
   const kpiSummary = useMemo<ReportConfigKpiSummary>(() => {
     const enabledRulesList = rules.filter((r) => r.enabled);
     const coveredSet = new Set<string>();
+    const emailSet = new Set<string>();
+
+    for (const r of rules) {
+      for (const em of r.emails) {
+        emailSet.add(em.toLowerCase());
+      }
+    }
     for (const r of enabledRulesList) {
       for (const cid of r.classIds) {
         coveredSet.add(cid);
@@ -42,6 +49,7 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
       totalRules: rules.length,
       enabledRules: enabledRulesList.length,
       disabledRules: rules.length - enabledRulesList.length,
+      uniqueEmailsCount: emailSet.size,
       coveredClassesCount: coveredSet.size,
       totalClassesCount: initialClasses.length,
       nextScheduleLabel: firstEnabled
@@ -57,8 +65,8 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
         const nextEnabled = !r.enabled;
         toast.success(
           nextEnabled
-            ? `Đã bật lịch gửi báo cáo cho ${r.email}.`
-            : `Đã tạm tắt lịch gửi báo cáo cho ${r.email}.`
+            ? `Đã bật lịch gửi báo cáo "${r.reportName}".`
+            : `Đã tạm tắt lịch gửi báo cáo "${r.reportName}".`
         );
         return { ...r, enabled: nextEnabled };
       })
@@ -66,12 +74,12 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
   }, []);
 
   const handleCreateOrUpdateRule = useCallback(
-    (editingId: string | null, form: ReportRuleFormState) => {
+    (editingId: string | null, form: ReportRuleSubmitData) => {
       if (editingId) {
         setRules((prev) =>
           prev.map((r) => (r.id === editingId ? { ...r, ...form } : r))
         );
-        toast.success(`Đã cập nhật cấu hình báo cáo cho ${form.email}.`);
+        toast.success(`Đã cập nhật cấu hình "${form.reportName}".`);
         return;
       }
 
@@ -81,7 +89,7 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
         lastSentAt: null,
       };
       setRules((prev) => [newRule, ...prev]);
-      toast.success(`Đã thêm email nhận báo cáo: ${form.email}.`);
+      toast.success(`Đã thêm cấu hình báo cáo "${form.reportName}".`);
     },
     []
   );
@@ -90,7 +98,7 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
     setRules((prev) => {
       const target = prev.find((r) => r.id === ruleId);
       if (target) {
-        toast.success(`Đã xóa cấu hình báo cáo của ${target.email}.`);
+        toast.success(`Đã xóa báo cáo "${target.reportName}".`);
       }
       return prev.filter((r) => r.id !== ruleId);
     });
@@ -119,7 +127,7 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
     );
     setIsTestingAll(false);
     toast.success(
-      `Đã chạy kiểm tra mẫu báo cáo cho ${activeCount} email đang bật (chế độ giao diện xem trước).`
+      `Đã chạy kiểm tra mẫu báo cáo cho ${activeCount} cấu hình đang bật (chế độ xem trước).`
     );
   }, [isTestingAll, rules]);
 

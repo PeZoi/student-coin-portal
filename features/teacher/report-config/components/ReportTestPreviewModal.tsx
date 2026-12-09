@@ -42,7 +42,7 @@ export function ReportTestPreviewModal() {
     >
       <ModalHeader
         title="Xem trước & Test gửi Email báo cáo"
-        description={`Người nhận: ${testingRule.recipientName || "Quản trị viên"} (${testingRule.email})`}
+        description={`${testingRule.reportName} · ${testingRule.emails.length} email nhận`}
         icon={<Mail className="w-5 h-5" />}
         onClose={handleCloseTest}
         disabled={isSendingTest}
@@ -51,15 +51,22 @@ export function ReportTestPreviewModal() {
       <ModalBody className="space-y-4">
         {/* Bản xem trước Email HTML */}
         <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
-          <div className="px-4 py-3 bg-white border-b border-slate-200 space-y-1 text-xs">
-            <div>
-              <span className="text-slate-400">Tới:</span>{" "}
-              <strong className="text-[#0F172A]">{testingRule.email}</strong>
+          <div className="px-4 py-3 bg-white border-b border-slate-200 space-y-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-slate-400">Tới ({testingRule.emails.length}):</span>
+              {testingRule.emails.map((em) => (
+                <span
+                  key={em}
+                  className="px-2 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-200/70 text-[11px] font-semibold"
+                >
+                  {em}
+                </span>
+              ))}
             </div>
             <div>
               <span className="text-slate-400">Tiêu đề:</span>{" "}
               <strong className="text-[#0F172A]">
-                [Student Coin Portal] Báo cáo tình hình học tập ({selectedClasses.length} lớp)
+                [Student Coin Portal] {testingRule.reportName} ({selectedClasses.length} lớp)
               </strong>
             </div>
             <div>
@@ -72,9 +79,8 @@ export function ReportTestPreviewModal() {
 
           <div className="p-4 space-y-3 text-xs text-slate-700">
             <p>
-              Xin chào{" "}
-              <strong>{testingRule.recipientName || "Quý Thầy/Cô"}</strong>,
-              dưới đây là bản tổng hợp mẫu cho{" "}
+              Xin chào Quý Thầy/Cô, dưới đây là bản tổng hợp mẫu cho{" "}
+              <strong>{testingRule.reportName}</strong> gồm{" "}
               <strong>{selectedClasses.length} lớp</strong> ({totalStudents} học sinh):
             </p>
 
@@ -90,16 +96,13 @@ export function ReportTestPreviewModal() {
             </div>
 
             <div className="space-y-2 pt-1">
-              {testingRule.sections.map((secId) => {
+              {(() => {
                 const meta = REPORT_CONTENT_SECTIONS.find(
-                  (s) => s.id === secId
+                  (s) => s.id === testingRule.section
                 );
                 if (!meta) return null;
                 return (
-                  <div
-                    key={secId}
-                    className="p-3 rounded-xl bg-white border border-slate-200/80 flex items-start gap-2.5"
-                  >
+                  <div className="p-3 rounded-xl bg-white border border-slate-200/80 flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
                       <div className="font-bold text-[#0F172A]">
@@ -111,7 +114,7 @@ export function ReportTestPreviewModal() {
                     </div>
                   </div>
                 );
-              })}
+              })()}
             </div>
           </div>
         </div>

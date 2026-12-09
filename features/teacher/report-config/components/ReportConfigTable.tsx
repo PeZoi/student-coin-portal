@@ -2,6 +2,7 @@
 
 import { Clock, Mail, Pencil, Send, Trash2 } from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   Table,
   TableBody,
@@ -18,6 +19,45 @@ import {
   REPORT_FREQUENCY_META,
 } from "../constants";
 import { useReportConfigContext } from "../contexts/ReportConfigContext";
+
+const MAX_VISIBLE_BADGES = 3;
+
+interface OverflowBadgeTooltipProps {
+  items: string[];
+  unitLabel: string;
+  badgeClassName: string;
+}
+
+function OverflowBadgeTooltip({
+  items,
+  unitLabel,
+  badgeClassName,
+}: OverflowBadgeTooltipProps) {
+  if (items.length === 0) return null;
+
+  return (
+    <Tooltip
+      side="top"
+      className="p-2.5"
+      content={
+        <div className="space-y-1.5 text-left">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            +{items.length} {unitLabel} khác
+          </div>
+          <ul className="space-y-1">
+            {items.map((item) => (
+              <li key={item} className="text-xs font-medium text-white break-all">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      }
+    >
+      <span className={badgeClassName}>+{items.length}</span>
+    </Tooltip>
+  );
+}
 
 export function ReportConfigTable() {
   const {
@@ -43,17 +83,17 @@ export function ReportConfigTable() {
           <Mail className="w-6 h-6" />
         </div>
         <p className="text-sm font-bold text-[#0F172A]">
-          Chưa có cấu hình email báo cáo nào khớp bộ lọc
+          Chưa có cấu hình báo cáo nào
         </p>
         <p className="text-xs text-[#64748B] mt-1 max-w-md">
-          Thêm email người nhận và chọn các lớp học để hệ thống tự động tổng hợp báo cáo gửi theo lịch.
+          Tạo cấu hình báo cáo mới, chọn danh sách lớp học và các email nhận để hệ thống tự động tổng hợp gửi theo lịch.
         </p>
         <button
           type="button"
           onClick={handleOpenCreate}
           className="mt-4 h-9 px-4 rounded-xl bg-[#EAF2FF] hover:bg-[#DCEAFE] text-[#0A62D6] text-xs font-bold transition-colors cursor-pointer"
         >
-          + Thêm email nhận báo cáo
+          + Tạo cấu hình báo cáo
         </button>
       </div>
     );
@@ -64,8 +104,8 @@ export function ReportConfigTable() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Người nhận &amp; Email</TableHead>
-            <TableHead>Các lớp nhận báo cáo</TableHead>
+            <TableHead>Tên báo cáo &amp; Email nhận</TableHead>
+            <TableHead>Các lớp tổng hợp</TableHead>
             <TableHead>Lịch gửi tự động</TableHead>
             <TableHead>Nội dung báo cáo</TableHead>
             <TableHead align="center">Bật / Tắt</TableHead>
@@ -75,36 +115,45 @@ export function ReportConfigTable() {
         <TableBody>
           {paginatedRules.map((rule) => {
             const freqMeta = REPORT_FREQUENCY_META[rule.frequency];
+            const visibleEmails = rule.emails.slice(0, MAX_VISIBLE_BADGES);
+            const hiddenEmails = rule.emails.slice(MAX_VISIBLE_BADGES);
+
             const resolvedClassNames = rule.classIds
               .map((id) => classMap.get(id)?.class_name)
               .filter((name): name is string => Boolean(name));
-            const visibleClasses = resolvedClassNames.slice(0, 3);
-            const remainingClassesCount =
-              resolvedClassNames.length - visibleClasses.length;
+            const visibleClasses = resolvedClassNames.slice(0, MAX_VISIBLE_BADGES);
+            const hiddenClasses = resolvedClassNames.slice(MAX_VISIBLE_BADGES);
 
             return (
               <TableRow
                 key={rule.id}
                 className={cn(!rule.enabled && "opacity-75")}
               >
-                {/* 1. Người nhận & Email */}
-                <TableCell className="max-w-xs">
-                  <div className="space-y-0.5">
+                {/* 1. Tên báo cáo & Danh sách Email nhận */}
+                <TableCell className="max-w-sm">
+                  <div className="space-y-1.5">
                     <div className="font-bold text-[#0F172A] text-sm">
-                      {rule.recipientName || "Chưa đặt tên người nhận"}
+                      {rule.reportName}
                     </div>
-                    <div className="text-xs font-semibold text-[#0A62D6]">
-                      {rule.email}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {visibleEmails.map((em) => (
+                        <span
+                          key={em}
+                          className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50/90 text-[#0A62D6] border border-blue-200/70 text-[11px] font-semibold"
+                        >
+                          {em}
+                        </span>
+                      ))}
+                      <OverflowBadgeTooltip
+                        items={hiddenEmails}
+                        unitLabel="email"
+                        badgeClassName="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-default transition-colors"
+                      />
                     </div>
-                    {rule.note && (
-                      <p className="text-[11px] text-slate-400 line-clamp-1">
-                        {rule.note}
-                      </p>
-                    )}
                   </div>
                 </TableCell>
 
-                {/* 2. Các lớp đăng ký nhận báo cáo */}
+                {/* 2. Các lớp tổng hợp */}
                 <TableCell className="max-w-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {visibleClasses.map((name) => (
@@ -115,11 +164,11 @@ export function ReportConfigTable() {
                         {name}
                       </span>
                     ))}
-                    {remainingClassesCount > 0 && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#EAF2FF] text-[#0A62D6] border border-blue-200 text-[11px] font-bold">
-                        +{remainingClassesCount} lớp khác
-                      </span>
-                    )}
+                    <OverflowBadgeTooltip
+                      items={hiddenClasses}
+                      unitLabel="lớp"
+                      badgeClassName="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#EAF2FF] hover:bg-blue-100 text-[#0A62D6] border border-blue-200 text-[11px] font-bold cursor-default transition-colors"
+                    />
                     {resolvedClassNames.length === 0 && (
                       <span className="text-[11px] text-rose-600 font-medium">
                         Chưa chọn lớp
@@ -153,21 +202,23 @@ export function ReportConfigTable() {
 
                 {/* 4. Nội dung báo cáo */}
                 <TableCell>
-                  <div className="space-y-1">
-                    <span className="text-xs font-bold text-[#0F172A] tabular-nums">
-                      {rule.sections.length}/{REPORT_CONTENT_SECTIONS.length} mục dữ liệu
-                    </span>
-                    <p className="text-[11px] text-slate-500 max-w-[210px] truncate">
-                      {rule.sections
-                        .map(
-                          (secId) =>
-                            REPORT_CONTENT_SECTIONS.find((s) => s.id === secId)
-                              ?.label
-                        )
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  </div>
+                  {(() => {
+                    const secMeta = REPORT_CONTENT_SECTIONS.find(
+                      (s) => s.id === rule.section
+                    );
+                    return (
+                      <div className="space-y-0.5 max-w-[220px]">
+                        <span className="text-xs font-bold text-[#0F172A]">
+                          {secMeta?.label ?? rule.section}
+                        </span>
+                        {secMeta?.description && (
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {secMeta.description}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </TableCell>
 
                 {/* 5. Bật / Tắt */}
@@ -200,7 +251,7 @@ export function ReportConfigTable() {
                     <button
                       type="button"
                       onClick={() => handleOpenTestRule(rule)}
-                      title="Xem trước & Gửi thử (Test) email báo cáo"
+                      title="Xem trước & Gửi thử (Test) báo cáo"
                       className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />

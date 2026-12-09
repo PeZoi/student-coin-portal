@@ -1,13 +1,6 @@
 export type ReportFrequency = "daily" | "weekly" | "monthly";
 
-export type ReportRuleStatusFilter = "all" | "enabled" | "disabled";
-
-export type ReportContentSection =
-  | "submissions"
-  | "coins"
-  | "rewards"
-  | "leaderboard"
-  | "students_attention";
+export type ReportContentSection = "submissions" | "rewards";
 
 export interface ReportClassOption {
   id: string;
@@ -17,40 +10,33 @@ export interface ReportClassOption {
 
 export interface ReportRecipientRule {
   id: string;
-  recipientName: string;
-  email: string;
+  reportName: string;
+  emails: string[];
   classIds: string[];
   frequency: ReportFrequency;
-  dayOfWeek: number; // 1 (Thứ 2) .. 0 (Chủ nhật)
-  dayOfMonth: number; // 1 .. 31
+  daysOfWeek: number[]; // 1 (Thứ 2) .. 6 (Thứ 7), 0 (Chủ nhật)
+  daysOfMonth: number[]; // 1 .. 31
+  includeLastDayOfMonth: boolean;
   sendHour: number; // 0 .. 23
   sendMinute: number; // 0 .. 59
   timezone: string;
-  sections: ReportContentSection[];
+  section: ReportContentSection;
   enabled: boolean;
-  note: string;
   lastSentAt: string | null;
 }
 
-export interface ReportRuleFormState {
-  recipientName: string;
-  email: string;
-  classIds: string[];
-  frequency: ReportFrequency;
-  dayOfWeek: number;
-  dayOfMonth: number;
-  sendHour: number;
-  sendMinute: number;
-  timezone: string;
-  sections: ReportContentSection[];
-  enabled: boolean;
-  note: string;
+export type ReportRuleSubmitData = Omit<ReportRecipientRule, "id" | "lastSentAt">;
+
+export interface ReportRuleFormState
+  extends Omit<ReportRuleSubmitData, "section"> {
+  section: ReportContentSection | null;
 }
 
 export interface ReportConfigKpiSummary {
   totalRules: number;
   enabledRules: number;
   disabledRules: number;
+  uniqueEmailsCount: number;
   coveredClassesCount: number;
   totalClassesCount: number;
   nextScheduleLabel: string;

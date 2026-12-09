@@ -18,11 +18,11 @@ export function ReportConfigKpiCards() {
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {/* 1. Tổng cấu hình Email */}
+      {/* 1. Tổng cấu hình Báo cáo */}
       <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
-            Email nhận báo cáo
+            Cấu hình báo cáo
           </span>
           <div className="w-10 h-10 rounded-xl bg-[#EAF2FF] text-[#0A62D6] flex items-center justify-center shrink-0">
             <Mail className="w-5 h-5" />
@@ -36,6 +36,10 @@ export function ReportConfigKpiCards() {
             {kpiSummary.enabledRules} đang bật
           </span>
         </div>
+        <p className="text-[11px] text-slate-500 mt-1.5 tabular-nums">
+          Tổng <strong>{kpiSummary.uniqueEmailsCount}</strong> email nhận · Tắt:{" "}
+          <strong>{kpiSummary.disabledRules}</strong>
+        </p>
       </div>
 
       {/* 2. Độ phủ lớp học */}
@@ -56,6 +60,9 @@ export function ReportConfigKpiCards() {
             {coveragePercent}% lớp
           </span>
         </div>
+        <p className="text-[11px] text-slate-500 mt-1.5">
+          Số lớp đang có ít nhất 1 báo cáo theo dõi
+        </p>
       </div>
 
       {/* 3. Lịch chạy chính */}
@@ -73,6 +80,9 @@ export function ReportConfigKpiCards() {
             {kpiSummary.nextScheduleLabel}
           </span>
         </div>
+        <p className="text-[11px] text-slate-500 mt-2">
+          Cronjob sẽ kiểm tra điều kiện theo khung giờ đã cài
+        </p>
       </div>
 
       {/* 4. Trạng thái dịch vụ */}
@@ -90,6 +100,9 @@ export function ReportConfigKpiCards() {
             {kpiSummary.enabledRules > 0 ? "Sẵn sàng" : "Chưa kích hoạt"}
           </span>
         </div>
+        <p className="text-[11px] text-slate-500 mt-2">
+          Hỗ trợ 1 báo cáo gửi nhiều email &amp; nhiều lớp
+        </p>
       </div>
     </div>
   );
