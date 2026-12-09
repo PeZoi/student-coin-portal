@@ -12,6 +12,7 @@ import { AiGradingSettingsCard } from "./AiGradingSettingsCard";
 import { AiPromptTemplatesCard } from "./AiPromptTemplatesCard";
 import { SecuritySettingsCard } from "./SecuritySettingsCard";
 import { SubmissionArchiveSettingsCard } from "./SubmissionArchiveSettingsCard";
+import { ReportEmailSettingsCard } from "./ReportEmailSettingsCard";
 import { MaintenanceSettingsCard } from "./MaintenanceSettingsCard";
 
 function SystemSettingsContent() {
@@ -34,6 +35,7 @@ function SystemSettingsContent() {
           )}
           {activeTab === "security" && <SecuritySettingsCard />}
           {activeTab === "archive" && <SubmissionArchiveSettingsCard />}
+          {activeTab === "reportTemplates" && <ReportEmailSettingsCard />}
           {activeTab === "maintenance" && <MaintenanceSettingsCard />}
         </div>
       </div>

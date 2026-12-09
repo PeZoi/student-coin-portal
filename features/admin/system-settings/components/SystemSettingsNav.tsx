@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Bot, Coins, ShieldCheck, Wrench } from "lucide-react";
+import { Archive, Bot, Coins, Mail, ShieldCheck, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSystemSettingsContext } from "../contexts/SystemSettingsContext";
 import { SystemSettingsTabId } from "../types";
@@ -36,6 +36,12 @@ const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     label: "Nộp bài & Lưu trữ",
     shortDesc: "Nộp bù & dọn dẹp dữ liệu cũ",
     icon: Archive,
+  },
+  {
+    id: "reportTemplates",
+    label: "Email & Mẫu báo cáo",
+    shortDesc: "Mẫu HTML, Excel & link chi tiết",
+    icon: Mail,
   },
   {
     id: "maintenance",

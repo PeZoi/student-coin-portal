@@ -11,7 +11,28 @@ export type SystemSettingsTabId =
   | "ai"
   | "security"
   | "archive"
+  | "reportTemplates"
   | "maintenance";
+
+export type ReportTemplateKey = "submissions" | "rewards";
+
+export interface ReportEmailTemplateConfig {
+  subjectTemplate: string;
+  heading: string;
+  introText: string;
+  ctaLabel: string;
+  detailPath: string;
+  attachExcel: boolean;
+  excelFileNamePrefix: string;
+  footerNote: string;
+}
+
+export interface ReportEmailSettingsFormState {
+  brandName: string;
+  logoUrl: string;
+  portalBaseUrl: string;
+  templates: Record<ReportTemplateKey, ReportEmailTemplateConfig>;
+}
 
 export type AiThinkingMode = "off" | "low" | "high";
 
@@ -82,6 +103,7 @@ export interface SystemSettingsFormState {
   submissionArchive: SubmissionArchiveSettingsFormState;
   aiGrading: AiGradingSettingsFormState;
   aiPromptTemplates: AiPromptTemplatesMap;
+  reportEmail: ReportEmailSettingsFormState;
   maintenance: MaintenanceSettingsFormState;
 }
 

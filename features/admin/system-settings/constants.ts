@@ -5,6 +5,8 @@ import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
 import { TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import {
   AiPromptTemplatesMap,
+  ReportEmailSettingsFormState,
+  ReportTemplateKey,
   SystemSettingsFormState,
   SystemSettingsPayload,
 } from "./types";
@@ -17,6 +19,7 @@ export const SYSTEM_SETTING_DB_KEYS = {
   EXCHANGE_SETTING: "exchange_setting",
   DATA_RETENTION_SETTING: "data_retention_setting",
   AI_SYSTEM_SETTING: "ai_system_setting",
+  REPORT_EMAIL_SETTING: "report_email_setting",
   MAINTENANCE_SETTING: "maintenance_setting",
 } as const;
 
@@ -25,8 +28,68 @@ export const ALL_ADMIN_SETTING_DB_KEYS: readonly string[] = [
   SYSTEM_SETTING_DB_KEYS.EXCHANGE_SETTING,
   SYSTEM_SETTING_DB_KEYS.DATA_RETENTION_SETTING,
   SYSTEM_SETTING_DB_KEYS.AI_SYSTEM_SETTING,
+  SYSTEM_SETTING_DB_KEYS.REPORT_EMAIL_SETTING,
   SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING,
 ];
+
+export const REPORT_TEMPLATE_META: Record<
+  ReportTemplateKey,
+  {
+    label: string;
+    shortLabel: string;
+    description: string;
+    defaultPath: string;
+  }
+> = {
+  submissions: {
+    label: "Tiến độ nộp & chấm bài tập",
+    shortLabel: "Tiến độ nộp bài",
+    description:
+      "Tổng hợp tỷ lệ hoàn thành, số bài chờ duyệt và danh sách bài quá hạn theo từng lớp.",
+    defaultPath: "/teacher/submissions",
+  },
+  rewards: {
+    label: "Yêu cầu đổi quà & trả thưởng",
+    shortLabel: "Yêu cầu đổi quà",
+    description:
+      "Tổng hợp yêu cầu đổi quà Heo Đất mới phát sinh, tổng xu quy đổi và đơn chờ giáo viên xác nhận.",
+    defaultPath: "/teacher/rewards",
+  },
+};
+
+export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
+  brandName: "Student Coin Portal",
+  logoUrl: "/logo.webp",
+  portalBaseUrl: "https://student-coin-portal.vercel.app",
+  templates: {
+    submissions: {
+      subjectTemplate:
+        "[{{brandName}}] {{reportName}} — Tiến độ nộp bài ngày {{date}}",
+      heading: "Báo cáo Tiến độ nộp & chấm bài tập",
+      introText:
+        "Kính gửi Quý Thầy/Cô, hệ thống gửi bảng tổng hợp nhanh tình hình nộp bài và các bài tập đang chờ duyệt của {{classCount}} lớp học.",
+      ctaLabel: "Mở trang Chấm bài tập",
+      detailPath: "/teacher/submissions",
+      attachExcel: true,
+      excelFileNamePrefix: "bao-cao-tien-do-nop-bai",
+      footerNote:
+        "Email được gửi tự động từ hệ thống Student Coin Portal. Vui lòng nhấn vào đường dẫn chi tiết hoặc mở tệp Excel đính kèm để xem đầy đủ từng học sinh.",
+    },
+    rewards: {
+      subjectTemplate:
+        "[{{brandName}}] {{reportName}} — Yêu cầu đổi quà ngày {{date}}",
+      heading: "Báo cáo Yêu cầu đổi quà & trả thưởng Heo Đất",
+      introText:
+        "Kính gửi Quý Thầy/Cô, dưới đây là danh sách các yêu cầu đổi quà mới phát sinh và các đơn đang chờ xác nhận trao thưởng của {{classCount}} lớp học.",
+      ctaLabel: "Mở trang Quản lý Đổi quà",
+      detailPath: "/teacher/rewards",
+      attachExcel: true,
+      excelFileNamePrefix: "bao-cao-yeu-cau-doi-qua",
+      footerNote:
+        "Email được gửi tự động từ hệ thống Student Coin Portal. Thầy/Cô có thể truy cập trực tiếp đường dẫn chi tiết để duyệt đơn hoặc tải tệp Excel đính kèm để đối soát.",
+    },
+  },
+};
 
 /**
  * Tạo bản đồ mẫu Prompt AI mặc định cho toàn bộ loại nhiệm vụ
@@ -91,6 +154,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsFormState = {
       "Nhận xét bằng giọng văn ấm áp, gần gũi, xưng cô - con. Luôn khen ngợi điểm làm tốt trước khi góp ý nhẹ nhàng những chỗ cần cẩn thận hơn.",
   },
   aiPromptTemplates: buildDefaultAiPromptTemplates(),
+  reportEmail: DEFAULT_REPORT_EMAIL_SETTINGS,
   maintenance: {
     isMaintenanceMode: false,
     maintenanceMessage:

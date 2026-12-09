@@ -16,6 +16,8 @@ import {
 import {
   AiPromptTemplatesMap,
   AiThinkingMode,
+  ReportEmailTemplateConfig,
+  ReportTemplateKey,
   SystemSettingsFormState,
   SystemSettingsPayload,
   TestAiConnectionPayload,
@@ -79,8 +81,34 @@ function readThinkingMode(
   return fallback;
 }
 
+function readReportTemplate(
+  raw: Record<string, unknown>,
+  key: ReportTemplateKey
+): ReportEmailTemplateConfig {
+  const tplRaw = asRecord(raw[key]);
+  const fallback = DEFAULT_SYSTEM_SETTINGS.reportEmail.templates[key];
+  return {
+    subjectTemplate: readString(
+      tplRaw,
+      "subject_template",
+      fallback.subjectTemplate
+    ),
+    heading: readString(tplRaw, "heading", fallback.heading),
+    introText: readString(tplRaw, "intro_text", fallback.introText),
+    ctaLabel: readString(tplRaw, "cta_label", fallback.ctaLabel),
+    detailPath: readString(tplRaw, "detail_path", fallback.detailPath),
+    attachExcel: readBoolean(tplRaw, "attach_excel", fallback.attachExcel),
+    excelFileNamePrefix: readString(
+      tplRaw,
+      "excel_file_name_prefix",
+      fallback.excelFileNamePrefix
+    ),
+    footerNote: readString(tplRaw, "footer_note", fallback.footerNote),
+  };
+}
+
 /**
- * Đọc toàn bộ 5 nhóm cấu hình hệ thống trực tiếp từ Supabase trên Server
+ * Đọc toàn bộ 6 nhóm cấu hình hệ thống trực tiếp từ Supabase trên Server
  * - Dùng trực tiếp trong Server Component (0ms HTTP round-trip) và GET /api/admin/system-settings
  * - Luôn merge an toàn với DEFAULT_SYSTEM_SETTINGS để chống thiếu trường
  * - Không trả nguyên văn chuỗi api_key về client (chỉ trả cờ hasStoredAiApiKey)
@@ -176,6 +204,10 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
     const aiRaw = asRecord(
       rowMap.get(SYSTEM_SETTING_DB_KEYS.AI_SYSTEM_SETTING)?.value
     );
+    const reportEmailRaw = asRecord(
+      rowMap.get(SYSTEM_SETTING_DB_KEYS.REPORT_EMAIL_SETTING)?.value
+    );
+    const reportTemplatesRaw = asRecord(reportEmailRaw.templates);
     const maintenanceRaw = asRecord(
       rowMap.get(SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING)?.value
     );
@@ -324,6 +356,27 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
         ),
       },
       aiPromptTemplates,
+      reportEmail: {
+        brandName: readString(
+          reportEmailRaw,
+          "brand_name",
+          DEFAULT_SYSTEM_SETTINGS.reportEmail.brandName
+        ),
+        logoUrl: readString(
+          reportEmailRaw,
+          "logo_url",
+          DEFAULT_SYSTEM_SETTINGS.reportEmail.logoUrl
+        ),
+        portalBaseUrl: readString(
+          reportEmailRaw,
+          "portal_base_url",
+          DEFAULT_SYSTEM_SETTINGS.reportEmail.portalBaseUrl
+        ),
+        templates: {
+          submissions: readReportTemplate(reportTemplatesRaw, "submissions"),
+          rewards: readReportTemplate(reportTemplatesRaw, "rewards"),
+        },
+      },
       maintenance: {
         isMaintenanceMode: readBoolean(
           maintenanceRaw,
@@ -442,6 +495,52 @@ export async function updateAdminSystemSettingsServer(
         feedback_style_guide: settings.aiGrading.feedbackStyleGuide.trim(),
       },
       description: "Cấu hình tích hợp AI chấm bài tự động (Private/Internal)",
+      is_public: false,
+      updated_at: nowIso,
+      updated_by: updatedByUserId,
+    },
+    {
+      key: SYSTEM_SETTING_DB_KEYS.REPORT_EMAIL_SETTING,
+      value: {
+        brand_name: settings.reportEmail.brandName.trim(),
+        logo_url: settings.reportEmail.logoUrl.trim(),
+        portal_base_url: settings.reportEmail.portalBaseUrl.trim(),
+        templates: {
+          submissions: {
+            subject_template:
+              settings.reportEmail.templates.submissions.subjectTemplate.trim(),
+            heading: settings.reportEmail.templates.submissions.heading.trim(),
+            intro_text:
+              settings.reportEmail.templates.submissions.introText.trim(),
+            cta_label:
+              settings.reportEmail.templates.submissions.ctaLabel.trim(),
+            detail_path:
+              settings.reportEmail.templates.submissions.detailPath.trim(),
+            attach_excel:
+              settings.reportEmail.templates.submissions.attachExcel,
+            excel_file_name_prefix:
+              settings.reportEmail.templates.submissions.excelFileNamePrefix.trim(),
+            footer_note:
+              settings.reportEmail.templates.submissions.footerNote.trim(),
+          },
+          rewards: {
+            subject_template:
+              settings.reportEmail.templates.rewards.subjectTemplate.trim(),
+            heading: settings.reportEmail.templates.rewards.heading.trim(),
+            intro_text: settings.reportEmail.templates.rewards.introText.trim(),
+            cta_label: settings.reportEmail.templates.rewards.ctaLabel.trim(),
+            detail_path:
+              settings.reportEmail.templates.rewards.detailPath.trim(),
+            attach_excel: settings.reportEmail.templates.rewards.attachExcel,
+            excel_file_name_prefix:
+              settings.reportEmail.templates.rewards.excelFileNamePrefix.trim(),
+            footer_note:
+              settings.reportEmail.templates.rewards.footerNote.trim(),
+          },
+        },
+      },
+      description:
+        "Cấu hình mẫu Email báo cáo HTML, logo, đường dẫn chi tiết và đính kèm Excel (Private/Internal)",
       is_public: false,
       updated_at: nowIso,
       updated_by: updatedByUserId,

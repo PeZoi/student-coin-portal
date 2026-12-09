@@ -147,6 +147,73 @@ export const aiPromptTemplatesSchema = z.object({
   [MissionSubmissionType.SUBJECTIVE_WRITING]: aiPromptTemplateSchema,
 });
 
+export const reportEmailTemplateSchema = z.object({
+  subjectTemplate: z
+    .string()
+    .trim()
+    .min(3, "Vui lòng nhập tiêu đề email mẫu.")
+    .max(200, "Tiêu đề email mẫu tối đa 200 ký tự."),
+  heading: z
+    .string()
+    .trim()
+    .min(3, "Vui lòng nhập tiêu đề nội dung báo cáo.")
+    .max(160, "Tiêu đề nội dung tối đa 160 ký tự."),
+  introText: z
+    .string()
+    .trim()
+    .max(600, "Lời mở đầu tối đa 600 ký tự."),
+  ctaLabel: z
+    .string()
+    .trim()
+    .min(2, "Vui lòng nhập nhãn nút xem chi tiết.")
+    .max(80, "Nhãn nút tối đa 80 ký tự."),
+  detailPath: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập đường dẫn chi tiết.")
+    .max(200)
+    .refine(
+      (val) => val.startsWith("/") || /^https?:\/\/.+/i.test(val),
+      "Đường dẫn chi tiết phải bắt đầu bằng / hoặc http(s)://"
+    ),
+  attachExcel: z.boolean(),
+  excelFileNamePrefix: z
+    .string()
+    .trim()
+    .min(2, "Vui lòng nhập tiền tố tên tệp Excel.")
+    .max(80, "Tiền tố tên tệp Excel tối đa 80 ký tự."),
+  footerNote: z.string().trim().max(400, "Ghi chú chân trang tối đa 400 ký tự."),
+});
+
+export const reportEmailSettingsSchema = z.object({
+  brandName: z
+    .string()
+    .trim()
+    .min(2, "Vui lòng nhập tên đơn vị / hệ thống.")
+    .max(100),
+  logoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (val) => val === "" || val.startsWith("/") || /^https?:\/\/.+/i.test(val),
+      "Đường dẫn logo phải bắt đầu bằng / hoặc http(s)://"
+    ),
+  portalBaseUrl: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập đường dẫn gốc hệ thống.")
+    .max(300)
+    .refine(
+      (val) => /^https?:\/\/.+/i.test(val),
+      "Đường dẫn gốc hệ thống phải bắt đầu bằng http:// hoặc https://"
+    ),
+  templates: z.object({
+    submissions: reportEmailTemplateSchema,
+    rewards: reportEmailTemplateSchema,
+  }),
+});
+
 export const maintenanceSettingsSchema = z.object({
   isMaintenanceMode: z.boolean(),
   maintenanceMessage: z.string().trim().max(500),
@@ -158,6 +225,7 @@ export const systemSettingsUpdateSchema = z.object({
   submissionArchive: submissionArchiveSettingsSchema,
   aiGrading: aiGradingSettingsSchema,
   aiPromptTemplates: aiPromptTemplatesSchema,
+  reportEmail: reportEmailSettingsSchema,
   maintenance: maintenanceSettingsSchema,
 });
 
