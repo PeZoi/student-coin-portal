@@ -68,6 +68,7 @@ function SubmittedImagesGrid({ urls }: { urls: string[] }) {
                 alt={`Minh chứng ${idx + 1}`}
                 fill
                 sizes="120px"
+                loading={idx === 0 ? "eager" : undefined}
                 className="object-cover group-hover:scale-105 transition-transform"
               />
               {isOverflowTile ? (

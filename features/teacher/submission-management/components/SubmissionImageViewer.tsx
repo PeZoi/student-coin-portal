@@ -319,6 +319,7 @@ function SubmissionImageViewerCanvas({
               width={680}
               height={880}
               unoptimized
+              loading="eager"
               style={{ height: "auto" }}
               className="w-full max-w-[540px] object-contain pointer-events-none select-none"
             />
