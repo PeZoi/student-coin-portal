@@ -12,7 +12,7 @@ const ADMIN_FORBIDDEN_MSG =
 
 /**
  * GET /api/admin/system-settings
- * Lấy toàn bộ 5 nhóm cấu hình hệ thống cho trang quản trị
+ * Lấy toàn bộ 6 nhóm cấu hình hệ thống cho trang quản trị
  */
 export async function GET(req: Request) {
   try {
@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 
 /**
  * PUT /api/admin/system-settings
- * Validate bằng Zod và cập nhật đồng bộ toàn bộ 5 nhóm cấu hình vào `system_settings`
+ * Validate bằng Zod và cập nhật đồng bộ toàn bộ 6 nhóm cấu hình vào `system_settings`
  */
 export async function PUT(req: Request) {
   try {

@@ -16,14 +16,17 @@ export const metadata: Metadata = {
 };
 
 interface SubmissionsPageProps {
-  searchParams: Promise<{ missionId?: string }>;
+  searchParams: Promise<{ missionId?: string; classId?: string }>;
 }
 
 async function SubmissionsDataContainer({
   searchParams,
 }: SubmissionsPageProps) {
   const [session, params] = await Promise.all([requireTeacher(), searchParams]);
-  const activeClassId = await resolveTeacherActiveClassIdServer(session);
+  const activeClassId = await resolveTeacherActiveClassIdServer(
+    session,
+    params?.classId
+  );
   const missionId =
     typeof params?.missionId === "string" ? params.missionId : undefined;
 

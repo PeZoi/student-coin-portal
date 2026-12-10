@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import dns from "node:dns";
 
-// Chỉ khống chế số worker khi chạy trên Windows local để tránh lỗi tràn Paging File (os error 1455 / 1450).
-// Trên Vercel/Linux, hệ thống sẽ tự do tận dụng tối đa vCPU được cấp phát.
+// Chỉ khống chế số worker và ưu tiên IPv4 khi chạy trên Windows local
+// để tránh lỗi tràn Paging File (os error 1455 / 1450) và treo TCP IPv6 (~21s) khi gọi Supabase.
 if (process.platform === "win32") {
+  dns.setDefaultResultOrder("ipv4first");
   process.env.NEXT_CPU_COUNT = process.env.NEXT_CPU_COUNT || "2";
   process.env.NEXT_PRIVATE_WORKER_CORES = process.env.NEXT_PRIVATE_WORKER_CORES || "2";
 }

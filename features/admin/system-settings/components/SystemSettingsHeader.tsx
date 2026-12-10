@@ -25,7 +25,7 @@ export function SystemSettingsHeader() {
           )}
         </div>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Thiết lập bảo mật đăng nhập, quy định nộp bài, quy đổi xu Heo Đất, lịch mở đổi quà và hỗ trợ chấm bài AI.
+          Thiết lập bảo mật đăng nhập, quy định nộp bài, quy đổi xu Heo Đất, lịch mở đổi quà, trợ lý chấm bài AI và mẫu email báo cáo.
         </p>
       </div>
 

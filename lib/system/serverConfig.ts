@@ -5,8 +5,16 @@ import {
   AuthSecurityConfig,
   ExchangeSettingConfig,
   MaintenanceSettingConfig,
+  ReportEmailSettingConfig,
+  ReportEmailTemplateStoredConfig,
   SystemPublicConfigs,
 } from "@/types/systemConfig";
+import { ReportEmailTemplateConfig } from "@/features/admin/system-settings/types";
+import {
+  DEFAULT_REPORT_EMAIL_SETTINGS,
+  SYSTEM_SETTING_DB_KEYS,
+} from "@/features/admin/system-settings/constants";
+import { asRecord, logServerError } from "@/lib/utils";
 import {
   DEFAULT_AUTH_SECURITY_CONFIG,
   DEFAULT_CACHE_TTL_MS,
@@ -18,7 +26,6 @@ import {
 } from "@/constants/missions";
 import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
 import { normalizeExchangeConfig } from "@/lib/system/exchangeRules";
-import { logServerError } from "@/lib/utils";
 
 export { DEFAULT_AUTH_SECURITY_CONFIG };
 
@@ -558,6 +565,69 @@ export async function getAiPromptTemplateForMission(
   }
 
   return getActiveAiPromptTemplate(submissionType);
+}
+
+function normalizeStoredReportTemplate(
+  raw: unknown,
+  fallback: ReportEmailTemplateConfig
+): ReportEmailTemplateStoredConfig {
+  const obj = asRecord(raw);
+  const str = (k: string, fb: string) =>
+    typeof obj[k] === "string" ? obj[k] : fb;
+  return {
+    subject_template: str("subject_template", fallback.subjectTemplate),
+    heading: str("heading", fallback.heading),
+    intro_text: str("intro_text", fallback.introText),
+    cta_label: str("cta_label", fallback.ctaLabel),
+    detail_path: str("detail_path", fallback.detailPath),
+    attach_excel:
+      typeof obj.attach_excel === "boolean"
+        ? obj.attach_excel
+        : fallback.attachExcel,
+    excel_file_name_prefix: str(
+      "excel_file_name_prefix",
+      fallback.excelFileNamePrefix
+    ),
+    footer_note: str("footer_note", fallback.footerNote),
+  };
+}
+
+/**
+ * Lấy cấu hình mẫu Email & Excel báo cáo tự động (có In-Memory Cache)
+ */
+export async function getReportEmailSettingConfig(): Promise<ReportEmailSettingConfig> {
+  const rawConfig = asRecord(
+    await getSystemSetting<Record<string, unknown>>(
+      SYSTEM_SETTING_DB_KEYS.REPORT_EMAIL_SETTING
+    )
+  );
+  const rawTemplates = asRecord(rawConfig.templates);
+
+  return {
+    brand_name:
+      typeof rawConfig.brand_name === "string" && rawConfig.brand_name.trim()
+        ? rawConfig.brand_name.trim()
+        : DEFAULT_REPORT_EMAIL_SETTINGS.brandName,
+    logo_url:
+      typeof rawConfig.logo_url === "string"
+        ? rawConfig.logo_url.trim()
+        : DEFAULT_REPORT_EMAIL_SETTINGS.logoUrl,
+    portal_base_url:
+      typeof rawConfig.portal_base_url === "string" &&
+      rawConfig.portal_base_url.trim()
+        ? rawConfig.portal_base_url.trim()
+        : DEFAULT_REPORT_EMAIL_SETTINGS.portalBaseUrl,
+    templates: {
+      submissions: normalizeStoredReportTemplate(
+        rawTemplates.submissions,
+        DEFAULT_REPORT_EMAIL_SETTINGS.templates.submissions
+      ),
+      rewards: normalizeStoredReportTemplate(
+        rawTemplates.rewards,
+        DEFAULT_REPORT_EMAIL_SETTINGS.templates.rewards
+      ),
+    },
+  };
 }
 
 /**

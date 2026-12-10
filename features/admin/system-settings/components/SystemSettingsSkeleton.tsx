@@ -23,7 +23,7 @@ export function SystemSettingsSkeleton() {
         {/* Sidebar Skeleton */}
         <div className="space-y-4">
           <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2.5 space-y-1.5">
-            {[1, 2, 3, 4, 5].map((i) => (
+            {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="w-8 h-8 rounded-lg bg-slate-100 shrink-0" />
                 <div className="flex-1 space-y-1.5">

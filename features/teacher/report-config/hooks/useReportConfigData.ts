@@ -20,7 +20,6 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
   const [rules, setRules] = useState<ReportRecipientRule[]>(() =>
     buildInitialMockReportRules(initialClasses)
   );
-  const [isTestingAll, setIsTestingAll] = useState(false);
 
   const classMap = useMemo(
     () => new Map(initialClasses.map((c) => [c.id, c])),
@@ -111,36 +110,14 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
     );
   }, []);
 
-  const handleRunTestAllEnabled = useCallback(async () => {
-    if (isTestingAll) return;
-    const activeCount = rules.filter((r) => r.enabled).length;
-    if (activeCount === 0) {
-      toast.warning("Hiện chưa có cấu hình báo cáo nào đang bật để chạy test.");
-      return;
-    }
-
-    setIsTestingAll(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    const nowIso = new Date().toISOString();
-    setRules((prev) =>
-      prev.map((r) => (r.enabled ? { ...r, lastSentAt: nowIso } : r))
-    );
-    setIsTestingAll(false);
-    toast.success(
-      `Đã chạy kiểm tra mẫu báo cáo cho ${activeCount} cấu hình đang bật (chế độ xem trước).`
-    );
-  }, [isTestingAll, rules]);
-
   return {
     classes: initialClasses,
     classMap,
     rules,
     kpiSummary,
-    isTestingAll,
     handleToggleRuleEnabled,
     handleCreateOrUpdateRule,
     handleDeleteRule,
     handleMarkTestSent,
-    handleRunTestAllEnabled,
   };
 }

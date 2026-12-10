@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
+  DEFAULT_PORTAL_BASE_URL,
   DEFAULT_REPORT_EMAIL_SETTINGS,
   REPORT_TEMPLATE_META,
 } from "../constants";
@@ -75,7 +76,8 @@ export function ReportEmailSettingsCard() {
     );
   };
 
-  const previewLogoSrc = value.logoUrl.trim() || "/logo.webp";
+  const previewLogoSrc =
+    value.logoUrl.trim() || DEFAULT_REPORT_EMAIL_SETTINGS.logoUrl;
 
   return (
     <div className="space-y-6">
@@ -111,7 +113,7 @@ export function ReportEmailSettingsCard() {
                   onChange={(e) =>
                     updateReportEmail({ brandName: e.target.value })
                   }
-                  placeholder="Student Coin Portal"
+                  placeholder={DEFAULT_REPORT_EMAIL_SETTINGS.brandName}
                   className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
                 />
               </div>
@@ -127,7 +129,7 @@ export function ReportEmailSettingsCard() {
                     onChange={(e) =>
                       updateReportEmail({ logoUrl: e.target.value })
                     }
-                    placeholder="/logo.webp"
+                    placeholder={DEFAULT_REPORT_EMAIL_SETTINGS.logoUrl}
                     className="flex-1 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
                   />
                   <div className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
@@ -158,7 +160,7 @@ export function ReportEmailSettingsCard() {
                 onChange={(e) =>
                   updateReportEmail({ portalBaseUrl: e.target.value })
                 }
-                placeholder="https://student-coin-portal.vercel.app"
+                placeholder={DEFAULT_PORTAL_BASE_URL}
                 className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
               />
             </div>
@@ -300,7 +302,7 @@ export function ReportEmailSettingsCard() {
                   onChange={(e) =>
                     updateCurrentTemplate({ detailPath: e.target.value })
                   }
-                  placeholder="/teacher/submissions"
+                  placeholder={REPORT_TEMPLATE_META[activeTemplate].defaultPath}
                   className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-mono font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15"
                 />
               </div>
@@ -369,6 +371,7 @@ export function ReportEmailSettingsCard() {
       <ReportTemplatePreviewCard
         settings={value}
         activeTemplate={activeTemplate}
+        graceDays={formState.submissionArchive.lateSubmissionGraceDays}
       />
     </div>
   );

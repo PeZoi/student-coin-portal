@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment } from "react";
 import {
   Check,
   Copy,
@@ -9,27 +9,20 @@ import {
   FileSpreadsheet,
   Mail,
 } from "lucide-react";
-import { toast } from "sonner";
-import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
-import { REPORT_TEMPLATE_META } from "../constants";
+import { useReportTemplatePreview } from "../hooks/useReportTemplatePreview";
 import {
-  buildReportEmailHtml,
-  buildSampleExcelFileName,
-  downloadSampleReportExcel,
-  interpolateTemplateVars,
-  resolveAbsoluteUrl,
-  SAMPLE_REWARDS_ROWS,
-  SAMPLE_SUBMISSIONS_ROWS,
+  buildClassRewardsUrl,
+  buildClassSubmissionsUrl,
+  buildSubmissionDetailUrl,
 } from "../services/reportTemplatePreviewService";
 import { ReportEmailSettingsFormState, ReportTemplateKey } from "../types";
 
 interface ReportTemplatePreviewCardProps {
   settings: ReportEmailSettingsFormState;
   activeTemplate: ReportTemplateKey;
+  graceDays: number;
 }
-
-type PreviewMode = "html" | "excel";
 
 /**
  * Khối xem trước trực tiếp (Live Preview) cho Email HTML và cấu trúc File Excel (.xlsx)
@@ -37,68 +30,25 @@ type PreviewMode = "html" | "excel";
 export function ReportTemplatePreviewCard({
   settings,
   activeTemplate,
+  graceDays,
 }: ReportTemplatePreviewCardProps) {
-  const [previewMode, setPreviewMode] = useState<PreviewMode>("html");
-  const [copiedHtml, setCopiedHtml] = useState(false);
-
-  const tpl = settings.templates[activeTemplate];
-  const meta = REPORT_TEMPLATE_META[activeTemplate];
-
-  const todayText = useMemo(() => formatDate(new Date(), "dd/MM/yyyy"), []);
-
-  const previewSubject = useMemo(
-    () =>
-      interpolateTemplateVars(tpl.subjectTemplate, {
-        brandName: settings.brandName.trim() || "Student Coin Portal",
-        reportName:
-          activeTemplate === "submissions"
-            ? "Báo cáo tiến độ đầu tuần"
-            : "Tổng hợp đổi quà Heo Đất",
-        date: todayText,
-        classCount: 3,
-      }),
-    [activeTemplate, settings.brandName, todayText, tpl.subjectTemplate]
-  );
-
-  const previewHtml = useMemo(
-    () =>
-      buildReportEmailHtml(settings, activeTemplate, { isLocalPreview: true }),
-    [activeTemplate, settings]
-  );
-
-  const detailUrl = useMemo(
-    () => resolveAbsoluteUrl(settings.portalBaseUrl, tpl.detailPath),
-    [settings.portalBaseUrl, tpl.detailPath]
-  );
-
-  const sampleExcelName = useMemo(
-    () => buildSampleExcelFileName(tpl.excelFileNamePrefix),
-    [tpl.excelFileNamePrefix]
-  );
-
-  const handleCopyHtml = async () => {
-    try {
-      const exportHtml = buildReportEmailHtml(settings, activeTemplate, {
-        isLocalPreview: false,
-      });
-      await navigator.clipboard.writeText(exportHtml);
-      setCopiedHtml(true);
-      toast.success("Đã sao chép mã HTML mẫu email.");
-      setTimeout(() => setCopiedHtml(false), 1800);
-    } catch {
-      toast.error("Không thể sao chép vào bộ nhớ tạm.");
-    }
-  };
-
-  const handleDownloadSampleExcel = () => {
-    try {
-      const fileName = downloadSampleReportExcel(settings, activeTemplate);
-      toast.success(`Đã tải xuống tệp Excel mẫu "${fileName}".`);
-    } catch (error: unknown) {
-      const err = error instanceof Error ? error : new Error(String(error));
-      toast.error(`Không thể tạo tệp Excel mẫu: ${err.message}`);
-    }
-  };
+  const {
+    previewMode,
+    setPreviewMode,
+    copiedHtml,
+    tpl,
+    meta,
+    submissionsSummary,
+    submissionGroups,
+    rewardsSummary,
+    rewardGroups,
+    previewSubject,
+    previewHtml,
+    detailUrl,
+    sampleExcelName,
+    handleCopyHtml,
+    handleDownloadSampleExcel,
+  } = useReportTemplatePreview({ settings, activeTemplate, graceDays });
 
   return (
     <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xs overflow-hidden">
@@ -108,7 +58,9 @@ export function ReportTemplatePreviewCard({
             Xem trước mẫu: {meta.label}
           </h3>
           <p className="text-xs text-[#64748B] mt-0.5">
-            Hiển thị trực tiếp theo nội dung bạn đang cấu hình với dữ liệu mẫu 3 lớp học.
+            {activeTemplate === "submissions"
+              ? `Dữ liệu mẫu ${submissionsSummary.totalMissions} bài tập đang hoạt động của ${submissionsSummary.totalClasses} lớp (lọc trừ bài đã lưu trữ quá ${graceDays} ngày).`
+              : `Dữ liệu mẫu ${rewardsSummary.totalPendingRequests} đơn đang chờ duyệt của ${rewardsSummary.totalClasses} lớp học.`}
           </p>
         </div>
 
@@ -244,67 +196,187 @@ export function ReportTemplatePreviewCard({
               <table className="w-full text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#0A62D6] text-white">
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
                       STT
                     </th>
-                    <th className="py-2.5 px-3 text-left font-bold border-r border-blue-500/40">
-                      Lớp học
+                    <th className="py-2.5 px-3 text-left font-bold border-r border-blue-500/40 min-w-[260px]">
+                      Lớp học / Bài tập được giao
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
-                      Sĩ số
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Hạn nộp
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Trạng thái
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Được giao
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
                       Đã nộp
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
                       Chờ duyệt
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
-                      Quá hạn
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Chưa nộp
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold">
-                      Tỷ lệ hoàn thành
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Hoàn thành
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap">
+                      Đường dẫn duyệt bài
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {SAMPLE_SUBMISSIONS_ROWS.map((r, idx) => (
-                    <tr
-                      key={r.className}
-                      className={idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}
-                    >
-                      <td className="py-2.5 px-3 text-center text-slate-500">
-                        {idx + 1}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-[#0F172A]">
-                        {r.className}
-                      </td>
-                      <td className="py-2.5 px-3 text-center tabular-nums">
-                        {r.totalStudents}
-                      </td>
-                      <td className="py-2.5 px-3 text-center font-semibold text-emerald-700 tabular-nums">
-                        {r.submittedCount}
-                      </td>
-                      <td className="py-2.5 px-3 text-center font-semibold text-amber-600 tabular-nums">
-                        {r.pendingReviewCount}
-                      </td>
-                      <td className="py-2.5 px-3 text-center font-semibold text-rose-600 tabular-nums">
-                        {r.overdueCount}
-                      </td>
-                      <td className="py-2.5 px-3 text-center font-bold text-[#0A62D6] tabular-nums">
-                        {r.completionRate}%
-                      </td>
-                    </tr>
-                  ))}
+                  {submissionGroups.map((group, gIdx) => {
+                    const classUrl = buildClassSubmissionsUrl(
+                      settings.portalBaseUrl,
+                      group.classId
+                    );
+                    return (
+                      <Fragment key={group.className}>
+                        <tr className="bg-slate-100/90 font-bold">
+                          <td className="py-2.5 px-3 text-center text-[#0A62D6] tabular-nums">
+                            {gIdx + 1}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2 py-0.5 rounded-md bg-[#0A62D6] text-white text-[11px] font-bold">
+                                {group.className}
+                              </span>
+                              <span className="text-[11px] font-semibold text-slate-600">
+                                {group.missions.length} bài tập · Sĩ số{" "}
+                                {group.studentCount} HS
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-slate-400">
+                            —
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                            Tổng hợp lớp
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-[#0F172A] tabular-nums">
+                            {group.totalAssigned}
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-emerald-700 tabular-nums">
+                            {group.totalSubmitted}
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-amber-600 tabular-nums">
+                            {group.totalPendingReview}
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-rose-600 tabular-nums">
+                            {group.totalUnsubmitted}
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-[#0A62D6] tabular-nums">
+                            {group.completionRateLabel}
+                          </td>
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <a
+                              href={classUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A62D6] hover:underline"
+                            >
+                              <span>Xem lớp</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </td>
+                        </tr>
+
+                        {group.missions.map((m, mIdx) => {
+                          const missionUrl = buildSubmissionDetailUrl(
+                            settings.portalBaseUrl,
+                            m.missionId,
+                            m.classId
+                          );
+                          return (
+                            <tr
+                              key={`${group.className}-${m.missionTitle}`}
+                              className="bg-white hover:bg-slate-50/70"
+                            >
+                              <td className="py-2.5 px-3 text-center text-slate-400 tabular-nums">
+                                {gIdx + 1}.{mIdx + 1}
+                              </td>
+                              <td className="py-2.5 pr-3 pl-7 font-semibold text-[#0F172A]">
+                                <span className="text-slate-400 mr-1.5">↳</span>
+                                {m.missionTitle}
+                              </td>
+                              <td className="py-2.5 px-3 text-center text-slate-600 tabular-nums whitespace-nowrap">
+                                {m.dueDateLabel}
+                              </td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[11px] font-bold border",
+                                    m.statusTone === "soon"
+                                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                                      : m.statusTone === "grace"
+                                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  )}
+                                >
+                                  {m.statusLabel}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3 text-center tabular-nums">
+                                {m.assignedCount}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-semibold text-emerald-700 tabular-nums">
+                                {m.submittedCount}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-semibold text-amber-600 tabular-nums">
+                                {m.pendingReviewCount}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-semibold text-rose-600 tabular-nums">
+                                {m.unsubmittedCount}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-bold text-[#0A62D6] tabular-nums">
+                                {m.completionRate}%
+                              </td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <a
+                                  href={missionUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EAF2FF] hover:bg-blue-100 text-[#0A62D6] border border-blue-200 text-[11px] font-bold transition-colors"
+                                >
+                                  <span>Duyệt bài</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </Fragment>
+                    );
+                  })}
                   <tr className="bg-[#EAF2FF] font-bold text-[#0F172A]">
                     <td className="py-2.5 px-3 text-center" />
-                    <td className="py-2.5 px-3">TỔNG CỘNG</td>
-                    <td className="py-2.5 px-3 text-center tabular-nums">62</td>
-                    <td className="py-2.5 px-3 text-center tabular-nums">57</td>
-                    <td className="py-2.5 px-3 text-center tabular-nums">8</td>
-                    <td className="py-2.5 px-3 text-center tabular-nums">5</td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      TỔNG CỘNG ({submissionsSummary.totalClasses} lớp ·{" "}
+                      {submissionsSummary.totalMissions} bài tập)
+                    </td>
+                    <td className="py-2.5 px-3" />
+                    <td className="py-2.5 px-3" />
+                    <td className="py-2.5 px-3 text-center tabular-nums">
+                      {submissionsSummary.totalAssigned}
+                    </td>
+                    <td className="py-2.5 px-3 text-center tabular-nums">
+                      {submissionsSummary.totalSubmitted}
+                    </td>
+                    <td className="py-2.5 px-3 text-center tabular-nums">
+                      {submissionsSummary.totalPendingReview}
+                    </td>
+                    <td className="py-2.5 px-3 text-center tabular-nums">
+                      {submissionsSummary.totalUnsubmitted}
+                    </td>
                     <td className="py-2.5 px-3 text-center text-[#0A62D6] tabular-nums">
-                      91,9%
+                      {submissionsSummary.overallRateLabel}
+                    </td>
+                    <td className="py-2.5 px-3 text-center text-slate-400">
+                      —
                     </td>
                   </tr>
                 </tbody>
@@ -313,79 +385,151 @@ export function ReportTemplatePreviewCard({
               <table className="w-full text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#0A62D6] text-white">
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
                       STT
                     </th>
-                    <th className="py-2.5 px-3 text-left font-bold border-r border-blue-500/40">
-                      Học sinh
+                    <th className="py-2.5 px-3 text-left font-bold border-r border-blue-500/40 min-w-[230px]">
+                      Lớp học / Học sinh chờ duyệt
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40">
-                      Lớp
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Hình thức
                     </th>
-                    <th className="py-2.5 px-3 text-left font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-left font-bold border-r border-blue-500/40 min-w-[200px]">
                       Chi tiết phần quà
                     </th>
-                    <th className="py-2.5 px-3 text-right font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-right font-bold border-r border-blue-500/40 whitespace-nowrap">
                       Số xu
                     </th>
-                    <th className="py-2.5 px-3 text-right font-bold border-r border-blue-500/40">
+                    <th className="py-2.5 px-3 text-right font-bold border-r border-blue-500/40 whitespace-nowrap">
                       Giá trị (VNĐ)
                     </th>
-                    <th className="py-2.5 px-3 text-center font-bold">
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
                       Trạng thái
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-bold border-r border-blue-500/40 whitespace-nowrap">
+                      Thời gian gửi
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap">
+                      Đường dẫn duyệt đơn
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {SAMPLE_REWARDS_ROWS.map((r, idx) => (
-                    <tr
-                      key={`${r.studentName}-${idx}`}
-                      className={idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}
-                    >
-                      <td className="py-2.5 px-3 text-center text-slate-500">
-                        {idx + 1}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-[#0F172A] whitespace-nowrap">
-                        {r.studentName}
-                      </td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        {r.className}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-700">
-                        {r.giftDetail}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap">
-                        {r.coins.toLocaleString("vi-VN")}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
-                        {r.amountVnd.toLocaleString("vi-VN")}đ
-                      </td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span
-                          className={cn(
-                            "px-2 py-0.5 rounded-full text-[11px] font-bold border",
-                            r.statusLabel === "Đã duyệt"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border-amber-200"
-                          )}
-                        >
-                          {r.statusLabel}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {rewardGroups.map((group, gIdx) => {
+                    const classRewardsUrl = buildClassRewardsUrl(
+                      settings.portalBaseUrl,
+                      group.classId
+                    );
+                    return (
+                      <Fragment key={group.className}>
+                        <tr className="bg-slate-100/90 font-bold">
+                          <td className="py-2.5 px-3 text-center text-[#0A62D6] tabular-nums">
+                            {gIdx + 1}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2 py-0.5 rounded-md bg-[#0A62D6] text-white text-[11px] font-bold">
+                                {group.className}
+                              </span>
+                              <span className="text-[11px] font-semibold text-slate-600">
+                                {group.totalRequests} đơn chờ duyệt
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-slate-400">
+                            —
+                          </td>
+                          <td className="py-2.5 px-3 text-[11px] font-semibold text-slate-500">
+                            Tổng hợp lớp
+                          </td>
+                          <td className="py-2.5 px-3 text-right text-[#0F172A] tabular-nums whitespace-nowrap">
+                            {group.totalCoins.toLocaleString("vi-VN")}
+                          </td>
+                          <td className="py-2.5 px-3 text-right text-emerald-700 tabular-nums whitespace-nowrap">
+                            {group.totalAmountVnd.toLocaleString("vi-VN")}đ
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-slate-400">
+                            —
+                          </td>
+                          <td className="py-2.5 px-3 text-center text-slate-400">
+                            —
+                          </td>
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <a
+                              href={classRewardsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EAF2FF] hover:bg-blue-100 text-[#0A62D6] border border-blue-200 text-[11px] font-bold transition-colors"
+                            >
+                              <span>Mở đơn</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </td>
+                        </tr>
+
+                        {group.requests.map((r, rIdx) => (
+                          <tr
+                            key={`${group.className}-${r.studentName}-${rIdx}`}
+                            className="bg-white hover:bg-slate-50/70"
+                          >
+                            <td className="py-2.5 px-3 text-center text-slate-400 tabular-nums">
+                              {gIdx + 1}.{rIdx + 1}
+                            </td>
+                            <td className="py-2.5 pr-3 pl-7 font-bold text-[#0F172A] whitespace-nowrap">
+                              <span className="text-slate-400 mr-1.5">↳</span>
+                              {r.studentName}
+                            </td>
+                            <td className="py-2.5 px-3 text-center text-slate-600 whitespace-nowrap">
+                              {r.choiceType}
+                            </td>
+                            <td className="py-2.5 px-3 text-slate-700">
+                              {r.giftDetail}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                              {r.coins.toLocaleString("vi-VN")}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
+                              {r.amountVnd.toLocaleString("vi-VN")}đ
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200">
+                                {r.statusLabel}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center text-slate-500 tabular-nums whitespace-nowrap">
+                              {r.requestedAt}
+                            </td>
+                            <td className="py-2.5 px-3 text-center text-slate-400">
+                              —
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    );
+                  })}
                   <tr className="bg-[#EAF2FF] font-bold text-[#0F172A]">
                     <td className="py-2.5 px-3" />
-                    <td className="py-2.5 px-3">TỔNG CỘNG</td>
-                    <td className="py-2.5 px-3" />
-                    <td className="py-2.5 px-3">4 yêu cầu</td>
-                    <td className="py-2.5 px-3 text-right tabular-nums">
-                      35.000
-                    </td>
-                    <td className="py-2.5 px-3 text-right text-emerald-700 tabular-nums">
-                      175.000đ
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      TỔNG CỘNG ({rewardsSummary.totalClasses} lớp ·{" "}
+                      {rewardsSummary.totalPendingRequests} đơn chờ duyệt)
                     </td>
                     <td className="py-2.5 px-3" />
+                    <td className="py-2.5 px-3" />
+                    <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
+                      {rewardsSummary.totalCoins.toLocaleString("vi-VN")}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-emerald-700 tabular-nums whitespace-nowrap">
+                      {rewardsSummary.totalAmountVnd.toLocaleString("vi-VN")}đ
+                    </td>
+                    <td className="py-2.5 px-3 text-center">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold border bg-white text-[#0A62D6] border-blue-200">
+                        Chờ xử lý
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3" />
+                    <td className="py-2.5 px-3 text-center text-slate-400">
+                      —
+                    </td>
                   </tr>
                 </tbody>
               </table>

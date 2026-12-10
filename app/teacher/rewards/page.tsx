@@ -1,10 +1,8 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { cookies } from "next/headers";
 import { requireTeacher } from "@/lib/auth/guard";
 import { getTeacherRewardRequestsServer } from "@/features/teacher/reward-management/services/rewardServerService";
-import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
-import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
+import { resolveTeacherActiveClassIdServer } from "@/features/teacher/submission-management/services/submissionServerService";
 import { TeacherRewardsView } from "@/features/teacher/reward-management";
 import { RewardsSkeleton } from "@/features/teacher/reward-management/components/RewardsSkeleton";
 
@@ -17,23 +15,23 @@ interface RewardsPageProps {
   searchParams?: Promise<{
     month?: string;
     year?: string;
+    classId?: string;
   }>;
 }
 
 /**
  * Server Container nạp dữ liệu ban đầu trực tiếp trên máy chủ
  * - Tối ưu 0ms độ trễ mạng client (Quy tắc 9 AGENTS.md)
- * - Tự động nhận diện lớp học đang chọn qua Cookie hoặc lớp phụ trách đầu tiên
+ * - Tự động nhận diện lớp học đang chọn qua ?classId= hoặc Cookie hoặc lớp phụ trách đầu tiên
  * - Tự động nhận diện tháng / năm hiện tại theo thời gian thực hoặc đọc từ searchParams
  * - Xác thực quyền giáo viên qua requireTeacher()
  */
 async function RewardsDataContainer({ searchParams }: RewardsPageProps) {
-  const session = await requireTeacher();
-  const cookieStore = await cookies();
-  const cookieClassId = cookieStore.get(TEACHER_WORKSPACE_COOKIE_NAME)?.value;
+  const [session, resolvedParams] = await Promise.all([
+    requireTeacher(),
+    searchParams ?? Promise.resolve({} as { month?: string; year?: string; classId?: string }),
+  ]);
 
-  // Lấy tháng và năm động theo searchParams hoặc thời gian thực hiện tại (tối đa là tháng hiện tại)
-  const resolvedParams = searchParams ? await searchParams : {};
   const now = new Date();
   const currentYear: number | "all" =
     resolvedParams.year === "all"
@@ -55,19 +53,13 @@ async function RewardsDataContainer({ searchParams }: RewardsPageProps) {
         )
       : maxAllowedMonth;
 
-  // 1. Tải danh sách lớp giáo viên được phân công phụ trách
-  const teacherClasses = await getMyAssignedClassesServer(session);
+  // 1. Xác định lớp học đang chọn: Ưu tiên ?classId= từ URL -> Cookie -> lớp đầu tiên
+  const activeClassId = await resolveTeacherActiveClassIdServer(
+    session,
+    resolvedParams.classId
+  );
 
-  // 2. Xác định lớp học đang chọn: Ưu tiên cookie nếu hợp lệ, nếu không thì lấy lớp đầu tiên
-  const isValidClass =
-    cookieClassId && teacherClasses.some((c) => c.id === cookieClassId);
-  const activeClassId = isValidClass
-    ? cookieClassId
-    : teacherClasses.length > 0
-    ? teacherClasses[0].id
-    : undefined;
-
-  // 3. Tải danh sách yêu cầu đổi quà của đúng lớp đó trên server
+  // 2. Tải danh sách yêu cầu đổi quà của đúng lớp đó trên server
   const initialRequests = await getTeacherRewardRequestsServer(session, {
     month: currentMonth === "all" ? undefined : currentMonth,
     year: currentYear === "all" ? undefined : currentYear,

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useRef, useEffect, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUserStore } from "@/stores/useUserStore";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { UserRole } from "@/constants/auth";
@@ -25,6 +25,25 @@ interface TeacherHeaderProps {
   onToggleSidebar: () => void;
 }
 
+function WorkspaceUrlClassSync() {
+  const searchParams = useSearchParams();
+  const urlClassId = searchParams.get("classId");
+  const { classes, selectedClassId, setSelectedClassId } =
+    useTeacherWorkspaceStore();
+
+  useEffect(() => {
+    if (!urlClassId || classes.length === 0) return;
+    if (
+      urlClassId !== selectedClassId &&
+      classes.some((c) => c.id === urlClassId)
+    ) {
+      setSelectedClassId(urlClassId);
+    }
+  }, [classes, selectedClassId, setSelectedClassId, urlClassId]);
+
+  return null;
+}
+
 export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
   const router = useRouter();
   const { student, logout } = useUserStore();
@@ -44,8 +63,13 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
   const classDropdownRef = useRef<HTMLDivElement | null>(null);
 
   // Tự động gọi API lấy danh sách lớp học theo phân quyền khi vào trang quản trị
+  // Ưu tiên đồng bộ ?classId= từ URL ngay lúc khởi tạo (khi mở link từ Email)
   useEffect(() => {
-    fetchMyClasses();
+    const initialUrlClassId =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("classId")
+        : null;
+    fetchMyClasses(initialUrlClassId);
   }, [fetchMyClasses]);
 
   // Đóng dropdown khi click ra ngoài hoặc bấm phím Escape
@@ -99,6 +123,9 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
 
   return (
     <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between transition-all">
+      <Suspense fallback={null}>
+        <WorkspaceUrlClassSync />
+      </Suspense>
       {/* 1. KHU VỰC BÊN TRÁI: Toggle Mobile & Selector Lớp học */}
       <div className="flex items-center gap-3">
         {/* Nút Toggle mở Sidebar trên Mobile */}

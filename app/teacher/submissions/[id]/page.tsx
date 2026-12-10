@@ -16,7 +16,11 @@ export const metadata: Metadata = {
 
 interface SubmissionDetailPageProps {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ studentId?: string; submissionId?: string }>;
+  searchParams?: Promise<{
+    studentId?: string;
+    submissionId?: string;
+    classId?: string;
+  }>;
 }
 
 async function SubmissionDetailDataContainer({
@@ -27,9 +31,14 @@ async function SubmissionDetailDataContainer({
     requireTeacher(),
     params,
     searchParams ??
-      Promise.resolve({} as { studentId?: string; submissionId?: string }),
+      Promise.resolve(
+        {} as { studentId?: string; submissionId?: string; classId?: string }
+      ),
   ]);
-  const activeClassId = await resolveTeacherActiveClassIdServer(session);
+  const activeClassId = await resolveTeacherActiveClassIdServer(
+    session,
+    search.classId
+  );
   const initialDetail = await getMissionSubmissionDetailServer(
     id,
     session,

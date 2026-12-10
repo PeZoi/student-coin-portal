@@ -95,13 +95,20 @@ export function getMissionDeadlineMeta(
     };
   }
 
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const totalMinutes = Math.max(1, Math.floor(diffMs / (1000 * 60)));
+  const diffHours = Math.floor(totalMinutes / 60);
+  const remainingMinutes = totalMinutes % 60;
   if (diffHours < 24) {
+    const timeDetail =
+      diffHours > 0
+        ? remainingMinutes > 0
+          ? `${diffHours} giờ ${remainingMinutes} phút`
+          : `${diffHours} giờ`
+        : `${remainingMinutes} phút`;
     return {
       formattedDate,
       formattedTime,
-      relativeLabel:
-        diffHours <= 1 ? "Sắp hết hạn (<1h)" : `Còn ${diffHours} giờ`,
+      relativeLabel: `Còn ${timeDetail}`,
       urgency: "soon",
     };
   }

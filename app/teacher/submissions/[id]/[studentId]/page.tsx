@@ -16,16 +16,22 @@ export const metadata: Metadata = {
 
 interface StudentGradingPageProps {
   params: Promise<{ id: string; studentId: string }>;
+  searchParams?: Promise<{ classId?: string }>;
 }
 
 async function StudentGradingDataContainer({
   params,
+  searchParams,
 }: StudentGradingPageProps) {
-  const [session, { id, studentId }] = await Promise.all([
+  const [session, { id, studentId }, search] = await Promise.all([
     requireTeacher(),
     params,
+    searchParams ?? Promise.resolve({} as { classId?: string }),
   ]);
-  const activeClassId = await resolveTeacherActiveClassIdServer(session);
+  const activeClassId = await resolveTeacherActiveClassIdServer(
+    session,
+    search.classId
+  );
   const initialDetail = await getMissionSubmissionDetailServer(
     id,
     session,
@@ -46,10 +52,14 @@ async function StudentGradingDataContainer({
 
 export default function StudentGradingPage({
   params,
+  searchParams,
 }: StudentGradingPageProps) {
   return (
     <Suspense fallback={<SubmissionStudioSkeleton />}>
-      <StudentGradingDataContainer params={params} />
+      <StudentGradingDataContainer
+        params={params}
+        searchParams={searchParams}
+      />
     </Suspense>
   );
 }

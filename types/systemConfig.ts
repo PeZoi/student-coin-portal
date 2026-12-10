@@ -72,6 +72,27 @@ export interface AiSystemSettingConfig {
   feedback_style_guide: string;
 }
 
+export interface ReportEmailTemplateStoredConfig {
+  subject_template: string;
+  heading: string;
+  intro_text: string;
+  cta_label: string;
+  detail_path: string;
+  attach_excel: boolean;
+  excel_file_name_prefix: string;
+  footer_note: string;
+}
+
+export interface ReportEmailSettingConfig {
+  brand_name: string;
+  logo_url: string;
+  portal_base_url: string;
+  templates: {
+    submissions: ReportEmailTemplateStoredConfig;
+    rewards: ReportEmailTemplateStoredConfig;
+  };
+}
+
 /**
  * Toàn bộ cấu hình hệ thống công khai trả về cho client
  */

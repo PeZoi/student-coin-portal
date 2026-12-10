@@ -47,21 +47,31 @@ interface AuthorizedClassScope {
 
 /**
  * Helper dùng chung cho các Server Component `page.tsx`:
- * Đọc `teacher_selected_class_id` từ Cookie và đối chiếu với danh sách lớp giáo viên phụ trách
+ * Ưu tiên `requestedClassId` (ví dụ từ `?classId=` trong link email) nếu hợp lệ trong danh sách lớp phụ trách,
+ * sau đó fallback về Cookie `teacher_selected_class_id` hoặc lớp phụ trách đầu tiên.
  */
 export async function resolveTeacherActiveClassIdServer(
-  session: AuthTokenPayload
+  session: AuthTokenPayload,
+  requestedClassId?: string | null
 ): Promise<string | undefined> {
   const [cookieStore, teacherClasses] = await Promise.all([
     cookies(),
     getMyAssignedClassesServer(session),
   ]);
 
+  const cleanRequestedId = normalizeClassIdParam(requestedClassId);
+  if (
+    cleanRequestedId &&
+    teacherClasses.some((c) => c.id === cleanRequestedId)
+  ) {
+    return cleanRequestedId;
+  }
+
   const cookieClassId = cookieStore.get(TEACHER_WORKSPACE_COOKIE_NAME)?.value;
-  const isValidClass =
+  const isValidCookieClass =
     cookieClassId && teacherClasses.some((c) => c.id === cookieClassId);
 
-  if (isValidClass) return cookieClassId;
+  if (isValidCookieClass) return cookieClassId;
   return teacherClasses.length > 0 ? teacherClasses[0].id : undefined;
 }
 

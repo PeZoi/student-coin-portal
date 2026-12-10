@@ -405,8 +405,21 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
   }
 }
 
+function serializeReportTemplate(tpl: ReportEmailTemplateConfig) {
+  return {
+    subject_template: tpl.subjectTemplate.trim(),
+    heading: tpl.heading.trim(),
+    intro_text: tpl.introText.trim(),
+    cta_label: tpl.ctaLabel.trim(),
+    detail_path: tpl.detailPath.trim(),
+    attach_excel: tpl.attachExcel,
+    excel_file_name_prefix: tpl.excelFileNamePrefix.trim(),
+    footer_note: tpl.footerNote.trim(),
+  };
+}
+
 /**
- * Lưu đồng bộ toàn bộ 5 nhóm cấu hình vào bảng `public.system_settings`
+ * Lưu đồng bộ toàn bộ 6 nhóm cấu hình vào bảng `public.system_settings`
  * - Tự động giữ nguyên `api_key` cũ nếu quản trị viên không nhập khóa mới
  * - Tự động xóa Server In-Memory Cache ngay sau khi lưu thành công
  */
@@ -506,37 +519,12 @@ export async function updateAdminSystemSettingsServer(
         logo_url: settings.reportEmail.logoUrl.trim(),
         portal_base_url: settings.reportEmail.portalBaseUrl.trim(),
         templates: {
-          submissions: {
-            subject_template:
-              settings.reportEmail.templates.submissions.subjectTemplate.trim(),
-            heading: settings.reportEmail.templates.submissions.heading.trim(),
-            intro_text:
-              settings.reportEmail.templates.submissions.introText.trim(),
-            cta_label:
-              settings.reportEmail.templates.submissions.ctaLabel.trim(),
-            detail_path:
-              settings.reportEmail.templates.submissions.detailPath.trim(),
-            attach_excel:
-              settings.reportEmail.templates.submissions.attachExcel,
-            excel_file_name_prefix:
-              settings.reportEmail.templates.submissions.excelFileNamePrefix.trim(),
-            footer_note:
-              settings.reportEmail.templates.submissions.footerNote.trim(),
-          },
-          rewards: {
-            subject_template:
-              settings.reportEmail.templates.rewards.subjectTemplate.trim(),
-            heading: settings.reportEmail.templates.rewards.heading.trim(),
-            intro_text: settings.reportEmail.templates.rewards.introText.trim(),
-            cta_label: settings.reportEmail.templates.rewards.ctaLabel.trim(),
-            detail_path:
-              settings.reportEmail.templates.rewards.detailPath.trim(),
-            attach_excel: settings.reportEmail.templates.rewards.attachExcel,
-            excel_file_name_prefix:
-              settings.reportEmail.templates.rewards.excelFileNamePrefix.trim(),
-            footer_note:
-              settings.reportEmail.templates.rewards.footerNote.trim(),
-          },
+          submissions: serializeReportTemplate(
+            settings.reportEmail.templates.submissions
+          ),
+          rewards: serializeReportTemplate(
+            settings.reportEmail.templates.rewards
+          ),
         },
       },
       description:
@@ -558,15 +546,7 @@ export async function updateAdminSystemSettingsServer(
     },
   ];
 
-  const { error } = await supabase
-    .from("system_settings")
-    .upsert(rowsToUpsert, { onConflict: "key" });
-
-  if (error) {
-    throw new Error(`Không thể lưu cài đặt hệ thống: ${error.message}`);
-  }
-
-  // Upsert các mẫu Prompt AI theo từng loại nhiệm vụ
+  // Upsert song song cả system_settings và ai_prompt_templates để giảm độ trễ round-trip
   const templateRowsToUpsert = ALL_MISSION_SUBMISSION_TYPES.map((code) => {
     const tpl = settings.aiPromptTemplates[code];
     return {
@@ -582,13 +562,24 @@ export async function updateAdminSystemSettingsServer(
     };
   });
 
-  const { error: templateError } = await supabase
-    .from("ai_prompt_templates")
-    .upsert(templateRowsToUpsert, { onConflict: "prompt_code" });
+  const [settingsResult, templateResult] = await Promise.all([
+    supabase
+      .from("system_settings")
+      .upsert(rowsToUpsert, { onConflict: "key" }),
+    supabase
+      .from("ai_prompt_templates")
+      .upsert(templateRowsToUpsert, { onConflict: "prompt_code" }),
+  ]);
 
-  if (templateError) {
+  if (settingsResult.error) {
     throw new Error(
-      `Không thể lưu mẫu Prompt chấm bài AI: ${templateError.message}`
+      `Không thể lưu cài đặt hệ thống: ${settingsResult.error.message}`
+    );
+  }
+
+  if (templateResult.error) {
+    throw new Error(
+      `Không thể lưu mẫu Prompt chấm bài AI: ${templateResult.error.message}`
     );
   }
 

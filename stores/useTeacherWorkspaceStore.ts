@@ -9,12 +9,15 @@ interface TeacherWorkspaceState {
   isLoading: boolean;
   error: string | null;
   setSelectedClassId: (id: string) => void;
-  fetchMyClasses: () => Promise<void>;
+  fetchMyClasses: (preferredClassId?: string | null) => Promise<void>;
   getSelectedClass: () => TeacherAssignedClassItem | null;
   resetWorkspace: () => void;
 }
 
 export const TEACHER_WORKSPACE_COOKIE_NAME = "teacher_selected_class_id";
+
+let inFlightClassesPromise: Promise<void> | null = null;
+let latestPreferredClassId: string | null = null;
 
 function syncWorkspaceClassCookie(classId: string | null) {
   if (typeof document === "undefined") return;
@@ -44,31 +47,49 @@ export const useTeacherWorkspaceStore = create<TeacherWorkspaceState>()(
         syncWorkspaceClassCookie(id);
       },
 
-      fetchMyClasses: async () => {
-        set({ isLoading: true, error: null });
-        try {
-          const list = await teacherClassService.getMyClasses();
-          const currentId = get().selectedClassId;
-
-          // Nếu lớp đang chọn trước đó vẫn hợp lệ thì giữ nguyên,
-          // ngược lại tự động chọn lớp đầu tiên trong danh sách
-          const isValidCurrent = list.some((c) => c.id === currentId);
-          const nextSelectedId = isValidCurrent
-            ? currentId
-            : list.length > 0
-            ? list[0].id
-            : null;
-
-          set({
-            classes: list,
-            selectedClassId: nextSelectedId,
-            isLoading: false,
-          });
-          syncWorkspaceClassCookie(nextSelectedId);
-        } catch (err: unknown) {
-          const error = err instanceof Error ? err : new Error(String(err));
-          set({ error: error.message, isLoading: false });
+      fetchMyClasses: async (preferredClassId?: string | null) => {
+        if (preferredClassId) {
+          latestPreferredClassId = preferredClassId;
         }
+        if (inFlightClassesPromise) {
+          return inFlightClassesPromise;
+        }
+
+        set({ isLoading: true, error: null });
+        inFlightClassesPromise = (async () => {
+          try {
+            const list = await teacherClassService.getMyClasses();
+            const preferredId = latestPreferredClassId;
+            latestPreferredClassId = null;
+            const currentId = get().selectedClassId;
+
+            const isPreferredValid =
+              Boolean(preferredId) && list.some((c) => c.id === preferredId);
+            const isValidCurrent = list.some((c) => c.id === currentId);
+
+            const nextSelectedId = isPreferredValid
+              ? preferredId
+              : isValidCurrent
+              ? currentId
+              : list.length > 0
+              ? list[0].id
+              : null;
+
+            set({
+              classes: list,
+              selectedClassId: nextSelectedId,
+              isLoading: false,
+            });
+            syncWorkspaceClassCookie(nextSelectedId);
+          } catch (err: unknown) {
+            const error = err instanceof Error ? err : new Error(String(err));
+            set({ error: error.message, isLoading: false });
+          } finally {
+            inFlightClassesPromise = null;
+          }
+        })();
+
+        return inFlightClassesPromise;
       },
 
       getSelectedClass: () => {

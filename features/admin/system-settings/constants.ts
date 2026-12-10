@@ -2,6 +2,7 @@ import { DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants/system";
 import { REWARD_CONFIG } from "@/constants/rewards";
 import { ALL_MISSION_SUBMISSION_TYPES } from "@/constants/missions";
 import { DEFAULT_AI_PROMPT_TEMPLATES } from "@/constants/aiPrompts";
+import { AppRoutes } from "@/constants/routes";
 import { TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import {
   AiPromptTemplatesMap,
@@ -32,6 +33,9 @@ export const ALL_ADMIN_SETTING_DB_KEYS: readonly string[] = [
   SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING,
 ];
 
+export const DEFAULT_PORTAL_BASE_URL =
+  process.env.NEXT_PUBLIC_APP_URL || "https://student-coin-portal.vercel.app";
+
 export const REPORT_TEMPLATE_META: Record<
   ReportTemplateKey,
   {
@@ -46,21 +50,21 @@ export const REPORT_TEMPLATE_META: Record<
     shortLabel: "Tiến độ nộp bài",
     description:
       "Tổng hợp tỷ lệ hoàn thành, số bài chờ duyệt và danh sách bài quá hạn theo từng lớp.",
-    defaultPath: "/teacher/submissions",
+    defaultPath: AppRoutes.TEACHER.SUBMISSIONS,
   },
   rewards: {
     label: "Yêu cầu đổi quà & trả thưởng",
     shortLabel: "Yêu cầu đổi quà",
     description:
       "Tổng hợp yêu cầu đổi quà Heo Đất mới phát sinh, tổng xu quy đổi và đơn chờ giáo viên xác nhận.",
-    defaultPath: "/teacher/rewards",
+    defaultPath: AppRoutes.TEACHER.REWARDS,
   },
 };
 
 export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
   brandName: "Student Coin Portal",
   logoUrl: "/logo.webp",
-  portalBaseUrl: "https://student-coin-portal.vercel.app",
+  portalBaseUrl: DEFAULT_PORTAL_BASE_URL,
   templates: {
     submissions: {
       subjectTemplate:
@@ -69,7 +73,7 @@ export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
       introText:
         "Kính gửi Quý Thầy/Cô, hệ thống gửi bảng tổng hợp nhanh tình hình nộp bài và các bài tập đang chờ duyệt của {{classCount}} lớp học.",
       ctaLabel: "Mở trang Chấm bài tập",
-      detailPath: "/teacher/submissions",
+      detailPath: AppRoutes.TEACHER.SUBMISSIONS,
       attachExcel: true,
       excelFileNamePrefix: "bao-cao-tien-do-nop-bai",
       footerNote:
@@ -82,7 +86,7 @@ export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
       introText:
         "Kính gửi Quý Thầy/Cô, dưới đây là danh sách các yêu cầu đổi quà mới phát sinh và các đơn đang chờ xác nhận trao thưởng của {{classCount}} lớp học.",
       ctaLabel: "Mở trang Quản lý Đổi quà",
-      detailPath: "/teacher/rewards",
+      detailPath: AppRoutes.TEACHER.REWARDS,
       attachExcel: true,
       excelFileNamePrefix: "bao-cao-yeu-cau-doi-qua",
       footerNote:
