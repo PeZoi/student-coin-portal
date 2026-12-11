@@ -5,7 +5,7 @@ import { ManageSubmissionsView } from "@/features/teacher/submission-management/
 import { SubmissionDetailSkeleton } from "@/features/teacher/submission-management/components/SubmissionsSkeleton";
 import {
   getMissionSubmissionDetailServer,
-  resolveTeacherActiveClassIdServer,
+  resolveTeacherActiveClassWithAccessServer,
 } from "@/features/teacher/submission-management/services/submissionServerService";
 
 export const metadata: Metadata = {
@@ -35,10 +35,8 @@ async function SubmissionDetailDataContainer({
         {} as { studentId?: string; submissionId?: string; classId?: string }
       ),
   ]);
-  const activeClassId = await resolveTeacherActiveClassIdServer(
-    session,
-    search.classId
-  );
+  const { activeClassId, unauthorizedRequestedClassId } =
+    await resolveTeacherActiveClassWithAccessServer(session, search.classId);
   const initialDetail = await getMissionSubmissionDetailServer(
     id,
     session,
@@ -55,6 +53,7 @@ async function SubmissionDetailDataContainer({
       initialViewMode={studentId ? "studio" : "roster"}
       initialDetail={initialDetail}
       initialClassId={activeClassId}
+      unauthorizedRequestedClassId={unauthorizedRequestedClassId}
     />
   );
 }

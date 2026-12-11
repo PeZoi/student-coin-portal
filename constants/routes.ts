@@ -166,6 +166,11 @@ export const AppRoutes = {
       PET_LEVEL_CONFIG: "/api/teacher/pets/level-config",
       PET_ORDERS: "/api/teacher/pets/orders",
       PET_STATS: "/api/teacher/pets/stats",
+      // Cấu hình Báo cáo tự động qua Email
+      REPORT_CONFIGS: "/api/teacher/report-config",
+      REPORT_CONFIG_DETAIL: (id: string) => `/api/teacher/report-config/${id}`,
+      REPORT_CONFIG_TEST: (id: string) =>
+        `/api/teacher/report-config/${id}/test`,
     },
     SYSTEM: {
       CONFIG: "/api/system/config",
@@ -191,6 +196,7 @@ export const AppRoutes = {
       CLOSE_LEADERBOARD: "/api/cron/close-leaderboard",
       RETRY_AI_GRADING: "/api/cron/retry-ai-grading",
       CLEANUP_AI_LOGS: "/api/cron/cleanup-ai-logs",
+      SEND_SCHEDULED_REPORTS: "/api/cron/send-scheduled-reports",
     },
   },
 } as const;

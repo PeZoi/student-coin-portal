@@ -5,7 +5,8 @@ export type CronJobName =
   | "cleanup-data"
   | "cleanup-ai-logs"
   | "retry-ai-grading"
-  | "close-leaderboard";
+  | "close-leaderboard"
+  | "send-scheduled-reports";
 
 export type CronTriggerType = "cron" | "manual";
 

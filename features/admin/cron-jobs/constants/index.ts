@@ -231,6 +231,19 @@ export const INTERNAL_CRON_QUICK_PRESETS: CronQuickPreset[] = [
     description:
       "Kiểm tra lịch chốt sổ Bảng xếp hạng tháng và trao thưởng tự động.",
   },
+  {
+    id: "send-scheduled-reports",
+    label: "Gửi báo cáo email tự động (Mỗi 1 giờ)",
+    title: "Gửi báo cáo email tự động",
+    path: "/api/cron/send-scheduled-reports",
+    requestMethod: CronJobOrgRequestMethod.POST,
+    mode: "interval",
+    intervalValue: "h1",
+    dailyHour: 8,
+    dailyMinute: 0,
+    description:
+      "Quét mỗi giờ một lần các lịch cấu hình báo cáo email đến giờ thực thi, tổng hợp dữ liệu thật và gửi HTML kèm file Excel qua Gmail SMTP.",
+  },
 ];
 
 export const DEFAULT_CRON_SCHEDULE: CronJobOrgSchedule = {

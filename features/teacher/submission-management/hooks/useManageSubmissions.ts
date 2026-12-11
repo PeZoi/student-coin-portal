@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useCallback, useState } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import {
   MissionSubmissionDetailPayload,
@@ -16,6 +17,7 @@ export interface UseManageSubmissionsParams {
   initialMissionsOverview?: MissionSubmissionSummary[];
   initialDetail?: MissionSubmissionDetailPayload | null;
   initialClassId?: string;
+  unauthorizedRequestedClassId?: string | null;
   initialMissionId?: string;
   initialStudentId?: string;
   initialViewMode?: MissionDetailViewMode;
@@ -33,6 +35,7 @@ export function useManageSubmissions({
   initialMissionsOverview,
   initialDetail,
   initialClassId,
+  unauthorizedRequestedClassId = null,
   initialMissionId,
   initialStudentId,
   initialViewMode,
@@ -41,8 +44,23 @@ export function useManageSubmissions({
   onExitGradingFullscreen,
 }: UseManageSubmissionsParams = {}) {
   const params = useParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const activeMissionId =
     (params?.id as string | undefined) || initialMissionId || null;
+
+  const [dismissedUnauthorizedClassId, setDismissedUnauthorizedClassId] =
+    useState<string | null>(null);
+  const isUnauthorizedClassModalOpen =
+    Boolean(unauthorizedRequestedClassId) &&
+    dismissedUnauthorizedClassId !== unauthorizedRequestedClassId;
+
+  const handleDismissUnauthorizedClassModal = useCallback(() => {
+    setDismissedUnauthorizedClassId(unauthorizedRequestedClassId ?? null);
+    if (pathname) {
+      router.replace(pathname, { scroll: false });
+    }
+  }, [pathname, router, unauthorizedRequestedClassId]);
 
   // Lớp học đang chọn từ Header Workspace (ưu tiên initialClassId từ SSR trước khi store hydrate)
   const selectedWorkspaceClass = useTeacherWorkspaceStore((state) =>
@@ -85,6 +103,8 @@ export function useManageSubmissions({
 
   return {
     workspaceClassId,
+    isUnauthorizedClassModalOpen,
+    handleDismissUnauthorizedClassModal,
     isGradingFullscreen,
     onToggleGradingFullscreen,
     onExitGradingFullscreen,

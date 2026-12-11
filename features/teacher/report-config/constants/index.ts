@@ -1,8 +1,6 @@
 import {
-  ReportClassOption,
   ReportContentSection,
   ReportFrequency,
-  ReportRecipientRule,
   ReportRuleFormState,
 } from "../types";
 
@@ -64,7 +62,7 @@ export const DEFAULT_REPORT_RULE_FORM: ReportRuleFormState = {
   daysOfMonth: [1],
   includeLastDayOfMonth: false,
   sendHour: 7,
-  sendMinute: 30,
+  sendMinute: 0,
   timezone: "Asia/Ho_Chi_Minh",
   section: null,
   enabled: true,
@@ -112,50 +110,4 @@ export function describeReportSchedule(rule: {
     return `Chưa chọn ngày trong tháng lúc ${timeLabel}`;
   }
   return `${parts.join(" & ")} hàng tháng lúc ${timeLabel}`;
-}
-
-export function buildInitialMockReportRules(
-  classes: ReportClassOption[]
-): ReportRecipientRule[] {
-  const allIds = classes.map((c) => c.id);
-  const firstTwoIds = allIds.slice(0, 2);
-
-  return [
-    {
-      id: "rule-demo-1",
-      reportName: "Báo cáo tổng kết đầu tuần toàn trường",
-      emails: ["quanly@studentcoin.edu.vn", "bgh@studentcoin.edu.vn"],
-      classIds: allIds,
-      frequency: "weekly",
-      daysOfWeek: [1],
-      daysOfMonth: [1],
-      includeLastDayOfMonth: false,
-      sendHour: 7,
-      sendMinute: 30,
-      timezone: "Asia/Ho_Chi_Minh",
-      section: "submissions",
-      enabled: true,
-      lastSentAt: null,
-    },
-    ...(firstTwoIds.length > 0
-      ? [
-        {
-          id: "rule-demo-2",
-          reportName: "Nhắc tiến độ nộp bài buổi tối",
-          emails: ["minhanh.gv@studentcoin.edu.vn"],
-          classIds: firstTwoIds,
-          frequency: "daily" as const,
-          daysOfWeek: [5],
-          daysOfMonth: [1],
-          includeLastDayOfMonth: false,
-          sendHour: 20,
-          sendMinute: 0,
-            timezone: "Asia/Ho_Chi_Minh",
-            section: "rewards" as ReportContentSection,
-            enabled: true,
-          lastSentAt: null,
-        },
-      ]
-      : []),
-  ];
 }

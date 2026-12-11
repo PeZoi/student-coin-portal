@@ -23,9 +23,29 @@ export interface ReportRecipientRule {
   section: ReportContentSection;
   enabled: boolean;
   lastSentAt: string | null;
+  lastError?: string | null;
 }
 
-export type ReportRuleSubmitData = Omit<ReportRecipientRule, "id" | "lastSentAt">;
+export interface ReportDispatchResult {
+  ruleId: string;
+  reportName: string;
+  section: ReportContentSection;
+  sent: boolean;
+  skippedEmpty: boolean;
+  recipientsCount: number;
+  itemsCount: number;
+  attachedExcel: boolean;
+  excelFileName: string | null;
+  subject: string;
+  messageId?: string;
+  lastSentAt?: string | null;
+  reason?: string;
+}
+
+export type ReportRuleSubmitData = Omit<
+  ReportRecipientRule,
+  "id" | "lastSentAt" | "lastError"
+>;
 
 export interface ReportRuleFormState
   extends Omit<ReportRuleSubmitData, "section"> {

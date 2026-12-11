@@ -36,6 +36,7 @@ const CRON_JOB_LABELS: Record<CronJobName, string> = {
   "cleanup-ai-logs": "Dọn log AI cũ",
   "retry-ai-grading": "Chấm lại AI lỗi",
   "close-leaderboard": "Chốt sổ BXH",
+  "send-scheduled-reports": "Gửi báo cáo email",
 };
 
 /**

@@ -4,6 +4,7 @@ import {
   Check,
   Clock,
   FileText,
+  Loader2,
   Mail,
   Plus,
   Save,
@@ -67,17 +68,9 @@ const HOUR_OPTIONS: TeacherSelectOption[] = Array.from(
   { length: 24 },
   (_, i) => ({
     value: String(i),
-    label: `${pad2(i)} giờ`,
+    label: `${pad2(i)}:00`,
   })
 );
-
-const MINUTE_OPTIONS: TeacherSelectOption[] = Array.from(
-  { length: 12 },
-  (_, i) => i * 5
-).map((m) => ({
-  value: String(m),
-  label: `${pad2(m)} phút`,
-}));
 
 export function ReportRuleFormModal() {
   const {
@@ -85,6 +78,7 @@ export function ReportRuleFormModal() {
     editingRuleId,
     initialFormState,
     classes,
+    isSavingRule,
     handleCloseForm,
     handleSaveForm,
     handleOpenTestFromForm,
@@ -93,7 +87,12 @@ export function ReportRuleFormModal() {
   if (!isFormOpen) return null;
 
   return (
-    <Modal isOpen={isFormOpen} onClose={handleCloseForm} maxWidth="3xl">
+    <Modal
+      isOpen={isFormOpen}
+      onClose={handleCloseForm}
+      maxWidth="3xl"
+      disabled={isSavingRule}
+    >
       <ModalHeader
         title={
           editingRuleId
@@ -103,6 +102,7 @@ export function ReportRuleFormModal() {
         description="Thiết lập tên báo cáo, danh sách email nhận, các lớp học và lịch gửi tự động"
         icon={<Mail className="w-5 h-5" />}
         onClose={handleCloseForm}
+        disabled={isSavingRule}
       />
 
       <ReportRuleFormBody
@@ -110,6 +110,7 @@ export function ReportRuleFormModal() {
         editingRuleId={editingRuleId}
         initialFormState={initialFormState}
         classes={classes}
+        isSaving={isSavingRule}
         onCancel={handleCloseForm}
         onSave={handleSaveForm}
         onTest={handleOpenTestFromForm}
@@ -122,8 +123,9 @@ interface ReportRuleFormBodyProps {
   editingRuleId: string | null;
   initialFormState: ReportRuleFormState;
   classes: ReportClassOption[];
+  isSaving: boolean;
   onCancel: () => void;
-  onSave: (form: ReportRuleSubmitData) => void;
+  onSave: (form: ReportRuleSubmitData) => void | Promise<void>;
   onTest: (form: ReportRuleSubmitData) => void;
 }
 
@@ -131,6 +133,7 @@ function ReportRuleFormBody({
   editingRuleId,
   initialFormState,
   classes,
+  isSaving,
   onCancel,
   onSave,
   onTest,
@@ -365,7 +368,14 @@ function ReportRuleFormBody({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div
+            className={cn(
+              "grid gap-3",
+              formState.frequency === "daily"
+                ? "grid-cols-1 sm:grid-cols-2"
+                : "grid-cols-1 sm:grid-cols-3"
+            )}
+          >
             <TeacherSelect
               label="Tần suất"
               size="sm"
@@ -412,19 +422,13 @@ function ReportRuleFormBody({
               size="sm"
               value={String(formState.sendHour)}
               onChange={(val) =>
-                setFormState({ ...formState, sendHour: Number(val) })
+                setFormState({
+                  ...formState,
+                  sendHour: Number(val),
+                  sendMinute: 0,
+                })
               }
               options={HOUR_OPTIONS}
-            />
-
-            <TeacherSelect
-              label="Phút"
-              size="sm"
-              value={String(formState.sendMinute)}
-              onChange={(val) =>
-                setFormState({ ...formState, sendMinute: Number(val) })
-              }
-              options={MINUTE_OPTIONS}
             />
           </div>
 
@@ -476,8 +480,9 @@ function ReportRuleFormBody({
       <ModalFooter className="justify-between flex-wrap gap-2">
         <button
           type="button"
+          disabled={isSaving}
           onClick={handleTestClick}
-          className="inline-flex items-center gap-1.5 h-9.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-9.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
         >
           <Send className="w-3.5 h-3.5" />
           <span>Xem trước &amp; Test gửi thử</span>
@@ -486,18 +491,30 @@ function ReportRuleFormBody({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={isSaving}
             onClick={onCancel}
-            className="h-9.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+            className="h-9.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
           >
             Hủy bỏ
           </button>
           <button
             type="button"
+            disabled={isSaving}
             onClick={handleSubmitClick}
-            className="inline-flex items-center gap-1.5 h-9.5 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#084EB0] text-white text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9.5 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#084EB0] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>{editingRuleId ? "Lưu thay đổi" : "Lưu cấu hình"}</span>
+            {isSaving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {isSaving
+                ? "Đang lưu..."
+                : editingRuleId
+                ? "Lưu thay đổi"
+                : "Lưu cấu hình"}
+            </span>
           </button>
         </div>
       </ModalFooter>

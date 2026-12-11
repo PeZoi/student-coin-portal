@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  buildInitialMockReportRules,
-  describeReportSchedule,
-} from "../constants";
+import useSWR from "swr";
+import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { describeReportSchedule } from "../constants";
+import { reportConfigService } from "../services/reportConfigService";
 import {
   ReportClassOption,
   ReportConfigKpiSummary,
@@ -14,12 +14,24 @@ import {
 } from "../types";
 
 /**
- * Micro-Hook 1: Quản lý danh sách cấu hình báo cáo, thống kê KPI & thao tác Test gửi thử
+ * Micro-Hook 1: Quản lý danh sách cấu hình báo cáo (SWR), thống kê KPI & CRUD API
  */
-export function useReportConfigData(initialClasses: ReportClassOption[]) {
-  const [rules, setRules] = useState<ReportRecipientRule[]>(() =>
-    buildInitialMockReportRules(initialClasses)
-  );
+export function useReportConfigData(
+  initialClasses: ReportClassOption[],
+  initialRules?: ReportRecipientRule[]
+) {
+  const { data: rules = initialRules ?? [], mutate } = useSWR<
+    ReportRecipientRule[]
+  >(CACHE_KEYS.REPORT_CONFIG.LIST, () => reportConfigService.getConfigs(), {
+    fallbackData: initialRules,
+    revalidateOnMount: initialRules ? false : true,
+    revalidateIfStale: !initialRules,
+    revalidateOnFocus: false,
+  });
+
+  const [isSavingRule, setIsSavingRule] = useState(false);
+  const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
+  const [isDeletingRule, setIsDeletingRule] = useState(false);
 
   const classMap = useMemo(
     () => new Map(initialClasses.map((c) => [c.id, c])),
@@ -57,67 +69,135 @@ export function useReportConfigData(initialClasses: ReportClassOption[]) {
     };
   }, [initialClasses.length, rules]);
 
-  const handleToggleRuleEnabled = useCallback((ruleId: string) => {
-    setRules((prev) =>
-      prev.map((r) => {
-        if (r.id !== ruleId) return r;
-        const nextEnabled = !r.enabled;
-        toast.success(
+  const handleToggleRuleEnabled = useCallback(
+    async (ruleId: string) => {
+      if (togglingRuleId) return;
+      const target = rules.find((r) => r.id === ruleId);
+      if (!target) return;
+
+      const nextEnabled = !target.enabled;
+      setTogglingRuleId(ruleId);
+      try {
+        const updated = await reportConfigService.toggleEnabled(
+          ruleId,
           nextEnabled
-            ? `Đã bật lịch gửi báo cáo "${r.reportName}".`
-            : `Đã tạm tắt lịch gửi báo cáo "${r.reportName}".`
         );
-        return { ...r, enabled: nextEnabled };
-      })
-    );
-  }, []);
-
-  const handleCreateOrUpdateRule = useCallback(
-    (editingId: string | null, form: ReportRuleSubmitData) => {
-      if (editingId) {
-        setRules((prev) =>
-          prev.map((r) => (r.id === editingId ? { ...r, ...form } : r))
+        await mutate(
+          (prev) =>
+            (prev ?? initialRules ?? []).map((r) =>
+              r.id === ruleId ? updated : r
+            ),
+          { revalidate: false }
         );
-        toast.success(`Đã cập nhật cấu hình "${form.reportName}".`);
-        return;
+        toast.success(
+          updated.enabled
+            ? `Đã bật lịch gửi báo cáo "${updated.reportName}".`
+            : `Đã tạm tắt lịch gửi báo cáo "${updated.reportName}".`
+        );
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(error.message || "Không thể thay đổi trạng thái báo cáo.");
+      } finally {
+        setTogglingRuleId(null);
       }
-
-      const newRule: ReportRecipientRule = {
-        ...form,
-        id: `rule-${Date.now()}`,
-        lastSentAt: null,
-      };
-      setRules((prev) => [newRule, ...prev]);
-      toast.success(`Đã thêm cấu hình báo cáo "${form.reportName}".`);
     },
-    []
+    [initialRules, mutate, rules, togglingRuleId]
   );
 
-  const handleDeleteRule = useCallback((ruleId: string) => {
-    setRules((prev) => {
-      const target = prev.find((r) => r.id === ruleId);
-      if (target) {
-        toast.success(`Đã xóa báo cáo "${target.reportName}".`);
-      }
-      return prev.filter((r) => r.id !== ruleId);
-    });
-  }, []);
+  const handleCreateOrUpdateRule = useCallback(
+    async (
+      editingId: string | null,
+      form: ReportRuleSubmitData
+    ): Promise<boolean> => {
+      if (isSavingRule) return false;
+      setIsSavingRule(true);
+      try {
+        if (editingId) {
+          const updated = await reportConfigService.updateConfig(
+            editingId,
+            form
+          );
+          await mutate(
+            (prev) =>
+              (prev ?? initialRules ?? []).map((r) =>
+                r.id === editingId ? updated : r
+              ),
+            { revalidate: false }
+          );
+          toast.success(`Đã cập nhật cấu hình "${updated.reportName}".`);
+          return true;
+        }
 
-  const handleMarkTestSent = useCallback((ruleId: string) => {
-    const nowIso = new Date().toISOString();
-    setRules((prev) =>
-      prev.map((r) => (r.id === ruleId ? { ...r, lastSentAt: nowIso } : r))
-    );
-  }, []);
+        const created = await reportConfigService.createConfig(form);
+        await mutate(
+          (prev) => [created, ...(prev ?? initialRules ?? [])],
+          { revalidate: false }
+        );
+        toast.success(`Đã thêm cấu hình báo cáo "${created.reportName}".`);
+        return true;
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(error.message || "Không thể lưu cấu hình báo cáo.");
+        return false;
+      } finally {
+        setIsSavingRule(false);
+      }
+    },
+    [initialRules, isSavingRule, mutate]
+  );
+
+  const handleDeleteRule = useCallback(
+    async (ruleId: string): Promise<boolean> => {
+      if (isDeletingRule) return false;
+      const target = rules.find((r) => r.id === ruleId);
+      setIsDeletingRule(true);
+      try {
+        await reportConfigService.deleteConfig(ruleId);
+        await mutate(
+          (prev) => (prev ?? initialRules ?? []).filter((r) => r.id !== ruleId),
+          { revalidate: false }
+        );
+        if (target) {
+          toast.success(`Đã xóa báo cáo "${target.reportName}".`);
+        } else {
+          toast.success("Đã xóa cấu hình báo cáo.");
+        }
+        return true;
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(error.message || "Không thể xóa cấu hình báo cáo.");
+        return false;
+      } finally {
+        setIsDeletingRule(false);
+      }
+    },
+    [initialRules, isDeletingRule, mutate, rules]
+  );
+
+  const handleSyncRuleAfterTest = useCallback(
+    async (ruleId: string, lastSentAt: string) => {
+      await mutate(
+        (prev) =>
+          (prev ?? initialRules ?? []).map((r) =>
+            r.id === ruleId ? { ...r, lastSentAt, lastError: null } : r
+          ),
+        { revalidate: false }
+      );
+    },
+    [initialRules, mutate]
+  );
 
   return {
     classes: initialClasses,
     classMap,
     rules,
     kpiSummary,
+    isSavingRule,
+    togglingRuleId,
+    isDeletingRule,
     handleToggleRuleEnabled,
     handleCreateOrUpdateRule,
     handleDeleteRule,
-    handleMarkTestSent,
+    handleSyncRuleAfterTest,
   };
 }

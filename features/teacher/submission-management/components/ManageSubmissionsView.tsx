@@ -17,6 +17,7 @@ import { StudentRosterView } from "./StudentRosterView";
 import { StudioTopBar } from "./StudioTopBar";
 import { SubmissionImageViewer } from "./SubmissionImageViewer";
 import { SubmissionGradingPanel } from "./SubmissionGradingPanel";
+import { UnauthorizedClassModal } from "./UnauthorizedClassModal";
 import {
   SubmissionDetailSkeleton,
   SubmissionStudioSkeleton,
@@ -75,11 +76,21 @@ function ManageSubmissionsContent() {
     activeSubmission,
     isLoadingDetail,
     isGradingFullscreen,
+    isUnauthorizedClassModalOpen,
+    handleDismissUnauthorizedClassModal,
   } = useManageSubmissionsContext();
 
   // LEVEL 1: Danh sách tổng quan các bài tập cần duyệt
   if (!selectedMissionId) {
-    return <MissionsOverviewView />;
+    return (
+      <>
+        <MissionsOverviewView />
+        <UnauthorizedClassModal
+          isOpen={isUnauthorizedClassModalOpen}
+          onClose={handleDismissUnauthorizedClassModal}
+        />
+      </>
+    );
   }
 
   // Đang tải chi tiết khi chuyển lớp ở Client
@@ -93,26 +104,32 @@ function ManageSubmissionsContent() {
 
   if (!selectedMission) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-12 text-center space-y-3">
-        <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center mx-auto">
-          <AlertCircle className="w-7 h-7" />
+      <>
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-12 text-center space-y-3">
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+            Không tìm thấy bài tập
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+            Bài tập bạn đang tìm không tồn tại hoặc không thuộc lớp học đang chọn.
+          </p>
+          <div className="pt-2">
+            <Link
+              href={AppRoutes.TEACHER.SUBMISSIONS}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-bold transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Quay lại danh sách bài tập</span>
+            </Link>
+          </div>
         </div>
-        <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
-          Không tìm thấy bài tập
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-          Bài tập bạn đang tìm không tồn tại hoặc không thuộc lớp học đang chọn.
-        </p>
-        <div className="pt-2">
-          <Link
-            href={AppRoutes.TEACHER.SUBMISSIONS}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-bold transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Quay lại danh sách bài tập</span>
-          </Link>
-        </div>
-      </div>
+        <UnauthorizedClassModal
+          isOpen={isUnauthorizedClassModalOpen}
+          onClose={handleDismissUnauthorizedClassModal}
+        />
+      </>
     );
   }
 
@@ -191,6 +208,11 @@ function ManageSubmissionsContent() {
           )}
         </div>
       )}
+
+      <UnauthorizedClassModal
+        isOpen={isUnauthorizedClassModalOpen}
+        onClose={handleDismissUnauthorizedClassModal}
+      />
     </div>
   );
 }

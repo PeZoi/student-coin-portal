@@ -45,34 +45,61 @@ interface AuthorizedClassScope {
   targetClassIds: string[] | null;
 }
 
+export interface TeacherActiveClassResolution {
+  activeClassId: string | undefined;
+  unauthorizedRequestedClassId: string | null;
+}
+
 /**
  * Helper dùng chung cho các Server Component `page.tsx`:
- * Ưu tiên `requestedClassId` (ví dụ từ `?classId=` trong link email) nếu hợp lệ trong danh sách lớp phụ trách,
- * sau đó fallback về Cookie `teacher_selected_class_id` hoặc lớp phụ trách đầu tiên.
+ * - Ưu tiên `requestedClassId` (ví dụ từ `?classId=` trong link email) nếu hợp lệ trong danh sách lớp phụ trách.
+ * - Nếu có `requestedClassId` nhưng tài khoản không phụ trách lớp đó -> trả về `unauthorizedRequestedClassId` để UI hiện popup thông báo.
+ * - Fallback về Cookie `teacher_selected_class_id` hoặc lớp phụ trách đầu tiên.
  */
-export async function resolveTeacherActiveClassIdServer(
+export async function resolveTeacherActiveClassWithAccessServer(
   session: AuthTokenPayload,
   requestedClassId?: string | null
-): Promise<string | undefined> {
+): Promise<TeacherActiveClassResolution> {
   const [cookieStore, teacherClasses] = await Promise.all([
     cookies(),
     getMyAssignedClassesServer(session),
   ]);
 
   const cleanRequestedId = normalizeClassIdParam(requestedClassId);
-  if (
-    cleanRequestedId &&
-    teacherClasses.some((c) => c.id === cleanRequestedId)
-  ) {
-    return cleanRequestedId;
+  if (cleanRequestedId) {
+    if (teacherClasses.some((c) => c.id === cleanRequestedId)) {
+      return {
+        activeClassId: cleanRequestedId,
+        unauthorizedRequestedClassId: null,
+      };
+    }
   }
 
   const cookieClassId = cookieStore.get(TEACHER_WORKSPACE_COOKIE_NAME)?.value;
   const isValidCookieClass =
     cookieClassId && teacherClasses.some((c) => c.id === cookieClassId);
 
-  if (isValidCookieClass) return cookieClassId;
-  return teacherClasses.length > 0 ? teacherClasses[0].id : undefined;
+  const fallbackClassId = isValidCookieClass
+    ? cookieClassId
+    : teacherClasses.length > 0
+    ? teacherClasses[0].id
+    : undefined;
+
+  return {
+    activeClassId: fallbackClassId,
+    unauthorizedRequestedClassId: cleanRequestedId,
+  };
+}
+
+export async function resolveTeacherActiveClassIdServer(
+  session: AuthTokenPayload,
+  requestedClassId?: string | null
+): Promise<string | undefined> {
+  const result = await resolveTeacherActiveClassWithAccessServer(
+    session,
+    requestedClassId
+  );
+  return result.activeClassId;
 }
 
 /**

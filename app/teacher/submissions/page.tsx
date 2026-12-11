@@ -6,7 +6,7 @@ import { SubmissionsSkeleton } from "@/features/teacher/submission-management/co
 import {
   getMissionSubmissionDetailServer,
   getSubmissionMissionsOverviewServer,
-  resolveTeacherActiveClassIdServer,
+  resolveTeacherActiveClassWithAccessServer,
 } from "@/features/teacher/submission-management/services/submissionServerService";
 
 export const metadata: Metadata = {
@@ -23,10 +23,8 @@ async function SubmissionsDataContainer({
   searchParams,
 }: SubmissionsPageProps) {
   const [session, params] = await Promise.all([requireTeacher(), searchParams]);
-  const activeClassId = await resolveTeacherActiveClassIdServer(
-    session,
-    params?.classId
-  );
+  const { activeClassId, unauthorizedRequestedClassId } =
+    await resolveTeacherActiveClassWithAccessServer(session, params?.classId);
   const missionId =
     typeof params?.missionId === "string" ? params.missionId : undefined;
 
@@ -42,6 +40,7 @@ async function SubmissionsDataContainer({
         initialMissionId={missionId}
         initialDetail={initialDetail}
         initialClassId={activeClassId}
+        unauthorizedRequestedClassId={unauthorizedRequestedClassId}
       />
     );
   }
@@ -56,6 +55,7 @@ async function SubmissionsDataContainer({
       key="overview"
       initialMissionsOverview={initialMissionsOverview}
       initialClassId={activeClassId}
+      unauthorizedRequestedClassId={unauthorizedRequestedClassId}
     />
   );
 }

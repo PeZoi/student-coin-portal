@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { DEFAULT_REPORT_RULE_FORM } from "../constants";
+import { reportConfigService } from "../services/reportConfigService";
 import {
   ReportClassOption,
   ReportRecipientRule,
@@ -15,8 +16,11 @@ import { useReportConfigFilters } from "./useReportConfigFilters";
 /**
  * Root Orchestrator Hook: Quản lý toàn bộ trạng thái trang Cấu hình Báo cáo
  */
-export function useReportConfig(initialClasses: ReportClassOption[]) {
-  const data = useReportConfigData(initialClasses);
+export function useReportConfig(
+  initialClasses: ReportClassOption[],
+  initialRules?: ReportRecipientRule[]
+) {
+  const data = useReportConfigData(initialClasses, initialRules);
   const filters = useReportConfigFilters(data.rules);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -26,6 +30,9 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
   );
 
   const [testingRule, setTestingRule] = useState<ReportRecipientRule | null>(
+    null
+  );
+  const [testingDraft, setTestingDraft] = useState<ReportRuleSubmitData | null>(
     null
   );
   const [isSendingTest, setIsSendingTest] = useState(false);
@@ -62,23 +69,28 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
   }, []);
 
   const handleCloseForm = useCallback(() => {
+    if (data.isSavingRule) return;
     setIsFormOpen(false);
-  }, []);
+  }, [data.isSavingRule]);
 
   const handleSaveForm = useCallback(
-    (nextForm: ReportRuleSubmitData) => {
-      data.handleCreateOrUpdateRule(editingRuleId, nextForm);
-      setIsFormOpen(false);
+    async (nextForm: ReportRuleSubmitData) => {
+      const ok = await data.handleCreateOrUpdateRule(editingRuleId, nextForm);
+      if (ok) {
+        setIsFormOpen(false);
+      }
     },
     [data, editingRuleId]
   );
 
   const handleOpenTestRule = useCallback((rule: ReportRecipientRule) => {
+    setTestingDraft(null);
     setTestingRule(rule);
   }, []);
 
   const handleOpenTestFromForm = useCallback(
     (form: ReportRuleSubmitData) => {
+      setTestingDraft(form);
       setTestingRule({
         ...form,
         id: editingRuleId ?? "preview-draft",
@@ -91,26 +103,45 @@ export function useReportConfig(initialClasses: ReportClassOption[]) {
   const handleCloseTest = useCallback(() => {
     if (isSendingTest) return;
     setTestingRule(null);
+    setTestingDraft(null);
   }, [isSendingTest]);
 
   const handleSendTestEmail = useCallback(async () => {
     if (!testingRule || isSendingTest) return;
     setIsSendingTest(true);
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    if (testingRule.id !== "preview-draft") {
-      data.handleMarkTestSent(testingRule.id);
-    }
-    setIsSendingTest(false);
-    toast.success(
-      `Đã chạy kiểm tra mẫu "${testingRule.reportName}" tới ${testingRule.emails.length} email (chế độ xem trước).`
-    );
-    setTestingRule(null);
-  }, [data, isSendingTest, testingRule]);
+    try {
+      const { result, message } = await reportConfigService.sendTestEmail(
+        testingRule.id,
+        testingDraft ?? undefined
+      );
 
-  const handleConfirmDelete = useCallback(() => {
+      if (result.skippedEmpty) {
+        toast.info(result.reason || message);
+      } else if (result.sent) {
+        if (testingRule.id !== "preview-draft" && result.lastSentAt) {
+          await data.handleSyncRuleAfterTest(testingRule.id, result.lastSentAt);
+        }
+        toast.success(message);
+      } else {
+        toast.info(message);
+      }
+
+      setTestingRule(null);
+      setTestingDraft(null);
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      toast.error(error.message || "Không thể gửi email test.");
+    } finally {
+      setIsSendingTest(false);
+    }
+  }, [data, isSendingTest, testingDraft, testingRule]);
+
+  const handleConfirmDelete = useCallback(async () => {
     if (!deletingRule) return;
-    data.handleDeleteRule(deletingRule.id);
-    setDeletingRule(null);
+    const ok = await data.handleDeleteRule(deletingRule.id);
+    if (ok) {
+      setDeletingRule(null);
+    }
   }, [data, deletingRule]);
 
   return {

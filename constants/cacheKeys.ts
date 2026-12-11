@@ -271,6 +271,12 @@ export const CACHE_KEYS = {
     /** Số lượng thông báo chưa đọc của học sinh */
     STUDENT_UNREAD_COUNT: "student-notifications-unread-count",
   },
+
+  // 15. Cấu hình Báo cáo tự động qua Email
+  REPORT_CONFIG: {
+    /** Danh sách cấu hình báo cáo định kỳ */
+    LIST: "teacher-report-configs",
+  },
 } as const;
 
 export type CacheKeysType = typeof CACHE_KEYS;

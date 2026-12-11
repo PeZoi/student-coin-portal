@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Mail, Pencil, Send, Trash2 } from "lucide-react";
+import { AlertCircle, Clock, Mail, Pencil, Send, Trash2 } from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
@@ -69,6 +69,7 @@ export function ReportConfigTable() {
     setPageSize,
     totalItems,
     totalPages,
+    togglingRuleId,
     handleToggleRuleEnabled,
     handleOpenTestRule,
     handleOpenEdit,
@@ -194,8 +195,24 @@ export function ReportConfigTable() {
                     </div>
                     {rule.lastSentAt && (
                       <div className="text-[11px] text-emerald-600 font-medium tabular-nums">
-                        Test gần nhất: {formatDateTime(rule.lastSentAt)}
+                        Gửi gần nhất: {formatDateTime(rule.lastSentAt)}
                       </div>
+                    )}
+                    {rule.lastError && (
+                      <Tooltip
+                        side="top"
+                        className="max-w-xs p-2.5 text-left"
+                        content={
+                          <div className="text-xs text-white break-words">
+                            {rule.lastError}
+                          </div>
+                        }
+                      >
+                        <div className="inline-flex items-center gap-1 text-[11px] text-rose-600 font-medium cursor-help">
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>Lỗi gửi gần nhất</span>
+                        </div>
+                      </Tooltip>
                     )}
                   </div>
                 </TableCell>
@@ -227,12 +244,13 @@ export function ReportConfigTable() {
                     type="button"
                     role="switch"
                     aria-checked={rule.enabled}
+                    disabled={togglingRuleId === rule.id}
                     onClick={() => handleToggleRuleEnabled(rule.id)}
                     title={
                       rule.enabled ? "Nhấn để tạm tắt" : "Nhấn để bật tự động"
                     }
                     className={cn(
-                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer",
+                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait",
                       rule.enabled ? "bg-[#0A62D6]" : "bg-slate-300"
                     )}
                   >

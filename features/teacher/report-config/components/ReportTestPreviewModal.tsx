@@ -79,9 +79,10 @@ export function ReportTestPreviewModal() {
 
           <div className="p-4 space-y-3 text-xs text-slate-700">
             <p>
-              Xin chào Quý Thầy/Cô, dưới đây là bản tổng hợp mẫu cho{" "}
-              <strong>{testingRule.reportName}</strong> gồm{" "}
-              <strong>{selectedClasses.length} lớp</strong> ({totalStudents} học sinh):
+              Hệ thống sẽ tổng hợp <strong>dữ liệu thật hiện tại</strong> của{" "}
+              <strong>{selectedClasses.length} lớp</strong> ({totalStudents} học
+              sinh), tạo Email HTML kèm tệp Excel (nếu đang bật trong Cài đặt
+              mẫu báo cáo) và gửi thử tới danh sách email trên qua Gmail SMTP.
             </p>
 
             <div className="flex flex-wrap gap-1.5">
@@ -140,7 +141,7 @@ export function ReportTestPreviewModal() {
           ) : (
             <Send className="w-3.5 h-3.5" />
           )}
-          <span>{isSendingTest ? "Đang gửi thử..." : "Chạy test gửi thử"}</span>
+          <span>{isSendingTest ? "Đang gửi email thật..." : "Gửi email test ngay"}</span>
         </button>
       </ModalFooter>
     </Modal>
