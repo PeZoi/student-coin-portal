@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState, useRef, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useUserStore } from "@/stores/useUserStore";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { UserRole } from "@/constants/auth";
@@ -29,6 +29,8 @@ interface TeacherHeaderProps {
 }
 
 function WorkspaceUrlClassSync() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlClassId = searchParams.get("classId");
   const { classes, selectedClassId, setSelectedClassId } =
@@ -36,13 +38,27 @@ function WorkspaceUrlClassSync() {
 
   useEffect(() => {
     if (!urlClassId || classes.length === 0) return;
-    if (
-      urlClassId !== selectedClassId &&
-      classes.some((c) => c.id === urlClassId)
-    ) {
+    if (!classes.some((c) => c.id === urlClassId)) return;
+
+    if (urlClassId !== selectedClassId) {
       setSelectedClassId(urlClassId);
     }
-  }, [classes, selectedClassId, setSelectedClassId, urlClassId]);
+
+    // Xóa param ?classId khỏi URL sau khi đã đồng bộ vào store để giáo viên có thể đổi lớp trên Header
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("classId");
+    const nextQuery = nextParams.toString();
+    const targetUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+    router.replace(targetUrl, { scroll: false });
+  }, [
+    classes,
+    pathname,
+    router,
+    searchParams,
+    selectedClassId,
+    setSelectedClassId,
+    urlClassId,
+  ]);
 
   return null;
 }
