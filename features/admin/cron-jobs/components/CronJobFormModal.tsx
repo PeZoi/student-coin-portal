@@ -10,7 +10,6 @@ import {
   Plus,
   Save,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -25,7 +24,6 @@ import { cn } from "@/lib/utils";
 import {
   CRON_HTTP_METHODS,
   CRON_TIMEZONE_OPTIONS,
-  INTERNAL_CRON_QUICK_PRESETS,
 } from "../constants";
 import { useAdminCronJobsContext } from "../contexts/AdminCronJobsContext";
 import { useCronJobForm } from "../hooks/useCronJobForm";
@@ -55,7 +53,6 @@ export function CronJobFormModal() {
     isSaving,
     isTestingRun,
     testRunResult,
-    setTestRunResult,
     handleCloseForm,
     handleSaveJob,
     handleTestRun,
@@ -99,7 +96,6 @@ export function CronJobFormModal() {
           isSaving={isSaving}
           isTestingRun={isTestingRun}
           testRunResult={testRunResult}
-          onClearTestRun={() => setTestRunResult(null)}
           onCancel={handleCloseForm}
           onTestRun={handleTestRun}
           onSubmit={handleSaveJob}
@@ -115,7 +111,6 @@ interface CronJobFormBodyProps {
   isSaving: boolean;
   isTestingRun: boolean;
   testRunResult: ReturnType<typeof useAdminCronJobsContext>["testRunResult"];
-  onClearTestRun: () => void;
   onCancel: () => void;
   onTestRun: (state: CronJobFormState) => Promise<void>;
   onSubmit: (state: CronJobFormState) => Promise<boolean>;
@@ -127,7 +122,6 @@ function CronJobFormBody({
   isSaving,
   isTestingRun,
   testRunResult,
-  onClearTestRun,
   onCancel,
   onTestRun,
   onSubmit,
@@ -143,12 +137,11 @@ function CronJobFormBody({
     curlInput,
     setCurlInput,
     scheduleKey,
-    applyQuickPreset,
     handleImportCurl,
     handleAddHeader,
     handleRemoveHeader,
     handleUpdateHeader,
-  } = useCronJobForm({ initialFormState, onClearTestRun });
+  } = useCronJobForm({ initialFormState });
 
   return (
     <>
@@ -184,29 +177,6 @@ function CronJobFormBody({
             );
           })}
         </div>
-
-        {/* Mẫu tạo nhanh cho Cron nội bộ (khi Tạo mới) */}
-        {!editingJobId && activeTab === "common" && (
-          <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#0A62D6]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Mẫu thiết lập nhanh cho hệ thống</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {INTERNAL_CRON_QUICK_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  title={preset.description}
-                  onClick={() => applyQuickPreset(preset.id)}
-                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-100/70 border border-blue-200 text-[11px] font-bold text-slate-700 transition-colors cursor-pointer"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Khung dán lệnh cURL */}
         {showCurlBox && (

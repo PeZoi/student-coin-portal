@@ -1,17 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import useSWR from "swr";
 import { toast } from "sonner";
-import type { CronExecutionLogItem } from "@/lib/cron/cronLogger";
 import type { DataCleanupReport } from "../services/dataCleanupService";
 import { systemSettingsService } from "../services/systemSettingsService";
 
-const CRON_LOGS_CACHE_KEY = "admin:system-settings:cron-logs";
-
 /**
- * Micro-Hook chuyên trách kiểm tra dữ liệu quá hạn (dryRun), chạy dọn dẹp ngay
- * và hiển thị lịch sử chạy Cron gần nhất (chỉ gồm các lượt có việc/lỗi)
+ * Micro-Hook chuyên trách kiểm tra dữ liệu quá hạn (dryRun) và chạy dọn dẹp ngay
  */
 export function useDataCleanup() {
   const [previewReport, setPreviewReport] = useState<DataCleanupReport | null>(
@@ -20,18 +15,6 @@ export function useDataCleanup() {
   const [isChecking, setIsChecking] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
   const [isConfirmingRun, setIsConfirmingRun] = useState(false);
-
-  const {
-    data: cronLogs = [],
-    isLoading: isLoadingLogs,
-    mutate: mutateLogs,
-  } = useSWR<CronExecutionLogItem[]>(
-    CRON_LOGS_CACHE_KEY,
-    () => systemSettingsService.getCronExecutionLogs(10),
-    {
-      revalidateOnFocus: false,
-    }
-  );
 
   const handleDryRunCheck = useCallback(async () => {
     if (isChecking || isCleaning) return;
@@ -64,7 +47,6 @@ export function useDataCleanup() {
         scope: "all",
       });
       setPreviewReport(report);
-      await mutateLogs();
 
       if (report.totalFailed > 0 && report.totalAffected > 0) {
         toast.warning(message);
@@ -79,18 +61,15 @@ export function useDataCleanup() {
     } finally {
       setIsCleaning(false);
     }
-  }, [isChecking, isCleaning, mutateLogs]);
+  }, [isChecking, isCleaning]);
 
   return {
     previewReport,
-    cronLogs,
     isChecking,
     isCleaning,
-    isLoadingLogs,
     isConfirmingRun,
     setIsConfirmingRun,
     handleDryRunCheck,
     handleRunCleanupNow,
-    refreshLogs: () => mutateLogs(),
   };
 }

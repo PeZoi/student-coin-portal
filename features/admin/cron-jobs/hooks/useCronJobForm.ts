@@ -2,65 +2,24 @@
 
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
-import { INTERNAL_CRON_QUICK_PRESETS } from "../constants";
 import { CronJobFormState } from "../types";
 import { parseCurlCommand } from "../utils/curlParser";
-import { buildIntervalSchedule } from "../utils/scheduleParser";
 
 export type CronJobFormTabId = "common" | "notifications" | "advanced";
 
 interface UseCronJobFormParams {
   initialFormState: CronJobFormState;
-  onClearTestRun: () => void;
 }
 
 /**
  * Micro-Hook quản lý toàn bộ state và nghiệp vụ của Form Tạo / Chỉnh sửa Cronjob
  */
-export function useCronJobForm({
-  initialFormState,
-  onClearTestRun,
-}: UseCronJobFormParams) {
+export function useCronJobForm({ initialFormState }: UseCronJobFormParams) {
   const [formState, setFormState] = useState<CronJobFormState>(initialFormState);
   const [activeTab, setActiveTab] = useState<CronJobFormTabId>("common");
   const [showCurlBox, setShowCurlBox] = useState(false);
   const [curlInput, setCurlInput] = useState("");
-  const [scheduleKey, setScheduleKey] = useState(0);
-
-  const applyQuickPreset = useCallback(
-    (presetId: string) => {
-      const preset = INTERNAL_CRON_QUICK_PRESETS.find((p) => p.id === presetId);
-      if (!preset) return;
-
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const nextSchedule =
-        preset.mode === "daily"
-          ? {
-              timezone: "Asia/Ho_Chi_Minh",
-              expiresAt: 0,
-              hours: [preset.dailyHour],
-              minutes: [preset.dailyMinute],
-              mdays: [-1],
-              months: [-1],
-              wdays: [-1],
-            }
-          : buildIntervalSchedule(preset.intervalValue, "Asia/Ho_Chi_Minh", 0);
-
-      setFormState((prev) => ({
-        ...prev,
-        title: preset.title,
-        url: origin ? `${origin}${preset.path}` : preset.path,
-        requestMethod: preset.requestMethod,
-        useSystemCronSecret: true,
-        schedule: nextSchedule,
-      }));
-      setScheduleKey((k) => k + 1);
-      onClearTestRun();
-      toast.success(`Đã áp dụng mẫu "${preset.title}".`);
-    },
-    [onClearTestRun]
-  );
+  const scheduleKey = 0;
 
   const handleImportCurl = useCallback(() => {
     const parsed = parseCurlCommand(curlInput);
@@ -130,7 +89,6 @@ export function useCronJobForm({
     curlInput,
     setCurlInput,
     scheduleKey,
-    applyQuickPreset,
     handleImportCurl,
     handleAddHeader,
     handleRemoveHeader,

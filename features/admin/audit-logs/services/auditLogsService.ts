@@ -28,6 +28,12 @@ export const auditLogsService = {
     if (params.scope && params.scope !== "all") {
       query.set("scope", params.scope);
     }
+    if (params.cronStatus && params.cronStatus !== "all") {
+      query.set("cronStatus", params.cronStatus);
+    }
+    if (params.cronJob && params.cronJob !== "all") {
+      query.set("cronJob", params.cronJob);
+    }
 
     const res = await http.get<ApiResponse<AuditLogsPagePayload>>(
       `${AppRoutes.API.ADMIN.AUDIT_LOGS}?${query.toString()}`

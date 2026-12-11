@@ -13,6 +13,7 @@ import { AuditLogsKpiCards } from "./AuditLogsKpiCards";
 import { AuditLogsTableSkeleton } from "./AuditLogsSkeleton";
 import { AuditLogsToolbar } from "./AuditLogsToolbar";
 import { AuthLogsTable } from "./AuthLogsTable";
+import { CronLogsTable } from "./CronLogsTable";
 
 function AuditLogsContent() {
   const {
@@ -57,6 +58,8 @@ function AuditLogsContent() {
           </div>
         ) : activeTab === "auth" ? (
           <AuthLogsTable />
+        ) : activeTab === "cron" ? (
+          <CronLogsTable />
         ) : (
           <ActivityLogsTable />
         )}
@@ -71,7 +74,13 @@ function AuditLogsContent() {
               onPageChange={setCurrentPage}
               onPageSizeChange={handlePageSizeChange}
               pageSizeOptions={[...AUDIT_LOGS_PAGE_SIZE_OPTIONS]}
-              itemLabel={activeTab === "auth" ? "lượt truy cập" : "thao tác"}
+              itemLabel={
+                activeTab === "auth"
+                  ? "lượt truy cập"
+                  : activeTab === "cron"
+                  ? "lượt chạy cron"
+                  : "thao tác"
+              }
             />
           </div>
         )}

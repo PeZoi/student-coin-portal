@@ -35,6 +35,8 @@ export async function GET(
       status: searchParams.get("status") ?? undefined,
       role: searchParams.get("role") ?? undefined,
       scope: searchParams.get("scope") ?? undefined,
+      cronStatus: searchParams.get("cronStatus") ?? undefined,
+      cronJob: searchParams.get("cronJob") ?? undefined,
     });
 
     if (!parsed.success) {

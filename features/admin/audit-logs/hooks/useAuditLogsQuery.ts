@@ -14,6 +14,8 @@ import {
   AuditLogsTab,
   AuthRoleFilter,
   AuthStatusFilter,
+  CronLogJobFilter,
+  CronLogStatusFilter,
 } from "../types";
 
 interface UseAuditLogsQueryProps {
@@ -25,6 +27,8 @@ interface UseAuditLogsQueryProps {
   authStatusFilter: AuthStatusFilter;
   authRoleFilter: AuthRoleFilter;
   activityScopeFilter: ActivityScopeFilter;
+  cronStatusFilter: CronLogStatusFilter;
+  cronJobFilter: CronLogJobFilter;
 }
 
 /**
@@ -41,6 +45,8 @@ export function useAuditLogsQuery({
   authStatusFilter,
   authRoleFilter,
   activityScopeFilter,
+  cronStatusFilter,
+  cronJobFilter,
 }: UseAuditLogsQueryProps) {
   const isMatchingInitialDefault = Boolean(
     initialData &&
@@ -60,6 +66,8 @@ export function useAuditLogsQuery({
     status: activeTab === "auth" ? authStatusFilter : "all",
     role: activeTab === "auth" ? authRoleFilter : "all",
     scope: activeTab === "activity" ? activityScopeFilter : "all",
+    cronStatus: activeTab === "cron" ? cronStatusFilter : "all",
+    cronJob: activeTab === "cron" ? cronJobFilter : "all",
   });
 
   const { data, error, isLoading, isValidating, mutate } = useSWR(
@@ -73,6 +81,8 @@ export function useAuditLogsQuery({
         status: activeTab === "auth" ? authStatusFilter : "all",
         role: activeTab === "auth" ? authRoleFilter : "all",
         scope: activeTab === "activity" ? activityScopeFilter : "all",
+        cronStatus: activeTab === "cron" ? cronStatusFilter : "all",
+        cronJob: activeTab === "cron" ? cronJobFilter : "all",
       }),
     {
       fallbackData: isMatchingInitialDefault ? initialData : undefined,
@@ -92,6 +102,7 @@ export function useAuditLogsQuery({
   return {
     paginatedAuthLogs: payload?.authLogs ?? [],
     paginatedActivityLogs: payload?.activityLogs ?? [],
+    paginatedCronLogs: payload?.cronLogs ?? [],
     kpiStats,
     totalItems: payload?.pagination.totalItems ?? 0,
     totalPages: payload?.pagination.totalPages ?? 1,

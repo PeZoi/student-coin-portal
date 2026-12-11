@@ -5,7 +5,7 @@ import {
 } from "../constants";
 
 export const auditLogsQuerySchema = z.object({
-  tab: z.enum(["auth", "activity"]).default("auth"),
+  tab: z.enum(["auth", "activity", "cron"]).default("auth"),
   page: z.coerce
     .number()
     .int()
@@ -31,6 +31,17 @@ export const auditLogsQuerySchema = z.object({
       "wheel_rewards",
       "system_settings",
       "other",
+    ])
+    .default("all"),
+  cronStatus: z.enum(["all", "success", "partial", "failed"]).default("all"),
+  cronJob: z
+    .enum([
+      "all",
+      "cleanup-data",
+      "cleanup-ai-logs",
+      "retry-ai-grading",
+      "close-leaderboard",
+      "send-scheduled-reports",
     ])
     .default("all"),
 });

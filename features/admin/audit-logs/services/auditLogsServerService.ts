@@ -1,7 +1,13 @@
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import { supabase } from "@/lib/supabase/db";
+import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
 import { formatDate } from "@/lib/date";
+import type {
+  CronExecutionStatus,
+  CronJobName,
+  CronTriggerType,
+} from "@/lib/cron/cronLogger";
 import { logServerError } from "@/lib/utils";
 import { AuthStatus } from "@/constants/auth";
 import {
@@ -19,6 +25,7 @@ import {
   AuditLogsQueryParams,
   AuthLogAction,
   AuthLogItem,
+  CronLogItem,
   LogDeviceType,
   LogUserRole,
 } from "../types";
@@ -45,6 +52,20 @@ interface AuditLogDbRow {
   entity_type: string;
   description: string;
   created_at: string | null;
+}
+
+interface CronExecutionDbRow {
+  id: string;
+  job_name: string;
+  trigger_type: string;
+  status: string;
+  affected_count: number;
+  failed_count: number;
+  summary: string;
+  error_message: string | null;
+  duration_ms: number;
+  created_at: string;
+  users: MaybeArray<{ full_name: string | null }>;
 }
 
 interface UserNameRow {
@@ -100,25 +121,34 @@ function sanitizeIlikeKeyword(raw: string): string {
  * Lấy 4 chỉ số KPI tổng quan bằng truy vấn đếm siêu nhẹ (head: true)
  */
 async function fetchAuditLogsKpiStats(): Promise<AuditLogsKpiStats> {
-  const [totalAuthRes, successAuthRes, failedAuthRes, totalActivityRes] =
-    await Promise.all([
-      supabase.from("auth_logs").select("id", { count: "exact", head: true }),
-      supabase
-        .from("auth_logs")
-        .select("id", { count: "exact", head: true })
-        .eq("status", AuthStatus.SUCCESS),
-      supabase
-        .from("auth_logs")
-        .select("id", { count: "exact", head: true })
-        .eq("status", AuthStatus.FAILED),
-      supabase.from("audit_logs").select("id", { count: "exact", head: true }),
-    ]);
+  const [
+    totalAuthRes,
+    successAuthRes,
+    failedAuthRes,
+    totalActivityRes,
+    totalCronRes,
+  ] = await Promise.all([
+    supabase.from("auth_logs").select("id", { count: "exact", head: true }),
+    supabase
+      .from("auth_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", AuthStatus.SUCCESS),
+    supabase
+      .from("auth_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", AuthStatus.FAILED),
+    supabase.from("audit_logs").select("id", { count: "exact", head: true }),
+    supabase
+      .from("cron_execution_logs")
+      .select("id", { count: "exact", head: true }),
+  ]);
 
   return {
     totalAuthLogs: totalAuthRes.count ?? 0,
     successAuthCount: successAuthRes.count ?? 0,
     failedAuthCount: failedAuthRes.count ?? 0,
     totalActivityLogs: totalActivityRes.count ?? 0,
+    totalCronLogs: totalCronRes.count ?? 0,
   };
 }
 
@@ -129,7 +159,8 @@ async function fetchAuditLogsKpiStats(): Promise<AuditLogsKpiStats> {
 export async function getAdminAuditLogsServer(
   params: Partial<AuditLogsQueryParams> = {}
 ): Promise<AuditLogsPagePayload> {
-  const tab = params.tab === "activity" ? "activity" : "auth";
+  const tab =
+    params.tab === "activity" || params.tab === "cron" ? params.tab : "auth";
   const page = Math.max(1, params.page ?? AUDIT_LOGS_DEFAULT_PAGE);
   const pageSize = Math.min(
     100,
@@ -139,6 +170,8 @@ export async function getAdminAuditLogsServer(
   const statusFilter = params.status ?? "all";
   const roleFilter = params.role ?? "all";
   const scopeFilter = params.scope ?? "all";
+  const cronStatusFilter = params.cronStatus ?? "all";
+  const cronJobFilter = params.cronJob ?? "all";
 
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
@@ -254,6 +287,96 @@ export async function getAdminAuditLogsServer(
         tab: "auth",
         authLogs,
         activityLogs: [],
+        cronLogs: [],
+        kpiStats,
+        pagination: {
+          page,
+          pageSize,
+          totalItems,
+          totalPages,
+        },
+      };
+    }
+
+    if (tab === "cron") {
+      let cronQuery = supabase
+        .from("cron_execution_logs")
+        .select(
+          `
+          id,
+          job_name,
+          trigger_type,
+          status,
+          affected_count,
+          failed_count,
+          summary,
+          error_message,
+          duration_ms,
+          created_at,
+          users:triggered_by (
+            full_name
+          )
+        `,
+          { count: "exact" }
+        )
+        .order("created_at", { ascending: false });
+
+      if (cronStatusFilter !== "all") {
+        cronQuery = cronQuery.eq("status", cronStatusFilter);
+      }
+
+      if (cronJobFilter !== "all") {
+        cronQuery = cronQuery.eq("job_name", cronJobFilter);
+      }
+
+      if (search) {
+        cronQuery = cronQuery.or(
+          `job_name.ilike.%${search}%,summary.ilike.%${search}%,error_message.ilike.%${search}%`
+        );
+      }
+
+      const [kpiStats, cronRes] = await Promise.all([
+        fetchAuditLogsKpiStats(),
+        cronQuery.range(from, to),
+      ]);
+
+      if (cronRes.error) {
+        logServerError(
+          "[AuditLogsServer] Lỗi truy vấn cron_execution_logs:",
+          cronRes.error
+        );
+        return { ...EMPTY_AUDIT_LOGS_PAYLOAD, tab, kpiStats };
+      }
+
+      const rows = (cronRes.data ?? []) as CronExecutionDbRow[];
+      const totalItems = cronRes.count ?? 0;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+
+      const cronLogs: CronLogItem[] = rows.map((row) => {
+        const actor = unwrapFirst(row.users);
+        return {
+          id: row.id,
+          jobName: row.job_name as CronJobName,
+          triggerType: (row.trigger_type === "manual"
+            ? "manual"
+            : "cron") as CronTriggerType,
+          triggeredByName: actor?.full_name?.trim() || null,
+          status: row.status as CronExecutionStatus,
+          affectedCount: row.affected_count ?? 0,
+          failedCount: row.failed_count ?? 0,
+          summary: row.summary,
+          errorMessage: row.error_message,
+          durationMs: row.duration_ms ?? 0,
+          timestamp: formatDate(row.created_at, "HH:mm dd/MM/yyyy"),
+          relativeTime: formatRelativeTimeSafe(row.created_at),
+        };
+      });
+
+      return {
+        tab: "cron",
+        authLogs: [],
+        activityLogs: [],
+        cronLogs,
         kpiStats,
         pagination: {
           page,
@@ -326,6 +449,7 @@ export async function getAdminAuditLogsServer(
       tab: "activity",
       authLogs: [],
       activityLogs,
+      cronLogs: [],
       kpiStats,
       pagination: {
         page,

@@ -169,6 +169,8 @@ export const CACHE_KEYS = {
       status: string;
       role: string;
       scope: string;
+      cronStatus?: string;
+      cronJob?: string;
     }) =>
       [
         "admin-audit-logs",
@@ -179,6 +181,8 @@ export const CACHE_KEYS = {
         params.status,
         params.role,
         params.scope,
+        params.cronStatus ?? "all",
+        params.cronJob ?? "all",
       ] as const,
     /** Nhật ký AI chấm bài phân trang Server */
     AI_LOGS: (params: {

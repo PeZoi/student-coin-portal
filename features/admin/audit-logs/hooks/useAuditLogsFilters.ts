@@ -10,6 +10,8 @@ import {
   AuditLogsTab,
   AuthRoleFilter,
   AuthStatusFilter,
+  CronLogJobFilter,
+  CronLogStatusFilter,
 } from "../types";
 
 /**
@@ -24,6 +26,9 @@ export function useAuditLogsFilters() {
   const [authRoleFilter, setAuthRoleFilter] = useState<AuthRoleFilter>("all");
   const [activityScopeFilter, setActivityScopeFilter] =
     useState<ActivityScopeFilter>("all");
+  const [cronStatusFilter, setCronStatusFilter] =
+    useState<CronLogStatusFilter>("all");
+  const [cronJobFilter, setCronJobFilter] = useState<CronLogJobFilter>("all");
   const [currentPage, setCurrentPage] = useState<number>(
     AUDIT_LOGS_DEFAULT_PAGE
   );
@@ -75,6 +80,19 @@ export function useAuditLogsFilters() {
     []
   );
 
+  const handleCronStatusFilterChange = useCallback(
+    (val: CronLogStatusFilter) => {
+      setCronStatusFilter(val);
+      setCurrentPage(AUDIT_LOGS_DEFAULT_PAGE);
+    },
+    []
+  );
+
+  const handleCronJobFilterChange = useCallback((val: CronLogJobFilter) => {
+    setCronJobFilter(val);
+    setCurrentPage(AUDIT_LOGS_DEFAULT_PAGE);
+  }, []);
+
   const handlePageSizeChange = useCallback((nextSize: number) => {
     setPageSize(nextSize);
     setCurrentPage(AUDIT_LOGS_DEFAULT_PAGE);
@@ -89,6 +107,8 @@ export function useAuditLogsFilters() {
     setAuthStatusFilter("all");
     setAuthRoleFilter("all");
     setActivityScopeFilter("all");
+    setCronStatusFilter("all");
+    setCronJobFilter("all");
     setCurrentPage(AUDIT_LOGS_DEFAULT_PAGE);
   }, []);
 
@@ -97,12 +117,17 @@ export function useAuditLogsFilters() {
     if (activeTab === "auth") {
       return authStatusFilter !== "all" || authRoleFilter !== "all";
     }
+    if (activeTab === "cron") {
+      return cronStatusFilter !== "all" || cronJobFilter !== "all";
+    }
     return activityScopeFilter !== "all";
   }, [
     activeTab,
     activityScopeFilter,
     authRoleFilter,
     authStatusFilter,
+    cronJobFilter,
+    cronStatusFilter,
     searchQuery,
   ]);
 
@@ -118,6 +143,10 @@ export function useAuditLogsFilters() {
     handleAuthRoleFilterChange,
     activityScopeFilter,
     handleActivityScopeFilterChange,
+    cronStatusFilter,
+    handleCronStatusFilterChange,
+    cronJobFilter,
+    handleCronJobFilterChange,
     currentPage,
     setCurrentPage,
     pageSize,

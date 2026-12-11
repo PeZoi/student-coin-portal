@@ -1,5 +1,6 @@
 import { AuthFailureReason } from "@/constants/auth";
 import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
+import type { CronExecutionStatus, CronJobName } from "@/lib/cron/cronLogger";
 import {
   ActivityScope,
   AuditLogsPagePayload,
@@ -100,15 +101,43 @@ export function mapEntityTypeToScope(entityType: string): ActivityScope {
   return "other";
 }
 
+export const CRON_JOB_LABELS: Record<CronJobName, string> = {
+  "cleanup-data": "Dọn dữ liệu cũ",
+  "cleanup-ai-logs": "Dọn log AI cũ",
+  "retry-ai-grading": "Chấm lại AI lỗi",
+  "close-leaderboard": "Chốt sổ BXH",
+  "send-scheduled-reports": "Gửi báo cáo email",
+};
+
+export const CRON_STATUS_META: Record<
+  CronExecutionStatus,
+  { label: string; badgeClass: string }
+> = {
+  success: {
+    label: "Thành công",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  partial: {
+    label: "Một phần lỗi",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+  },
+  failed: {
+    label: "Thất bại",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
 export const EMPTY_AUDIT_LOGS_PAYLOAD: AuditLogsPagePayload = {
   tab: "auth",
   authLogs: [],
   activityLogs: [],
+  cronLogs: [],
   kpiStats: {
     totalAuthLogs: 0,
     successAuthCount: 0,
     failedAuthCount: 0,
     totalActivityLogs: 0,
+    totalCronLogs: 0,
   },
   pagination: {
     page: AUDIT_LOGS_DEFAULT_PAGE,

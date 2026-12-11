@@ -2,21 +2,13 @@
 
 import { useState } from "react";
 import {
-  AlertTriangle,
   Archive,
-  CheckCircle2,
-  Clock,
-  History,
   Loader2,
-  RefreshCw,
   SearchCheck,
   Trash2,
-  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
-import type { CronJobName } from "@/lib/cron/cronLogger";
 import { useSystemSettingsContext } from "../contexts/SystemSettingsContext";
 import { useDataCleanup } from "../hooks/useDataCleanup";
 import { SettingsSectionRow } from "./SettingsSectionRow";
@@ -30,14 +22,6 @@ interface NumericSettingInputProps {
   disabled?: boolean;
   onCommit: (nextValue: number) => void;
 }
-
-const CRON_JOB_LABELS: Record<CronJobName, string> = {
-  "cleanup-data": "Dọn dữ liệu cũ",
-  "cleanup-ai-logs": "Dọn log AI cũ",
-  "retry-ai-grading": "Chấm lại AI lỗi",
-  "close-leaderboard": "Chốt sổ BXH",
-  "send-scheduled-reports": "Gửi báo cáo email",
-};
 
 /**
  * Input số cho phép xóa trắng để nhập lại, không ép min/max và cảnh báo khi blur lúc trống
@@ -133,15 +117,12 @@ export function SubmissionArchiveSettingsCard() {
 
   const {
     previewReport,
-    cronLogs,
     isChecking,
     isCleaning,
-    isLoadingLogs,
     isConfirmingRun,
     setIsConfirmingRun,
     handleDryRunCheck,
     handleRunCleanupNow,
-    refreshLogs,
   } = useDataCleanup();
 
   return (
@@ -379,94 +360,6 @@ export function SubmissionArchiveSettingsCard() {
                     </strong>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </SettingsSectionRow>
-
-        <SettingsSectionRow
-          title="Lịch sử chạy Cron gần đây"
-          description="Chỉ ghi nhận các lượt chạy có dữ liệu đủ điều kiện xử lý hoặc gặp lỗi; các lượt kiểm tra rỗng định kỳ không lưu vào nhật ký."
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                <History className="w-3.5 h-3.5 text-slate-400" />
-                <span>10 lượt ghi nhận gần nhất</span>
-              </span>
-              <button
-                type="button"
-                onClick={refreshLogs}
-                disabled={isLoadingLogs}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0A62D6] hover:underline cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={cn("w-3 h-3", isLoadingLogs && "animate-spin")}
-                />
-                <span>Làm mới</span>
-              </button>
-            </div>
-
-            {isLoadingLogs ? (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-500 flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang tải nhật ký Cron...</span>
-              </div>
-            ) : cronLogs.length === 0 ? (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-500">
-                Chưa có lượt chạy nào có dữ liệu xử lý hoặc gặp lỗi được ghi nhận.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-slate-50/50 overflow-hidden">
-                {cronLogs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="px-3.5 py-2.5 bg-white/80 flex flex-col gap-1"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {log.status === "success" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Thành công</span>
-                          </span>
-                        ) : log.status === "partial" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            <AlertTriangle className="w-3 h-3" />
-                            <span>Một phần lỗi</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                            <XCircle className="w-3 h-3" />
-                            <span>Thất bại</span>
-                          </span>
-                        )}
-                        <span className="text-xs font-bold text-[#0F172A]">
-                          {CRON_JOB_LABELS[log.jobName] ?? log.jobName}
-                        </span>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                          {log.triggerType === "manual"
-                            ? `Thủ công${log.triggeredByName ? ` (${log.triggeredByName})` : ""}`
-                            : "Cron tự động"}
-                        </span>
-                      </div>
-
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 tabular-nums">
-                        <Clock className="w-3 h-3" />
-                        <span>{formatDateTime(log.createdAt)}</span>
-                        <span>· {log.durationMs}ms</span>
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600">{log.summary}</p>
-
-                    {log.errorMessage && (
-                      <p className="text-[11px] text-rose-600 font-medium bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200/70">
-                        Lỗi: {log.errorMessage}
-                      </p>
-                    )}
-                  </div>
-                ))}
               </div>
             )}
           </div>

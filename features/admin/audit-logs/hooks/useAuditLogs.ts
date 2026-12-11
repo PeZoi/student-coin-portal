@@ -23,12 +23,15 @@ export function useAuditLogs(initialData?: AuditLogsPagePayload) {
     authStatusFilter: filters.authStatusFilter,
     authRoleFilter: filters.authRoleFilter,
     activityScopeFilter: filters.activityScopeFilter,
+    cronStatusFilter: filters.cronStatusFilter,
+    cronJobFilter: filters.cronJobFilter,
   });
 
   const actions = useAuditLogsActions({
     activeTab: filters.activeTab,
     authLogs: query.paginatedAuthLogs,
     activityLogs: query.paginatedActivityLogs,
+    cronLogs: query.paginatedCronLogs,
     mutate: query.mutate,
   });
 

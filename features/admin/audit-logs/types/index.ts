@@ -1,10 +1,16 @@
+import type {
+  CronExecutionStatus,
+  CronJobName,
+  CronTriggerType,
+} from "@/lib/cron/cronLogger";
+
 /**
  * ==============================================================================
  * TYPES: ADMIN SECURITY & ACTIVITY LOGS
  * ==============================================================================
  */
 
-export type AuditLogsTab = "auth" | "activity";
+export type AuditLogsTab = "auth" | "activity" | "cron";
 
 export type LogUserRole = "student" | "teacher" | "super_teacher" | "admin";
 
@@ -50,12 +56,30 @@ export interface ActivityLogItem {
 export type AuthStatusFilter = "all" | AuthLogStatus;
 export type AuthRoleFilter = "all" | LogUserRole;
 export type ActivityScopeFilter = "all" | ActivityScope;
+export type CronLogStatusFilter = "all" | CronExecutionStatus;
+export type CronLogJobFilter = "all" | CronJobName;
+
+export interface CronLogItem {
+  id: string;
+  jobName: CronJobName;
+  triggerType: CronTriggerType;
+  triggeredByName: string | null;
+  status: CronExecutionStatus;
+  affectedCount: number;
+  failedCount: number;
+  summary: string;
+  errorMessage: string | null;
+  durationMs: number;
+  timestamp: string;
+  relativeTime: string;
+}
 
 export interface AuditLogsKpiStats {
   totalAuthLogs: number;
   successAuthCount: number;
   failedAuthCount: number;
   totalActivityLogs: number;
+  totalCronLogs: number;
 }
 
 export interface AuditLogsPaginationMeta {
@@ -73,12 +97,15 @@ export interface AuditLogsQueryParams {
   status?: AuthStatusFilter;
   role?: AuthRoleFilter;
   scope?: ActivityScopeFilter;
+  cronStatus?: CronLogStatusFilter;
+  cronJob?: CronLogJobFilter;
 }
 
 export interface AuditLogsPagePayload {
   tab: AuditLogsTab;
   authLogs: AuthLogItem[];
   activityLogs: ActivityLogItem[];
+  cronLogs: CronLogItem[];
   kpiStats: AuditLogsKpiStats;
   pagination: AuditLogsPaginationMeta;
 }
