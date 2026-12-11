@@ -10,7 +10,6 @@ import {
   Menu,
   LogOut,
   ChevronDown,
-  Bell,
   School,
   Search,
   GraduationCap,
@@ -20,6 +19,7 @@ import {
   Users,
   Loader2,
 } from "lucide-react";
+import { TeacherNotificationBell } from "@/features/teacher/notifications/components/TeacherNotificationBell";
 
 interface TeacherHeaderProps {
   onToggleSidebar: () => void;
@@ -305,18 +305,8 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
 
       {/* 3. KHU VỰC BÊN PHẢI: Chuông thông báo & Phù hiệu Chức danh */}
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* Nút Chuông thông báo */}
-        <button
-          type="button"
-          title="Thông báo mới"
-          className="relative w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 flex items-center justify-center transition-all cursor-pointer"
-        >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-2 right-2 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
-          </span>
-        </button>
+        {/* Popup Chuông thông báo Giáo viên */}
+        <TeacherNotificationBell />
 
         <div className="h-6 w-px bg-slate-200 hidden sm:block" />
 

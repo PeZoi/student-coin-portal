@@ -46,6 +46,7 @@ export const AppRoutes = {
     LEADERBOARD_CONFIG: "/teacher/leaderboard-config",
     PET_MANAGEMENT: "/teacher/pet-management",
     REPORT_CONFIG: "/teacher/report-config",
+    NOTIFICATIONS: "/teacher/notifications",
     AI_LOGS: "/teacher/ai-logs",
     AUDIT_LOGS: "/teacher/audit-logs",
     CRON_JOBS: "/teacher/cron-jobs",
