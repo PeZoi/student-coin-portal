@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { CoinReferenceType, CoinTxType } from "@/constants/coins";
+import { notifyTeachersLeaderboardClosed } from "@/lib/notifications/teacherNotificationDispatcher";
 import { asRecord } from "@/lib/utils";
 import {
   getCurrentVietnamDateTimeParts,
@@ -501,6 +502,14 @@ export async function closeMonthlyLeaderboardBatch(params: {
         config,
       });
 
+      if (detail.status === "closed") {
+        await notifyTeachersLeaderboardClosed({
+          monthLabel,
+          closedDetails: [detail],
+          actorUserId,
+        });
+      }
+
       return {
         month,
         year,
@@ -566,6 +575,15 @@ export async function closeMonthlyLeaderboardBatch(params: {
       (sum, d) => sum + d.awardedCoins,
       0
     );
+
+    const closedDetails = details.filter((d) => d.status === "closed");
+    if (closedDetails.length > 0) {
+      await notifyTeachersLeaderboardClosed({
+        monthLabel,
+        closedDetails,
+        actorUserId,
+      });
+    }
 
     return {
       month,

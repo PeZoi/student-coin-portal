@@ -4,22 +4,82 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AppRoutes } from "@/constants/routes";
-import { useTeacherNotificationStore } from "../stores/useTeacherNotificationStore";
 import { TeacherNotificationItem, TeacherNotificationTab } from "../types";
+import { useTeacherNotificationActions } from "./useTeacherNotificationActions";
+import { useTeacherNotificationsInfinite } from "./useTeacherNotificationsInfinite";
+import { useTeacherUnreadCount } from "./useTeacherUnreadCount";
+
+const AUTO_READ_DELAY_MS = 1500;
 
 /**
  * Micro-Hook quản lý toàn bộ trạng thái & tương tác của Popup Thông báo Giáo viên
+ * - Lazy load khi bấm mở Chuông + Infinite Scroll qua useSWRInfinite
+ * - Tự động đánh dấu đã đọc các tin đang hiển thị khi mở xem Popup (giữ highlight lúc đang xem, đóng popup mới hạ màu)
  */
 export function useTeacherNotificationsPopover() {
   const router = useRouter();
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const autoReadIdsRef = useRef<Set<string>>(new Set());
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TeacherNotificationTab>("all");
 
-  const notifications = useTeacherNotificationStore((s) => s.notifications);
-  const markAsRead = useTeacherNotificationStore((s) => s.markAsRead);
-  const markAllAsRead = useTeacherNotificationStore((s) => s.markAllAsRead);
+  const { unreadCount } = useTeacherUnreadCount();
+  const infinite = useTeacherNotificationsInfinite({
+    enabled: isOpen,
+    tab: activeTab,
+    limit: 12,
+    useWindowScroll: false,
+  });
+
+  const {
+    markIdsAsReadOptimistic,
+    markAllAsReadOptimistic,
+    syncVisualReadInCache,
+  } = useTeacherNotificationActions();
+
+  const flushVisualReadOnClose = useCallback(() => {
+    const idsToSync = Array.from(autoReadIdsRef.current);
+    autoReadIdsRef.current.clear();
+    if (idsToSync.length > 0) {
+      syncVisualReadInCache(idsToSync);
+    }
+  }, [syncVisualReadInCache]);
+
+  const closePopover = useCallback(() => {
+    // Nếu người dùng đóng popup trước 1.5s, vẫn đánh dấu đã đọc các tin chưa đọc đang thấy trên màn hình
+    if (activeTab === "all") {
+      const remainingUnreadIds = infinite.items
+        .filter((item) => !item.isRead && !autoReadIdsRef.current.has(item.id))
+        .map((item) => item.id);
+
+      if (remainingUnreadIds.length > 0) {
+        remainingUnreadIds.forEach((id) => autoReadIdsRef.current.add(id));
+        void markIdsAsReadOptimistic(remainingUnreadIds, {
+          skipListVisualUpdate: true,
+          silentError: true,
+        });
+      }
+    }
+
+    flushVisualReadOnClose();
+    setIsOpen(false);
+  }, [
+    activeTab,
+    flushVisualReadOnClose,
+    infinite.items,
+    markIdsAsReadOptimistic,
+  ]);
+
+  const toggleOpen = useCallback(() => {
+    if (isOpen) {
+      closePopover();
+    } else {
+      autoReadIdsRef.current.clear();
+      setIsOpen(true);
+      void infinite.mutatePages();
+    }
+  }, [closePopover, infinite, isOpen]);
 
   // Đóng popup khi click ra ngoài hoặc bấm Escape
   useEffect(() => {
@@ -30,13 +90,13 @@ export function useTeacherNotificationsPopover() {
         popoverRef.current &&
         !popoverRef.current.contains(e.target as Node)
       ) {
-        setIsOpen(false);
+        closePopover();
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsOpen(false);
+        closePopover();
       }
     };
 
@@ -46,55 +106,78 @@ export function useTeacherNotificationsPopover() {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [closePopover, isOpen]);
 
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.isRead).length,
-    [notifications]
-  );
+  // Tự động đánh dấu đã đọc các tin vừa xem sau khi mở Popup 1.5s (giữ highlight xanh trong phiên mở đó)
+  useEffect(() => {
+    if (!isOpen || activeTab !== "all" || infinite.isInitialLoading) return;
 
-  const filteredNotifications = useMemo(() => {
-    if (activeTab === "unread") {
-      return notifications.filter((item) => !item.isRead);
-    }
-    return notifications;
-  }, [activeTab, notifications]);
+    const pendingIds = infinite.items
+      .filter((item) => !item.isRead && !autoReadIdsRef.current.has(item.id))
+      .map((item) => item.id);
 
-  const toggleOpen = useCallback(() => {
-    setIsOpen((prev) => !prev);
-  }, []);
+    if (pendingIds.length === 0) return;
 
-  const closePopover = useCallback(() => {
-    setIsOpen(false);
-  }, []);
+    const timer = setTimeout(() => {
+      pendingIds.forEach((id) => autoReadIdsRef.current.add(id));
+      void markIdsAsReadOptimistic(pendingIds, {
+        skipListVisualUpdate: true,
+        silentError: true,
+      });
+    }, AUTO_READ_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [
+    activeTab,
+    infinite.isInitialLoading,
+    infinite.items,
+    isOpen,
+    markIdsAsReadOptimistic,
+  ]);
+
+  const unreadItemsCount = useMemo(() => {
+    if (infinite.unreadCountFromPage > 0) return infinite.unreadCountFromPage;
+    return unreadCount;
+  }, [infinite.unreadCountFromPage, unreadCount]);
 
   const handleMarkAsRead = useCallback(
     (id: string) => {
-      markAsRead(id);
+      autoReadIdsRef.current.delete(id);
+      void markIdsAsReadOptimistic([id]);
     },
-    [markAsRead]
+    [markIdsAsReadOptimistic]
   );
 
   const handleMarkAllAsRead = useCallback(() => {
-    markAllAsRead();
-    toast.success("Đã đánh dấu tất cả thông báo là đã đọc.");
-  }, [markAllAsRead]);
+    autoReadIdsRef.current.clear();
+    void markAllAsReadOptimistic();
+  }, [markAllAsReadOptimistic]);
 
   const handleOpenNotification = useCallback(
     (item: TeacherNotificationItem) => {
-      if (!item.isRead) {
-        markAsRead(item.id);
+      if (!item.isRead && !autoReadIdsRef.current.has(item.id)) {
+        void markIdsAsReadOptimistic([item.id]);
+      } else {
+        autoReadIdsRef.current.delete(item.id);
       }
+      flushVisualReadOnClose();
       setIsOpen(false);
       router.push(item.targetUrl);
     },
-    [markAsRead, router]
+    [flushVisualReadOnClose, markIdsAsReadOptimistic, router]
   );
 
   const handleViewAll = useCallback(() => {
+    flushVisualReadOnClose();
     setIsOpen(false);
     router.push(AppRoutes.TEACHER.NOTIFICATIONS);
-  }, [router]);
+  }, [flushVisualReadOnClose, router]);
+
+  const handleRetry = useCallback(() => {
+    void infinite.mutatePages().catch(() => {
+      toast.error("Không thể tải lại thông báo.");
+    });
+  }, [infinite]);
 
   return {
     popoverRef,
@@ -103,12 +186,20 @@ export function useTeacherNotificationsPopover() {
     closePopover,
     activeTab,
     setActiveTab,
-    totalCount: notifications.length,
+    totalCount: infinite.totalCount,
     unreadCount,
-    filteredNotifications,
+    unreadItemsCount,
+    items: infinite.items,
+    hasMore: infinite.hasMore,
+    isInitialLoading: infinite.isInitialLoading,
+    isLoadingMore: infinite.isLoadingMore,
+    isError: infinite.isError,
+    containerRef: infinite.containerRef,
+    sentinelRef: infinite.sentinelRef,
     handleMarkAsRead,
     handleMarkAllAsRead,
     handleOpenNotification,
     handleViewAll,
+    handleRetry,
   };
 }

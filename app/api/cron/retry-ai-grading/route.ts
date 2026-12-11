@@ -12,6 +12,7 @@ import {
   gradeHomeworkSubmissionById,
   GradeSubmissionAiResult,
 } from "@/lib/ai/submissionAiGrader";
+import { notifyTeachersAiGradingFailed } from "@/lib/notifications/teacherNotificationDispatcher";
 
 export const maxDuration = 300;
 
@@ -80,10 +81,11 @@ async function handleRetryAiGrading(req: Request) {
 
     const results: GradeSubmissionAiResult[] = [];
     for (const row of rows) {
+      const nextRetryCount = (row.ai_retry_count ?? 0) + 1;
       // Tăng bộ đếm retry trước khi chạy để tránh lặp vô hạn nếu process bị ngắt giữa chừng
       const { error: bumpError } = await supabase
         .from("homework_submissions")
-        .update({ ai_retry_count: (row.ai_retry_count ?? 0) + 1 })
+        .update({ ai_retry_count: nextRetryCount })
         .eq("id", row.id)
         .eq("ai_retry_count", row.ai_retry_count ?? 0);
 
@@ -97,6 +99,10 @@ async function handleRetryAiGrading(req: Request) {
         triggeredBy: null,
       });
       results.push(res);
+
+      if (!res.success && nextRetryCount >= MAX_AUTO_RETRIES) {
+        await notifyTeachersAiGradingFailed({ submissionId: row.id });
+      }
     }
 
     const succeeded = results.filter((r) => r.success).length;

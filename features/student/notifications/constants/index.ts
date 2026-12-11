@@ -138,6 +138,16 @@ const DEFAULT_NOTIFICATION_META: NotificationVisualMeta = {
   ctaHref: AppRoutes.STUDENT.DASHBOARD,
 };
 
+export const STUDENT_NOTIFICATIONS_PAGE_LIMIT = 15;
+
+export function getStudentNotificationTypesByCategory(
+  category: Exclude<NotificationCategory, "system">
+): string[] {
+  return Object.entries(META_BY_TYPE)
+    .filter(([, meta]) => meta.category === category)
+    .map(([type]) => type);
+}
+
 export function getNotificationMeta(type: string): NotificationVisualMeta {
   return META_BY_TYPE[type] ?? DEFAULT_NOTIFICATION_META;
 }

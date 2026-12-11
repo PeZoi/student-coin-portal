@@ -1,12 +1,15 @@
 "use client";
 
-import { ArrowLeft, Bell, BellOff, CheckCheck } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, CheckCheck, Loader2 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { AppRoutes } from "@/constants";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
 import { cn } from "@/lib/utils";
 import { NOTIFICATION_CATEGORY_TABS } from "../constants";
-import { useStudentNotifications } from "../hooks/useStudentNotifications";
+import {
+  StudentNotificationsProvider,
+  useStudentNotificationsContext,
+} from "../contexts/StudentNotificationsContext";
 import { StudentNotificationsInitialData } from "../types";
 import { NotificationCard } from "./NotificationCard";
 
@@ -15,17 +18,27 @@ interface NotificationsViewProps {
 }
 
 export function NotificationsView({ initialData }: NotificationsViewProps) {
+  return (
+    <StudentNotificationsProvider initialData={initialData}>
+      <NotificationsContent />
+    </StudentNotificationsProvider>
+  );
+}
+
+function NotificationsContent() {
   const {
     activeTab,
     setActiveTab,
     filteredItems,
     counts,
     unreadCount,
-    markingId,
-    isMarkingAll,
+    hasMore,
+    isInitialLoading,
+    isLoadingMore,
+    sentinelRef,
     handleMarkAsRead,
     handleMarkAllAsRead,
-  } = useStudentNotifications(initialData);
+  } = useStudentNotificationsContext();
 
   return (
     <div className="relative w-full flex-1 flex flex-col items-center justify-start px-3 sm:px-6 lg:px-8 pt-2 pb-14 sm:pt-3 sm:pb-20 min-h-full select-none">
@@ -59,8 +72,6 @@ export function NotificationsView({ initialData }: NotificationsViewProps) {
               type="button"
               variant="green"
               size="sm"
-              loading={isMarkingAll}
-              disabled={isMarkingAll}
               onClick={handleMarkAllAsRead}
               className="h-8 sm:h-9 px-3 sm:px-3.5 text-xs sm:text-sm gap-1.5"
             >
@@ -125,7 +136,16 @@ export function NotificationsView({ initialData }: NotificationsViewProps) {
 
         {/* Khung Kính Mờ chứa danh sách thông báo */}
         <section className="w-full rounded-[24px] sm:rounded-[30px] p-3.5 sm:p-5 bg-[#1868CE]/80 backdrop-blur-md border-2 sm:border-4 border-sky-200/55 shadow-[0_16px_40px_rgba(0,25,80,0.28)]">
-          {filteredItems.length === 0 ? (
+          {isInitialLoading ? (
+            <div className="space-y-3 animate-pulse">
+              {[1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-28 rounded-2xl bg-white/80 border border-slate-200"
+                />
+              ))}
+            </div>
+          ) : filteredItems.length === 0 ? (
             <div className="rounded-2xl bg-white/95 border border-slate-200 py-12 px-6 text-center space-y-3">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-sky-50 border border-sky-200 text-sky-500 flex items-center justify-center">
                 <BellOff className="w-7 h-7" />
@@ -149,10 +169,22 @@ export function NotificationsView({ initialData }: NotificationsViewProps) {
                 <NotificationCard
                   key={item.id}
                   item={item}
-                  isMarking={markingId === item.id}
                   onMarkAsRead={handleMarkAsRead}
                 />
               ))}
+
+              <div ref={sentinelRef} className="h-1" />
+              {isLoadingMore && (
+                <div className="py-3 flex items-center justify-center gap-2 text-xs font-bold text-white/90">
+                  <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                  <span>Đang tải thêm thông báo...</span>
+                </div>
+              )}
+              {!hasMore && filteredItems.length > 0 && (
+                <div className="pt-2 text-center text-xs font-semibold text-sky-100/80">
+                  Đã hiển thị toàn bộ thông báo
+                </div>
+              )}
             </div>
           )}
         </section>

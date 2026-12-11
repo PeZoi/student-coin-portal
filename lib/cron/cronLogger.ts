@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
+import { notifyAdminsCronEvent } from "@/lib/notifications/teacherNotificationDispatcher";
 
 export type CronJobName =
   | "cleanup-data"
@@ -82,6 +83,15 @@ export async function logCronExecution(
         error.message
       );
     }
+
+    await notifyAdminsCronEvent({
+      jobName: input.jobName,
+      status: input.status,
+      summary: input.summary,
+      errorMessage: input.errorMessage,
+      affectedCount: Math.max(0, Math.trunc(input.affectedCount)),
+      triggeredBy: input.triggeredBy,
+    });
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(

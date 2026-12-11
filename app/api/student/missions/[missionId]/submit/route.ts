@@ -11,6 +11,7 @@ import { authorizeStudentRequest } from "@/lib/auth/guard";
 import { gradeHomeworkSubmissionById } from "@/lib/ai/submissionAiGrader";
 import { getR2Config } from "@/lib/storage/r2Client";
 import { deleteR2Objects } from "@/lib/storage/r2Service";
+import { notifyTeachersNewSubmission } from "@/lib/notifications/teacherNotificationDispatcher";
 import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import { supabase } from "@/lib/supabase/db";
 import { createSubmitStudentMissionSchema } from "@/features/student/missions/schemas/studentMissionSchemas";
@@ -150,6 +151,17 @@ export async function POST(req: Request, { params }: RouteParams) {
         });
       });
     }
+
+    // Gửi thông báo cho giáo viên phụ trách lớp ở nền sau khi đã trả response
+    after(async () => {
+      await notifyTeachersNewSubmission({
+        missionId: context.missionId,
+        missionTitle: context.missionTitle,
+        studentId,
+        studentName: context.studentName,
+        isResubmit: Boolean(previousPending),
+      });
+    });
 
     const updatedPayload = await getStudentMissionsServer(studentId);
     const successMessage = previousPending

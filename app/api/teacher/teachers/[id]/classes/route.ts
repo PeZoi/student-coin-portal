@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { supabase } from "@/lib/supabase/db";
+import { notifyTeacherClassAssigned } from "@/lib/notifications/teacherNotificationDispatcher";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
@@ -129,6 +131,21 @@ export async function PUT(req: Request, { params }: RouteParams) {
     }
 
     const assignedClassNames = classesData.map((c) => c.class_name);
+
+    if (idsToAdd.length > 0) {
+      const addedClassNames = classesData
+        .filter((c) => idsToAdd.includes(c.id))
+        .map((c) => c.class_name);
+
+      after(async () => {
+        await notifyTeacherClassAssigned({
+          teacherId,
+          addedClassIds: idsToAdd,
+          addedClassNames,
+          assignedByUserId: session.userId,
+        });
+      });
+    }
 
     return apiSuccess(
       {

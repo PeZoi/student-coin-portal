@@ -8,6 +8,7 @@ import {
   CheckCheck,
   Clock,
   Filter,
+  Loader2,
   Search,
   X,
 } from "lucide-react";
@@ -18,35 +19,60 @@ import {
 import { cn } from "@/lib/utils";
 import { TEACHER_NOTIFICATION_CATEGORY_META } from "../constants";
 import {
+  TeacherNotificationsProvider,
+  useTeacherNotificationsContext,
+} from "../contexts/TeacherNotificationsContext";
+import {
   TeacherNotificationCategoryFilter,
-  useTeacherNotificationsPage,
-} from "../hooks/useTeacherNotificationsPage";
+  TeacherNotificationPagePayload,
+} from "../types";
 import { renderTeacherNotificationCategoryIcon } from "./TeacherNotificationCategoryIcon";
 
 const CATEGORY_OPTIONS: TeacherSelectOption[] = [
   { value: "all", label: "Tất cả danh mục" },
   { value: "submission", label: "Bài nộp" },
   { value: "reward", label: "Đổi quà" },
+  { value: "leaderboard", label: "Bảng xếp hạng" },
   { value: "system", label: "Hệ thống" },
 ];
 
-export function TeacherNotificationsPageView() {
+interface TeacherNotificationsPageViewProps {
+  initialPage: TeacherNotificationPagePayload;
+}
+
+export function TeacherNotificationsPageView({
+  initialPage,
+}: TeacherNotificationsPageViewProps) {
+  return (
+    <TeacherNotificationsProvider initialPage={initialPage}>
+      <TeacherNotificationsContent />
+    </TeacherNotificationsProvider>
+  );
+}
+
+function TeacherNotificationsContent() {
   const {
     activeTab,
     setActiveTab,
     categoryFilter,
     setCategoryFilter,
     searchQuery,
-    setSearchQuery,
+    handleSearchChange,
     totalCount,
     unreadCount,
-    filteredNotifications,
+    items,
+    hasMore,
+    isInitialLoading,
+    isLoadingMore,
+    isError,
+    sentinelRef,
     hasActiveFilter,
     handleResetFilters,
     handleMarkAsRead,
     handleMarkAllAsRead,
     handleOpenNotification,
-  } = useTeacherNotificationsPage();
+    mutatePages,
+  } = useTeacherNotificationsContext();
 
   return (
     <div className="space-y-6 pb-10">
@@ -57,7 +83,7 @@ export function TeacherNotificationsPageView() {
             Thông báo của tôi
           </h1>
           <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-            Theo dõi cập nhật bài nộp mới, yêu cầu đổi quà Heo Đất và thông báo hệ thống.
+            Theo dõi cập nhật bài nộp mới, yêu cầu đổi quà Heo Đất, bảng xếp hạng và thông báo hệ thống.
           </p>
         </div>
 
@@ -150,14 +176,14 @@ export function TeacherNotificationsPageView() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Tìm tiêu đề, nội dung, tên lớp..."
                 className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
               />
               {searchQuery.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => handleSearchChange("")}
                   aria-label="Xóa từ khóa"
                   className="w-5 h-5 absolute right-2 top-1/2 -translate-y-1/2 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
@@ -168,8 +194,33 @@ export function TeacherNotificationsPageView() {
           </div>
         </div>
 
-        {/* Danh sách chi tiết */}
-        {filteredNotifications.length === 0 ? (
+        {/* Danh sách chi tiết (Infinite Scroll) */}
+        {isInitialLoading ? (
+          <div className="divide-y divide-slate-100 animate-pulse">
+            {[1, 2, 3, 4].map((idx) => (
+              <div key={idx} className="px-6 py-4 flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-1/3 rounded bg-slate-200" />
+                  <div className="h-3.5 w-3/4 rounded bg-slate-100" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="py-12 px-4 text-center space-y-2">
+            <p className="text-sm font-bold text-rose-700">
+              Không thể tải danh sách thông báo lúc này.
+            </p>
+            <button
+              type="button"
+              onClick={() => void mutatePages()}
+              className="h-9 px-4 rounded-xl bg-[#EAF2FF] hover:bg-[#DCEAFE] text-[#0A62D6] text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Thử tải lại
+            </button>
+          </div>
+        ) : items.length === 0 ? (
           <div className="py-16 px-4 text-center flex flex-col items-center justify-center">
             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
               <BellOff className="w-6 h-6" />
@@ -182,7 +233,7 @@ export function TeacherNotificationsPageView() {
             <p className="text-xs text-[#64748B] mt-1 max-w-sm">
               {hasActiveFilter
                 ? "Thử thay đổi bộ lọc hoặc xóa từ khóa tìm kiếm để xem toàn bộ thông báo."
-                : "Các thông báo mới về bài nộp, đổi quà và báo cáo sẽ hiển thị tại đây."}
+                : "Các thông báo mới về bài nộp, đổi quà và bảng xếp hạng sẽ hiển thị tại đây."}
             </p>
             {hasActiveFilter && (
               <button
@@ -196,7 +247,7 @@ export function TeacherNotificationsPageView() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {filteredNotifications.map((item) => {
+            {items.map((item) => {
               const meta = TEACHER_NOTIFICATION_CATEGORY_META[item.category];
               return (
                 <div
@@ -244,9 +295,16 @@ export function TeacherNotificationsPageView() {
                           )}
                         </div>
 
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-400 font-medium">
+                        <span
+                          title={item.createdAtLabel}
+                          className="inline-flex items-center gap-1 text-xs text-slate-400 font-medium"
+                        >
                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>{item.createdAtLabel}</span>
+                          <span>
+                            {item.relativeTime
+                              ? `${item.relativeTime} · ${item.createdAtLabel}`
+                              : item.createdAtLabel}
+                          </span>
                         </span>
                       </div>
 
@@ -291,6 +349,19 @@ export function TeacherNotificationsPageView() {
                 </div>
               );
             })}
+
+            <div ref={sentinelRef} className="h-1" />
+            {isLoadingMore && (
+              <div className="py-4 flex items-center justify-center gap-2 text-xs font-semibold text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-[#0A62D6]" />
+                <span>Đang tải thêm thông báo...</span>
+              </div>
+            )}
+            {!hasMore && items.length > 0 && (
+              <div className="py-3 text-center text-[11px] font-medium text-slate-400">
+                Đã hiển thị toàn bộ thông báo
+              </div>
+            )}
           </div>
         )}
       </div>

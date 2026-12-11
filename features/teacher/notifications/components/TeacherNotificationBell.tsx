@@ -7,6 +7,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  Loader2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,11 +25,18 @@ export function TeacherNotificationBell() {
     setActiveTab,
     totalCount,
     unreadCount,
-    filteredNotifications,
+    unreadItemsCount,
+    items,
+    isInitialLoading,
+    isLoadingMore,
+    isError,
+    containerRef,
+    sentinelRef,
     handleMarkAsRead,
     handleMarkAllAsRead,
     handleOpenNotification,
     handleViewAll,
+    handleRetry,
   } = useTeacherNotificationsPopover();
 
   return (
@@ -115,7 +123,7 @@ export function TeacherNotificationBell() {
                     : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                Tất cả ({totalCount})
+                Tất cả{totalCount > 0 ? ` (${totalCount})` : ""}
               </button>
               <button
                 type="button"
@@ -127,14 +135,42 @@ export function TeacherNotificationBell() {
                     : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                Chưa đọc ({unreadCount})
+                Chưa đọc ({unreadItemsCount})
               </button>
             </div>
           </div>
 
-          {/* 3. Danh sách Thông báo */}
-          <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
-            {filteredNotifications.length === 0 ? (
+          {/* 3. Danh sách Thông báo (Infinite Scroll) */}
+          <div
+            ref={containerRef}
+            className="max-h-[380px] overflow-y-auto divide-y divide-slate-100"
+          >
+            {isInitialLoading ? (
+              <div className="p-4 space-y-3 animate-pulse">
+                {[1, 2, 3].map((idx) => (
+                  <div key={idx} className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-slate-100 shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3.5 w-3/4 rounded bg-slate-200" />
+                      <div className="h-3 w-full rounded bg-slate-100" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : isError ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <p className="text-xs font-bold text-rose-600">
+                  Không thể tải danh sách thông báo.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className="h-8 px-3 rounded-lg bg-blue-50 text-[#0A62D6] text-xs font-semibold cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : items.length === 0 ? (
               <div className="py-12 px-4 text-center flex flex-col items-center justify-center">
                 <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2.5">
                   <BellOff className="w-5 h-5" />
@@ -147,93 +183,109 @@ export function TeacherNotificationBell() {
                 <p className="text-[11px] text-slate-500 mt-1 max-w-[260px]">
                   {activeTab === "unread"
                     ? "Chuyển sang tab Tất cả hoặc bấm Xem tất cả để xem lại lịch sử thông báo."
-                    : "Các thông báo về bài nộp, đổi quà và báo cáo mới sẽ xuất hiện tại đây."}
+                    : "Các thông báo về bài nộp, đổi quà và bảng xếp hạng sẽ xuất hiện tại đây."}
                 </p>
               </div>
             ) : (
-              filteredNotifications.map((item) => {
-                const meta = TEACHER_NOTIFICATION_CATEGORY_META[item.category];
-                return (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      "group relative px-4 py-3 transition-colors",
-                      item.isRead
-                        ? "bg-white hover:bg-slate-50/80"
-                        : "bg-blue-50/45 hover:bg-blue-50/75"
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={cn(
-                          "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5",
-                          meta.iconBoxClass
-                        )}
-                      >
-                        {renderTeacherNotificationCategoryIcon(item.category)}
-                      </div>
-
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNotification(item)}
-                            className="text-left text-xs font-bold text-[#0F172A] hover:text-[#0A62D6] transition-colors leading-snug cursor-pointer"
-                          >
-                            {item.title}
-                          </button>
-
-                          {!item.isRead && (
-                            <button
-                              type="button"
-                              title="Đánh dấu đã đọc"
-                              onClick={() => handleMarkAsRead(item.id)}
-                              className="w-5 h-5 rounded-md text-[#0A62D6] hover:bg-blue-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                            >
-                              <Check className="w-3 h-3 stroke-[2.5]" />
-                            </button>
+              <>
+                {items.map((item) => {
+                  const meta =
+                    TEACHER_NOTIFICATION_CATEGORY_META[item.category];
+                  return (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        "group relative px-4 py-3 transition-colors",
+                        item.isRead
+                          ? "bg-white hover:bg-slate-50/80"
+                          : "bg-blue-50/45 hover:bg-blue-50/75"
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div
+                          className={cn(
+                            "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5",
+                            meta.iconBoxClass
                           )}
+                        >
+                          {renderTeacherNotificationCategoryIcon(item.category)}
                         </div>
 
-                        <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
-                          {item.message}
-                        </p>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                              className={cn(
-                                "px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
-                                meta.badgeClass
-                              )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenNotification(item)}
+                              className="text-left text-xs font-bold text-[#0F172A] hover:text-[#0A62D6] transition-colors leading-snug cursor-pointer"
                             >
-                              {meta.label}
-                            </span>
-                            {item.className && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                                {item.className}
-                              </span>
+                              {item.title}
+                            </button>
+
+                            {!item.isRead && (
+                              <button
+                                type="button"
+                                title="Đánh dấu đã đọc"
+                                onClick={() => handleMarkAsRead(item.id)}
+                                className="w-5 h-5 rounded-md text-[#0A62D6] hover:bg-blue-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              >
+                                <Check className="w-3 h-3 stroke-[2.5]" />
+                              </button>
                             )}
-                            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium">
-                              <Clock className="w-3 h-3" />
-                              <span>{item.createdAtLabel}</span>
-                            </span>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNotification(item)}
-                            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
-                          >
-                            <span>Mở xem</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </button>
+                          <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
+                            {item.message}
+                          </p>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={cn(
+                                  "px-1.5 py-0.5 rounded-md text-[10px] font-bold border",
+                                  meta.badgeClass
+                                )}
+                              >
+                                {meta.label}
+                              </span>
+                              {item.className && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                                  {item.className}
+                                </span>
+                              )}
+                              <span
+                                title={item.createdAtLabel}
+                                className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium"
+                              >
+                                <Clock className="w-3 h-3" />
+                                <span>
+                                  {item.relativeTime || item.createdAtLabel}
+                                </span>
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenNotification(item)}
+                              className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
+                            >
+                              <span>Mở xem</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
+                  );
+                })}
+
+                <div ref={sentinelRef} className="h-1" />
+                {isLoadingMore && (
+                  <div className="py-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0A62D6]" />
+                    <span>Đang tải thêm thông báo...</span>
                   </div>
-                );
-              })
+                )}
+              </>
             )}
           </div>
 

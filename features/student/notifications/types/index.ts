@@ -29,7 +29,12 @@ export interface StudentNotificationItem {
   formattedTime: string;
 }
 
-export interface StudentNotificationsInitialData {
+export interface StudentNotificationsPageData {
   items: StudentNotificationItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
   unreadCount: number;
+  counts: Record<NotificationFilterTab, number>;
 }
+
+export type StudentNotificationsInitialData = StudentNotificationsPageData;

@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { supabase } from "@/lib/supabase/db";
+import { notifyTeachersNewRewardRequest } from "@/lib/notifications/teacherNotificationDispatcher";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeStudentRequest } from "@/lib/auth/guard";
@@ -174,6 +176,16 @@ export async function POST(req: Request) {
       amount_vnd: Number(rawResult.amount_vnd ?? amountVnd),
       created_at: String(rawResult.created_at ?? new Date().toISOString()),
     };
+
+    after(async () => {
+      await notifyTeachersNewRewardRequest({
+        requestId: result.request_id,
+        studentId: auth.session.userId,
+        choiceType: body.choiceType,
+        coinsToExchange: result.coins_to_exchange,
+        amountVnd: result.amount_vnd,
+      });
+    });
 
     return apiSuccess(
       result,

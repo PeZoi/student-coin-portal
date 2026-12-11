@@ -270,10 +270,29 @@ export const CACHE_KEYS = {
 
   // 14. Thông báo (Notifications)
   NOTIFICATIONS: {
-    /** Danh sách thông báo của học sinh */
-    STUDENT_LIST: "student-notifications-list",
+    /** Prefix cache danh sách thông báo học sinh (Infinite Scroll) */
+    STUDENT_LIST_PREFIX: "student-notifications-list",
+    /** Danh sách thông báo học sinh phân trang Cursor theo tab */
+    STUDENT_LIST: (tab: string = "all") =>
+      ["student-notifications-list", tab] as const,
     /** Số lượng thông báo chưa đọc của học sinh */
     STUDENT_UNREAD_COUNT: "student-notifications-unread-count",
+    /** Prefix cache danh sách thông báo giáo viên (Infinite Scroll) */
+    TEACHER_LIST_PREFIX: "teacher-notifications-list",
+    /** Danh sách thông báo giáo viên phân trang Cursor theo bộ lọc */
+    TEACHER_LIST: (params: {
+      tab: string;
+      category: string;
+      search: string;
+    }) =>
+      [
+        "teacher-notifications-list",
+        params.tab,
+        params.category,
+        params.search,
+      ] as const,
+    /** Số lượng thông báo chưa đọc của giáo viên */
+    TEACHER_UNREAD_COUNT: "teacher-notifications-unread-count",
   },
 
   // 15. Cấu hình Báo cáo tự động qua Email

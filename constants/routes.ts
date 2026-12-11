@@ -172,6 +172,10 @@ export const AppRoutes = {
       REPORT_CONFIG_DETAIL: (id: string) => `/api/teacher/report-config/${id}`,
       REPORT_CONFIG_TEST: (id: string) =>
         `/api/teacher/report-config/${id}/test`,
+      // Thông báo Giáo viên
+      NOTIFICATIONS: "/api/teacher/notifications",
+      NOTIFICATIONS_READ: "/api/teacher/notifications/read",
+      NOTIFICATIONS_UNREAD_COUNT: "/api/teacher/notifications/unread-count",
     },
     SYSTEM: {
       CONFIG: "/api/system/config",

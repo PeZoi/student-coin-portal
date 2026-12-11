@@ -21,7 +21,6 @@ import { NotificationIconKind, StudentNotificationItem } from "../types";
 
 interface NotificationCardProps {
   item: StudentNotificationItem;
-  isMarking: boolean;
   onMarkAsRead: (id: string) => void;
 }
 
@@ -50,7 +49,6 @@ function renderNotificationIcon(kind: NotificationIconKind) {
 
 export function NotificationCard({
   item,
-  isMarking,
   onMarkAsRead,
 }: NotificationCardProps) {
   const meta = getNotificationMeta(item.type);
@@ -135,12 +133,11 @@ export function NotificationCard({
             {!item.isRead && (
               <button
                 type="button"
-                disabled={isMarking}
                 onClick={() => onMarkAsRead(item.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0A62D6] text-[11px] sm:text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0A62D6] text-[11px] sm:text-xs font-bold transition-colors cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>{isMarking ? "Đang lưu..." : "Đánh dấu đã đọc"}</span>
+                <span>Đánh dấu đã đọc</span>
               </button>
             )}
           </div>

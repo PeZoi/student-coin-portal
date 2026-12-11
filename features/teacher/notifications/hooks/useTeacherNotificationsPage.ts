@@ -1,95 +1,64 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { useTeacherNotificationStore } from "../stores/useTeacherNotificationStore";
 import {
-  TeacherNotificationCategory,
   TeacherNotificationItem,
-  TeacherNotificationTab,
+  TeacherNotificationPagePayload,
 } from "../types";
-
-export type TeacherNotificationCategoryFilter =
-  | "all"
-  | TeacherNotificationCategory;
+import { useTeacherNotificationActions } from "./useTeacherNotificationActions";
+import { useTeacherNotificationsFilters } from "./useTeacherNotificationsFilters";
+import { useTeacherNotificationsInfinite } from "./useTeacherNotificationsInfinite";
+import { useTeacherUnreadCount } from "./useTeacherUnreadCount";
 
 /**
- * Micro-Hook quản lý toàn bộ trạng thái & bộ lọc của trang Thông báo Giáo viên (/teacher/notifications)
+ * Root Orchestrator Hook: Điều phối toàn bộ trang Thông báo Giáo viên (/teacher/notifications)
  */
-export function useTeacherNotificationsPage() {
+export function useTeacherNotificationsPage(
+  initialPage: TeacherNotificationPagePayload
+) {
   const router = useRouter();
+  const filters = useTeacherNotificationsFilters();
+  const { unreadCount } = useTeacherUnreadCount(initialPage.unreadCount);
 
-  const [activeTab, setActiveTab] = useState<TeacherNotificationTab>("all");
-  const [categoryFilter, setCategoryFilter] =
-    useState<TeacherNotificationCategoryFilter>("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const infinite = useTeacherNotificationsInfinite({
+    enabled: true,
+    tab: filters.activeTab,
+    category: filters.categoryFilter,
+    search: filters.debouncedSearch,
+    initialPage,
+    useWindowScroll: true,
+  });
 
-  const notifications = useTeacherNotificationStore((s) => s.notifications);
-  const markAsRead = useTeacherNotificationStore((s) => s.markAsRead);
-  const markAllAsRead = useTeacherNotificationStore((s) => s.markAllAsRead);
+  const { markIdsAsReadOptimistic, markAllAsReadOptimistic } =
+    useTeacherNotificationActions();
 
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.isRead).length,
-    [notifications]
+  const handleMarkAsRead = useCallback(
+    (id: string) => {
+      void markIdsAsReadOptimistic([id]);
+    },
+    [markIdsAsReadOptimistic]
   );
 
-  const filteredNotifications = useMemo(() => {
-    const keyword = searchQuery.trim().toLowerCase();
-    return notifications.filter((item) => {
-      if (activeTab === "unread" && item.isRead) return false;
-      if (categoryFilter !== "all" && item.category !== categoryFilter) {
-        return false;
-      }
-      if (keyword) {
-        const haystack = `${item.title} ${item.message} ${
-          item.className ?? ""
-        }`.toLowerCase();
-        if (!haystack.includes(keyword)) return false;
-      }
-      return true;
-    });
-  }, [activeTab, categoryFilter, notifications, searchQuery]);
-
-  const hasActiveFilter =
-    activeTab !== "all" ||
-    categoryFilter !== "all" ||
-    searchQuery.trim().length > 0;
-
-  const handleResetFilters = useCallback(() => {
-    setActiveTab("all");
-    setCategoryFilter("all");
-    setSearchQuery("");
-  }, []);
-
   const handleMarkAllAsRead = useCallback(() => {
-    markAllAsRead();
-    toast.success("Đã đánh dấu tất cả thông báo là đã đọc.");
-  }, [markAllAsRead]);
+    void markAllAsReadOptimistic();
+  }, [markAllAsReadOptimistic]);
 
   const handleOpenNotification = useCallback(
     (item: TeacherNotificationItem) => {
       if (!item.isRead) {
-        markAsRead(item.id);
+        void markIdsAsReadOptimistic([item.id]);
       }
       router.push(item.targetUrl);
     },
-    [markAsRead, router]
+    [markIdsAsReadOptimistic, router]
   );
 
   return {
-    activeTab,
-    setActiveTab,
-    categoryFilter,
-    setCategoryFilter,
-    searchQuery,
-    setSearchQuery,
-    totalCount: notifications.length,
+    ...filters,
+    ...infinite,
     unreadCount,
-    filteredNotifications,
-    hasActiveFilter,
-    handleResetFilters,
-    handleMarkAsRead: markAsRead,
+    handleMarkAsRead,
     handleMarkAllAsRead,
     handleOpenNotification,
   };

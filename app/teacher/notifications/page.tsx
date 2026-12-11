@@ -2,11 +2,12 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { requireTeacher } from "@/lib/auth/guard";
 import { TeacherNotificationsPageView } from "@/features/teacher/notifications/components/TeacherNotificationsPageView";
+import { getTeacherNotificationsPageServer } from "@/features/teacher/notifications/services/teacherNotificationServerService";
 
 export const metadata: Metadata = {
   title: "Thông Báo | Góc Giáo Viên",
   description:
-    "Xem tất cả thông báo về bài nộp mới, yêu cầu đổi quà, báo cáo định kỳ và hệ thống",
+    "Xem tất cả thông báo về bài nộp mới, yêu cầu đổi quà, bảng xếp hạng và hệ thống",
 };
 
 function TeacherNotificationsSkeleton() {
@@ -30,8 +31,14 @@ function TeacherNotificationsSkeleton() {
 }
 
 async function TeacherNotificationsContainer() {
-  await requireTeacher();
-  return <TeacherNotificationsPageView />;
+  const session = await requireTeacher();
+  const initialPage = await getTeacherNotificationsPageServer(session.userId, {
+    tab: "all",
+    category: "all",
+    search: "",
+  });
+
+  return <TeacherNotificationsPageView initialPage={initialPage} />;
 }
 
 export default function TeacherNotificationsPage() {
