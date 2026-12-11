@@ -300,6 +300,11 @@ export const CACHE_KEYS = {
     /** Danh sách cấu hình báo cáo định kỳ */
     LIST: "teacher-report-configs",
   },
+
+  // 16. Nhật ký giao dịch xu Heo Đất (Học sinh)
+  COIN_TRANSACTIONS: {
+    STUDENT_HISTORY: "student-coin-transactions-history",
+  },
 } as const;
 
 export type CacheKeysType = typeof CACHE_KEYS;

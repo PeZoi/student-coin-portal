@@ -19,7 +19,7 @@ export interface NavigationItem {
 export const navigationCards: NavigationItem[] = [
   {
     id: "missions",
-    title: "NHIỆM VỤ",
+    title: "BÀI TẬP",
     subtitle: "Làm bài tập & Tích lũy xu",
     iconSrc: "/navigation/mission.webp",
     buttonText: "Vào làm ngay",

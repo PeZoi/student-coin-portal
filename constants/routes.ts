@@ -61,6 +61,8 @@ export const AppRoutes = {
       LOGOUT: "/api/auth/logout",
       LOOKUP: "/api/auth/lookup",
       ME: "/api/auth/me",
+      CHANGE_PASSWORD: "/api/auth/change-password",
+      CHANGE_PIN: "/api/auth/change-pin",
     },
     CLASSES: "/api/classes",
     STUDENT: {
@@ -86,6 +88,7 @@ export const AppRoutes = {
       NOTIFICATIONS: "/api/student/notifications",
       NOTIFICATIONS_READ: "/api/student/notifications/read",
       NOTIFICATIONS_UNREAD_COUNT: "/api/student/notifications/unread-count",
+      COIN_TRANSACTIONS: "/api/student/coin-transactions",
     },
     TEACHER: {
       DASHBOARD: "/api/teacher/dashboard",

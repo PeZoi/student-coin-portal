@@ -66,7 +66,7 @@ const META_BY_TYPE: Record<string, NotificationVisualMeta> = {
   pet_starter_gift: {
     category: "pet",
     badgeLabel: "Quà thú cưng mới",
-    iconKind: "gift",
+    iconKind: "paw",
     iconBgClass: "bg-amber-50 text-amber-600 border-amber-200",
     badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
     ctaLabel: "Xem Túi thú cưng",
@@ -75,7 +75,7 @@ const META_BY_TYPE: Record<string, NotificationVisualMeta> = {
   pet_evolved: {
     category: "pet",
     badgeLabel: "Tiến hóa cấp mới",
-    iconKind: "sparkles",
+    iconKind: "paw",
     iconBgClass: "bg-purple-50 text-purple-600 border-purple-200",
     badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
     ctaLabel: "Ngắm thú cưng",

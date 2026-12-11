@@ -39,7 +39,7 @@ export default function StudentLayout({
       }}
     >
       {/* Student Top Header / Navbar */}
-      <div className="w-full flex-shrink-0 bg-[#0A66D3]/95 backdrop-blur-md border-b border-sky-300/20 shadow-[0_4px_20px_rgba(0,0,0,0.22)] z-30">
+      <div className="w-full flex-shrink-0 bg-[#0A66D3]/95 backdrop-blur-md border-b border-sky-300/20 shadow-[0_4px_20px_rgba(0,0,0,0.22)] z-40">
         <StudentNavbar />
       </div>
 

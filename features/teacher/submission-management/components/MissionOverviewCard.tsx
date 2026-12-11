@@ -234,11 +234,30 @@ export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
           </div>
 
           {/* Chưa nộp */}
-          <div className="px-1.5 sm:px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-center">
-            <div className="text-[11px] font-bold text-slate-500 whitespace-nowrap truncate">
+          <div
+            className={cn(
+              "px-1.5 sm:px-2 py-1.5 rounded-xl border text-center transition-all",
+              unsubmitted > 0
+                ? "bg-red-50 border-red-200 shadow-2xs"
+                : "bg-white border-slate-200"
+            )}
+          >
+            <div
+              className={cn(
+                "text-[11px] font-bold whitespace-nowrap truncate",
+                unsubmitted > 0 ? "text-red-600" : "text-slate-500"
+              )}
+            >
               Chưa nộp
             </div>
-            <div className="text-xs sm:text-sm font-bold text-slate-500 whitespace-nowrap mt-0.5">
+            <div
+              className={cn(
+                "text-xs sm:text-sm whitespace-nowrap mt-0.5",
+                unsubmitted > 0
+                  ? "font-black text-red-600"
+                  : "font-bold text-slate-500"
+              )}
+            >
               {unsubmitted} em
             </div>
           </div>

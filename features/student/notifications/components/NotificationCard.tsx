@@ -12,6 +12,7 @@ import {
   Coins,
   Disc3,
   Gift,
+  PawPrint,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -42,6 +43,8 @@ function renderNotificationIcon(kind: NotificationIconKind) {
       return <Trophy className="w-5 h-5" />;
     case "disc":
       return <Disc3 className="w-5 h-5" />;
+    case "paw":
+      return <PawPrint className="w-5 h-5" />;
     default:
       return <Bell className="w-5 h-5" />;
   }

@@ -111,3 +111,54 @@ export const teacherLoginSchema = z.object({
     .string()
     .min(1, "Thầy cô hãy nhập Mật khẩu nhé!")
 });
+
+/**
+ * Schema Giáo viên / Admin tự đổi mật khẩu cá nhân
+ */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .trim()
+      .min(1, "Vui lòng nhập mật khẩu hiện tại."),
+    newPassword: z
+      .string()
+      .trim()
+      .min(6, "Mật khẩu mới phải có ít nhất 6 ký tự.")
+      .max(100, "Mật khẩu mới không vượt quá 100 ký tự."),
+    confirmNewPassword: z
+      .string()
+      .trim()
+      .min(1, "Vui lòng nhập lại mật khẩu mới."),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "Mật khẩu xác nhận không trùng khớp.",
+    path: ["confirmNewPassword"],
+  });
+
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
+
+/**
+ * Schema Học sinh tự đổi mã PIN 4 số cá nhân
+ */
+export const changePinSchema = z
+  .object({
+    currentPin: z
+      .string()
+      .trim()
+      .regex(/^\d{4}$/, "Mã PIN hiện tại phải gồm đúng 4 chữ số."),
+    newPin: z
+      .string()
+      .trim()
+      .regex(/^\d{4}$/, "Mã PIN mới phải gồm đúng 4 chữ số."),
+    confirmNewPin: z
+      .string()
+      .trim()
+      .min(1, "Bé hãy nhập lại mã PIN mới nhé!"),
+  })
+  .refine((data) => data.newPin === data.confirmNewPin, {
+    message: "Mã PIN xác nhận chưa trùng khớp, bé kiểm tra lại nhé!",
+    path: ["confirmNewPin"],
+  });
+
+export type ChangePinFormValues = z.infer<typeof changePinSchema>;

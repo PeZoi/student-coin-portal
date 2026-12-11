@@ -10,6 +10,7 @@ import {
   Menu,
   LogOut,
   ChevronDown,
+  KeyRound,
   School,
   Search,
   GraduationCap,
@@ -20,6 +21,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { TeacherNotificationBell } from "@/features/teacher/notifications/components/TeacherNotificationBell";
+import { useTeacherAccountMenu } from "@/features/teacher/shell/hooks/useTeacherAccountMenu";
+import { ChangePasswordModal } from "../modals/ChangePasswordModal";
 
 interface TeacherHeaderProps {
   onToggleSidebar: () => void;
@@ -61,6 +64,16 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
   const [isClassDropdownOpen, setIsClassDropdownOpen] = useState(false);
   const [classSearch, setClassSearch] = useState("");
   const classDropdownRef = useRef<HTMLDivElement | null>(null);
+  const {
+    menuRef: accountMenuRef,
+    isMenuOpen: isAccountMenuOpen,
+    openMenu: openAccountMenu,
+    toggleMenu: toggleAccountMenu,
+    closeMenu: closeAccountMenu,
+    isChangePasswordOpen,
+    openChangePasswordModal,
+    closeChangePasswordModal,
+  } = useTeacherAccountMenu();
 
   // Tự động gọi API lấy danh sách lớp học theo phân quyền khi vào trang quản trị
   // Ưu tiên đồng bộ ?classId= từ URL ngay lúc khởi tạo (khi mở link từ Email)
@@ -122,7 +135,8 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
     : "Giáo viên";
 
   return (
-    <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between transition-all">
+    <>
+      <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between transition-all">
       <Suspense fallback={null}>
         <WorkspaceUrlClassSync />
       </Suspense>
@@ -291,69 +305,96 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
         </div>
       </div>
 
-      {/* 2. KHU VỰC Ở GIỮA: Ô tìm kiếm nhanh tinh gọn */}
-      <div className="hidden md:flex items-center">
-        <div className="relative w-56 lg:w-72">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Tìm học sinh, bài tập, lớp..."
-            className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-100/80 hover:bg-slate-100 focus:bg-white text-xs text-slate-800 placeholder-slate-400 border border-transparent focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20 transition-all outline-none"
-          />
-        </div>
-      </div>
-
-      {/* 3. KHU VỰC BÊN PHẢI: Chuông thông báo & Phù hiệu Chức danh */}
+      {/* 2. KHU VỰC BÊN PHẢI: Chuông thông báo & Tài khoản Giáo viên */}
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Popup Chuông thông báo Giáo viên */}
         <TeacherNotificationBell />
 
         <div className="h-6 w-px bg-slate-200 hidden sm:block" />
 
-        {/* Khung Phù hiệu Chức danh & Họ tên Giáo viên */}
-        <div className="flex items-center gap-2.5 pl-2 pr-1.5 py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all">
-          {/* Biểu tượng Phù hiệu Chức danh */}
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-              isAdmin
-                ? "bg-rose-50 text-rose-600 border-rose-200/70"
-                : isSuperTeacher
-                ? "bg-indigo-50 text-indigo-600 border-indigo-200/70"
-                : "bg-blue-50 text-[#0A62D6] border-blue-200/70"
-            }`}
-          >
-            {isAdmin ? (
-              <ShieldCheck className="w-4 h-4" />
-            ) : isSuperTeacher ? (
-              <Sparkles className="w-4 h-4" />
-            ) : (
-              <GraduationCap className="w-4 h-4" />
-            )}
-          </div>
-
-          {/* Họ tên & Chức vụ */}
-          <div className="flex flex-col text-left leading-tight pr-1">
-            <span className="text-xs font-bold text-slate-900 max-w-[140px] truncate">
-              {displayName}
-            </span>
-            <span className="text-[10px] font-semibold text-slate-500 mt-0.5">
-              {roleLabel}
-            </span>
-          </div>
-
-          <div className="h-5 w-px bg-slate-200 hidden sm:block" />
-
-          {/* Nút Đăng xuất */}
+        {/* Dropdown Tài khoản Giáo viên (Hover hoặc Click để mở) */}
+        <div
+          ref={accountMenuRef}
+          onMouseEnter={openAccountMenu}
+          onMouseLeave={closeAccountMenu}
+          className="relative"
+        >
           <button
             type="button"
-            onClick={logout}
-            title="Đăng xuất khỏi tài khoản"
-            className="w-8 h-8 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+            onClick={toggleAccountMenu}
+            aria-expanded={isAccountMenuOpen}
+            className="flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 hover:bg-slate-50/80 transition-all cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
+            {/* Biểu tượng Phù hiệu Chức danh */}
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                isAdmin
+                  ? "bg-rose-50 text-rose-600 border-rose-200/70"
+                  : isSuperTeacher
+                  ? "bg-indigo-50 text-indigo-600 border-indigo-200/70"
+                  : "bg-blue-50 text-[#0A62D6] border-blue-200/70"
+              }`}
+            >
+              {isAdmin ? (
+                <ShieldCheck className="w-4 h-4" />
+              ) : isSuperTeacher ? (
+                <Sparkles className="w-4 h-4" />
+              ) : (
+                <GraduationCap className="w-4 h-4" />
+              )}
+            </div>
+
+            {/* Họ tên & Chức vụ */}
+            <div className="flex flex-col text-left leading-tight">
+              <span className="text-xs font-bold text-slate-900 max-w-[140px] truncate">
+                {displayName}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                {roleLabel}
+              </span>
+            </div>
+
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                isAccountMenuOpen ? "rotate-180" : ""
+              }`}
+            />
           </button>
+
+          {isAccountMenuOpen && (
+            <div className="absolute right-0 top-full pt-1.5 w-52 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={openChangePasswordModal}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0A62D6] transition-colors cursor-pointer"
+                >
+                  <KeyRound className="w-4 h-4 shrink-0" />
+                  <span>Đổi mật khẩu</span>
+                </button>
+                <div className="h-px bg-slate-100 my-1" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeAccountMenu();
+                    logout();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={closeChangePasswordModal}
+      />
+    </>
   );
 }

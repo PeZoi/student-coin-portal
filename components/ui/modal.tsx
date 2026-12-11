@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Trash2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
@@ -59,7 +60,7 @@ export function Modal({
 		return () => document.removeEventListener("keydown", handleKeyDown);
 	}, [isOpen, onClose, disabled]);
 
-	if (!isOpen) return null;
+	if (!isOpen || typeof document === "undefined") return null;
 
 	const handleBackdropClick = () => {
 		if (closeOnBackdrop && !disabled && onClose) {
@@ -67,7 +68,7 @@ export function Modal({
 		}
 	};
 
-	return (
+	return createPortal(
 		<div
 			onClick={handleBackdropClick}
 			className='teacher-portal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-200'
@@ -82,7 +83,8 @@ export function Modal({
 			>
 				{children}
 			</div>
-		</div>
+		</div>,
+		document.body
 	);
 }
 

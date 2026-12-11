@@ -16,6 +16,7 @@ export type NotificationIconKind =
   | "coins"
   | "trophy"
   | "disc"
+  | "paw"
   | "bell";
 
 export interface StudentNotificationItem {
