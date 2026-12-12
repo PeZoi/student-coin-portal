@@ -67,24 +67,23 @@ function LuckyWheelContent({
       <DashboardBackgroundDecor />
 
       {/* ======================================================== */}
-      {/* THANH ĐỈNH: QUAY LẠI (TRÁI) VÀ SỐ DƯ, LỊCH SỬ (PHẢI) */}
+      {/* THANH ĐỈNH: QUAY LẠI (TRÁI), HÀNH ĐỘNG (PHẢI) & BADGE XU */}
       {/* ======================================================== */}
-      <div className="relative z-30 w-full max-w-5xl flex items-center justify-between gap-2 mb-1 sm:mb-2 flex-shrink-0 pt-0.5 px-1 sm:px-2">
+      <div className="relative z-30 w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-1 sm:mb-2 flex-shrink-0 pt-0.5 px-1 sm:px-2">
         {/* Nút Quay lại (Không phát tiếng click) */}
         <Button3D
           href="/student"
           variant="yellow"
           size="sm"
-          className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
+          className="order-1 h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
         >
           <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
           <span>Quay lại</span>
         </Button3D>
 
-        {/* Cụm bên phải: Số dư Heo Đất + Nút Lịch sử */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-nowrap justify-end">
-          {/* Badge Số dư Heo Đất */}
-          <div className="h-8 sm:h-9 flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-full bg-gradient-to-b from-[#FFA238] via-[#FF6A00] to-[#E04F00] border-2 border-white/95 shadow-[0_3px_8px_rgba(224,79,0,0.35),0_1.5px_0_#8F2800,inset_0_1.5px_2px_rgba(255,255,255,0.85),inset_0_-1.5px_2px_rgba(143,40,0,0.4)] select-none flex-shrink-0">
+        {/* Badge Số dư Heo Đất: Xuống dòng căn lề phải trên Mobile, cùng hàng bên phải trên Desktop/iPad */}
+        <div className="order-3 w-full flex justify-end sm:order-2 sm:w-auto sm:ml-auto">
+          <div className="h-8 sm:h-9 flex items-center gap-1.5 px-3 sm:px-3.5 rounded-full bg-gradient-to-b from-[#FFA238] via-[#FF6A00] to-[#E04F00] border-2 border-white/95 shadow-[0_3px_8px_rgba(224,79,0,0.35),0_1.5px_0_#8F2800,inset_0_1.5px_2px_rgba(255,255,255,0.85),inset_0_-1.5px_2px_rgba(143,40,0,0.4)] select-none flex-shrink-0">
             <div className="relative w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 drop-shadow-[0_1.5px_2px_rgba(100,25,0,0.45)]">
               <Image
                 src={WHEEL_ASSETS.COIN}
@@ -97,7 +96,7 @@ function LuckyWheelContent({
               />
             </div>
             <div className="flex items-baseline gap-1 font-heading leading-none">
-              <span className="hidden min-[420px]:inline text-[11px] sm:text-xs font-bold text-amber-100 [text-shadow:0_1px_1.5px_rgba(120,30,0,0.8)]">
+              <span className="text-[11px] sm:text-xs font-bold text-amber-100 [text-shadow:0_1px_1.5px_rgba(120,30,0,0.8)]">
                 Số dư:
               </span>
               <span className="font-heading font-black text-xs sm:text-sm text-white tracking-tight drop-shadow-[0_1.5px_2px_rgba(100,20,0,0.8)]">
@@ -108,7 +107,10 @@ function LuckyWheelContent({
               </span>
             </div>
           </div>
+        </div>
 
+        {/* Nút Hộp quà + Lịch sử */}
+        <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2.5 flex-nowrap justify-end">
           {/* Nút Hộp quà (Mở quà trúng vòng quay) */}
           <Button3D
             variant="purple"

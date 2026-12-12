@@ -73,24 +73,26 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
 
       {/* Main Container - Chiếm trọn không gian vừa vặn trên Desktop */}
       <main className="relative z-10 w-full max-w-4xl h-full flex-1 min-h-0 flex flex-col items-center justify-between">
-        {/* Thanh công cụ đỉnh: Quay lại (Trái) cùng hàng với Chuyển kỳ tháng + Chọn lớp (Staff) + Luật */}
+        {/* Thanh công cụ đỉnh: Mobile tách 2 hàng cân đối, Desktop/iPad xếp 1 hàng gọn đẹp */}
         <div className="flex-shrink-0 mb-2 sm:mb-2.5 flex flex-wrap items-center justify-between gap-2 w-full z-20 relative pt-0.5">
           <Button3D
             href="/student"
             variant="yellow"
             size="sm"
-            className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
+            className="order-1 h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
             <span>Quay lại</span>
           </Button3D>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-2.5 flex-1">
+          <div className="order-3 w-full sm:order-2 sm:w-auto sm:ml-auto">
             <LeaderboardPeriodTabs
               activePeriod={activePeriod}
               onChangePeriod={setActivePeriod}
             />
+          </div>
 
+          <div className="order-2 sm:order-3 flex items-center justify-end gap-2">
             {/* Select lớp hiện cho Teacher / Super-Teacher / Admin */}
             {canSelectClass && (
               <LeaderboardClassFilter
@@ -104,7 +106,7 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
             <button
               type="button"
               onClick={() => setIsRuleModalOpen(true)}
-              className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-full bg-[#0B4899]/80 hover:bg-[#0E54B0] active:scale-95 backdrop-blur-md border border-sky-300/40 shadow-[0_8px_20px_rgba(0,25,75,0.3)] text-xs sm:text-sm font-heading font-black text-sky-100 hover:text-white transition-all"
+              className="cursor-pointer inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-full bg-[#0B4899]/80 hover:bg-[#0E54B0] active:scale-95 backdrop-blur-md border border-sky-300/40 shadow-[0_8px_20px_rgba(0,25,75,0.3)] text-xs sm:text-sm font-heading font-black text-sky-100 hover:text-white transition-all whitespace-nowrap"
             >
               <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 flex-shrink-0" />
               <span>Luật xếp hạng</span>
