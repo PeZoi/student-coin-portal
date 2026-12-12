@@ -50,7 +50,11 @@ interface AuditLogDbRow {
   role: string;
   action: string;
   entity_type: string;
+  entity_id: string | null;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
   description: string;
+  ip_address: string | null;
   created_at: string | null;
 }
 
@@ -391,7 +395,7 @@ export async function getAdminAuditLogsServer(
     let activityQuery = supabase
       .from("audit_logs")
       .select(
-        "id, user_name_snapshot, role, action, entity_type, description, created_at",
+        "id, user_name_snapshot, role, action, entity_type, entity_id, old_values, new_values, description, ip_address, created_at",
         { count: "exact" }
       )
       .order("created_at", { ascending: false });
@@ -440,7 +444,12 @@ export async function getAdminAuditLogsServer(
       actorRole: normalizeRole(row.role),
       actionLabel: row.action,
       scope: mapEntityTypeToScope(row.entity_type),
+      entityType: row.entity_type,
+      entityId: row.entity_id ?? null,
       description: row.description,
+      oldValues: row.old_values ?? null,
+      newValues: row.new_values ?? null,
+      ipAddress: row.ip_address ?? null,
       timestamp: formatDate(row.created_at, "HH:mm dd/MM/yyyy"),
       relativeTime: formatRelativeTimeSafe(row.created_at),
     }));

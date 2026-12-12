@@ -59,6 +59,7 @@ export async function PUT(req: Request) {
       );
     }
 
+    const previousPayload = await getLeaderboardConfigServer();
     const updatedPayload = await updateLeaderboardConfigServer(
       parsed.data,
       auth.session.userId
@@ -70,6 +71,7 @@ export async function PUT(req: Request) {
       action: "Cập nhật cấu hình Bảng xếp hạng",
       entityType: "monthly_reward_configs",
       description: "Cập nhật cấu hình thời gian chốt sổ và mức thưởng xu Bảng xếp hạng.",
+      oldValues: previousPayload as unknown as Record<string, unknown>,
       newValues: parsed.data as unknown as Record<string, unknown>,
       req,
     });

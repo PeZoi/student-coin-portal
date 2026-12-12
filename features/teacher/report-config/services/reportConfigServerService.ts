@@ -284,6 +284,32 @@ export async function toggleReportConfigEnabledServer(
   return toPublicRule(mapRowToRule(data as ReportConfigDbRow));
 }
 
+export async function getReportConfigAuditSnapshotServer(
+  id: string
+): Promise<Record<string, unknown> | null> {
+  const { data } = await supabase
+    .from("report_email_configs")
+    .select(
+      "report_name, emails, class_ids, section, frequency, days_of_week, days_of_month, include_last_day_of_month, send_hour, enabled"
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!data) return null;
+  return {
+    reportName: data.report_name,
+    emails: Array.isArray(data.emails) ? data.emails : [],
+    classIds: Array.isArray(data.class_ids) ? data.class_ids : [],
+    section: data.section,
+    frequency: data.frequency,
+    daysOfWeek: Array.isArray(data.days_of_week) ? data.days_of_week : [],
+    daysOfMonth: Array.isArray(data.days_of_month) ? data.days_of_month : [],
+    includeLastDayOfMonth: Boolean(data.include_last_day_of_month),
+    sendHour: data.send_hour,
+    enabled: data.enabled,
+  };
+}
+
 export async function deleteReportConfigServer(id: string): Promise<void> {
   const { error } = await supabase
     .from("report_email_configs")

@@ -70,7 +70,8 @@ export async function POST(req: Request) {
           action: "Khôi phục hàng loạt lớp học",
           entityType: "classes",
           description: `Khôi phục hàng loạt ${count} lớp học từ thùng rác.`,
-          newValues: { action: "restore", count },
+          oldValues: { is_deleted: true },
+          newValues: { action: "restore", is_deleted: false, count },
           req,
         });
       }
@@ -169,6 +170,7 @@ export async function POST(req: Request) {
           action: "Xóa vĩnh viễn hàng loạt lớp học",
           entityType: "classes",
           description: `Xóa vĩnh viễn hàng loạt ${count} lớp học khỏi hệ thống.`,
+          oldValues: { is_deleted: true },
           newValues: { action: "delete_permanent", count },
           req,
         });
@@ -205,7 +207,8 @@ export async function POST(req: Request) {
           action: "Kích hoạt hàng loạt lớp học",
           entityType: "classes",
           description: `Kích hoạt hàng loạt ${count} lớp học.`,
-          newValues: { action: "activate", count },
+          oldValues: { is_active: false },
+          newValues: { action: "activate", is_active: true, count },
           req,
         });
       }
@@ -241,7 +244,8 @@ export async function POST(req: Request) {
           action: "Tạm ẩn hàng loạt lớp học",
           entityType: "classes",
           description: `Chuyển hàng loạt ${count} lớp học sang trạng thái tạm ẩn.`,
-          newValues: { action: "deactivate", count },
+          oldValues: { is_active: true },
+          newValues: { action: "deactivate", is_active: false, count },
           req,
         });
       }
@@ -291,7 +295,8 @@ export async function POST(req: Request) {
           action: "Xóa mềm hàng loạt lớp học",
           entityType: "classes",
           description: `Chuyển hàng loạt ${count} lớp học vào thùng rác.`,
-          newValues: { action: "delete_soft", count },
+          oldValues: { is_deleted: false },
+          newValues: { action: "delete_soft", is_deleted: true, count },
           req,
         });
       }

@@ -180,11 +180,15 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       description: `Cập nhật tài khoản "${updatedUser.full_name}" (Vai trò: ${updatedUser.role}, Trạng thái: ${updatedUser.is_active ? "Hoạt động" : "Tạm khóa"}).`,
       oldValues: {
         full_name: existingUser.full_name,
+        phone_zalo: existingUser.phone_zalo,
+        email: existingUser.email,
         role: existingUser.role,
         is_active: existingUser.is_active,
       },
       newValues: {
         full_name: updatedUser.full_name,
+        phone_zalo: updatedUser.phone_zalo,
+        email: updatedUser.email,
         role: updatedUser.role,
         is_active: updatedUser.is_active,
       },

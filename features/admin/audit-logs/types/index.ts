@@ -48,7 +48,12 @@ export interface ActivityLogItem {
   actorRole: LogUserRole;
   actionLabel: string;
   scope: ActivityScope;
+  entityType: string;
+  entityId: string | null;
   description: string;
+  oldValues: Record<string, unknown> | null;
+  newValues: Record<string, unknown> | null;
+  ipAddress: string | null;
   timestamp: string;
   relativeTime: string;
 }

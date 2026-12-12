@@ -64,18 +64,33 @@ export async function PUT(req: Request) {
       );
     }
 
+    const previousPayload = await getAdminSystemSettingsServer();
     const updatedPayload = await updateAdminSystemSettingsServer(
       parsed.data,
       auth.session.userId
     );
+
+    const updatedKeys = Object.keys(parsed.data) as Array<
+      keyof typeof parsed.data
+    >;
+    const oldSections: Record<string, unknown> = {};
+    const newSections: Record<string, unknown> = {};
+
+    for (const key of updatedKeys) {
+      const prevVal = previousPayload[key as keyof typeof previousPayload];
+      const nextVal = updatedPayload[key as keyof typeof updatedPayload];
+      if (prevVal !== undefined) oldSections[key] = prevVal;
+      if (nextVal !== undefined) newSections[key] = nextVal;
+    }
 
     scheduleAuditLog({
       userId: auth.session.userId,
       role: auth.session.role,
       action: "Cập nhật cài đặt hệ thống",
       entityType: "system_settings",
-      description: `Cập nhật cấu hình hệ thống (${Object.keys(parsed.data).join(", ")}).`,
-      newValues: { updated_sections: Object.keys(parsed.data) },
+      description: `Cập nhật cấu hình hệ thống (${updatedKeys.join(", ")}).`,
+      oldValues: oldSections,
+      newValues: newSections,
       req,
     });
 

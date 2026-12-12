@@ -177,6 +177,12 @@ export async function PUT(req: Request) {
 
     const newSettingValue = validation.data;
 
+    const { data: existingSetting } = await supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", WHEEL_CONSTANTS.SYSTEM_SETTING_KEY)
+      .maybeSingle();
+
     const { error } = await supabase
       .from("system_settings")
       .upsert(
@@ -203,6 +209,10 @@ export async function PUT(req: Request) {
       action: "Cập nhật thiết lập vòng quay",
       entityType: "wheel_configs",
       description: `Cập nhật thiết lập kinh tế vòng quay (chi phí: ${newSettingValue.spin_cost} xu/lượt, bảo trì: ${newSettingValue.is_maintenance ? "Bật" : "Tắt"}).`,
+      oldValues:
+        existingSetting?.value && typeof existingSetting.value === "object"
+          ? (existingSetting.value as Record<string, unknown>)
+          : null,
       newValues: newSettingValue as unknown as Record<string, unknown>,
       req,
     });

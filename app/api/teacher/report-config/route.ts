@@ -71,6 +71,8 @@ export async function POST(req: Request) {
       description: `Tạo lịch gửi báo cáo tự động "${created.reportName}" (${created.emails.length} email, ${created.classIds.length} lớp).`,
       newValues: {
         reportName: created.reportName,
+        emails: created.emails,
+        classIds: created.classIds,
         section: created.section,
         frequency: created.frequency,
         sendHour: created.sendHour,

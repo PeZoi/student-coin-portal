@@ -93,6 +93,11 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       entityType: "cron_jobs",
       entityId: String(jobId),
       description: `Cập nhật cấu hình Cronjob #${jobId}${parsed.data.title ? ` ("${parsed.data.title}")` : ""}.`,
+      oldValues:
+        typeof parsed.data.enabled === "boolean" &&
+        Object.keys(parsed.data).length === 1
+          ? { enabled: !parsed.data.enabled }
+          : null,
       newValues: parsed.data as unknown as Record<string, unknown>,
       req,
     });

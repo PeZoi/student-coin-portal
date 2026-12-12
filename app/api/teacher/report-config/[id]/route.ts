@@ -5,6 +5,7 @@ import {
 } from "@/features/teacher/report-config/schemas/reportConfigSchema";
 import {
   deleteReportConfigServer,
+  getReportConfigAuditSnapshotServer,
   toggleReportConfigEnabledServer,
   updateReportConfigServer,
 } from "@/features/teacher/report-config/services/reportConfigServerService";
@@ -70,6 +71,7 @@ export async function PATCH(req: Request, context: RouteContext) {
         entityType: "report_email_configs",
         entityId: id,
         description: `${updated.enabled ? "Bật" : "Tạm tắt"} lịch gửi báo cáo "${updated.reportName}".`,
+        oldValues: { enabled: !updated.enabled },
         newValues: { enabled: updated.enabled },
         req,
       });
@@ -91,6 +93,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       );
     }
 
+    const previousSnapshot = await getReportConfigAuditSnapshotServer(id);
     const updated = await updateReportConfigServer(id, parsed.data);
 
     scheduleAuditLog({
@@ -100,10 +103,16 @@ export async function PATCH(req: Request, context: RouteContext) {
       entityType: "report_email_configs",
       entityId: id,
       description: `Cập nhật cấu hình báo cáo "${updated.reportName}" (${updated.emails.length} email, ${updated.classIds.length} lớp).`,
+      oldValues: previousSnapshot,
       newValues: {
         reportName: updated.reportName,
+        emails: updated.emails,
+        classIds: updated.classIds,
         section: updated.section,
         frequency: updated.frequency,
+        daysOfWeek: updated.daysOfWeek,
+        daysOfMonth: updated.daysOfMonth,
+        includeLastDayOfMonth: updated.includeLastDayOfMonth,
         sendHour: updated.sendHour,
         enabled: updated.enabled,
       },
@@ -143,7 +152,13 @@ export async function DELETE(req: Request, context: RouteContext) {
       return apiError("Thiếu mã cấu hình báo cáo.", HttpStatus.BAD_REQUEST);
     }
 
+    const previousSnapshot = await getReportConfigAuditSnapshotServer(id);
     await deleteReportConfigServer(id);
+
+    const deletedName =
+      typeof previousSnapshot?.reportName === "string"
+        ? previousSnapshot.reportName
+        : id;
 
     scheduleAuditLog({
       userId: auth.session.userId,
@@ -151,7 +166,8 @@ export async function DELETE(req: Request, context: RouteContext) {
       action: "Xóa cấu hình báo cáo email",
       entityType: "report_email_configs",
       entityId: id,
-      description: `Xóa cấu hình báo cáo email (ID: ${id}).`,
+      description: `Xóa cấu hình báo cáo email "${deletedName}".`,
+      oldValues: previousSnapshot,
       req,
     });
 

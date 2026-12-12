@@ -71,7 +71,8 @@ export async function POST(req: Request) {
           action: "Mở khóa hàng loạt nhân sự",
           entityType: "users",
           description: `Mở khóa/kích hoạt hàng loạt ${count} tài khoản nhân sự.`,
-          newValues: { action: "activate", count },
+          oldValues: { is_active: false },
+          newValues: { action: "activate", is_active: true, count },
           req,
         });
       }
@@ -107,7 +108,8 @@ export async function POST(req: Request) {
           action: "Tạm khóa hàng loạt nhân sự",
           entityType: "users",
           description: `Tạm khóa hàng loạt ${count} tài khoản nhân sự.`,
-          newValues: { action: "deactivate", count },
+          oldValues: { is_active: true },
+          newValues: { action: "deactivate", is_active: false, count },
           req,
         });
       }
@@ -157,7 +159,8 @@ export async function POST(req: Request) {
           action: "Xóa mềm hàng loạt nhân sự",
           entityType: "users",
           description: `Chuyển hàng loạt ${count} tài khoản nhân sự vào thùng rác.`,
-          newValues: { action: "delete_soft", count },
+          oldValues: { is_deleted: false },
+          newValues: { action: "delete_soft", is_deleted: true, count },
           req,
         });
       }
@@ -205,7 +208,8 @@ export async function POST(req: Request) {
           action: "Khôi phục hàng loạt nhân sự",
           entityType: "users",
           description: `Khôi phục hàng loạt ${count} tài khoản nhân sự từ thùng rác.`,
-          newValues: { action: "restore", count },
+          oldValues: { is_deleted: true },
+          newValues: { action: "restore", is_deleted: false, count },
           req,
         });
       }
@@ -275,6 +279,7 @@ export async function POST(req: Request) {
           action: "Xóa vĩnh viễn hàng loạt nhân sự",
           entityType: "users",
           description: `Xóa vĩnh viễn hàng loạt ${count} tài khoản nhân sự khỏi hệ thống.`,
+          oldValues: { is_deleted: true },
           newValues: { action: "delete_permanent", count },
           req,
         });
