@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants/http";
 import { UserRole } from "@/constants/auth";
@@ -160,6 +161,18 @@ export async function POST(req: Request, { params }: RouteParams) {
         console.warn("Cảnh báo gửi thông báo từ chối:", notifError.message);
       }
 
+      scheduleAuditLog({
+        userId: session.userId,
+        role: session.role,
+        action: "Từ chối đơn quà vòng quay",
+        entityType: "monthly_exchange_requests",
+        entityId: id,
+        description: `Từ chối đơn quà vòng quay của "${studentName}" (hoàn 1 hộp quà). Lý do: ${reason}.`,
+        oldValues: { status: ExchangeRequestStatus.PENDING },
+        newValues: { status: ExchangeRequestStatus.REJECTED, reason },
+        req,
+      });
+
       return apiSuccess(
         {
           id,
@@ -244,6 +257,18 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (notifError) {
       console.warn("Cảnh báo gửi thông báo từ chối:", notifError.message);
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Từ chối đơn đổi quà",
+      entityType: "monthly_exchange_requests",
+      entityId: id,
+      description: `Từ chối đơn đổi quà của "${studentName}" và hoàn ${refundCoins.toLocaleString("vi-VN")} xu. Lý do: ${reason}.`,
+      oldValues: { status: ExchangeRequestStatus.PENDING },
+      newValues: { status: ExchangeRequestStatus.REJECTED, refunded_coins: refundCoins, reason },
+      req,
+    });
 
     return apiSuccess(
       {

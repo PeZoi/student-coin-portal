@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { resetTeacherPasswordSchema } from "@/features/teacher/teacher-management/schemas/teacherSchemas";
@@ -69,6 +70,16 @@ export async function POST(req: Request, { params }: RouteParams) {
       );
       return apiError("Không thể đặt lại mật khẩu. Vui lòng thử lại sau.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Reset mật khẩu nhân sự",
+      entityType: "users",
+      entityId: id,
+      description: `Đặt lại mật khẩu và mở khóa tài khoản cho giáo viên "${targetUser.full_name}" (@${targetUser.username}).`,
+      req,
+    });
 
     return apiSuccess(
       { id },

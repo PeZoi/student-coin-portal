@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -136,6 +137,18 @@ export async function POST(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi khôi phục giáo viên trong Supabase:", restoreError?.message);
       return apiError("Không thể khôi phục tài khoản giáo viên. Vui lòng thử lại sau.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Khôi phục nhân sự",
+      entityType: "users",
+      entityId: restoredUser.id,
+      description: `Khôi phục tài khoản nhân sự "${restoredUser.full_name}" từ thùng rác.`,
+      oldValues: { is_deleted: true },
+      newValues: { is_deleted: false, is_active: true },
+      req,
+    });
 
     return apiSuccess(
       { id: restoredUser.id, full_name: restoredUser.full_name },

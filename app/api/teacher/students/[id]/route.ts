@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, StudentMissionStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -156,6 +157,26 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       created_at: formatDate(updatedStudent.created_at, "dd/MM/yyyy", ""),
     };
 
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Cập nhật học sinh",
+      entityType: "users",
+      entityId: id,
+      description: `Cập nhật hồ sơ học sinh "${updatedStudent.full_name}" (Lớp: ${className}).`,
+      oldValues: {
+        full_name: existingStudent.full_name,
+        phone_zalo: existingStudent.phone_zalo,
+        class_id: existingStudent.class_id,
+      },
+      newValues: {
+        full_name: updatedStudent.full_name,
+        phone_zalo: updatedStudent.phone_zalo,
+        class_id: updatedStudent.class_id,
+      },
+      req,
+    });
+
     return apiSuccess<StudentItem>(
       resultItem,
       `Đã cập nhật thông tin học sinh "${updatedStudent.full_name}" thành công!`
@@ -241,6 +262,17 @@ export async function DELETE(req: Request, { params }: RouteParams) {
         return apiError("Không thể xóa vĩnh viễn hồ sơ học sinh. Vui lòng thử lại.");
       }
 
+      scheduleAuditLog({
+        userId: session.userId,
+        role: session.role,
+        action: "Xóa vĩnh viễn học sinh",
+        entityType: "users",
+        entityId: id,
+        description: `Xóa vĩnh viễn hồ sơ học sinh "${targetStudent.full_name}" khỏi hệ thống.`,
+        oldValues: { full_name: targetStudent.full_name, is_deleted: true },
+        req,
+      });
+
       return apiSuccess(
         { id, permanent: true },
         `Đã xóa vĩnh viễn hồ sơ học sinh "${targetStudent.full_name}" khỏi hệ thống!`
@@ -274,6 +306,18 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi xóa mềm học sinh:", softDeleteError.message);
       return apiError("Không thể chuyển học sinh vào thùng rác. Vui lòng thử lại.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Xóa mềm học sinh",
+      entityType: "users",
+      entityId: id,
+      description: `Chuyển hồ sơ học sinh "${targetStudent.full_name}" vào thùng rác.`,
+      oldValues: { full_name: targetStudent.full_name, is_deleted: false },
+      newValues: { is_deleted: true, is_active: false },
+      req,
+    });
 
     return apiSuccess(
       { id, permanent: false },

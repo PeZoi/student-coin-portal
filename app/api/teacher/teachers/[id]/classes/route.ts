@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase/db";
 import { notifyTeacherClassAssigned } from "@/lib/notifications/teacherNotificationDispatcher";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { assignTeacherClassesSchema } from "@/features/teacher/teacher-management/schemas/teacherSchemas";
@@ -146,6 +147,18 @@ export async function PUT(req: Request, { params }: RouteParams) {
         });
       });
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Phân công lớp cho giáo viên",
+      entityType: "teacher_classes",
+      entityId: teacherId,
+      description: `Cập nhật lớp phụ trách cho "${teacherRecord.full_name}": ${assignedClassNames.length > 0 ? assignedClassNames.join(", ") : "Chưa phân công lớp"}.`,
+      oldValues: { class_ids: currentClassIds },
+      newValues: { class_ids: uniqueClassIds },
+      req,
+    });
 
     return apiSuccess(
       {

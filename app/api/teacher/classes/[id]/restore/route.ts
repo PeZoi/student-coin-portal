@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -95,6 +96,18 @@ export async function POST(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi khôi phục lớp học:", restoreError?.message);
       return apiError("Không thể khôi phục lớp học. Vui lòng thử lại sau.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Khôi phục lớp học",
+      entityType: "classes",
+      entityId: restoredClass.id,
+      description: `Khôi phục lớp học "${restoredClass.class_name}" từ thùng rác.`,
+      oldValues: { is_deleted: true },
+      newValues: { is_deleted: false, is_active: true },
+      req,
+    });
 
     return apiSuccess(
       { id: restoredClass.id, class_name: restoredClass.class_name },

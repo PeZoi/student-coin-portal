@@ -1,4 +1,5 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import { HttpStatus, UserRole } from "@/constants";
 import { systemSettingsUpdateSchema } from "@/features/admin/system-settings/schemas/systemSettingsSchema";
@@ -67,6 +68,16 @@ export async function PUT(req: Request) {
       parsed.data,
       auth.session.userId
     );
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Cập nhật cài đặt hệ thống",
+      entityType: "system_settings",
+      description: `Cập nhật cấu hình hệ thống (${Object.keys(parsed.data).join(", ")}).`,
+      newValues: { updated_sections: Object.keys(parsed.data) },
+      req,
+    });
 
     return apiSuccess(updatedPayload, "Đã lưu cài đặt hệ thống thành công.");
   } catch (err: unknown) {

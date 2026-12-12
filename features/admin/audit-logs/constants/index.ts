@@ -78,10 +78,23 @@ export const SCOPE_TO_ENTITY_TYPES: Record<
   wheel_rewards: [
     "wheel_prizes",
     "wheel_spins",
+    "wheel_configs",
     "monthly_exchange_requests",
+    "coin_transactions",
+    "monthly_leaderboard",
+    "monthly_reward_configs",
+    "exchange_configs",
     "rewards",
   ],
-  system_settings: ["system_settings", "settings"],
+  system_settings: [
+    "system_settings",
+    "settings",
+    "data_retention_configs",
+    "ai_system_configs",
+    "ai_prompt_templates",
+    "report_email_configs",
+    "cron_jobs",
+  ],
 };
 
 export function mapEntityTypeToScope(entityType: string): ActivityScope {

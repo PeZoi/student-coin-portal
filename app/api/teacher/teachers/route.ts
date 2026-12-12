@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode } from "@/constants";
 import { getAvailableTeachersServer } from "@/features/teacher/class-management/services/classServerService";
@@ -181,6 +182,21 @@ export async function POST(req: Request) {
       last_login_at: null,
       created_at: formattedDate,
     };
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Tạo tài khoản nhân sự",
+      entityType: "users",
+      entityId: createdUser.id,
+      description: `Tạo tài khoản "${createdUser.full_name}" (${createdUser.username}, vai trò: ${createdUser.role}).`,
+      newValues: {
+        full_name: createdUser.full_name,
+        username: createdUser.username,
+        role: createdUser.role,
+      },
+      req,
+    });
 
     return apiSuccess(
       responseItem,

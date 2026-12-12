@@ -2,6 +2,7 @@ import { HttpStatus } from "@/constants";
 import { changePasswordSchema } from "@/features/shared/auth/schemas/authSchemas";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { supabase } from "@/lib/supabase/db";
 
@@ -67,6 +68,16 @@ export async function POST(req: Request) {
         HttpStatus.INTERNAL_SERVER_ERROR
       );
     }
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Đổi mật khẩu",
+      entityType: "users",
+      entityId: auth.session.userId,
+      description: "Tự đổi mật khẩu đăng nhập tài khoản.",
+      req,
+    });
 
     return apiSuccess({ changed: true }, "Đổi mật khẩu thành công!");
   } catch (err: unknown) {

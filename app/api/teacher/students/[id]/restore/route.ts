@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -68,6 +69,18 @@ export async function POST(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi khôi phục học sinh:", restoreError.message);
       return apiError("Không thể khôi phục hồ sơ học sinh. Vui lòng thử lại.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Khôi phục học sinh",
+      entityType: "users",
+      entityId: id,
+      description: `Khôi phục hồ sơ học sinh "${targetStudent.full_name}" từ thùng rác.`,
+      oldValues: { is_deleted: true },
+      newValues: { is_deleted: false, is_active: true },
+      req,
+    });
 
     return apiSuccess(
       { id, is_deleted: false, is_active: true },

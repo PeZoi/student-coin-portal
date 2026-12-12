@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { assignTeachersSchema } from "@/features/teacher/class-management/schemas/classSchemas";
@@ -123,6 +124,18 @@ export async function PUT(req: Request, { params }: RouteParams) {
     }
 
     const assignedTeacherNames = teachersData.map((t) => t.full_name);
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Phân công giáo viên cho lớp",
+      entityType: "teacher_classes",
+      entityId: classId,
+      description: `Cập nhật giáo viên phụ trách lớp "${classRecord.class_name}": ${assignedTeacherNames.length > 0 ? assignedTeacherNames.join(", ") : "Không có giáo viên"}.`,
+      oldValues: { teacher_ids: currentTeacherIds },
+      newValues: { teacher_ids: uniqueTeacherIds },
+      req,
+    });
 
     return apiSuccess(
       {

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants/http";
 import { UserRole } from "@/constants/auth";
@@ -135,6 +136,18 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (notifError) {
       console.warn("Cảnh báo gửi thông báo cho học sinh:", notifError.message);
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Duyệt đơn đổi quà",
+      entityType: "monthly_exchange_requests",
+      entityId: id,
+      description: `Duyệt đơn đổi ${rewardDescription} cho học sinh "${studentName}" (${requestRecord.coins_to_exchange.toLocaleString("vi-VN")} xu).`,
+      oldValues: { status: ExchangeRequestStatus.PENDING },
+      newValues: { status: ExchangeRequestStatus.COMPLETED },
+      req,
+    });
 
     return apiSuccess(
       {

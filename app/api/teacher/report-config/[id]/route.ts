@@ -9,6 +9,7 @@ import {
   updateReportConfigServer,
 } from "@/features/teacher/report-config/services/reportConfigServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import { asRecord } from "@/lib/utils";
 
@@ -59,6 +60,20 @@ export async function PATCH(req: Request, context: RouteContext) {
         id,
         toggleParsed.data.enabled
       );
+
+      scheduleAuditLog({
+        userId: auth.session.userId,
+        role: auth.session.role,
+        action: updated.enabled
+          ? "Bật lịch báo cáo email"
+          : "Tắt lịch báo cáo email",
+        entityType: "report_email_configs",
+        entityId: id,
+        description: `${updated.enabled ? "Bật" : "Tạm tắt"} lịch gửi báo cáo "${updated.reportName}".`,
+        newValues: { enabled: updated.enabled },
+        req,
+      });
+
       return apiSuccess(
         updated,
         updated.enabled
@@ -77,6 +92,24 @@ export async function PATCH(req: Request, context: RouteContext) {
     }
 
     const updated = await updateReportConfigServer(id, parsed.data);
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Cập nhật cấu hình báo cáo email",
+      entityType: "report_email_configs",
+      entityId: id,
+      description: `Cập nhật cấu hình báo cáo "${updated.reportName}" (${updated.emails.length} email, ${updated.classIds.length} lớp).`,
+      newValues: {
+        reportName: updated.reportName,
+        section: updated.section,
+        frequency: updated.frequency,
+        sendHour: updated.sendHour,
+        enabled: updated.enabled,
+      },
+      req,
+    });
+
     return apiSuccess(
       updated,
       `Đã cập nhật cấu hình báo cáo "${updated.reportName}".`
@@ -111,6 +144,17 @@ export async function DELETE(req: Request, context: RouteContext) {
     }
 
     await deleteReportConfigServer(id);
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Xóa cấu hình báo cáo email",
+      entityType: "report_email_configs",
+      entityId: id,
+      description: `Xóa cấu hình báo cáo email (ID: ${id}).`,
+      req,
+    });
+
     return apiSuccess({ deletedId: id }, "Đã xóa cấu hình báo cáo thành công.");
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));

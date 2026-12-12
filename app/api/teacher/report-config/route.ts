@@ -5,6 +5,7 @@ import {
   getReportConfigsServer,
 } from "@/features/teacher/report-config/services/reportConfigServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 
 const REPORT_CONFIG_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
@@ -60,6 +61,24 @@ export async function POST(req: Request) {
     }
 
     const created = await createReportConfigServer(auth.session, parsed.data);
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Tạo cấu hình báo cáo email",
+      entityType: "report_email_configs",
+      entityId: created.id,
+      description: `Tạo lịch gửi báo cáo tự động "${created.reportName}" (${created.emails.length} email, ${created.classIds.length} lớp).`,
+      newValues: {
+        reportName: created.reportName,
+        section: created.section,
+        frequency: created.frequency,
+        sendHour: created.sendHour,
+        enabled: created.enabled,
+      },
+      req,
+    });
+
     return apiSuccess(
       created,
       `Đã tạo cấu hình báo cáo "${created.reportName}".`,

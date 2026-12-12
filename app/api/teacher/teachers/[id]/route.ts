@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -167,6 +168,29 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return apiError("Không thể cập nhật thông tin giáo viên. Vui lòng thử lại.");
     }
 
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action:
+        role !== undefined && role !== existingUser.role
+          ? "Cập nhật & phân quyền nhân sự"
+          : "Cập nhật nhân sự",
+      entityType: "users",
+      entityId: id,
+      description: `Cập nhật tài khoản "${updatedUser.full_name}" (Vai trò: ${updatedUser.role}, Trạng thái: ${updatedUser.is_active ? "Hoạt động" : "Tạm khóa"}).`,
+      oldValues: {
+        full_name: existingUser.full_name,
+        role: existingUser.role,
+        is_active: existingUser.is_active,
+      },
+      newValues: {
+        full_name: updatedUser.full_name,
+        role: updatedUser.role,
+        is_active: updatedUser.is_active,
+      },
+      req,
+    });
+
     return apiSuccess(
       updatedUser,
       "Cập nhật thông tin giáo viên thành công!"
@@ -274,6 +298,17 @@ export async function DELETE(req: Request, { params }: RouteParams) {
         return apiError("Không thể xóa vĩnh viễn tài khoản. Vui lòng thử lại.");
       }
 
+      scheduleAuditLog({
+        userId: session.userId,
+        role: session.role,
+        action: "Xóa vĩnh viễn nhân sự",
+        entityType: "users",
+        entityId: id,
+        description: `Xóa vĩnh viễn tài khoản "${targetUser.full_name}" (${targetUser.role}) khỏi hệ thống.`,
+        oldValues: { full_name: targetUser.full_name, role: targetUser.role },
+        req,
+      });
+
       return apiSuccess(
         { id, permanent: true },
         `Đã xóa vĩnh viễn tài khoản "${targetUser.full_name}" khỏi hệ thống!`
@@ -307,6 +342,18 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi xóa mềm giáo viên:", softDeleteError.message);
       return apiError("Không thể xóa tài khoản giáo viên. Vui lòng thử lại.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Xóa mềm nhân sự",
+      entityType: "users",
+      entityId: id,
+      description: `Chuyển tài khoản "${targetUser.full_name}" (${targetUser.role}) vào thùng rác.`,
+      oldValues: { is_deleted: false },
+      newValues: { is_deleted: true, is_active: false },
+      req,
+    });
 
     return apiSuccess(
       { id, permanent: false },

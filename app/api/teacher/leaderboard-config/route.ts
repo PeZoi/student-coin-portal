@@ -1,4 +1,5 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import { HttpStatus, UserRole } from "@/constants";
 import { leaderboardConfigSchema } from "@/features/teacher/leaderboard-config/schemas/leaderboardConfigSchema";
@@ -62,6 +63,16 @@ export async function PUT(req: Request) {
       parsed.data,
       auth.session.userId
     );
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Cập nhật cấu hình Bảng xếp hạng",
+      entityType: "monthly_reward_configs",
+      description: "Cập nhật cấu hình thời gian chốt sổ và mức thưởng xu Bảng xếp hạng.",
+      newValues: parsed.data as unknown as Record<string, unknown>,
+      req,
+    });
 
     return apiSuccess(
       updatedPayload,

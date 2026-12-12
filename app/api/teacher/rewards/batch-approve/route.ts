@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants/http";
 import { UserRole } from "@/constants/auth";
@@ -163,6 +164,16 @@ export async function POST(req: Request) {
         console.warn("Cảnh báo gửi thông báo hàng loạt:", notifError.message);
       }
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Duyệt hàng loạt đơn đổi quà",
+      entityType: "monthly_exchange_requests",
+      description: `Duyệt hàng loạt ${validIds.length} đơn đổi quà Heo Đất.`,
+      newValues: { approved_count: validIds.length, approved_ids: validIds },
+      req,
+    });
 
     return apiSuccess(
       {

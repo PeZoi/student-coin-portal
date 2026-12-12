@@ -1,5 +1,6 @@
 import { HttpStatus, UserRole } from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import {
   deleteCronJobOnOrg,
@@ -85,6 +86,17 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     const orgPayload = mapPatchInputToOrgPayload(parsed.data);
     await updateCronJobOnOrg(jobId, orgPayload);
 
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Cập nhật Cronjob",
+      entityType: "cron_jobs",
+      entityId: String(jobId),
+      description: `Cập nhật cấu hình Cronjob #${jobId}${parsed.data.title ? ` ("${parsed.data.title}")` : ""}.`,
+      newValues: parsed.data as unknown as Record<string, unknown>,
+      req,
+    });
+
     return apiSuccess({ jobId }, "Đã cập nhật cấu hình Cronjob thành công.");
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
@@ -116,6 +128,17 @@ export async function DELETE(req: Request, { params }: RouteParams) {
     }
 
     await deleteCronJobOnOrg(jobId);
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Xóa Cronjob",
+      entityType: "cron_jobs",
+      entityId: String(jobId),
+      description: `Xóa Cronjob #${jobId} khỏi cron-job.org.`,
+      req,
+    });
+
     return apiSuccess({ jobId }, "Đã xóa Cronjob thành công.");
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));

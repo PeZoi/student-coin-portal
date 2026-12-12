@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode, StudentMissionStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -92,6 +93,24 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi cập nhật lớp học tại Supabase:", updateError?.message);
       return apiError("Không thể cập nhật thông tin lớp học. Vui lòng thử lại sau.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Cập nhật lớp học",
+      entityType: "classes",
+      entityId: id,
+      description: `Cập nhật lớp học "${updatedClass.class_name}" (Trạng thái: ${updatedClass.is_active ? "Hoạt động" : "Tạm ẩn"}).`,
+      oldValues: {
+        class_name: existingClass.class_name,
+        is_active: existingClass.is_active,
+      },
+      newValues: {
+        class_name: updatedClass.class_name,
+        is_active: updatedClass.is_active,
+      },
+      req,
+    });
 
     return apiSuccess(updatedClass, "Cập nhật thông tin lớp học thành công!");
   } catch (err: unknown) {
@@ -226,6 +245,17 @@ export async function DELETE(req: Request, { params }: RouteParams) {
         return apiError("Không thể xóa vĩnh viễn lớp học. Vui lòng thử lại sau.");
       }
 
+      scheduleAuditLog({
+        userId: session.userId,
+        role: session.role,
+        action: "Xóa vĩnh viễn lớp học",
+        entityType: "classes",
+        entityId: id,
+        description: `Xóa vĩnh viễn lớp học "${targetClass.class_name}" khỏi hệ thống.`,
+        oldValues: { class_name: targetClass.class_name },
+        req,
+      });
+
       return apiSuccess(
         { id, permanent: true },
         `Đã xóa vĩnh viễn lớp học "${targetClass.class_name}" khỏi hệ thống!`
@@ -259,6 +289,18 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi chuyển lớp học vào thùng rác:", deleteError.message);
       return apiError("Không thể xóa lớp học. Vui lòng thử lại sau.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Xóa mềm lớp học",
+      entityType: "classes",
+      entityId: id,
+      description: `Chuyển lớp học "${targetClass.class_name}" vào thùng rác.`,
+      oldValues: { is_deleted: false },
+      newValues: { is_deleted: true, is_active: false },
+      req,
+    });
 
     return apiSuccess({ id, permanent: false }, `Đã chuyển lớp học "${targetClass.class_name}" vào thùng rác!`);
   } catch (err: unknown) {

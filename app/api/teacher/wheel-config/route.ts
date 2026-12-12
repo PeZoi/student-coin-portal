@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, WHEEL_CONSTANTS } from "@/constants";
 import { getInitialWheelConfigServer } from "@/features/teacher/wheel-management/services/wheelServerService";
@@ -122,6 +123,19 @@ export async function POST(req: Request) {
       );
     }
 
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Cập nhật ô giải thưởng vòng quay",
+      entityType: "wheel_prizes",
+      description: `Lưu cấu hình ${slots.length} ô giải thưởng vòng quay may mắn (ẩn ${softDeleteRes.data?.length ?? 0} ô cũ).`,
+      newValues: {
+        updated_count: slots.length,
+        deleted_count: softDeleteRes.data?.length ?? 0,
+      },
+      req,
+    });
+
     return apiSuccess(
       {
         updated_count: slots.length,
@@ -182,6 +196,16 @@ export async function PUT(req: Request) {
       console.error("Lỗi khi lưu cấu hình kinh tế vòng quay:", error.message);
       return apiError(`Lỗi lưu thiết lập kinh tế: ${error.message}`);
     }
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Cập nhật thiết lập vòng quay",
+      entityType: "wheel_configs",
+      description: `Cập nhật thiết lập kinh tế vòng quay (chi phí: ${newSettingValue.spin_cost} xu/lượt, bảo trì: ${newSettingValue.is_maintenance ? "Bật" : "Tắt"}).`,
+      newValues: newSettingValue as unknown as Record<string, unknown>,
+      req,
+    });
 
     return apiSuccess(
       newSettingValue,

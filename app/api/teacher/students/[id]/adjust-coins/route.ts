@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import {
   HttpStatus,
@@ -179,6 +180,23 @@ export async function POST(req: Request, { params }: RouteParams) {
         console.error("Cảnh báo tạo thông báo điều chỉnh xu:", notifErr.message);
       }
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action:
+        amount > 0
+          ? type === "add"
+            ? "Thưởng xu học sinh"
+            : "Trừ xu học sinh"
+          : "Điều chỉnh lượt quay học sinh",
+      entityType: "coin_transactions",
+      entityId: id,
+      description: `Điều chỉnh cho học sinh "${studentRecord.full_name}": ${amount > 0 ? `${type === "add" ? "+" : "-"}${amount.toLocaleString("vi-VN")} xu` : ""}${amount > 0 && spinDelta !== 0 ? ", " : ""}${spinDelta !== 0 ? `${spinDelta > 0 ? "+" : ""}${spinDelta} lượt quay` : ""}${reason?.trim() ? ` (Lý do: ${reason.trim()})` : ""}.`,
+      oldValues: { current_coins: currentCoins, free_spins: currentSpins },
+      newValues: { current_coins: newCoins, free_spins: newSpins },
+      req,
+    });
 
     return apiSuccess(
       {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { HttpStatus, UserRole } from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import {
   CronJobName,
@@ -92,6 +93,22 @@ export async function POST(req: Request) {
       triggerType: "manual",
       triggeredBy: auth.session.userId,
     });
+
+    if (!report.dryRun) {
+      scheduleAuditLog({
+        userId: auth.session.userId,
+        role: auth.session.role,
+        action: "Dọn dẹp dữ liệu thủ công",
+        entityType: "data_retention_configs",
+        description: `Chạy dọn dẹp dữ liệu (phạm vi: ${parsed.data.scope}): đã xóa ${report.totalAffected} mục (lỗi: ${report.totalFailed}).`,
+        newValues: {
+          scope: parsed.data.scope,
+          totalAffected: report.totalAffected,
+          totalFailed: report.totalFailed,
+        },
+        req,
+      });
+    }
 
     return apiSuccess(
       report,

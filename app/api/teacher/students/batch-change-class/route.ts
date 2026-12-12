@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import {
   HttpStatus,
@@ -199,6 +200,20 @@ export async function POST(req: Request) {
     const message = reset_progress
       ? `Đã chuyển ${student_ids.length} học sinh sang "${targetClassName}" và làm mới toàn bộ dữ liệu bài tập & số xu thành công!`
       : `Đã chuyển ${student_ids.length} học sinh sang "${targetClassName}" thành công!`;
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: reset_progress ? "Chuyển lớp hàng loạt & reset dữ liệu" : "Chuyển lớp hàng loạt",
+      entityType: "users",
+      description: `Chuyển ${student_ids.length} học sinh sang "${targetClassName}"${reset_progress ? " (đã làm mới tiến độ & xu)" : ""}.`,
+      newValues: {
+        student_count: student_ids.length,
+        new_class_id: new_class_id || null,
+        reset_progress,
+      },
+      req,
+    });
 
     return apiSuccess(
       {

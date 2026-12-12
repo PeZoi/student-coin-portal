@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -59,6 +60,21 @@ export async function POST(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi mở khóa học sinh:", unlockError.message);
       return apiError("Không thể mở khóa tài khoản học sinh. Vui lòng thử lại.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Mở khóa học sinh",
+      entityType: "users",
+      entityId: id,
+      description: `Mở khóa tài khoản bị khóa mã PIN cho học sinh "${studentRecord.full_name}".`,
+      oldValues: {
+        failed_login_attempts: studentRecord.failed_login_attempts,
+        locked_until: studentRecord.locked_until,
+      },
+      newValues: { failed_login_attempts: 0, locked_until: null },
+      req,
+    });
 
     return apiSuccess(
       { student_id: id, unlocked: true },

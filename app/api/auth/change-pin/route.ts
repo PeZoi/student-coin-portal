@@ -2,6 +2,7 @@ import { HttpStatus } from "@/constants";
 import { changePinSchema } from "@/features/shared/auth/schemas/authSchemas";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeStudentRequest } from "@/lib/auth/guard";
 import { supabase } from "@/lib/supabase/db";
 
@@ -67,6 +68,16 @@ export async function POST(req: Request) {
         HttpStatus.INTERNAL_SERVER_ERROR
       );
     }
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Đổi mã PIN",
+      entityType: "users",
+      entityId: auth.session.userId,
+      description: "Học sinh tự đổi mã PIN đăng nhập.",
+      req,
+    });
 
     return apiSuccess({ changed: true }, "Đổi mã PIN thành công!");
   } catch (err: unknown) {

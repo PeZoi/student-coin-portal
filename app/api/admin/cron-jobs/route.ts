@@ -1,5 +1,6 @@
 import { HttpStatus, UserRole } from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import { createCronJobOnOrg } from "@/lib/cron/cronJobOrgClient";
 import { cronJobUpsertSchema } from "@/features/admin/cron-jobs/schemas/cronJobSchema";
@@ -68,6 +69,17 @@ export async function PUT(req: Request) {
 
     const orgPayload = mapUpsertInputToOrgPayload(parsed.data);
     const created = await createCronJobOnOrg(orgPayload);
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Tạo Cronjob",
+      entityType: "cron_jobs",
+      entityId: String(created.jobId),
+      description: `Tạo Cronjob mới "${parsed.data.title}" (${parsed.data.url}).`,
+      newValues: { title: parsed.data.title, url: parsed.data.url, enabled: parsed.data.enabled },
+      req,
+    });
 
     return apiSuccess(
       created,

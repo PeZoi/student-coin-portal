@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -69,6 +70,16 @@ export async function POST(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi đặt lại mã PIN:", updateError.message);
       return apiError("Không thể đặt lại mã PIN cho học sinh. Vui lòng thử lại.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Reset mã PIN học sinh",
+      entityType: "users",
+      entityId: id,
+      description: `Đặt lại mã PIN mới và mở khóa tài khoản cho học sinh "${studentRecord.full_name}".`,
+      req,
+    });
 
     return apiSuccess(
       { student_id: id },

@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import {
   HttpStatus,
@@ -195,6 +196,22 @@ export async function POST(req: Request) {
       last_login_at: null,
       created_at: formatDate(newStudent.created_at, "dd/MM/yyyy", ""),
     };
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Tạo học sinh",
+      entityType: "users",
+      entityId: newStudent.id,
+      description: `Tạo tài khoản học sinh "${newStudent.full_name}" (Lớp: ${className}, xu khởi tạo: ${startingCoins}).`,
+      newValues: {
+        full_name: newStudent.full_name,
+        phone_zalo: newStudent.phone_zalo,
+        class_name: className,
+        initial_coins: startingCoins,
+      },
+      req,
+    });
 
     return apiSuccess<StudentItem>(
       createdItem,

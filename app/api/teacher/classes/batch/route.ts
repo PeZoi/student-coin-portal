@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, StudentMissionStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -62,6 +63,17 @@ export async function POST(req: Request) {
       }
 
       const count = restoredList?.length || 0;
+      if (count > 0) {
+        scheduleAuditLog({
+          userId: session.userId,
+          role: session.role,
+          action: "Khôi phục hàng loạt lớp học",
+          entityType: "classes",
+          description: `Khôi phục hàng loạt ${count} lớp học từ thùng rác.`,
+          newValues: { action: "restore", count },
+          req,
+        });
+      }
       return apiSuccess(
         { count, action: "restore" },
         `Đã khôi phục thành công ${count} lớp học!`
@@ -150,6 +162,17 @@ export async function POST(req: Request) {
       }
 
       const count = deletedList?.length || 0;
+      if (count > 0) {
+        scheduleAuditLog({
+          userId: session.userId,
+          role: session.role,
+          action: "Xóa vĩnh viễn hàng loạt lớp học",
+          entityType: "classes",
+          description: `Xóa vĩnh viễn hàng loạt ${count} lớp học khỏi hệ thống.`,
+          newValues: { action: "delete_permanent", count },
+          req,
+        });
+      }
       return apiSuccess(
         { count, action: "delete_permanent" },
         `Đã xóa vĩnh viễn thành công ${count} lớp học!`
@@ -175,6 +198,17 @@ export async function POST(req: Request) {
       }
 
       const count = activatedList?.length || 0;
+      if (count > 0) {
+        scheduleAuditLog({
+          userId: session.userId,
+          role: session.role,
+          action: "Kích hoạt hàng loạt lớp học",
+          entityType: "classes",
+          description: `Kích hoạt hàng loạt ${count} lớp học.`,
+          newValues: { action: "activate", count },
+          req,
+        });
+      }
       return apiSuccess(
         { count, action: "activate" },
         `Đã hiện lại và kích hoạt thành công ${count} lớp học!`
@@ -200,6 +234,17 @@ export async function POST(req: Request) {
       }
 
       const count = deactivatedList?.length || 0;
+      if (count > 0) {
+        scheduleAuditLog({
+          userId: session.userId,
+          role: session.role,
+          action: "Tạm ẩn hàng loạt lớp học",
+          entityType: "classes",
+          description: `Chuyển hàng loạt ${count} lớp học sang trạng thái tạm ẩn.`,
+          newValues: { action: "deactivate", count },
+          req,
+        });
+      }
       return apiSuccess(
         { count, action: "deactivate" },
         `Đã chuyển ${count} lớp học sang trạng thái tạm ẩn!`
@@ -239,6 +284,17 @@ export async function POST(req: Request) {
       }
 
       const count = softDeletedList?.length || 0;
+      if (count > 0) {
+        scheduleAuditLog({
+          userId: session.userId,
+          role: session.role,
+          action: "Xóa mềm hàng loạt lớp học",
+          entityType: "classes",
+          description: `Chuyển hàng loạt ${count} lớp học vào thùng rác.`,
+          newValues: { action: "delete_soft", count },
+          req,
+        });
+      }
       return apiSuccess(
         { count, action: "delete_soft" },
         `Đã chuyển thành công ${count} lớp học vào thùng rác!`

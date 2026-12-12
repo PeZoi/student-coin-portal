@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
@@ -67,6 +68,20 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       console.error("Lỗi khi cập nhật trạng thái học sinh:", updateError.message);
       return apiError("Không thể cập nhật trạng thái học sinh. Vui lòng thử lại.");
     }
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: is_active ? "Kích hoạt học sinh" : "Tạm ngưng học sinh",
+      entityType: "users",
+      entityId: id,
+      description: is_active
+        ? `Kích hoạt lại tài khoản học sinh "${studentRecord.full_name}".`
+        : `Tạm ngưng tài khoản học sinh "${studentRecord.full_name}".`,
+      oldValues: { is_active: studentRecord.is_active },
+      newValues: { is_active },
+      req,
+    });
 
     return apiSuccess(
       { id, is_active },

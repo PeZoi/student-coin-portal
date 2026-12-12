@@ -1,4 +1,5 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import { HttpStatus, UserRole } from "@/constants";
 import { closeLeaderboardBodySchema } from "@/features/teacher/leaderboard/schemas/leaderboardSchema";
@@ -54,6 +55,21 @@ export async function POST(req: Request) {
         HttpStatus.BAD_REQUEST
       );
     }
+
+    scheduleAuditLog({
+      userId: auth.session.userId,
+      role: auth.session.role,
+      action: "Chốt sổ Bảng xếp hạng tháng",
+      entityType: "monthly_leaderboard",
+      description: `Chốt sổ ${summary.closedClassesCount} lớp (${summary.monthLabel}) và trao ${summary.totalAwardedCoins.toLocaleString("vi-VN")} xu cho ${summary.totalRewardedStudents} học sinh.`,
+      newValues: {
+        monthLabel: summary.monthLabel,
+        closedClassesCount: summary.closedClassesCount,
+        totalAwardedCoins: summary.totalAwardedCoins,
+        totalRewardedStudents: summary.totalRewardedStudents,
+      },
+      req,
+    });
 
     return apiSuccess(
       summary,

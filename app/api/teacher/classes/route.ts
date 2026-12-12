@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
+import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, PostgresErrorCode } from "@/constants";
 import { createClassSchema } from "@/features/teacher/class-management/schemas/classSchemas";
@@ -93,6 +94,20 @@ export async function POST(req: Request) {
       teacher_ids: [],
       created_at: formattedDate,
     };
+
+    scheduleAuditLog({
+      userId: session.userId,
+      role: session.role,
+      action: "Tạo lớp học",
+      entityType: "classes",
+      entityId: createdClass.id,
+      description: `Tạo lớp học mới "${createdClass.class_name}".`,
+      newValues: {
+        class_name: createdClass.class_name,
+        is_active: createdClass.is_active,
+      },
+      req,
+    });
 
     return apiSuccess(responseItem, "Tạo lớp học mới thành công!", HttpStatus.CREATED);
   } catch (err: unknown) {
