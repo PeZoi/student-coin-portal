@@ -7,6 +7,8 @@ import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { getItemSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
+import { cn } from "@/lib/utils";
 import { PetFoodItem } from "../types";
 
 interface PetFoodModalProps {
@@ -49,34 +51,36 @@ export function PetFoodModal({
       isOpen={isOpen && Boolean(food)}
       onClose={onClose}
       maxWidth="md"
-      className="rounded-[28px] border-4 border-amber-200/90 shadow-[0_22px_55px_rgba(0,25,80,0.45)]"
+      className={STUDENT_MODAL_THEME.frame}
     >
       {food && (
         <>
-          {/* Header Modal */}
-          <div className="bg-gradient-to-r from-[#F59E0B] via-[#EAB308] to-[#D97706] px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
-          <div className="min-w-0 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-100 flex-shrink-0" />
-            <h2
-              id="food-modal-title"
-              className="font-heading font-black text-lg sm:text-xl text-white tracking-wide truncate"
+          {/* Header Modal đồng bộ */}
+          <div className={STUDENT_MODAL_THEME.header}>
+            <div className="min-w-0 flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center shrink-0 shadow-xs text-white">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <h2
+                id="food-modal-title"
+                className={cn(STUDENT_MODAL_THEME.title, "truncate")}
+              >
+                {food.name}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng cửa sổ"
+              className={STUDENT_MODAL_THEME.closeButton}
             >
-              {food.name}
-            </h2>
+              <X className="w-4 h-4 stroke-[2.5]" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng cửa sổ"
-            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
-          >
-            <X className="w-4 h-4 stroke-[3]" />
-          </button>
-        </div>
-
         {/* Nội dung chính */}
-        <div className="p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto">
+        <div className={cn("p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
           {/* Card trình diễn món ăn */}
           <div className="rounded-2xl bg-gradient-to-b from-amber-50/90 to-yellow-50/50 border-2 border-amber-200/70 p-4 flex flex-col items-center text-center">
             <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 border-amber-200 shadow-sm flex items-center justify-center p-3 mb-3 overflow-hidden">
@@ -176,22 +180,24 @@ export function PetFoodModal({
         </div>
 
         {/* Footer hành động */}
-        <div className="p-4 sm:p-5 pt-2 flex items-center justify-end gap-2.5 bg-white flex-shrink-0">
-          <button
+        <div className={STUDENT_MODAL_THEME.footer}>
+          <Button3D
             type="button"
+            variant="slate"
+            size="sm"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            className="px-5"
           >
             Đóng
-          </button>
+          </Button3D>
 
           <Button3D
             variant={canAfford ? "yellow" : "slate"}
-            size="md"
+            size="sm"
             disabled={isPurchasing}
             loading={isPurchasing}
             onClick={() => onConfirmPurchase(food, quantity)}
-            className="h-10 px-5 gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial"
+            className="px-5 gap-1.5 flex-1 sm:flex-initial"
           >
             <Image
               src={WHEEL_ASSETS.COIN}

@@ -12,6 +12,7 @@ import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { getPetSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import { PetShopItem } from "../types";
 
@@ -41,33 +42,33 @@ export function PetPurchaseModal({
       isOpen={Boolean(pet)}
       onClose={onClose}
       maxWidth="lg"
-      className="rounded-[28px] border-4 border-sky-200/80 shadow-[0_22px_55px_rgba(0,25,80,0.45)]"
+      className={STUDENT_MODAL_THEME.frame}
     >
       {pet && (
         <>
-          {/* Header Game UI */}
-          <div className="bg-gradient-to-r from-[#0080FF] via-[#0095FF] to-[#006ED6] px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
-          <div className="min-w-0">
-            <h2
-              id="pet-purchase-title"
-              className="font-heading font-black text-lg sm:text-xl text-white tracking-wide truncate"
+          {/* Header Game UI đồng bộ */}
+          <div className={STUDENT_MODAL_THEME.header}>
+            <div className="min-w-0">
+              <h2
+                id="pet-purchase-title"
+                className={cn(STUDENT_MODAL_THEME.title, "truncate")}
+              >
+                {pet.name}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng cửa sổ"
+              className={STUDENT_MODAL_THEME.closeButton}
             >
-              {pet.name}
-            </h2>
+              <X className="w-4 h-4 stroke-[2.5]" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng cửa sổ"
-            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
-          >
-            <X className="w-4 h-4 stroke-[3]" />
-          </button>
-        </div>
-
         {/* Nội dung chính */}
-        <div className="p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto">
+        <div className={cn("p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
           {/* Lộ trình tiến hóa trực quan */}
           <div className="rounded-2xl bg-sky-50/80 border-2 border-sky-200/70 p-3.5 sm:p-4">
             <p className="text-xs sm:text-sm font-black text-[#006ED6] text-center mb-3">
@@ -186,12 +187,12 @@ export function PetPurchaseModal({
         </div>
 
         {/* Footer hành động */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 flex-shrink-0">
+        <div className={STUDENT_MODAL_THEME.footer}>
           <Button3D
-            variant="slate"
-            size="md"
+            variant={isOwned ? "yellow" : "slate"}
+            size="sm"
             onClick={onClose}
-            className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-black px-5"
+            className="px-5"
           >
             {isOwned ? "Đóng" : "Để sau"}
           </Button3D>
@@ -199,7 +200,7 @@ export function PetPurchaseModal({
           {!isOwned && (
             <Button3D
               variant={canAfford ? "green" : "disabled"}
-              size="md"
+              size="sm"
               disabled={!canAfford || isPurchasing}
               loading={isPurchasing}
               onClick={() => onConfirmPurchase(pet)}

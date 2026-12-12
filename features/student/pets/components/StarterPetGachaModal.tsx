@@ -6,6 +6,7 @@ import { Gift, Sparkles, Star } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { AppRoutes, getPetSpriteUrl } from "@/constants";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import { useStarterPetGacha } from "../hooks/useStarterPetGacha";
 import { StarterGachaResult } from "../types";
@@ -70,19 +71,19 @@ export function StarterPetGachaModal({
       closeOnBackdrop={false}
       disabled={step === "opening"}
       maxWidth="lg"
-      className="rounded-[24px] border border-slate-200 shadow-xl"
+      className={STUDENT_MODAL_THEME.frame}
     >
-      {/* Header dịu nhẹ, dễ đọc */}
-      <div className="bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3">
+      {/* Header đồng bộ */}
+      <div className={STUDENT_MODAL_THEME.header}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <Gift className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-heading font-black text-lg sm:text-xl text-slate-800 tracking-wide truncate">
+            <h2 className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}>
               Quà Chào Mừng Thành Viên Mới!
             </h2>
-            <p className="text-xs font-medium text-slate-500 truncate">
+            <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
               Chọn 1 hộp quà bí ẩn để nhận Thú cưng đầu tiên hoàn toàn miễn phí
             </p>
           </div>
@@ -90,7 +91,7 @@ export function StarterPetGachaModal({
       </div>
 
       {/* Body */}
-      <div className="p-5 sm:p-6 bg-white">
+      <div className={cn("p-5 sm:p-6 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
         {step === "pick" && (
           <div className="space-y-5">
             <div className="text-center space-y-2">

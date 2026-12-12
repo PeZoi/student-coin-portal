@@ -4,7 +4,9 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { AlertCircle, Gift, Link2, Sparkles, Tag, X } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { cn } from "@/lib/utils";
 import { useConfigStore } from "@/stores/useConfigStore";
 import {
   calculateSpinGiftEquivalentCoins,
@@ -75,7 +77,10 @@ function WheelGiftClaimForm({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-gradient-to-b from-[#FFFFFF] via-[#FCF9FF] to-[#F5ECFF] rounded-[28px] sm:rounded-[32px] border-4 border-white shadow-[0_20px_50px_rgba(76,29,149,0.32)] p-5 sm:p-6 text-slate-800 animate-in zoom-in-95 duration-200"
+        className={cn(
+          "relative w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 text-slate-800 animate-in zoom-in-95 duration-200",
+          STUDENT_MODAL_THEME.frame
+        )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng góc phải */}
@@ -83,16 +88,16 @@ function WheelGiftClaimForm({
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-purple-100/80 hover:bg-purple-200 text-purple-600 hover:text-purple-900 flex items-center justify-center transition-colors cursor-pointer z-10 disabled:opacity-50"
+          className={cn("absolute top-4 right-4 z-10", STUDENT_MODAL_THEME.closeButton)}
           aria-label="Đóng"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4 stroke-[2.5]" />
         </button>
 
         {/* Header Modal */}
-        <div className="flex items-center gap-3 mb-3.5 pr-8">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-fuchsia-500 flex items-center justify-center text-white shadow-md flex-shrink-0">
-            <Gift className="w-5 h-5 sm:w-6 sm:h-6 drop-shadow" />
+        <div className="flex items-center gap-3 pb-3 mb-4 border-b border-amber-900/15 pr-10">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-fuchsia-500 flex items-center justify-center text-white shadow-xs flex-shrink-0">
+            <Gift className="w-5 h-5 drop-shadow" />
           </div>
           <div>
             <h3 className="text-xl sm:text-2xl font-heading font-black text-slate-900 leading-tight">

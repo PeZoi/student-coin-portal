@@ -15,6 +15,7 @@ import {
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { AppRoutes, getItemSpriteUrl, getPetSpriteUrl } from "@/constants";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import {
   FeedFeedbackState,
@@ -46,7 +47,7 @@ export function PetFeedModal({
       isOpen={Boolean(selectedPet)}
       onClose={onClose}
       maxWidth="lg"
-      className="rounded-[28px] border-4 border-sky-200/80 shadow-[0_22px_55px_rgba(0,25,80,0.45)]"
+      className={STUDENT_MODAL_THEME.frame}
     >
       {selectedPet &&
         (() => {
@@ -67,12 +68,12 @@ export function PetFeedModal({
 
           return (
             <>
-              {/* Header Game UI */}
-              <div className="bg-gradient-to-r from-[#0080FF] via-[#0095FF] to-[#006ED6] px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
+              {/* Header Game UI đồng bộ */}
+              <div className={STUDENT_MODAL_THEME.header}>
                 <div className="min-w-0 flex items-center gap-2.5">
                   <h2
                     id="pet-feed-modal-title"
-                    className="font-heading font-black text-lg sm:text-xl text-white tracking-wide truncate"
+                    className={cn(STUDENT_MODAL_THEME.title, "truncate")}
                   >
                     {currentEvolution.name}
                   </h2>
@@ -80,7 +81,7 @@ export function PetFeedModal({
                     className={cn(
                       "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-heading font-black shadow-xs flex-shrink-0 tabular-nums",
                       isMaxStage
-                        ? "bg-emerald-400 text-emerald-950"
+                        ? "bg-emerald-500 text-white"
                         : "bg-amber-400 text-[#451A03]"
                     )}
                   >
@@ -94,14 +95,14 @@ export function PetFeedModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Đóng cửa sổ"
-                  className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+                  className={STUDENT_MODAL_THEME.closeButton}
                 >
-                  <X className="w-4 h-4 stroke-[3]" />
+                  <X className="w-4 h-4 stroke-[2.5]" />
                 </button>
               </div>
 
               {/* Nội dung chính */}
-              <div className="p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto">
+              <div className={cn("p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
                 {/* Sân khấu thú cưng & thanh EXP */}
                 <div className="relative rounded-2xl bg-gradient-to-b from-sky-50 via-sky-50/60 to-white border-2 border-sky-200/70 p-4 flex flex-col items-center">
                   {/* Feedback vừa cho ăn */}
@@ -313,7 +314,7 @@ export function PetFeedModal({
               </div>
 
               {/* Footer */}
-              <div className="px-4 sm:px-5 pb-4 pt-3 flex items-center justify-between gap-2 bg-white border-t border-slate-100 flex-shrink-0">
+              <div className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2 bg-[#FFFDF7] border-t border-amber-900/15 flex-shrink-0">
                 {isActive ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-heading font-black">
                     <Swords className="w-3.5 h-3.5" />
@@ -325,20 +326,22 @@ export function PetFeedModal({
                     size="sm"
                     disabled={isBusy}
                     onClick={() => onDeploy(pet.id)}
-                    className="h-9 px-4 gap-1.5 text-xs sm:text-sm"
+                    className="px-4 gap-1.5"
                   >
                     <Swords className="w-4 h-4 stroke-[2.5]" />
                     <span>Xuất trận</span>
                   </Button3D>
                 )}
 
-                <button
+                <Button3D
                   type="button"
+                  variant="yellow"
+                  size="sm"
                   onClick={onClose}
-                  className="h-9 px-5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  className="px-6"
                 >
                   Đóng
-                </button>
+                </Button3D>
               </div>
             </>
           );

@@ -6,6 +6,7 @@ import { PawPrint, Store, Utensils, X, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { AppRoutes, getItemSpriteUrl, getPetSpriteUrl } from "@/constants";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import { ResolvedInventoryFood, ResolvedOwnedPet } from "../types";
 
@@ -29,7 +30,7 @@ export function QuickFeedPetModal({
       isOpen={Boolean(selectedFood)}
       onClose={onClose}
       maxWidth="md"
-      className="rounded-[28px] border-4 border-amber-200/90 shadow-[0_22px_55px_rgba(0,25,80,0.45)]"
+      className={STUDENT_MODAL_THEME.frame}
     >
       {selectedFood &&
         (() => {
@@ -37,13 +38,15 @@ export function QuickFeedPetModal({
 
           return (
             <>
-              {/* Header Modal */}
-              <div className="bg-gradient-to-r from-[#F59E0B] via-[#EAB308] to-[#D97706] px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
-                <div className="min-w-0 flex items-center gap-2">
-                  <Utensils className="w-5 h-5 text-amber-100 flex-shrink-0" />
+              {/* Header Modal đồng bộ */}
+              <div className={STUDENT_MODAL_THEME.header}>
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center shrink-0 shadow-xs text-white">
+                    <Utensils className="w-4 h-4" />
+                  </div>
                   <h2
                     id="quick-feed-modal-title"
-                    className="font-heading font-black text-lg sm:text-xl text-white tracking-wide truncate"
+                    className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}
                   >
                     Cho thú cưng ăn
                   </h2>
@@ -53,14 +56,14 @@ export function QuickFeedPetModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Đóng cửa sổ"
-                  className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+                  className={STUDENT_MODAL_THEME.closeButton}
                 >
-                  <X className="w-4 h-4 stroke-[3]" />
+                  <X className="w-4 h-4 stroke-[2.5]" />
                 </button>
               </div>
 
               {/* Nội dung */}
-              <div className="p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto">
+              <div className={cn("p-4 sm:p-5 space-y-4 font-heading flex-1 min-h-0 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
                 {/* Thông tin món ăn đang chọn */}
                 <div className="rounded-2xl bg-amber-50/80 border-2 border-amber-200/70 p-3 flex items-center gap-3">
                   <div className="relative w-14 h-14 rounded-xl bg-white border border-amber-200 flex-shrink-0 flex items-center justify-center overflow-hidden">
@@ -194,14 +197,16 @@ export function QuickFeedPetModal({
               </div>
 
               {/* Footer */}
-              <div className="px-4 sm:px-5 pb-4 pt-2 flex items-center justify-end bg-white border-t border-slate-100 flex-shrink-0">
-                <button
+              <div className={STUDENT_MODAL_THEME.footer}>
+                <Button3D
                   type="button"
+                  variant="yellow"
+                  size="sm"
                   onClick={onClose}
-                  className="h-9 px-5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  className="px-6"
                 >
                   Đóng
-                </button>
+                </Button3D>
               </div>
             </>
           );

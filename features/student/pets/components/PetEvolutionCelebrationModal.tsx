@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { AppRoutes, getPetSpriteUrl } from "@/constants";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
+import { cn } from "@/lib/utils";
 import { studentPetService } from "../services/studentPetService";
 import { UnseenEvolutionItem } from "../types";
 
@@ -49,34 +51,34 @@ export function PetEvolutionCelebrationModal({
       closeOnBackdrop={false}
       disabled={isSubmitting}
       maxWidth="lg"
-      className="rounded-3xl border border-slate-200 shadow-xl"
+      className={STUDENT_MODAL_THEME.frame}
     >
       {currentItem && (
         <>
-          {/* Header dịu nhẹ, dễ nhìn */}
-          <div className="bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3">
+          {/* Header đồng bộ */}
+          <div className={STUDENT_MODAL_THEME.header}>
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-500 border border-amber-200/80 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <Trophy className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="font-heading font-black text-lg sm:text-xl text-slate-800 tracking-wide truncate">
+                <h2 className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}>
                   Chúc Mừng Thú Cưng Tiến Hóa!
                 </h2>
-                <p className="text-xs font-medium text-slate-500 truncate">
+                <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
                   Nỗ lực tích lũy EXP của bạn đã giúp thú cưng lột xác ngoạn mục
                 </p>
               </div>
             </div>
             {evolutions.length > 1 && (
-              <span className="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-600">
+              <span className="shrink-0 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300/80 text-xs font-bold text-amber-900">
                 Còn {evolutions.length}
               </span>
             )}
           </div>
 
           {/* Body */}
-          <div className="p-5 sm:p-6 bg-white text-center space-y-5">
+          <div className={cn("p-5 sm:p-6 text-center space-y-5 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold border border-sky-200/80">
               <Sparkles className="w-3.5 h-3.5 text-sky-500" />
               <span>

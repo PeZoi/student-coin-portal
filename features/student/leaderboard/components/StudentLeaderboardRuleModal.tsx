@@ -3,7 +3,9 @@
 import React from "react";
 import { Flame, Sparkles, TrendingUp, Trophy, X } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { cn } from "@/lib/utils";
 
 interface StudentLeaderboardRuleModalProps {
   isOpen: boolean;
@@ -37,22 +39,25 @@ export function StudentLeaderboardRuleModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl max-h-[90dvh] flex flex-col rounded-[26px] bg-white border-4 border-sky-200/80 shadow-[0_20px_50px_rgba(0,25,80,0.45)] overflow-hidden my-auto"
+        className={cn(
+          "w-full max-w-xl max-h-[90dvh] flex flex-col my-auto",
+          STUDENT_MODAL_THEME.frame
+        )}
       >
-        {/* Header Game UI */}
-        <div className="bg-gradient-to-r from-[#0080FF] via-[#0095FF] to-[#006ED6] px-5 py-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-white">
-            <div className="w-9 h-9 rounded-xl bg-white/20 border border-white/40 flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-5 h-5 text-amber-300" />
+        {/* Header Game UI đồng bộ */}
+        <div className={STUDENT_MODAL_THEME.header}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-400 to-blue-600 flex items-center justify-center flex-shrink-0 shadow-xs">
+              <Sparkles className="w-5 h-5 text-white" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="student-ranking-rules-title"
-                className="font-heading font-black text-base sm:text-lg tracking-wide leading-tight"
+                className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}
               >
                 Luật Xếp Hạng Thi Đua
               </h2>
-              <p className="text-xs font-heading font-bold text-sky-100">
+              <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
                 Công bằng để bạn nào chăm chỉ cũng có cơ hội lên Top!
               </p>
             </div>
@@ -62,14 +67,19 @@ export function StudentLeaderboardRuleModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ"
-            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+            className={STUDENT_MODAL_THEME.closeButton}
           >
-            <X className="w-4 h-4 stroke-[3]" />
+            <X className="w-4 h-4 stroke-[2.5]" />
           </button>
         </div>
 
         {/* Nội dung */}
-        <div className="p-4 sm:p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto overscroll-contain font-heading">
+        <div
+          className={cn(
+            "p-4 sm:p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto overscroll-contain font-heading",
+            STUDENT_MODAL_THEME.bodyBg
+          )}
+        >
           {/* 1. Xu học tập */}
           <div className="rounded-2xl bg-sky-50 border-2 border-sky-200/80 p-3.5">
             <div className="flex items-center gap-2 text-sm font-black text-[#006ED6]">
@@ -137,12 +147,12 @@ export function StudentLeaderboardRuleModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <div className={STUDENT_MODAL_THEME.footer}>
           <Button3D
-            variant="slate"
-            size="md"
+            variant="yellow"
+            size="sm"
             onClick={onClose}
-            className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-black px-6"
+            className="px-6"
           >
             Con hiểu rồi ạ!
           </Button3D>

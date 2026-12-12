@@ -6,6 +6,8 @@ import { CheckCircle2, Star } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { AppRoutes, getPetSpriteUrl } from "@/constants";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
+import { cn } from "@/lib/utils";
 import { PurchasedPetSuccessState } from "../contexts/PetShopContext";
 
 interface PetPurchaseSuccessModalProps {
@@ -23,27 +25,29 @@ export function PetPurchaseSuccessModal({
       onClose={onClose}
       closeOnBackdrop={false}
       maxWidth="md"
-      className="rounded-[24px] border border-slate-200 shadow-xl"
+      className={STUDENT_MODAL_THEME.frame}
     >
       {purchasedPet && (
         <>
-          {/* Header dịu nhẹ, sạch sẽ */}
-          <div className="bg-white border-b border-slate-100 px-5 py-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-heading font-black text-lg sm:text-xl text-slate-800 tracking-wide truncate">
-                Mua Thú Cưng Thành Công!
-              </h2>
-              <p className="text-xs font-medium text-slate-500 truncate">
-                Chúc mừng bạn đã có thêm một người bạn đồng hành mới
-              </p>
+          {/* Header đồng bộ */}
+          <div className={STUDENT_MODAL_THEME.header}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}>
+                  Mua Thú Cưng Thành Công!
+                </h2>
+                <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
+                  Chúc mừng bạn đã có thêm một người bạn đồng hành mới
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Body */}
-          <div className="p-5 sm:p-6 bg-white flex flex-col items-center text-center space-y-4">
+          <div className={cn("p-5 sm:p-6 flex flex-col items-center text-center space-y-4 overflow-y-auto", STUDENT_MODAL_THEME.bodyBg)}>
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200/80">
               <Star className="w-3.5 h-3.5 fill-emerald-500 text-emerald-500" />
               <span>

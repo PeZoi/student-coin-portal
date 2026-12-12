@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal, ModalBody } from "@/components/ui/modal";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { formatDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { useStudentCoinHistoryInfinite } from "../hooks/useStudentCoinHistoryInfinite";
@@ -43,27 +44,27 @@ export function StudentCoinHistoryModal({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="2xl"
-      className="rounded-[28px] border-4 border-sky-200/95 shadow-[0_24px_60px_rgba(0,25,80,0.45)] overflow-hidden"
+      className={STUDENT_MODAL_THEME.frame}
     >
-      {/* Header phong cách học sinh */}
-      <div className="bg-gradient-to-r from-[#0C5FD6] via-[#1573EB] to-[#268DFF] px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+      {/* Header phong cách học sinh đồng bộ */}
+      <div className={STUDENT_MODAL_THEME.header}>
         <div className="min-w-0 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/18 border border-white/30 flex items-center justify-center shrink-0 shadow-inner">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-blue-600 flex items-center justify-center shrink-0 shadow-xs">
             <Image
               src="/pig.webp"
               alt="Heo Đất"
-              width={32}
-              height={32}
+              width={28}
+              height={28}
               unoptimized
               style={{ height: "auto" }}
-              className="w-8 object-contain drop-shadow-sm select-none pointer-events-none"
+              className="w-7 object-contain drop-shadow-sm select-none pointer-events-none"
             />
           </div>
           <div className="min-w-0">
-            <h2 className="font-heading font-black text-lg sm:text-xl text-white tracking-wide truncate">
+            <h2 className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}>
               Nhật ký xu Heo Đất
             </h2>
-            <p className="text-xs text-sky-100 font-medium truncate">
+            <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
               Theo dõi chi tiết các lượt cộng xu làm bài, nhận thưởng và đổi quà của bé
             </p>
           </div>
@@ -73,13 +74,13 @@ export function StudentCoinHistoryModal({
           type="button"
           onClick={onClose}
           aria-label="Đóng cửa sổ"
-          className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          className={STUDENT_MODAL_THEME.closeButton}
         >
-          <X className="w-4 h-4 stroke-[3]" />
+          <X className="w-4 h-4 stroke-[2.5]" />
         </button>
       </div>
 
-      <ModalBody className="space-y-4 bg-gradient-to-b from-sky-50/45 to-white">
+      <ModalBody className={cn("space-y-4", STUDENT_MODAL_THEME.bodyBg)}>
         {/* 2 Thẻ tóm tắt số dư */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 via-amber-50/80 to-orange-50 border-2 border-amber-200/90 flex items-center gap-3 shadow-2xs">
@@ -128,13 +129,13 @@ export function StudentCoinHistoryModal({
         </div>
 
         {/* Danh sách biến động xu (Infinite Scroll) */}
-        <div className="rounded-2xl border-2 border-sky-100 overflow-hidden bg-white shadow-2xs">
-          <div className="px-4 py-2.5 bg-gradient-to-r from-sky-50/90 to-blue-50/60 border-b border-sky-100 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-heading font-extrabold text-[#0A62D6]">
-              <History className="w-3.5 h-3.5" />
+        <div className="rounded-2xl border-2 border-amber-200/80 overflow-hidden bg-white shadow-2xs">
+          <div className="px-4 py-2.5 bg-amber-50/90 border-b border-amber-200/80 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-heading font-extrabold text-amber-900">
+              <History className="w-3.5 h-3.5 text-[#D97706]" />
               <span>Lịch sử giao dịch</span>
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-white border border-sky-200 text-[11px] font-heading font-extrabold text-[#0A62D6] tabular-nums">
+            <span className="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-[11px] font-heading font-extrabold text-amber-900 tabular-nums">
               {totalCount} lượt
             </span>
           </div>
@@ -252,10 +253,10 @@ export function StudentCoinHistoryModal({
         </div>
       </ModalBody>
 
-      {/* Footer phong cách học sinh */}
-      <div className="px-5 py-3.5 bg-slate-50/80 border-t border-sky-100 flex justify-end shrink-0">
+      {/* Footer phong cách học sinh đồng bộ */}
+      <div className={STUDENT_MODAL_THEME.footer}>
         <Button3D
-          variant="blue"
+          variant="yellow"
           size="sm"
           onClick={onClose}
           className="px-6"

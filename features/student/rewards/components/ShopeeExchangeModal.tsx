@@ -1,7 +1,9 @@
 "use client";
 
 import { Button3D } from "@/components/ui/Button3D";
+import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { cn } from "@/lib/utils";
 import { Link2, ShoppingBag, Tag, X, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import React, { useState } from "react";
@@ -76,26 +78,29 @@ export function ShopeeExchangeModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overscroll-contain animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF9] to-[#FFF6EA] rounded-[28px] sm:rounded-[32px] border-4 border-white shadow-[0_20px_50px_rgba(0,20,50,0.35)] p-5 sm:p-6 text-slate-800 animate-in zoom-in-95 duration-200"
+        className={cn(
+          "relative w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 text-slate-800 animate-in zoom-in-95 duration-200",
+          STUDENT_MODAL_THEME.frame
+        )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng góc phải */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer z-10"
+          className={cn("absolute top-4 right-4 z-10", STUDENT_MODAL_THEME.closeButton)}
           aria-label="Đóng"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4 stroke-[2.5]" />
         </button>
 
         {/* Header Modal */}
-        <div className="flex items-center gap-3 mb-3.5">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md flex-shrink-0">
-            <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6 drop-shadow" />
+        <div className="flex items-center gap-3 pb-3 mb-4 border-b border-amber-900/15 pr-10">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-xs flex-shrink-0">
+            <ShoppingBag className="w-5 h-5 drop-shadow" />
           </div>
           <div>
-            <h3 className="text-xl sm:text-2xl font-heading font-black text-slate-900 leading-tight">
+            <h3 className={cn(STUDENT_MODAL_THEME.title, "uppercase")}>
               Tự Chọn Quà
             </h3>
             <p className="text-xs sm:text-sm font-heading font-semibold text-orange-700">
