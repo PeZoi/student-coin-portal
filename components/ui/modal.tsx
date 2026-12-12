@@ -71,12 +71,12 @@ export function Modal({
 	return createPortal(
 		<div
 			onClick={handleBackdropClick}
-			className='teacher-portal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-200'
+			className='teacher-portal fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-200'
 		>
 			<div
 				onClick={(e) => e.stopPropagation()}
 				className={cn(
-					"w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]",
+					"w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90dvh]",
 					MAX_WIDTH_CLASSES[maxWidth],
 					className,
 				)}

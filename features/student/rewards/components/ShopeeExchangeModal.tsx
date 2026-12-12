@@ -76,7 +76,7 @@ export function ShopeeExchangeModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overscroll-contain animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-lg bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF9] to-[#FFF6EA] rounded-[28px] sm:rounded-[32px] border-4 border-white shadow-[0_20px_50px_rgba(0,20,50,0.35)] p-5 sm:p-6 text-slate-800 overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF9] to-[#FFF6EA] rounded-[28px] sm:rounded-[32px] border-4 border-white shadow-[0_20px_50px_rgba(0,20,50,0.35)] p-5 sm:p-6 text-slate-800 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng góc phải */}

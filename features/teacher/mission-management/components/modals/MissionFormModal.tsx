@@ -229,7 +229,7 @@ function MissionFormDialogContent({
 				disabled={isSubmitting}
 			/>
 
-			<ModalBody className='max-h-[75vh] overflow-y-auto space-y-4'>
+			<ModalBody className='max-h-[75dvh] overflow-y-auto space-y-4'>
 				{errorMsg && (
 					<div className='p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700'>
 						{errorMsg}

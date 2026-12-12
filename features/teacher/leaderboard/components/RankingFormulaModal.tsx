@@ -25,11 +25,11 @@ export function RankingFormulaModal({
       aria-modal="true"
       aria-labelledby="ranking-formula-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white rounded-2xl border border-[#E2E8F0] shadow-xl overflow-hidden my-auto"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-white rounded-2xl border border-[#E2E8F0] shadow-xl overflow-hidden my-auto"
       >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
@@ -61,7 +61,7 @@ export function RankingFormulaModal({
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {/* 1. Bảng 1 */}
           <div className="rounded-xl border border-[#CFE1FB] bg-[#F5F9FF] p-4">
             <div className="flex items-center gap-2 text-sm font-bold text-[#0A62D6]">

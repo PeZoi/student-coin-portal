@@ -106,7 +106,7 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
       />
 
       {/* 2. Body Modal */}
-      <ModalBody className="p-5 sm:p-6 space-y-4 max-h-[72vh] overflow-y-auto teacher-scrollbar">
+      <ModalBody className="p-5 sm:p-6 space-y-4 max-h-[72dvh] overflow-y-auto teacher-scrollbar">
         {/* Khối 1: Tóm tắt Học sinh & Trạng thái */}
         <div className="p-4 rounded-2xl bg-linear-to-r from-blue-50/70 via-sky-50/50 to-indigo-50/40 border border-blue-100/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
           <div className="flex items-center gap-3.5">

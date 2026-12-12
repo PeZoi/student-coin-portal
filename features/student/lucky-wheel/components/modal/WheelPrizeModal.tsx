@@ -42,7 +42,7 @@ export function WheelPrizeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-200 select-none">
       <div
         className={cn(
-          "relative w-full max-w-sm sm:max-w-md rounded-[32px] border-[4px] p-5 sm:p-6 flex flex-col items-center text-center animate-in zoom-in-95 duration-300 overflow-hidden",
+          "relative w-full max-w-sm sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-[32px] border-[4px] p-5 sm:p-6 flex flex-col items-center text-center animate-in zoom-in-95 duration-300",
           theme.modalBg,
           theme.modalBorder,
           theme.modalShadow

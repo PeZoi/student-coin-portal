@@ -75,7 +75,7 @@ function WheelGiftClaimForm({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-gradient-to-b from-[#FFFFFF] via-[#FCF9FF] to-[#F5ECFF] rounded-[28px] sm:rounded-[32px] border-4 border-white shadow-[0_20px_50px_rgba(76,29,149,0.32)] p-5 sm:p-6 text-slate-800 overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-gradient-to-b from-[#FFFFFF] via-[#FCF9FF] to-[#F5ECFF] rounded-[28px] sm:rounded-[32px] border-4 border-white shadow-[0_20px_50px_rgba(76,29,149,0.32)] p-5 sm:p-6 text-slate-800 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng góc phải */}

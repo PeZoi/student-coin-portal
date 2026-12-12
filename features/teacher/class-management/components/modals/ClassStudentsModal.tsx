@@ -274,7 +274,7 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
               </div>
             ) : viewMode === "table" ? (
               /* ================= MODE 1: DẠNG BẢNG (TABLE MODE) ================= */
-              <div className="border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs max-h-[50vh] overflow-y-auto">
+              <div className="border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs max-h-[50dvh] overflow-y-auto">
                 <Table containerClassName="overflow-x-auto scrollbar-none">
                   <TableHeader className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 shadow-2xs">
                     <TableRow className="hover:bg-transparent">
@@ -375,7 +375,7 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
               </div>
             ) : (
               /* ================= MODE 2: DẠNG LƯỚI (GRID MODE) ================= */
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[52vh] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[52dvh] overflow-y-auto pr-1">
                 {filteredStudents.map((student, index) => {
                   const formattedDate = formatDate(student.created_at);
 

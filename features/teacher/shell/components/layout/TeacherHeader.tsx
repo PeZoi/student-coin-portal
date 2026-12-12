@@ -152,7 +152,7 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
 
   return (
     <>
-      <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between transition-all">
+      <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] pt-safe bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between transition-all">
       <Suspense fallback={null}>
         <WorkspaceUrlClassSync />
       </Suspense>

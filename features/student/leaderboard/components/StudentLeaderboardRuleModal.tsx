@@ -33,11 +33,11 @@ export function StudentLeaderboardRuleModal({
       aria-modal="true"
       aria-labelledby="student-ranking-rules-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-[26px] bg-white border-4 border-sky-200/80 shadow-[0_20px_50px_rgba(0,25,80,0.45)] overflow-hidden my-auto"
+        className="w-full max-w-xl max-h-[90dvh] flex flex-col rounded-[26px] bg-white border-4 border-sky-200/80 shadow-[0_20px_50px_rgba(0,25,80,0.45)] overflow-hidden my-auto"
       >
         {/* Header Game UI */}
         <div className="bg-gradient-to-r from-[#0080FF] via-[#0095FF] to-[#006ED6] px-5 py-4 flex items-center justify-between gap-3">
@@ -69,7 +69,7 @@ export function StudentLeaderboardRuleModal({
         </div>
 
         {/* Nội dung */}
-        <div className="p-5 space-y-3.5 max-h-[72vh] overflow-y-auto font-heading">
+        <div className="p-4 sm:p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto overscroll-contain font-heading">
           {/* 1. Xu học tập */}
           <div className="rounded-2xl bg-sky-50 border-2 border-sky-200/80 p-3.5">
             <div className="flex items-center gap-2 text-sm font-black text-[#006ED6]">

@@ -39,12 +39,12 @@ export default function StudentLayout({
       }}
     >
       {/* Student Top Header / Navbar */}
-      <div className="w-full flex-shrink-0 bg-[#0A66D3]/95 backdrop-blur-md border-b border-sky-300/20 shadow-[0_4px_20px_rgba(0,0,0,0.22)] z-40">
+      <div className="w-full flex-shrink-0 bg-[#0A66D3]/95 backdrop-blur-md border-b border-sky-300/20 shadow-[0_4px_20px_rgba(0,0,0,0.22)] z-40 pt-safe">
         <StudentNavbar />
       </div>
 
       {/* Main Content Area - Hỗ trợ scroll dọc mượt mà cho Dashboard và các trang dài, ngăn hoàn toàn scroll ngang */}
-      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col min-h-0 [scrollbar-width:thin]">
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col min-h-0 pb-safe [scrollbar-width:thin]">
         {children}
       </div>
 

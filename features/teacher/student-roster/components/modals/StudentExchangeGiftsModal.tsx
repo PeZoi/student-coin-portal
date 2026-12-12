@@ -146,7 +146,7 @@ export function StudentExchangeGiftsDialog({
       />
 
       {/* 2. Nội dung chi tiết */}
-      <ModalBody className="p-5 sm:p-6 space-y-5 max-h-[72vh] overflow-y-auto">
+      <ModalBody className="p-5 sm:p-6 space-y-5 max-h-[72dvh] overflow-y-auto">
         {/* Thẻ học sinh & Tóm tắt chỉ số */}
         <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50/80 via-sky-50/60 to-indigo-50/50 border border-blue-100/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
           <div className="flex items-center gap-3.5">

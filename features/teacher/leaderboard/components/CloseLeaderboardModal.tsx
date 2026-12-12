@@ -59,11 +59,11 @@ export function CloseLeaderboardModal({
       onClick={() => {
         if (!isClosingLeaderboard) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-white rounded-2xl border border-[#E2E8F0] shadow-xl overflow-hidden my-auto"
+        className="w-full max-w-xl max-h-[90dvh] overflow-y-auto overscroll-contain bg-white rounded-2xl border border-[#E2E8F0] shadow-xl my-auto"
       >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
