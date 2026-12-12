@@ -68,18 +68,24 @@ interface AiCallResult {
 
 type UserContentItem =
   | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string } };
+  | {
+      type: "image_url";
+      image_url: { url: string; detail?: "auto" | "low" | "high" };
+    };
 
 interface ChatCompletionPayload {
   model: string;
   messages: { role: string; content: UserContentItem[] }[];
   max_tokens: number;
   temperature?: number;
+  seed?: number;
   response_format?: { type: string };
   reasoning_effort?: string;
   thinking_budget?: number;
   thinking?: { type: string };
 }
+
+const DEFAULT_AI_SEED = 42;
 
 /**
  * Chuẩn hóa URL endpoint OpenAI-compatible (`/v1/chat/completions`)
@@ -444,7 +450,7 @@ export async function callAiChatCompletionWithRetry({
   for (const imgUrl of imageUrls) {
     userContent.push({
       type: "image_url",
-      image_url: { url: imgUrl },
+      image_url: { url: imgUrl, detail: "high" },
     });
   }
 
@@ -456,6 +462,7 @@ export async function callAiChatCompletionWithRetry({
     model: chosenModel,
     messages: [{ role: "user", content: userContent }],
     max_tokens: maxTokens,
+    seed: DEFAULT_AI_SEED,
     response_format: { type: "json_object" },
   };
 

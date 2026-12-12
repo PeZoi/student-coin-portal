@@ -6,6 +6,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Award,
+  Bot,
   Check,
   CheckCircle2,
   Clock,
@@ -303,9 +304,9 @@ export function StudentRosterCard({
                   </span>
                 </Tooltip>
               ) : (
-                <span className="inline-flex items-center gap-1 font-bold text-amber-700 whitespace-nowrap">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>Chưa chấm</span>
+                <span className="inline-flex items-center gap-1 font-bold text-violet-700 whitespace-nowrap">
+                  <Bot className="w-3.5 h-3.5 text-violet-600 shrink-0" />
+                  <span>AI chưa chấm</span>
                 </span>
               )}
 
