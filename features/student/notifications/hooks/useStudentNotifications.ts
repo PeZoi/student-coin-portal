@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   NotificationFilterTab,
   StudentNotificationsInitialData,
@@ -8,20 +7,21 @@ import {
 import { useStudentNotificationActions } from "./useStudentNotificationActions";
 import { useStudentNotificationsInfinite } from "./useStudentNotificationsInfinite";
 
+const DEFAULT_STUDENT_NOTIFICATION_TAB: NotificationFilterTab = "all";
+
 /**
  * Root Orchestrator Hook quản lý danh sách thông báo Học sinh (Infinite Scroll + Optimistic UI)
  */
 export function useStudentNotifications(
   initialData: StudentNotificationsInitialData
 ) {
-  const [activeTab, setActiveTab] = useState<NotificationFilterTab>("all");
-
-  const infinite = useStudentNotificationsInfinite(activeTab, initialData);
+  const infinite = useStudentNotificationsInfinite(
+    DEFAULT_STUDENT_NOTIFICATION_TAB,
+    initialData
+  );
   const actions = useStudentNotificationActions(infinite.unreadCount);
 
   return {
-    activeTab,
-    setActiveTab,
     filteredItems: infinite.items,
     counts: infinite.counts,
     unreadCount: infinite.unreadCount,

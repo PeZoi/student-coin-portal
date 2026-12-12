@@ -8,9 +8,13 @@ import { notificationService } from "../services/notificationService";
 import { StudentNotificationsPageData } from "../types";
 
 function isStudentListCacheKey(key: unknown): boolean {
-  return (
-    Array.isArray(key) && key[0] === CACHE_KEYS.NOTIFICATIONS.STUDENT_LIST_PREFIX
-  );
+  if (Array.isArray(key)) {
+    return key[0] === CACHE_KEYS.NOTIFICATIONS.STUDENT_LIST_PREFIX;
+  }
+  if (typeof key === "string") {
+    return key.includes(CACHE_KEYS.NOTIFICATIONS.STUDENT_LIST_PREFIX);
+  }
+  return false;
 }
 
 /**

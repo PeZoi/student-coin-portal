@@ -4,8 +4,6 @@ import { ArrowLeft, Bell, BellOff, CheckCheck, Loader2 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { AppRoutes } from "@/constants";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
-import { cn } from "@/lib/utils";
-import { NOTIFICATION_CATEGORY_TABS } from "../constants";
 import {
   StudentNotificationsProvider,
   useStudentNotificationsContext,
@@ -27,10 +25,7 @@ export function NotificationsView({ initialData }: NotificationsViewProps) {
 
 function NotificationsContent() {
   const {
-    activeTab,
-    setActiveTab,
     filteredItems,
-    counts,
     unreadCount,
     hasMore,
     isInitialLoading,
@@ -84,8 +79,8 @@ function NotificationsContent() {
 
       {/* Main Content */}
       <main className="relative z-20 w-full max-w-5xl flex flex-col gap-4 sm:gap-5">
-        {/* Header Card + Tabs lọc thông báo */}
-        <header className="w-full rounded-[24px] sm:rounded-[28px] bg-[#1868CE]/85 backdrop-blur-md border-2 border-sky-200/50 shadow-[0_14px_34px_rgba(0,25,80,0.22)] p-4 sm:p-6 space-y-4">
+        {/* Header Card */}
+        <header className="w-full rounded-[24px] sm:rounded-[28px] bg-[#1868CE]/85 backdrop-blur-md border-2 border-sky-200/50 shadow-[0_14px_34px_rgba(0,25,80,0.22)] p-4 sm:p-6">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400 border-2 border-amber-200 text-[#451A03] flex items-center justify-center shrink-0 shadow-sm">
               <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -98,39 +93,6 @@ function NotificationsContent() {
                 Cập nhật kết quả bài tập, đổi quà và hành trình thú cưng của bạn
               </p>
             </div>
-          </div>
-
-          {/* Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {NOTIFICATION_CATEGORY_TABS.map((tab) => {
-              const isActive = activeTab === tab.id;
-              const count = counts[tab.id];
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-heading text-xs sm:text-sm transition-all cursor-pointer",
-                    isActive
-                      ? "bg-amber-400 text-[#451A03] font-black border border-amber-200 shadow-sm"
-                      : "bg-white/15 hover:bg-white/25 text-sky-50 font-bold border border-white/15"
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      "min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center tabular-nums",
-                      isActive
-                        ? "bg-[#451A03]/15 text-[#451A03]"
-                        : "bg-white/20 text-white"
-                    )}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
           </div>
         </header>
 
@@ -152,14 +114,10 @@ function NotificationsContent() {
               </div>
               <div className="space-y-1">
                 <h2 className="font-heading font-black text-lg text-slate-800">
-                  {activeTab === "unread"
-                    ? "Bạn đã đọc hết mọi thông báo rồi!"
-                    : "Chưa có thông báo nào ở mục này"}
+                  Chưa có thông báo nào
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                  {activeTab === "unread"
-                    ? "Tuyệt vời! Tất cả tin nhắn từ cô giáo và thú cưng đều đã được cập nhật."
-                    : "Khi có bài tập mới được chấm hoặc quà tặng sẵn sàng, thông báo sẽ hiện ở đây nhé!"}
+                  Khi có bài tập mới được chấm hoặc quà tặng sẵn sàng, thông báo sẽ hiện ở đây nhé!
                 </p>
               </div>
             </div>
