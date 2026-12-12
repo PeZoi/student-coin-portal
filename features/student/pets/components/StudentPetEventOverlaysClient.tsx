@@ -21,21 +21,27 @@ export function StudentPetEventOverlaysClient({
   const [isGachaOpen, setIsGachaOpen] = useState(
     initialEvents.shouldShowStarterGacha
   );
+  const [hasClaimedStarter, setHasClaimedStarter] = useState(false);
   const [pendingEvolutions, setPendingEvolutions] = useState<
     UnseenEvolutionItem[]
   >(initialEvents.unseenEvolutions);
 
   const handleStarterClaimed = () => {
+    // Chỉ làm mới SWR cache; trì hoãn router.refresh() đến lúc học sinh tự bấm tắt modal
+    // để Server Component không trả về null và tự đóng modal ngay sau khi nhận quà.
+    setHasClaimedStarter(true);
     void invalidateSwrKeys(mutate, [
       CACHE_KEYS.PETS.STUDENT_BAG,
       CACHE_KEYS.PETS.STUDENT_SHOP,
       CACHE_KEYS.PETS.TEACHER_STATS,
     ]);
-    router.refresh();
   };
 
   const handleCloseGacha = () => {
     setIsGachaOpen(false);
+    if (hasClaimedStarter) {
+      router.refresh();
+    }
   };
 
   const handleEvolutionAcknowledged = (studentPetId: string) => {

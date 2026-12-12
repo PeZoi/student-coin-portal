@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { X, Trash2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,8 @@ export interface ModalProps {
 	children: React.ReactNode;
 }
 
+const emptySubscribe = () => () => {};
+
 /**
  * Khung Modal dùng chung toàn hệ thống
  * - Tự động lắng nghe phím Escape để đóng hộp thoại
@@ -44,6 +46,13 @@ export function Modal({
 	className,
 	children,
 }: ModalProps) {
+	// SSR-safe mount check bằng useSyncExternalStore (tránh hydration mismatch khi portal mount ngay lúc SSR với isOpen=true)
+	const isMounted = useSyncExternalStore(
+		emptySubscribe,
+		() => true,
+		() => false,
+	);
+
 	// Khóa cuộn trang nền khi Modal mở (Hỗ trợ Stacked Modals & Chống Layout Shift)
 	useBodyScrollLock(isOpen);
 
@@ -60,7 +69,7 @@ export function Modal({
 		return () => document.removeEventListener("keydown", handleKeyDown);
 	}, [isOpen, onClose, disabled]);
 
-	if (!isOpen || typeof document === "undefined") return null;
+	if (!isOpen || !isMounted) return null;
 
 	const handleBackdropClick = () => {
 		if (closeOnBackdrop && !disabled && onClose) {
