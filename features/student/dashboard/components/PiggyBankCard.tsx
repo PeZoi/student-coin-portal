@@ -95,20 +95,20 @@ export function PiggyBankCard({
 
   return (
     <Tilt
-      gyroscope={isMobileDevice}
+      gyroscope={false}
       perspective={1000}
-      tiltMaxAngleX={9}
-      tiltMaxAngleY={9}
-      scale={1.025}
+      tiltMaxAngleX={isMobileDevice ? 0 : 9}
+      tiltMaxAngleY={isMobileDevice ? 0 : 9}
+      scale={isMobileDevice ? 1 : 1.025}
       transitionSpeed={600}
       transitionEasing="cubic-bezier(0.23, 1, 0.32, 1)"
-      glareEnable={true}
+      glareEnable={!isMobileDevice}
       glareMaxOpacity={0.25}
       glareColor="#ffffff"
       glarePosition="all"
       glareBorderRadius="32px"
       className={cn("w-full h-full flex flex-col items-center select-none", className)}
-      style={{ transformStyle: "preserve-3d" }}
+      style={{ transformStyle: isMobileDevice ? "flat" : "preserve-3d" }}
     >
       <div
         onClick={handleDeviceMotionPermission}
@@ -341,7 +341,7 @@ export function PiggyBankCard({
                 sizes="(max-width: 640px) 176px, (max-width: 768px) 192px, (max-width: 1024px) 208px, 224px"
                 priority
                 unoptimized
-                className="object-contain object-bottom p-2 pb-4 sm:p-3 sm:pb-5 drop-shadow-[0_12px_18px_rgba(120,50,0,0.22)] animate-[floatSlow_3.6s_ease-in-out_infinite]"
+                className="object-contain object-bottom p-2 pb-4 sm:p-3 sm:pb-5 will-change-transform animate-[floatSlow_3.6s_ease-in-out_infinite]"
               />
             ) : (
               <Image

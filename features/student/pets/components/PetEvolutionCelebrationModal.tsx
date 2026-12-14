@@ -123,7 +123,7 @@ export function PetEvolutionCelebrationModal({
                     height={100}
                     unoptimized
                     style={{ height: "auto" }}
-                    className="w-24 object-contain drop-shadow-sm animate-[floatSlow_3s_ease-in-out_infinite]"
+                    className="w-24 object-contain will-change-transform animate-[floatSlow_3s_ease-in-out_infinite]"
                   />
                 </div>
                 <span className="text-sm font-black text-slate-800 max-w-32.5 truncate">

@@ -45,19 +45,19 @@ h1, h2, h3, h4, h5, h6 {
 
 @keyframes floatSlow {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translateY(-8px) rotate(1deg);
+    transform: translate3d(0, -8px, 0);
   }
 }
 
 @keyframes floatReverse {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translateY(8px) rotate(-1deg);
+    transform: translate3d(0, 8px, 0);
   }
 }
 

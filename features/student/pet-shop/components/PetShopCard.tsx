@@ -8,7 +8,7 @@ import {
   Star,
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
-import { getPetSpriteUrl } from "@/constants";
+import { getPetStaticSpriteUrl } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { cn } from "@/lib/utils";
 import { PetElement, PetShopItem } from "../types";
@@ -89,46 +89,46 @@ export function PetShopCard({
           isOwned ? "from-emerald-50/70 via-slate-50 to-slate-50" : elementStyle.stageBg
         )}
       >
-        {/* Dấu mộc tròn màu đỏ ĐÃ MUA đóng nghiêng cực chất khi thú cưng đã được sở hữu */}
+        {/* Dấu mộc tròn màu đỏ ĐÃ MUA đặt ở góc trên bên phải, tự thu nhỏ theo kích thước thẻ để không che pet */}
         {isOwned && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-            <div className="relative -rotate-12 w-[78px] h-[78px] sm:w-[88px] sm:h-[88px] rounded-full border-[3px] border-red-600/90 bg-white/65 backdrop-blur-[1px] flex items-center justify-center shadow-[0_4px_14px_rgba(220,38,38,0.24)]">
-              {/* Vòng tròn nét đứt bên trong */}
-              <div className="w-[66px] h-[66px] sm:w-[74px] sm:h-[74px] rounded-full border-[1.5px] border-dashed border-red-500/85 flex flex-col items-center justify-between py-1.5">
-                <Star className="w-2.5 h-2.5 text-red-600 fill-red-600" />
-                <div className="w-[82px] sm:w-[92px] border-y-2 border-red-600/90 bg-white/90 py-0.5 text-center shadow-2xs">
-                  <span className="font-heading font-black text-[11px] sm:text-xs tracking-[0.14em] text-red-600 uppercase leading-none block">
+          <div className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 pointer-events-none">
+            <div className="relative rotate-12 w-[56px] h-[56px] sm:w-16 sm:h-16 aspect-square shrink-0 rounded-full border-2 border-red-600/90 bg-white/95 flex items-center justify-center shadow-[0_3px_10px_rgba(220,38,38,0.22)]">
+              {/* Vòng tròn nét đứt bên trong (giữ cố định tỉ lệ 1:1 tránh méo thành hình bầu dục) */}
+              <div className="relative w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] aspect-square shrink-0 rounded-full border border-dashed border-red-500/85 flex items-center justify-center">
+                <Star className="absolute top-1 left-1/2 -translate-x-1/2 w-2 h-2 sm:w-2.5 sm:h-2.5 text-red-600 fill-red-600" />
+                <div className="w-[60px] sm:w-[70px] shrink-0 border-y-[1.5px] border-red-600/90 bg-white py-[1px] text-center shadow-2xs">
+                  <span className="font-heading font-black text-[8.5px] sm:text-[10px] tracking-[0.08em] sm:tracking-[0.11em] text-red-600 uppercase leading-none block whitespace-nowrap">
                     ĐÃ MUA
                   </span>
                 </div>
-                <Star className="w-2.5 h-2.5 text-red-600 fill-red-600" />
+                <Star className="absolute bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 sm:w-2.5 sm:h-2.5 text-red-600 fill-red-600" />
               </div>
             </div>
           </div>
         )}
 
-        {/* Vòng sáng trang trí sau thú cưng */}
+        {/* Vòng sáng trang trí sau thú cưng (không dùng blur GPU để cuộn danh sách mượt) */}
         <div
           className={cn(
-            "absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full blur-md pointer-events-none transition-transform duration-300 group-hover:scale-110",
+            "absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full opacity-75 pointer-events-none transition-transform duration-300 group-hover:scale-110",
             isOwned ? "bg-emerald-200/35" : elementStyle.ringColor
           )}
         />
 
-        {/* Ảnh sprite Pokémon từ CDN jsDelivr */}
+        {/* Ảnh sprite tĩnh tối ưu kích thước cho danh sách mượt 60 FPS */}
         <div className="relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 z-10 transition-transform duration-300 group-hover:scale-110">
           <Image
-            src={getPetSpriteUrl(pet.spriteId)}
+            src={getPetStaticSpriteUrl(pet.spriteId)}
             alt={pet.name}
             fill
             sizes="(max-width: 640px) 110px, 140px"
-            unoptimized
             className={cn(
-              "object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.18)]",
+              "object-contain",
               isOwned && "opacity-90"
             )}
           />
         </div>
+        <div className="w-16 h-2 rounded-full bg-slate-900/10 mt-0.5 pointer-events-none" />
       </div>
 
       {/* Thông tin & Nút hành động */}

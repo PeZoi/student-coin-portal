@@ -65,7 +65,7 @@ export function PetPurchaseSuccessModal({
                 height={112}
                 unoptimized
                 style={{ height: "auto" }}
-                className="w-24 sm:w-28 object-contain drop-shadow-sm animate-[floatSlow_3s_ease-in-out_infinite]"
+                className="w-24 sm:w-28 object-contain will-change-transform animate-[floatSlow_3s_ease-in-out_infinite]"
               />
             </div>
 

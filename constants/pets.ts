@@ -9,11 +9,18 @@
 export const PET_SPRITE_CDN_BASE =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet";
 
+export const PET_STATIC_SPRITE_CDN_BASE =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
+
 export const ITEM_SPRITE_CDN_BASE =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world";
 
 export function getPetSpriteUrl(spriteId: number): string {
   return `${PET_SPRITE_CDN_BASE}/${spriteId}.webp`;
+}
+
+export function getPetStaticSpriteUrl(spriteId: number): string {
+  return `${PET_STATIC_SPRITE_CDN_BASE}/${spriteId}.png`;
 }
 
 export function getItemSpriteUrl(filename: string): string {

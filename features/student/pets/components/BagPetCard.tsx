@@ -4,7 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { Eye, Swords, Utensils } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
-import { getPetSpriteUrl } from "@/constants";
+import { getPetStaticSpriteUrl } from "@/constants";
 import { PetElement } from "@/features/student/pet-shop/types";
 import { cn } from "@/lib/utils";
 import { ResolvedOwnedPet } from "../types";
@@ -129,7 +129,7 @@ export function BagPetCard({
         {/* Dấu mộc hình chữ nhật XUẤT TRẬN đặt chéo từ trên xuống ở góc phải */}
         {isActive && (
           <div className="absolute top-3 right-1.5 sm:top-3.5 sm:right-2 z-20 pointer-events-none rotate-[22deg]">
-            <div className="rounded-md border-[2px] border-red-600/90 bg-white/85 backdrop-blur-[1px] p-[2.5px] shadow-[0_4px_12px_rgba(220,38,38,0.22)]">
+            <div className="rounded-md border-[2px] border-red-600/90 bg-white/95 p-[2.5px] shadow-[0_4px_12px_rgba(220,38,38,0.22)]">
               <div className="rounded-[3px] border border-dashed border-red-500/85 px-2 sm:px-2.5 py-0.5 flex items-center justify-center gap-1">
                 <Swords className="w-3 h-3 text-red-600 flex-shrink-0" />
                 <span className="font-heading font-black text-[10px] sm:text-[11px] tracking-[0.12em] text-red-600 uppercase leading-none whitespace-nowrap">
@@ -140,25 +140,25 @@ export function BagPetCard({
           </div>
         )}
 
-        {/* Vòng sáng trang trí sau thú cưng */}
+        {/* Vòng sáng trang trí sau thú cưng (không dùng blur GPU để cuộn danh sách mượt) */}
         <div
           className={cn(
-            "absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full blur-md pointer-events-none transition-transform duration-300 group-hover:scale-110",
+            "absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full opacity-75 pointer-events-none transition-transform duration-300 group-hover:scale-110",
             theme.ringColor
           )}
         />
 
-        {/* Ảnh sprite dạng tiến hóa hiện tại */}
+        {/* Ảnh sprite tĩnh tối ưu kích thước cho danh sách mượt 60 FPS */}
         <div className="relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 z-10 transition-transform duration-300 group-hover:scale-110">
           <Image
-            src={getPetSpriteUrl(currentEvolution.spriteId)}
+            src={getPetStaticSpriteUrl(currentEvolution.spriteId)}
             alt={currentEvolution.name}
             fill
             sizes="(max-width: 640px) 110px, 140px"
-            unoptimized
-            className="object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.18)]"
+            className="object-contain"
           />
         </div>
+        <div className="w-16 h-2 rounded-full bg-slate-900/10 mt-0.5 pointer-events-none" />
       </div>
 
       {/* Thông tin & Thanh EXP & Nhóm nút hành động */}

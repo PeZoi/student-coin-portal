@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Spark the Present",
     description:
       "Cổng học tập, tích xu, chăm sóc thú cưng và đổi quà dành cho học sinh và giáo viên.",
-    start_url: "/",
+    start_url: "/student",
     scope: "/",
     display: "standalone",
     orientation: "any",

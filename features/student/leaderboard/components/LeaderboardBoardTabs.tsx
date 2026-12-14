@@ -34,7 +34,7 @@ const TAB_ITEMS: readonly TabItemConfig[] = [
   {
     id: "progress_leaders",
     label: "Tiến Bộ • Dẫn Đầu",
-    shortLabel: "Nhóm Dẫn Đầu",
+    shortLabel: "Dẫn Đầu",
     activeClass:
       "bg-gradient-to-r from-[#FF9800] via-[#FFB703] to-[#F97316] text-white border-amber-200/90 shadow-[0_0_16px_rgba(255,180,0,0.55),inset_0_1.5px_1px_rgba(255,255,255,0.8)]",
     badgeActiveClass: "bg-white/25 text-white",
@@ -42,7 +42,7 @@ const TAB_ITEMS: readonly TabItemConfig[] = [
   {
     id: "progress_risers",
     label: "Tiến Bộ • Vươn Lên",
-    shortLabel: "Nhóm Vươn Lên",
+    shortLabel: "Vươn Lên",
     activeClass:
       "bg-gradient-to-r from-[#00A844] via-[#10C45C] to-[#008F38] text-white border-emerald-200/90 shadow-[0_0_16px_rgba(16,196,92,0.5),inset_0_1.5px_1px_rgba(255,255,255,0.75)]",
     badgeActiveClass: "bg-white/25 text-white",
