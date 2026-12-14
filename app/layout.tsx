@@ -1,23 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Baloo_2, Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import { UserInitializer } from "@/features/shared/auth/components/UserInitializer";
 import { PwaRegistrar } from "@/features/shared/pwa/components/PwaRegistrar";
 import "./globals.css";
 
-// Font tiêu đề hoạt hình 3D (Variable Font, hỗ trợ 100% tiếng Việt)
-const baloo2 = Baloo_2({
-  subsets: ["vietnamese"],
+// Font tiêu đề hoạt hình 3D (Variable Font self-hosted, hỗ trợ 100% tiếng Việt)
+const baloo2 = localFont({
+  src: "./fonts/Baloo2-Variable.woff2",
   variable: "--font-heading",
   display: "swap",
+  weight: "400 800",
 });
 
-// Font nội dung thân thiện, bo tròn (Variable Font, hỗ trợ 100% tiếng Việt)
-const nunito = Nunito({
-  subsets: ["vietnamese"],
+// Font nội dung thân thiện, bo tròn (Variable Font self-hosted, hỗ trợ 100% tiếng Việt)
+const nunito = localFont({
+  src: "./fonts/Nunito-Variable.woff2",
   variable: "--font-sans",
   display: "swap",
+  weight: "200 1000",
 });
 
 export const viewport: Viewport = {
