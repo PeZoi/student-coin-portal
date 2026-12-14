@@ -8,6 +8,7 @@ import {
   ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useIsPwaOrTouch } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 export type TooltipSide = "top" | "bottom" | "left" | "right";
@@ -51,6 +52,9 @@ export function Tooltip({
   showArrow = true,
   wrapperClassName = "",
 }: TooltipProps) {
+  const isPwaOrTouch = useIsPwaOrTouch();
+  const isDisabled = disabled || isPwaOrTouch;
+
   const [isVisible, setIsVisible] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -138,7 +142,7 @@ export function Tooltip({
   }, [side, align, sideOffset]);
 
   const handleOpen = useCallback(() => {
-    if (disabled || !content) return;
+    if (isDisabled || !content) return;
 
     if (showTimeoutRef.current) {
       clearTimeout(showTimeoutRef.current);
@@ -157,7 +161,7 @@ export function Tooltip({
         });
       }
     }, delayDuration);
-  }, [disabled, content, delayDuration, calculatePosition]);
+  }, [isDisabled, content, delayDuration, calculatePosition]);
 
   const handleClose = useCallback(() => {
     if (showTimeoutRef.current) {

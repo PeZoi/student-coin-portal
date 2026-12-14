@@ -47,3 +47,36 @@ export function useIsLandscapeMobile(): boolean | undefined {
   return useMediaQuery("(max-height: 500px) and (orientation: landscape)");
 }
 
+const PWA_OR_TOUCH_QUERY =
+  "(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (hover: none), (pointer: coarse)";
+
+function subscribePwaOrTouch(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  const mql = window.matchMedia(PWA_OR_TOUCH_QUERY);
+  mql.addEventListener("change", onStoreChange);
+  return () => mql.removeEventListener("change", onStoreChange);
+}
+
+function getPwaOrTouchSnapshot(): boolean {
+  if (typeof window === "undefined") return true;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return Boolean(nav.standalone) || window.matchMedia(PWA_OR_TOUCH_QUERY).matches;
+}
+
+function getPwaOrTouchServerSnapshot(): boolean {
+  return true;
+}
+
+/**
+ * Hook xác định thiết bị đang chạy ở chế độ PWA hoặc màn hình cảm ứng (Mobile / iPad)
+ */
+export function useIsPwaOrTouch(): boolean {
+  return useSyncExternalStore(
+    subscribePwaOrTouch,
+    getPwaOrTouchSnapshot,
+    getPwaOrTouchServerSnapshot
+  );
+}
+
