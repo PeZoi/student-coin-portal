@@ -17,6 +17,7 @@ export interface StudentSessionPayload {
   current_coins?: number;
   class_name?: string | null;
   role?: string;
+  has_completed_onboarding?: boolean;
 }
 
 /**
@@ -38,6 +39,7 @@ export function buildStudentProfile(payload: StudentSessionPayload): StudentProf
     current_coins: coins,
     class_name: className,
     role: payload.role || "student",
+    has_completed_onboarding: Boolean(payload.has_completed_onboarding),
     piggy_title: piggyTitle,
     next_tier_coins: 100,
     next_tier_title: "Heo Đất Nhỏ",

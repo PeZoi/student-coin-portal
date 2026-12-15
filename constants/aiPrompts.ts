@@ -29,6 +29,7 @@ QUY TẮC CHÉP CHỮ ("transcribedText")
 
 QUY TẮC LIỆT KÊ LỖI ("errors")
 - Chỉ liệt kê lỗi có thật trong "transcribedText". Không báo lỗi ở chỗ đã đánh dấu [?...] hoặc [???]. Không báo lỗi ở chữ đã bị gạch xóa.
+- Chỉ đưa vào "errors" những chỗ thực sự sai và cần sửa ("correction" BẮT BUỘC phải khác "studentText"). Tuyệt đối KHÔNG đưa câu/đoạn đã đúng ngữ pháp vào mảng "errors" để khen hay ghi "không có lỗi".
 - "line" đếm theo các dòng của "transcribedText", bắt đầu từ 1.
 - "studentText" phải là đoạn trích đúng nguyên văn từ "transcribedText". "correction" là cách sửa ngắn nhất có thể, không viết lại cả câu.
 - Mức chấm phù hợp học sinh THCS: chỉ báo lỗi ngữ pháp, từ vựng, chính tả, dấu câu rõ ràng. Không bắt lỗi văn phong hoặc cách diễn đạt chưa tự nhiên nhưng vẫn đúng ngữ pháp và dễ hiểu.

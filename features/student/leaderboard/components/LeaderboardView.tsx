@@ -105,6 +105,7 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
             {/* Nút xem Luật xếp hạng */}
             <button
               type="button"
+              data-tour="leaderboard-rule-btn"
               onClick={() => setIsRuleModalOpen(true)}
               className="cursor-pointer inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-full bg-[#0B4899]/80 hover:bg-[#0E54B0] active:scale-95 backdrop-blur-md border border-sky-300/40 shadow-[0_8px_20px_rgba(0,25,75,0.3)] text-xs sm:text-sm font-heading font-black text-sky-100 hover:text-white transition-all whitespace-nowrap"
             >

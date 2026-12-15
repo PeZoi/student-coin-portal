@@ -87,6 +87,7 @@ export function MissionListMobile({
 
       {/* Thanh Tabs 3 mục */}
       <div
+        data-tour="missions-filter-tabs"
         role="tablist"
         aria-label="Bộ lọc trạng thái nhiệm vụ"
         className="flex items-center justify-between gap-1 w-full bg-amber-900/10 p-0.5 rounded-full border border-amber-900/15 flex-shrink-0 mb-2"
@@ -123,6 +124,7 @@ export function MissionListMobile({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
+          data-tour="missions-list-area"
           className="flex-1 flex flex-col gap-2 sm:gap-2.5 overflow-y-auto overscroll-contain pr-1 pb-4 min-h-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {missions.length === 0 ? (
@@ -135,7 +137,7 @@ export function MissionListMobile({
                 "Không có nhiệm vụ nào bị quá hạn."}
             </div>
           ) : (
-            missions.map((mission) => {
+            missions.map((mission, index) => {
               const isSelected = selectedMissionId === mission.id;
               const isApproved =
                 mission.studentStatus === StudentMissionStatus.APPROVED;
@@ -162,6 +164,7 @@ export function MissionListMobile({
                 <button
                   type="button"
                   key={mission.id}
+                  data-tour={index === 0 ? "mission-first-card" : undefined}
                   onClick={() => onSelectMission(mission)}
                   aria-pressed={isSelected}
                   aria-current={isSelected ? "true" : undefined}

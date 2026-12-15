@@ -23,6 +23,7 @@ export interface StudentProfile {
   current_coins: number;
   class_name?: string | null;
   role?: string;
+  has_completed_onboarding?: boolean;
   piggy_title: string;
   next_tier_coins?: number;
   next_tier_title?: string;

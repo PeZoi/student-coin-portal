@@ -243,7 +243,10 @@ function MissionDetailSheetModal({
           </div>
 
           {/* KHỐI TRẠNG THÁI / NỘP BÀI */}
-          <div className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-3.5 shadow-xs">
+          <div
+            data-tour="missions-submit-area"
+            className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-3.5 shadow-xs"
+          >
             <MissionSubmissionPanel
               mission={mission}
               files={files}

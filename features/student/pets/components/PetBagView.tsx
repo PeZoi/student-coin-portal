@@ -123,7 +123,10 @@ function PetBagContent() {
           </p>
 
           {/* Thanh Tab Chuyển đổi: Thú Cưng vs Thực Phẩm */}
-          <div className="mt-3 inline-flex p-1 rounded-2xl bg-[#07306A]/70 backdrop-blur-md border-2 border-sky-300/40 shadow-[0_6px_20px_rgba(0,20,60,0.25)]">
+          <div
+            data-tour="pet-bag-tabs"
+            className="mt-3 inline-flex p-1 rounded-2xl bg-[#07306A]/70 backdrop-blur-md border-2 border-sky-300/40 shadow-[0_6px_20px_rgba(0,20,60,0.25)]"
+          >
             <button
               type="button"
               onClick={() => setActiveTab("pets")}
@@ -181,7 +184,10 @@ function PetBagContent() {
         )}
 
         {/* Khung Kính Mờ chứa lưới Thú Cưng hoặc Thực Phẩm */}
-        <section className="w-full rounded-[24px] sm:rounded-[30px] p-3 sm:p-4 lg:p-5 mb-8 sm:mb-12 bg-[#1868CE]/80 backdrop-blur-md border-2 sm:border-4 border-sky-200/55 shadow-[0_16px_40px_rgba(0,25,80,0.28)]">
+        <section
+          data-tour="pet-bag-content"
+          className="w-full rounded-[24px] sm:rounded-[30px] p-3 sm:p-4 lg:p-5 mb-8 sm:mb-12 bg-[#1868CE]/80 backdrop-blur-md border-2 sm:border-4 border-sky-200/55 shadow-[0_16px_40px_rgba(0,25,80,0.28)]"
+        >
           {activeTab === "pets" ? (
             resolvedPets.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">

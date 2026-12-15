@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { KeyedMutator } from "swr";
 import { toast } from "sonner";
+import { DEMO_TOUR_MISSION_ID } from "@/features/student/onboarding/constants/mockTourData";
 import { compressImageClient } from "@/lib/media/compressImage";
 import { studentMissionService } from "../services/studentMissionService";
 import {
@@ -86,6 +87,13 @@ export function useMissionSubmission({
 
   const handleSubmit = useCallback(async () => {
     if (!mission || isSubmitting) return;
+
+    if (mission.id === DEMO_TOUR_MISSION_ID) {
+      toast.info(
+        "Đây là bài mẫu hướng dẫn! Khi cô giao bài thật, bé chọn ảnh bài làm rồi bấm Nộp bài nhé!"
+      );
+      return;
+    }
 
     if (!mission.canSubmit && !mission.canResubmit) {
       toast.error("Bài tập này hiện không thể nộp hoặc chỉnh sửa.");

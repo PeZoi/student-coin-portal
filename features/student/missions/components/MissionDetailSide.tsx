@@ -108,7 +108,10 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
     : `Nộp Bài Ngay! (${files.length} ảnh)`;
 
   return (
-    <div className="w-full flex flex-col justify-between h-full select-none min-h-0">
+    <div
+      data-tour="missions-submit-area"
+      className="w-full flex flex-col justify-between h-full select-none min-h-0"
+    >
       {/* CỤM ĐỈNH: BIỂN GỖ + THÔNG TIN NHIỆM VỤ & HUY HIỆU XU */}
       <div className="flex flex-col gap-1.5 sm:gap-2 shrink-0">
         <div className="relative -mt-0.5 mb-0.5 flex items-center justify-center min-h-[36px] flex-shrink-0">

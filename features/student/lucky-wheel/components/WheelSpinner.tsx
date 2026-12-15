@@ -1,7 +1,10 @@
 "use client";
 
 import { useUserStore } from "@/stores/useUserStore";
+import { ONBOARDING_TOUR_STEPS } from "@/features/student/onboarding/constants/tourSteps";
+import { useStudentOnboardingStore } from "@/features/student/onboarding/stores/useStudentOnboardingStore";
 import { Gift, Smile, Star, RotateCw } from "lucide-react";
+import { toast } from "sonner";
 import Image from "next/image";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PrizeType, SpinWheelPayload } from "../types";
@@ -194,7 +197,10 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
   const isSimulator = !luckyWheelCtx && !!wheelConfigCtx;
   const simulator = wheelConfigCtx?.simulator;
 
-  const prizes = luckyWheelCtx?.prizes ?? simulator?.activeSlots ?? [];
+  const prizes = useMemo(
+    () => luckyWheelCtx?.prizes ?? simulator?.activeSlots ?? [],
+    [luckyWheelCtx?.prizes, simulator?.activeSlots]
+  );
   const rotation = luckyWheelCtx?.rotation ?? simulator?.rotationAngle ?? 0;
   const isSpinning = luckyWheelCtx?.isSpinning ?? simulator?.isSpinning ?? false;
   const spinCost = luckyWheelCtx?.spinCost ?? 0;
@@ -206,12 +212,21 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     ? WHEEL_CONSTANTS.SIMULATOR_SPIN_DURATION_MS
     : WHEEL_CONSTANTS.SPIN_DURATION_MS;
 
+  const isDemoSpinStep = useStudentOnboardingStore((s) => {
+    if (s.mode !== "tour") return false;
+    return (
+      ONBOARDING_TOUR_STEPS.find((step) => step.id === s.currentStepId)
+        ?.actionType === "demo_spin"
+    );
+  });
+
   const storeCoins = useUserStore(
     (state) => state.student?.current_coins ?? 0
   );
   const actualCoins = luckyWheelCtx?.currentCoins ?? storeCoins;
   const hasFreeSpin = !isSimulator && freeSpins > 0;
   const isOutOfCoins = !isSimulator && !hasFreeSpin && actualCoins < spinCost;
+  const effectiveOutOfCoins = isOutOfCoins && !isDemoSpinStep;
 
   const totalItems = Math.max(1, prizes.length);
   const segmentAngle = 360 / totalItems;
@@ -258,7 +273,10 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
   const startEagerAnimation = useCallback(
     (
       spinPromise: Promise<
-        SpinWheelPayload | { prizeIndex: number; wonItem?: unknown } | null | void
+        | SpinWheelPayload
+        | { prizeIndex: number; wonItem?: unknown; isDemoSpin?: boolean }
+        | null
+        | void
       >
     ) => {
       if (animFrameIdRef.current) {
@@ -279,7 +297,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
       let targetPrizeIndex: number | null = null;
       let targetPayload:
         | SpinWheelPayload
-        | { prizeIndex: number; wonItem?: unknown }
+        | { prizeIndex: number; wonItem?: unknown; isDemoSpin?: boolean }
         | null = null;
 
       let decelStartTime = 0;
@@ -499,12 +517,21 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
           wheelAudio.playReboundTick();
 
           if (phase === "DECEL" && targetPayload) {
-            setIsWinningFlash(true);
-            setTimeout(() => setIsWinningFlash(false), 1800);
-            onSpinComplete?.({
-              ...targetPayload,
-              finalAngle,
-            });
+            if ("isDemoSpin" in targetPayload && targetPayload.isDemoSpin) {
+              setIsWinningFlash(true);
+              setTimeout(() => setIsWinningFlash(false), 1400);
+              useStudentOnboardingStore.getState().setDemoSpinState(false, true);
+              toast.success(
+                "Quay thử thành công! Khi có xu hoặc lượt miễn phí, bé bấm QUAY cũng mượt như vậy nhé!"
+              );
+            } else {
+              setIsWinningFlash(true);
+              setTimeout(() => setIsWinningFlash(false), 1800);
+              onSpinComplete?.({
+                ...targetPayload,
+                finalAngle,
+              });
+            }
           }
           return;
         }
@@ -517,8 +544,42 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     [segmentAngle, onSpinComplete]
   );
 
+  // Đăng ký hàm quay thử ảo phục vụ Hướng Dẫn Tân Thủ (không gọi API, không đổi xu thật)
+  const runDemoSpin = useCallback(() => {
+    if (isCurrentlySpinning || prizes.length === 0) return;
+    useStudentOnboardingStore.getState().setDemoSpinState(true);
+    wheelAudio.unlock();
+    wheelAudio.playSpinStart();
+    setInternalSpinning(true);
+
+    const coinIdx = prizes.findIndex(
+      (p) => p.prize_type === WHEEL_PRIZE_TYPES.COIN
+    );
+    const demoIndex = coinIdx >= 0 ? coinIdx : 0;
+
+    startEagerAnimation(
+      new Promise<{ prizeIndex: number; isDemoSpin: boolean }>((resolve) => {
+        window.setTimeout(() => {
+          resolve({ prizeIndex: demoIndex, isDemoSpin: true });
+        }, 350);
+      })
+    );
+  }, [isCurrentlySpinning, prizes, startEagerAnimation]);
+
+  // Chỉ reset trạng thái quay thử khi WheelSpinner thực sự unmount (tránh cleanup theo runDemoSpin reset nhầm giữa lúc quay)
+  useEffect(() => {
+    if (isSimulator) return;
+    return () => {
+      useStudentOnboardingStore.getState().setDemoSpinState(false);
+    };
+  }, [isSimulator]);
+
   const handleCenterButtonClick = useCallback(() => {
     if (isCurrentlySpinning) return;
+    if (isDemoSpinStep) {
+      runDemoSpin();
+      return;
+    }
     if (prizes.length === 0 || isOutOfCoins || !onSpin) return;
 
     const spinPromise = onSpin();
@@ -535,6 +596,8 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     }
   }, [
     isCurrentlySpinning,
+    isDemoSpinStep,
+    runDemoSpin,
     prizes.length,
     isOutOfCoins,
     onSpin,
@@ -718,6 +781,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     >
       {/* KHU VỰC VÒNG QUAY MAY MẮN - shrink-0 aspect-square chống méo hình bầu dục tuyệt đối */}
       <div
+        data-tour={!isSimulator ? "wheel-spinner-full" : undefined}
         className={`relative shrink-0 aspect-square select-none ${
           sizeClassName || defaultSizeClasses
         }`}
@@ -906,12 +970,15 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
               {/* 8. NÚT TÂM "QUAY" */}
               <button
                 type="button"
+                data-tour="wheel-spin-button"
                 onClick={!isCurrentlySpinning ? handleCenterButtonClick : undefined}
                 disabled={isCurrentlySpinning || prizes.length === 0}
-                aria-disabled={isCurrentlySpinning || isOutOfCoins}
+                aria-disabled={isCurrentlySpinning || effectiveOutOfCoins}
                 aria-label={
                   isCurrentlySpinning
                     ? "Đang quay vòng quay may mắn"
+                    : isDemoSpinStep
+                    ? "Bấm để quay thử miễn phí"
                     : isSimulator
                     ? "Bấm để quay thử nghiệm"
                     : hasFreeSpin
@@ -921,8 +988,10 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                     : `Nhấn để quay, chi phí ${spinCost.toLocaleString("vi-VN")} xu`
                 }
                 title={
-                  isOutOfCoins && !isCurrentlySpinning
+                  effectiveOutOfCoins && !isCurrentlySpinning
                     ? `Cần ${spinCost.toLocaleString("vi-VN")} xu để quay`
+                    : isDemoSpinStep
+                    ? "Bấm để quay thử miễn phí"
                     : isSimulator
                     ? "Bấm để quay thử nghiệm"
                     : hasFreeSpin && !isCurrentlySpinning
@@ -932,17 +1001,17 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                 className={`group absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[21%] h-[21%] rounded-full p-[2px] sm:p-[2.5px] md:p-1 flex items-center justify-center select-none focus:outline-none transition-transform duration-100 ease-out ${
                   isCurrentlySpinning
                     ? "cursor-not-allowed opacity-90"
-                    : isOutOfCoins
+                    : effectiveOutOfCoins
                     ? "cursor-not-allowed filter grayscale"
                     : "cursor-pointer hover:scale-[1.03] active:scale-[0.985]"
                 }`}
                 style={{
-                  background: isOutOfCoins
+                  background: effectiveOutOfCoins
                     ? "linear-gradient(to bottom, #E5E7EB, #9CA3AF)"
                     : `linear-gradient(to bottom, #FFFFFF, ${WHEEL_THEME.action.ring})`,
                   boxShadow: isCurrentlySpinning
                     ? "0 4px 12px rgba(0,0,0,0.3)"
-                    : isOutOfCoins
+                    : effectiveOutOfCoins
                     ? "0 4px 12px rgba(0,0,0,0.25)"
                     : `0 6px 16px rgba(143, 15, 46, 0.45), 0 2px 0 ${WHEEL_THEME.action.shadow}`,
                 }}
@@ -952,7 +1021,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                   style={{
                     background: isCurrentlySpinning
                       ? "linear-gradient(to bottom, #9CA3AF, #6B7280)"
-                      : isOutOfCoins
+                      : effectiveOutOfCoins
                       ? "linear-gradient(to bottom, #6B7280, #4B5563)"
                       : `linear-gradient(to bottom, ${WHEEL_THEME.action.from}, ${WHEEL_THEME.action.to})`,
                     border: "2px solid rgba(255,255,255,0.75)",
@@ -971,7 +1040,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                           className="font-heading font-black text-[9.5px] min-[360px]:text-[11px] sm:text-[15px] md:text-[18px] lg:text-[15px] xl:text-[16.5px] 2xl:text-[18px] tracking-widest uppercase leading-tight text-white"
                           style={{
                             textShadow:
-                              isCurrentlySpinning || isOutOfCoins
+                              isCurrentlySpinning || effectiveOutOfCoins
                                 ? "none"
                                 : `0 2px 0 ${WHEEL_THEME.action.shadow}`,
                           }}
@@ -983,13 +1052,17 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                           className="inline-flex items-center gap-0.5 sm:gap-1 font-heading font-black text-[8px] min-[360px]:text-[9.5px] sm:text-[11px] md:text-[13px] lg:text-[12px] xl:text-[13.5px] 2xl:text-[14.5px] leading-tight mt-0.5 text-white/95"
                           style={{
                             textShadow:
-                              isCurrentlySpinning || isOutOfCoins
+                              isCurrentlySpinning || effectiveOutOfCoins
                                 ? "none"
                                 : "0 1px 2px rgba(0,0,0,0.6)",
                           }}
                         >
                           {isCurrentlySpinning ? (
                             <span className="opacity-75">Đang quay</span>
+                          ) : isDemoSpinStep ? (
+                            <span className="text-[#FEF08A] whitespace-nowrap text-[7.5px] min-[360px]:text-[9px] sm:text-[11px] md:text-[12.5px] lg:text-[11px] xl:text-[12px] 2xl:text-[13px]">
+                              Quay thử
+                            </span>
                           ) : isSimulator ? (
                             <span className="text-amber-200 text-[8.5px] sm:text-[10px] tracking-tight uppercase">
                               THỬ NGHIỆM
@@ -998,7 +1071,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                             <span className="text-[#FEF08A] whitespace-nowrap text-[7.5px] min-[360px]:text-[9px] sm:text-[11px] md:text-[12.5px] lg:text-[11px] xl:text-[12px] 2xl:text-[13px]">
                               Miễn phí ({freeSpins})
                             </span>
-                          ) : isOutOfCoins ? (
+                          ) : effectiveOutOfCoins ? (
                             <span className="text-amber-200 whitespace-nowrap">
                               Cần {spinCost.toLocaleString("vi-VN")} xu
                             </span>

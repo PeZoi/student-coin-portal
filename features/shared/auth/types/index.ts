@@ -82,6 +82,7 @@ export interface StudentSessionData {
   current_coins: number;
   role: string;
   class_name?: string | null;
+  has_completed_onboarding?: boolean;
   token?: string;
 }
 

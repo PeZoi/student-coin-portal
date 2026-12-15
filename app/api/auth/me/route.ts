@@ -15,6 +15,7 @@ interface UserMeDbRow {
   role: string;
   is_active: boolean;
   is_deleted: boolean;
+  has_completed_onboarding: boolean | null;
   classes: { class_name: string } | null;
 }
 
@@ -48,6 +49,7 @@ export async function GET(): Promise<NextResponse<ApiResponse<StudentSessionData
         role,
         is_active,
         is_deleted,
+        has_completed_onboarding,
         classes!users_class_id_fkey (
           class_name
         )
@@ -90,6 +92,7 @@ export async function GET(): Promise<NextResponse<ApiResponse<StudentSessionData
       current_coins: userRow.current_coins ?? 0,
       role: userRow.role,
       class_name: userRow.classes?.class_name ?? null,
+      has_completed_onboarding: Boolean(userRow.has_completed_onboarding),
     };
 
     return apiSuccess<StudentSessionData>(

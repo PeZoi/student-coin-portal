@@ -16,7 +16,10 @@ export function LeaderboardPeriodTabs({
   const isCurrent = activePeriod === "current_month";
 
   return (
-    <div className="relative z-20 inline-flex w-full sm:w-auto items-center select-none justify-center">
+    <div
+      data-tour="leaderboard-period-tabs"
+      className="relative z-20 inline-flex w-full sm:w-auto items-center select-none justify-center"
+    >
       {/* Outer Glow Halo container */}
       <div className="w-full sm:w-auto bg-[#0B4899]/75 backdrop-blur-md p-1 sm:p-1.5 rounded-full border border-sky-300/35 shadow-[0_10px_25px_rgba(0,25,75,0.35)] grid grid-cols-2 sm:flex items-center gap-1 sm:gap-1.5">
         {/* Tab 1: Tháng Hiện Tại */}

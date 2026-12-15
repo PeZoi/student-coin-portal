@@ -105,7 +105,7 @@ export interface StarterGachaResult {
 }
 
 export interface StudentPetOverlayEvents {
+  hasCompletedOnboarding: boolean;
   shouldShowStarterGacha: boolean;
-  starterPreviewSprites: number[];
   unseenEvolutions: UnseenEvolutionItem[];
 }

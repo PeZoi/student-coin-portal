@@ -13,6 +13,7 @@ interface CashRewardCardProps {
 export function CashRewardCard({ canExchange, onOpenModal }: CashRewardCardProps) {
   return (
     <div
+      data-tour="rewards-cash-card"
       className={cn(
         "relative rounded-[26px] border-[3.5px] shadow-[0_10px_24px_rgba(0,0,0,0.12)] overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 select-none h-full",
         "border-[#00C254] bg-[#EDFDF3]"

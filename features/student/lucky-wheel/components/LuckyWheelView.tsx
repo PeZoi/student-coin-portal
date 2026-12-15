@@ -82,7 +82,10 @@ function LuckyWheelContent({
         </Button3D>
 
         {/* Badge Số dư Heo Đất: Xuống dòng căn lề phải trên Mobile, cùng hàng bên phải trên Desktop/iPad */}
-        <div className="order-3 w-full flex justify-end sm:order-2 sm:w-auto sm:ml-auto">
+        <div
+          data-tour="wheel-balance"
+          className="order-3 w-full flex justify-end sm:order-2 sm:w-auto sm:ml-auto"
+        >
           <div className="h-8 sm:h-9 flex items-center gap-1.5 px-3 sm:px-3.5 rounded-full bg-gradient-to-b from-[#FFA238] via-[#FF6A00] to-[#E04F00] border-2 border-white/95 shadow-[0_3px_8px_rgba(224,79,0,0.35),0_1.5px_0_#8F2800,inset_0_1.5px_2px_rgba(255,255,255,0.85),inset_0_-1.5px_2px_rgba(143,40,0,0.4)] select-none flex-shrink-0">
             <div className="relative w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 drop-shadow-[0_1.5px_2px_rgba(100,25,0,0.45)]">
               <Image
@@ -112,49 +115,53 @@ function LuckyWheelContent({
         {/* Nút Hộp quà + Lịch sử */}
         <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2.5 flex-nowrap justify-end">
           {/* Nút Hộp quà (Mở quà trúng vòng quay) */}
-          <Button3D
-            variant="purple"
-            size="sm"
-            onClick={() => {
-              if (unclaimedGiftsLeft > 0) {
-                handleOpenGiftClaimModal();
-              } else {
-                toast.info(
-                  "Bé hiện chưa có hộp quà nào chưa mở. Hãy quay trúng ô Hộp quà để nhận quà nhé!"
-                );
-              }
-            }}
-            className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 text-xs sm:text-sm tracking-wide shadow-sm whitespace-nowrap flex-shrink-0 inline-flex items-center justify-center"
-          >
-            <Gift
-              className={cn(
-                "w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]",
-                unclaimedGiftsLeft > 0 && "animate-bounce"
-              )}
-            />
-            <span>Hộp quà</span>
-            <span
-              className={cn(
-                "ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black leading-none tabular-nums",
-                unclaimedGiftsLeft > 0
-                  ? "bg-amber-300 text-purple-950 shadow-xs"
-                  : "bg-white/25 text-white"
-              )}
+          <div data-tour="wheel-gift-btn" className="shrink-0">
+            <Button3D
+              variant="purple"
+              size="sm"
+              onClick={() => {
+                if (unclaimedGiftsLeft > 0) {
+                  handleOpenGiftClaimModal();
+                } else {
+                  toast.info(
+                    "Bé hiện chưa có hộp quà nào chưa mở. Hãy quay trúng ô Hộp quà để nhận quà nhé!"
+                  );
+                }
+              }}
+              className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 text-xs sm:text-sm tracking-wide shadow-sm whitespace-nowrap flex-shrink-0 inline-flex items-center justify-center"
             >
-              {unclaimedGiftsLeft}
-            </span>
-          </Button3D>
+              <Gift
+                className={cn(
+                  "w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]",
+                  unclaimedGiftsLeft > 0 && "animate-bounce"
+                )}
+              />
+              <span>Hộp quà</span>
+              <span
+                className={cn(
+                  "ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black leading-none tabular-nums",
+                  unclaimedGiftsLeft > 0
+                    ? "bg-amber-300 text-purple-950 shadow-xs"
+                    : "bg-white/25 text-white"
+                )}
+              >
+                {unclaimedGiftsLeft}
+              </span>
+            </Button3D>
+          </div>
 
           {/* Nút Lịch sử (Không phát tiếng click) */}
-          <Button3D
-            variant="blue"
-            size="sm"
-            onClick={() => setShowHistoryModal(true)}
-            className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 text-xs sm:text-sm tracking-wide shadow-sm whitespace-nowrap flex-shrink-0 inline-flex items-center justify-center"
-          >
-            <History className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
-            <span>Lịch sử</span>
-          </Button3D>
+          <div data-tour="wheel-history-btn" className="shrink-0">
+            <Button3D
+              variant="blue"
+              size="sm"
+              onClick={() => setShowHistoryModal(true)}
+              className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 text-xs sm:text-sm tracking-wide shadow-sm whitespace-nowrap flex-shrink-0 inline-flex items-center justify-center"
+            >
+              <History className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+              <span>Lịch sử</span>
+            </Button3D>
+          </div>
         </div>
       </div>
 

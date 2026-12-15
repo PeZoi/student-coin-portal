@@ -85,6 +85,7 @@ export const AppRoutes = {
       PET_FEED: "/api/student/pets/feed",
       PET_CLAIM_STARTER: "/api/student/pets/claim-starter",
       PET_ACK_EVOLUTION: "/api/student/pets/ack-evolution",
+      ONBOARDING_COMPLETE: "/api/student/onboarding/complete",
       NOTIFICATIONS: "/api/student/notifications",
       NOTIFICATIONS_READ: "/api/student/notifications/read",
       NOTIFICATIONS_UNREAD_COUNT: "/api/student/notifications/unread-count",

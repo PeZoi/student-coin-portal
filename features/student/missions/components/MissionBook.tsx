@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { ONBOARDING_TOUR_STEPS } from "@/features/student/onboarding/constants/tourSteps";
+import { useStudentOnboardingStore } from "@/features/student/onboarding/stores/useStudentOnboardingStore";
 import { useIsBookDesktop, useIsLandscapeMobile } from "@/hooks/useMediaQuery";
 import { useStudentMissionsContext } from "../contexts/StudentMissionsContext";
 import { MissionDetailSheet } from "./MissionDetailSheet";
@@ -11,6 +13,20 @@ import { MissionListSide } from "./MissionListSide";
 export function MissionBook() {
   const isDesktop = useIsBookDesktop();
   const isLandscapeMobile = useIsLandscapeMobile();
+  const isMissionsTourActive = useStudentOnboardingStore(
+    (s) =>
+      s.mode === "tour" &&
+      ONBOARDING_TOUR_STEPS.find((step) => step.id === s.currentStepId)
+        ?.chapterId === "missions"
+  );
+  const shouldForceOpenSheetForTour = useStudentOnboardingStore(
+    (s) =>
+      s.mode === "tour" &&
+      Boolean(
+        ONBOARDING_TOUR_STEPS.find((step) => step.id === s.currentStepId)
+          ?.mobileOpenMissionSheet
+      )
+  );
 
   const {
     selectedFilter,
@@ -101,7 +117,11 @@ export function MissionBook() {
       {!isDesktop && (
         <MissionDetailSheet
           mission={activeMission ?? null}
-          isOpen={isDetailSheetOpen}
+          isOpen={
+            isMissionsTourActive
+              ? shouldForceOpenSheetForTour
+              : isDetailSheetOpen
+          }
           onClose={handleCloseDetailSheet}
         />
       )}

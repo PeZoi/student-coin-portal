@@ -69,6 +69,7 @@ export function MissionListSide({
 
       {/* Thanh Tabs 3 mục: Chưa xong - Đã xong - Quá hạn */}
       <div
+        data-tour="missions-filter-tabs"
         role="tablist"
         aria-label="Bộ lọc trạng thái nhiệm vụ"
         className="flex items-center justify-between gap-1 w-full bg-amber-900/10 p-0.5 rounded-full border border-amber-900/15 flex-shrink-0 mb-1.5 sm:mb-2"
@@ -91,7 +92,10 @@ export function MissionListSide({
       </div>
 
       {/* Danh sách nhiệm vụ */}
-      <div className="flex-1 flex flex-col gap-1 sm:gap-1.5 lg:gap-3 overflow-y-auto pr-1 sm:pr-1.5 min-h-0 pb-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(180,83,9,0.45)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-amber-950/5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-amber-800/40 hover:[&::-webkit-scrollbar-thumb]:bg-amber-800/70 [&::-webkit-scrollbar-thumb]:rounded-full">
+      <div
+        data-tour="missions-list-area"
+        className="flex-1 flex flex-col gap-1 sm:gap-1.5 lg:gap-3 overflow-y-auto pr-1 sm:pr-1.5 min-h-0 pb-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(180,83,9,0.45)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-amber-950/5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-amber-800/40 hover:[&::-webkit-scrollbar-thumb]:bg-amber-800/70 [&::-webkit-scrollbar-thumb]:rounded-full"
+      >
         {missions.length === 0 ? (
           <div className="py-8 text-center text-amber-800/60 font-heading font-medium text-xs">
             {selectedFilter === "pending" &&
@@ -102,7 +106,7 @@ export function MissionListSide({
               "Không có nhiệm vụ nào bị quá hạn."}
           </div>
         ) : (
-          missions.map((mission) => {
+          missions.map((mission, index) => {
             const isSelected = selectedMissionId === mission.id;
             const isApproved =
               mission.studentStatus === StudentMissionStatus.APPROVED;
@@ -175,6 +179,7 @@ export function MissionListSide({
               <button
                 type="button"
                 key={mission.id}
+                data-tour={index === 0 ? "mission-first-card" : undefined}
                 onClick={() => onSelectMission(mission)}
                 aria-pressed={isSelected}
                 aria-current={isSelected ? "true" : undefined}

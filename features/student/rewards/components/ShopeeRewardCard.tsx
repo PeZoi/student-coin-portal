@@ -16,6 +16,7 @@ export function ShopeeRewardCard({
 }: ShopeeRewardCardProps) {
   return (
     <div
+      data-tour="rewards-shopee-card"
       className={cn(
         "relative rounded-[26px] border-[3.5px] shadow-[0_10px_24px_rgba(0,0,0,0.12)] overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 select-none h-full",
         "border-[#FF8400] bg-[#FFF6EB]"

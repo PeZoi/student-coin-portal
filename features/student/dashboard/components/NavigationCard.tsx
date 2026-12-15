@@ -68,15 +68,17 @@ export function NavigationCard({ item }: NavigationCardProps) {
 
       {/* Bottom Action Button (Chỉ nhấn vào nút mới chuyển trang) */}
       <div className="p-3 sm:p-3.5 pt-0.5 flex justify-center">
-        <Button3D
-          href={item.href}
-          prefetch={true}
-          variant={item.buttonVariant}
-          fullWidth
-          size="md"
-        >
-          {item.buttonText}
-        </Button3D>
+        <div data-tour={`student-nav-${item.id}`} className="w-full">
+          <Button3D
+            href={item.href}
+            prefetch={true}
+            variant={item.buttonVariant}
+            fullWidth
+            size="md"
+          >
+            {item.buttonText}
+          </Button3D>
+        </div>
       </div>
     </div>
   );

@@ -20,7 +20,10 @@ export function StudentDashboardView({
       {/* Main Content Layout Container - 5:7 Golden Ratio */}
       <main className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-stretch my-auto pt-3 lg:pt-0">
         {/* Left Column: Thú cưng xuất trận / Heo Đất & Xu (5 cols on lg - snug & well-fitted) */}
-        <section className="lg:col-span-5 flex flex-col pt-3 lg:pt-0">
+        <section
+          data-tour="student-piggy-card"
+          className="lg:col-span-5 flex flex-col pt-3 lg:pt-0"
+        >
           <PiggyBankCard activePet={initialActivePet} />
         </section>
 

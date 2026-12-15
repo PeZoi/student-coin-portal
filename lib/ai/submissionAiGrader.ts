@@ -234,6 +234,7 @@ Hãy đọc ảnh chụp màn hình minh chứng trắc nghiệm và trích xu�
   }
 
   sections.push(
+    '- Lưu ý bắt buộc cho "errors": chỉ liệt kê chỗ thật sự có lỗi và "correction" BẮT BUỘC phải khác "studentText"; tuyệt đối không đưa câu đã đúng ngữ pháp hoặc ghi "không có lỗi" vào mảng "errors".',
     "Hãy đọc kỹ ảnh bài viết tay của học sinh theo đúng thứ tự trang, thực hiện chấm nháp theo đúng thứ tự (1) chép chữ -> (2) liệt kê lỗi -> (3) nhận xét -> (4) gợi ý viết lại và trả về duy nhất một JSON hợp lệ."
   );
 
@@ -1030,21 +1031,21 @@ export async function gradeHomeworkSubmissionById(
     );
 
     await Promise.all([
-      markSubmissionAiFailed(submissionId, errMsg).catch(() => {}),
+      markSubmissionAiFailed(submissionId, errMsg).catch(() => { }),
       !hasLoggedAttempt && earlyLogContext
         ? insertAiGradingLog({
-            ...earlyLogContext,
-            status: AiGradingLogStatus.FAILED,
-            readable: null,
-            aiScore: null,
-            correctCount: null,
-            totalQuestions: null,
-            errorsCount: 0,
-            autoApproved: false,
-            errorMessage: errMsg,
-            rawResponseText: null,
-            parsedResponse: null,
-          })
+          ...earlyLogContext,
+          status: AiGradingLogStatus.FAILED,
+          readable: null,
+          aiScore: null,
+          correctCount: null,
+          totalQuestions: null,
+          errorsCount: 0,
+          autoApproved: false,
+          errorMessage: errMsg,
+          rawResponseText: null,
+          parsedResponse: null,
+        })
         : Promise.resolve(),
     ]);
 

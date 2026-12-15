@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { connection } from "next/server";
 import { StudentNavbar } from "@/features/student/dashboard/components/StudentNavbar";
 import { StudentMaintenanceView } from "@/features/student/dashboard/components/StudentMaintenanceView";
+import { StudentOnboardingController } from "@/features/student/onboarding/components/StudentOnboardingController";
 import { StudentPetEventOverlays } from "@/features/student/pets/components/StudentPetEventOverlays";
 import { getMaintenanceSettingConfig } from "@/lib/system/serverConfig";
 
@@ -47,6 +48,9 @@ export default function StudentLayout({
       <div className="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col min-h-0 pb-safe [scrollbar-width:thin]">
         {children}
       </div>
+
+      {/* Hệ thống hướng dẫn sử dụng (mount tức thì không cần chờ Suspense DB) */}
+      <StudentOnboardingController />
 
       {/* Lớp phủ bảo trì cổng học sinh (chỉ render khi Admin bật chế độ bảo trì) */}
       <Suspense fallback={null}>

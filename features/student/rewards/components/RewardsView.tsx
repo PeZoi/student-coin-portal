@@ -214,7 +214,10 @@ export function RewardsView({
 							<div>
 								<RewardHeaderRibbon />
 
-								<div className='w-full text-center mb-2.5 sm:mb-3'>
+								<div
+									data-tour='rewards-rate-banner'
+									className='w-full text-center mb-2.5 sm:mb-3'
+								>
 									<p className='font-heading font-black text-amber-200 sm:text-yellow-100 text-xs sm:text-[13px] lg:text-sm tracking-wide drop-shadow-[0_1.5px_2px_rgba(0,20,60,0.5)]'>
 										Cứ mỗi {coinStep.toLocaleString("vi-VN")} xu ={" "}
 										{vndPerStep.toLocaleString("vi-VN")}đ tiền mặt
@@ -239,7 +242,10 @@ export function RewardsView({
 							</div>
 
 							{/* Trạng thái cổng đổi quà */}
-							<div className='w-full mt-2.5 pt-1 text-center select-none'>
+							<div
+								data-tour='rewards-schedule-note'
+								className='w-full mt-2.5 pt-1 text-center select-none'
+							>
 								{blockReason ? (
 									<p className='font-heading font-bold text-amber-200 text-[11.5px] sm:text-[12.5px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] [text-shadow:_0_1.5px_2px_rgba(0,25,80,0.9),_0_2px_6px_rgba(0,10,50,0.7)] px-2 leading-tight tracking-wide'>
 										{blockReason}

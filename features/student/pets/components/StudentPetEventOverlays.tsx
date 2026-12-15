@@ -15,9 +15,5 @@ export async function StudentPetEventOverlays() {
 
   const events = await getStudentPetOverlayEventsServer(session.userId);
 
-  if (!events.shouldShowStarterGacha && events.unseenEvolutions.length === 0) {
-    return null;
-  }
-
   return <StudentPetEventOverlaysClient initialEvents={events} />;
 }

@@ -26,6 +26,7 @@ interface UserLoginDbRow {
   role: string;
   is_active: boolean;
   is_deleted: boolean;
+  has_completed_onboarding: boolean | null;
   failed_login_attempts: number | null;
   locked_until: string | null;
   classes: { class_name: string } | null;
@@ -86,6 +87,7 @@ export async function POST(
         role,
         is_active,
         is_deleted,
+        has_completed_onboarding,
         failed_login_attempts,
         locked_until,
         classes!users_class_id_fkey (
@@ -113,6 +115,7 @@ export async function POST(
           role,
           is_active,
           is_deleted,
+          has_completed_onboarding,
           failed_login_attempts,
           locked_until,
           classes!users_class_id_fkey (
@@ -275,6 +278,7 @@ export async function POST(
       current_coins: userRow.current_coins ?? 0,
       role: userRow.role,
       class_name: userRow.classes?.class_name ?? null,
+      has_completed_onboarding: Boolean(userRow.has_completed_onboarding),
       token,
     };
 

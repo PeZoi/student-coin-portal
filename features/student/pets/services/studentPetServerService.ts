@@ -261,10 +261,10 @@ export async function getStudentPetBagServer(
 export async function getStudentPetOverlayEventsServer(
   studentId: string
 ): Promise<StudentPetOverlayEvents> {
-  const [userRes, settingRes, petsRes, previewPetsRes] = await Promise.all([
+  const [userRes, settingRes, petsRes] = await Promise.all([
     supabase
       .from("users")
-      .select("has_claimed_starter_pet")
+      .select("has_claimed_starter_pet, has_completed_onboarding")
       .eq("id", studentId)
       .maybeSingle(),
     supabase
@@ -278,12 +278,6 @@ export async function getStudentPetOverlayEventsServer(
         "id, pet_id, current_stage, last_seen_stage, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id))"
       )
       .eq("student_id", studentId),
-    supabase
-      .from("pets")
-      .select("id, pet_evolutions(stage, sprite_id)")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true })
-      .limit(12),
   ]);
 
   const rawSetting = (settingRes.data?.value ?? {}) as Record<string, unknown>;
@@ -294,18 +288,11 @@ export async function getStudentPetOverlayEventsServer(
 
   const ownedRows = (petsRes.data ?? []) as unknown as DbStudentPetRow[];
   const hasClaimed = Boolean(userRes.data?.has_claimed_starter_pet);
+  const hasCompletedOnboarding = Boolean(
+    userRes.data?.has_completed_onboarding
+  );
   const shouldShowStarterGacha =
     enableStarterGacha && !hasClaimed && ownedRows.length === 0;
-
-  const starterPreviewSprites: number[] = [];
-  for (const row of (previewPetsRes.data ?? []) as unknown as {
-    pet_evolutions: { stage: number; sprite_id: number }[] | null;
-  }[]) {
-    const lv1 = row.pet_evolutions?.find((e) => e.stage === 1);
-    if (lv1?.sprite_id) {
-      starterPreviewSprites.push(lv1.sprite_id);
-    }
-  }
 
   const unseenEvolutions: UnseenEvolutionItem[] = [];
   for (const row of ownedRows) {
@@ -336,8 +323,8 @@ export async function getStudentPetOverlayEventsServer(
   }
 
   return {
+    hasCompletedOnboarding,
     shouldShowStarterGacha,
-    starterPreviewSprites,
     unseenEvolutions,
   };
 }

@@ -82,6 +82,7 @@ export function LeaderboardBoardTabs({
 
   return (
     <div
+      data-tour="leaderboard-board-tabs"
       role="tablist"
       aria-label="Chọn bảng xếp hạng"
       className="w-full grid grid-cols-3 gap-1.5 sm:gap-2.5 mb-2.5 sm:mb-3 flex-shrink-0 select-none"

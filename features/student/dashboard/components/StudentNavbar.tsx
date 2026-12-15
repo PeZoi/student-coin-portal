@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,6 +9,7 @@ import {
   Bell,
   BookOpen,
   ChevronDown,
+  Compass,
   Disc3,
   Gift,
   Home,
@@ -21,6 +23,7 @@ import {
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AppRoutes } from "@/constants";
+import { useStudentOnboardingStore } from "@/features/student/onboarding/stores/useStudentOnboardingStore";
 import { cn } from "@/lib/utils";
 import { useStudentNavbar } from "../hooks/useStudentNavbar";
 import { useStudentProfileMenu } from "../hooks/useStudentProfileMenu";
@@ -45,6 +48,10 @@ const MOBILE_NAV_ITEMS = [
 ] as const;
 
 export function StudentNavbar() {
+  const openReplayMenu = useStudentOnboardingStore((s) => s.openReplayMenu);
+  const registerCloseMobileDrawer = useStudentOnboardingStore(
+    (s) => s.registerCloseMobileDrawer
+  );
   const {
     student,
     isLoading,
@@ -68,6 +75,11 @@ export function StudentNavbar() {
     closeCoinHistoryModal,
   } = useStudentProfileMenu();
   const pathname = usePathname();
+
+  useEffect(() => {
+    registerCloseMobileDrawer(closeMobileMenu);
+    return () => registerCloseMobileDrawer(null);
+  }, [registerCloseMobileDrawer, closeMobileMenu]);
 
   const isRouteActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
@@ -112,24 +124,37 @@ export function StudentNavbar() {
 
         {/* Desktop Navigation links */}
         <nav className="hidden md:flex items-center gap-1 md:gap-1.5 lg:gap-4 xl:gap-6 flex-shrink-0">
-          {DESKTOP_NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={true}
-              className={
-                isRouteActive(item.href, item.exact)
-                  ? activeMenuClass
-                  : inactiveMenuClass
-              }
-            >
-              {item.label}
-            </Link>
-          ))}
+          {DESKTOP_NAV_ITEMS.map((item) => {
+            const desktopTourId =
+              item.href === AppRoutes.STUDENT.PET_SHOP
+                ? "nav-link-pet-shop"
+                : item.href === AppRoutes.STUDENT.PETS
+                ? "nav-link-pets"
+                : undefined;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={true}
+                data-tour={desktopTourId}
+                className={
+                  isRouteActive(item.href, item.exact)
+                    ? activeMenuClass
+                    : inactiveMenuClass
+                }
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* User Profile Pill (Hover/Click mở Dropdown: Nhật ký xu, Đổi mã PIN, Đăng xuất), Thông báo & Mobile Menu Toggle */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+        {/* User Profile Pill (Hover/Click mở Dropdown: Nhật ký xu, Đổi mã PIN, Hướng dẫn), Thông báo & Mobile Menu Toggle */}
+        <div
+          data-tour="student-navbar-actions"
+          className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0"
+        >
           <div
             ref={profileMenuRef}
             onMouseEnter={openProfileMenu}
@@ -189,6 +214,20 @@ export function StudentNavbar() {
                     </span>
                     <span>Đổi mã PIN</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeProfileMenu();
+                      openReplayMenu();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-heading text-xs sm:text-sm font-bold text-white bg-white/5 hover:bg-gradient-to-b hover:from-[#FFE84D] hover:via-[#FFC72C] hover:to-[#FFAA00] hover:text-[#451A03] border border-white/10 hover:border-amber-300 transition-all cursor-pointer group"
+                  >
+                    <span className="w-7 h-7 rounded-lg bg-emerald-400/20 group-hover:bg-[#451A03]/15 text-emerald-300 group-hover:text-[#451A03] flex items-center justify-center shrink-0 transition-colors">
+                      <Compass className="w-4 h-4" />
+                    </span>
+                    <span>Hướng dẫn sử dụng</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -232,6 +271,7 @@ export function StudentNavbar() {
           {/* Nút mở Menu Mobile (< md) */}
           <button
             type="button"
+            data-tour="mobile-menu-toggle"
             onClick={toggleMobileMenu}
             aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
             aria-expanded={isMobileMenuOpen}
@@ -268,12 +308,19 @@ export function StudentNavbar() {
                 const Icon = item.icon;
                 const active = isRouteActive(item.href, item.exact);
                 const isNotifItem = item.href === AppRoutes.STUDENT.NOTIFICATIONS;
+                const mobileTourId =
+                  item.href === AppRoutes.STUDENT.PET_SHOP
+                    ? "mobile-nav-link-pet-shop"
+                    : item.href === AppRoutes.STUDENT.PETS
+                    ? "mobile-nav-link-pets"
+                    : undefined;
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     prefetch={true}
+                    data-tour={mobileTourId}
                     onClick={closeMobileMenu}
                     className={cn(
                       "relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-heading text-xs sm:text-sm transition-all",
@@ -297,6 +344,18 @@ export function StudentNavbar() {
                   </Link>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileMenu();
+                  openReplayMenu();
+                }}
+                className="col-span-2 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-heading text-xs sm:text-sm bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-100 font-extrabold border border-emerald-300/30 transition-all cursor-pointer"
+              >
+                <Compass className="w-4 h-4 shrink-0 text-emerald-200" />
+                <span>Xem lại Hướng dẫn sử dụng</span>
+              </button>
             </div>
           </nav>
         </>
