@@ -40,7 +40,7 @@ const MOBILE_NAV_ITEMS = [
   { href: AppRoutes.STUDENT.DASHBOARD, label: "Trang chủ", icon: Home, exact: true },
   { href: AppRoutes.STUDENT.PET_SHOP, label: "Cửa hàng thú cưng", icon: PawPrint, exact: false },
   { href: AppRoutes.STUDENT.PETS, label: "Túi đồ", icon: Backpack, exact: false },
-  { href: AppRoutes.STUDENT.MISSIONS, label: "Nhiệm vụ", icon: BookOpen, exact: false },
+  { href: AppRoutes.STUDENT.MISSIONS, label: "Bài tập", icon: BookOpen, exact: false },
   { href: AppRoutes.STUDENT.WHEEL, label: "Vòng quay may mắn", icon: Disc3, exact: false },
   { href: AppRoutes.STUDENT.REWARDS, label: "Đổi quà", icon: Gift, exact: false },
   { href: AppRoutes.STUDENT.LEADERBOARD, label: "Bảng xếp hạng", icon: Trophy, exact: false },

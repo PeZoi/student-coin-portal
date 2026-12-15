@@ -52,7 +52,7 @@ export function MissionBook() {
         <div className="relative h-[min(840px,calc(100dvh-76px))] max-w-[min(96vw,1040px)] aspect-1153/1040 mx-auto select-none drop-shadow-[0_24px_50px_rgba(0,18,50,0.38)]">
           <Image
             src="/book/book.svg"
-            alt="Khung cuốn sách nhiệm vụ"
+            alt="Khung cuốn sách bài tập"
             fill
             priority
             unoptimized
@@ -94,7 +94,7 @@ export function MissionBook() {
         <div className="relative h-full w-full max-h-[min(740px,calc(100dvh-55px))] max-w-[min(96vw,480px)] aspect-[725/1080] mx-auto select-none drop-shadow-[0_16px_36px_rgba(0,18,50,0.35)] flex flex-col items-center justify-center min-h-0">
           <Image
             src="/book/book-mobile.svg"
-            alt="Khung sổ tay nhiệm vụ"
+            alt="Khung sổ tay bài tập"
             fill
             priority
             unoptimized

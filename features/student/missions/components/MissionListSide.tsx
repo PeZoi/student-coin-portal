@@ -64,14 +64,14 @@ export function MissionListSide({
     <div className="w-full flex flex-col h-full">
       {/* Tấm biển gỗ tiêu đề: DANH SÁCH NHIỆM VỤ */}
       <div className="-mt-0.5 mb-1 sm:mb-1.5 flex justify-center flex-shrink-0">
-        <MissionWoodBanner title="DANH SÁCH NHIỆM VỤ" />
+        <MissionWoodBanner title="DANH SÁCH BÀI TẬP" />
       </div>
 
       {/* Thanh Tabs 3 mục: Chưa xong - Đã xong - Quá hạn */}
       <div
         data-tour="missions-filter-tabs"
         role="tablist"
-        aria-label="Bộ lọc trạng thái nhiệm vụ"
+        aria-label="Bộ lọc trạng thái bài tập"
         className="flex items-center justify-between gap-1 w-full bg-amber-900/10 p-0.5 rounded-full border border-amber-900/15 flex-shrink-0 mb-1.5 sm:mb-2"
       >
         {tabs.map((tab) => (
@@ -99,11 +99,11 @@ export function MissionListSide({
         {missions.length === 0 ? (
           <div className="py-8 text-center text-amber-800/60 font-heading font-medium text-xs">
             {selectedFilter === "pending" &&
-              "Tuyệt vời! Không còn nhiệm vụ nào cần làm."}
+              "Tuyệt vời! Không còn bài tập nào cần làm."}
             {selectedFilter === "completed" &&
-              "Chưa có nhiệm vụ nào hoàn thành."}
+              "Chưa có bài tập nào hoàn thành."}
             {selectedFilter === "overdue" &&
-              "Không có nhiệm vụ nào bị quá hạn."}
+              "Không có bài tập nào bị quá hạn."}
           </div>
         ) : (
           missions.map((mission, index) => {

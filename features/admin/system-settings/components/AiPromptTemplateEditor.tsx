@@ -86,7 +86,7 @@ export function AiPromptTemplateEditor({
       {/* 1. Trạng thái & Thông tin định danh */}
       <SettingsSectionRow
         title="Trạng thái & Định danh mẫu"
-        description="Bật/tắt mẫu riêng cho loại nhiệm vụ này. Nếu tắt, hệ thống tự động dùng mẫu mặc định an toàn."
+        description="Bật/tắt mẫu riêng cho loại bài tập này. Nếu tắt, hệ thống tự động dùng mẫu mặc định an toàn."
       >
         <SettingsToggleRow
           label={`Kích hoạt mẫu "${meta.badgeLabel}"`}

@@ -99,7 +99,7 @@ export function PermanentDeleteModal() {
 								&quot;Chưa phân lớp&quot;.
 							</li>
 							<li>
-								Gỡ bỏ toàn bộ phân công giáo viên và liên kết nhiệm vụ.
+								Gỡ bỏ toàn bộ phân công giáo viên và liên kết bài tập.
 							</li>
 							<li>Xóa sạch hoàn toàn bản ghi lớp học khỏi hệ thống.</li>
 						</ul>

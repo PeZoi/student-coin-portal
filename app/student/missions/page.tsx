@@ -7,8 +7,8 @@ import { getStudentMissionsServer } from "@/features/student/missions/services/s
 import { requireAuth } from "@/lib/auth/guard";
 
 export const metadata: Metadata = {
-  title: "Nhiệm vụ nhận xu - Student Coin Portal",
-  description: "Danh sách nhiệm vụ học tập tích lũy xu thưởng",
+  title: "Bài tập nhận xu - Spark The Present",
+  description: "Danh sách bài tập học tập tích lũy xu thưởng",
 };
 
 /**

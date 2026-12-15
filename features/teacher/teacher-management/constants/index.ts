@@ -19,7 +19,7 @@ export const STAFF_ROLE_CONFIG: Record<
     label: "Giáo viên phụ trách",
     shortLabel: "Giáo viên",
     description:
-      "Quản lý lớp được phân công, giao nhiệm vụ và duyệt bài tập cho học sinh.",
+      "Quản lý lớp được phân công, giao bài tập và duyệt bài cho học sinh.",
     badgeBg: "#EAF2FF",
     badgeText: "#0A62D6",
     badgeBorder: "#CFE1FB",

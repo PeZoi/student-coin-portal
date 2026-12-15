@@ -66,7 +66,7 @@ export function ReportTestPreviewModal() {
             <div>
               <span className="text-slate-400">Tiêu đề:</span>{" "}
               <strong className="text-[#0F172A]">
-                [Student Coin Portal] {testingRule.reportName} ({selectedClasses.length} lớp)
+                [Spark The Present] {testingRule.reportName} ({selectedClasses.length} lớp)
               </strong>
             </div>
             <div>

@@ -53,7 +53,7 @@ export function AiPromptTemplatesCard() {
           </div>
           <div>
             <h2 className="text-base font-bold text-[#0F172A]">
-              Mẫu Prompt chấm bài theo loại nhiệm vụ
+              Mẫu Prompt chấm bài theo loại bài tập
             </h2>
             <p className="text-xs text-[#64748B] mt-0.5">
               Mỗi loại bài tập có System Prompt, giới hạn token và độ sáng tạo riêng biệt để AI chấm chuẩn xác.
@@ -73,7 +73,7 @@ export function AiPromptTemplatesCard() {
       <div className="px-6 pt-4 pb-3 border-b border-slate-100 bg-slate-50/50">
         <div
           role="tablist"
-          aria-label="Chọn loại nhiệm vụ để cấu hình Prompt"
+          aria-label="Chọn loại bài tập để cấu hình Prompt"
           className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
         >
           {ORDERED_PROMPT_MISSION_TYPES.map((code) => {

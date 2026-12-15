@@ -72,10 +72,10 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
           <Clock className="w-8 h-8 text-amber-700/60 stroke-[1.5]" />
         </div>
         <h3 className="font-heading font-black text-amber-900 text-sm sm:text-base mb-1">
-          Chưa chọn nhiệm vụ
+          Chưa chọn bài tập
         </h3>
         <p className="font-heading font-medium text-amber-800/70 text-xs max-w-xs">
-          Hãy chọn một nhiệm vụ ở trang bên cạnh để xem yêu cầu và nộp bài nhé!
+          Hãy chọn một bài tập ở trang bên cạnh để xem yêu cầu và nộp bài nhé!
         </p>
       </div>
     );
@@ -121,7 +121,7 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
                 variant="yellow"
                 size="sm"
                 onClick={onBack}
-                aria-label="Quay lại danh sách nhiệm vụ"
+                aria-label="Quay lại danh sách bài tập"
                 className="py-1 px-2 h-7 gap-1 text-[11px] font-heading"
                 title="Quay lại danh sách"
               >
@@ -130,7 +130,7 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
               </Button3D>
             </div>
           )}
-          <MissionWoodBanner title="CHI TIẾT NHIỆM VỤ" />
+          <MissionWoodBanner title="CHI TIẾT BÀI TẬP" />
         </div>
 
         <div className="flex items-start justify-between gap-2 lg:gap-3">

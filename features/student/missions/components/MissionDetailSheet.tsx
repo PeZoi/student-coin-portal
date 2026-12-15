@@ -159,13 +159,13 @@ function MissionDetailSheetModal({
           <div className="w-12 h-1.5 rounded-full bg-amber-900/30 mb-2" />
 
           <div className="relative w-full flex items-center justify-center min-h-[36px]">
-            <MissionWoodBanner title="CHI TIẾT NHIỆM VỤ" />
+            <MissionWoodBanner title="CHI TIẾT BÀI TẬP" />
 
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onRequestClose}
-              aria-label="Đóng chi tiết nhiệm vụ"
+              aria-label="Đóng chi tiết bài tập"
               className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full bg-amber-200/60 hover:bg-amber-300/80 active:scale-95 text-amber-950 transition-all shadow-xs cursor-pointer disabled:opacity-50"
             >
               <X className="w-5 h-5 stroke-[2.5]" />

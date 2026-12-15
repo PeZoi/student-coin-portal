@@ -75,7 +75,7 @@ export function PetPurchaseSuccessModal({
               </h3>
               <p className="text-xs sm:text-sm font-medium text-slate-500 max-w-sm">
                 {purchasedPet.isActive
-                  ? `${purchasedPet.pet.name} đã sẵn sàng đồng hành cùng bạn trong mọi nhiệm vụ nhận xu.`
+                  ? `${purchasedPet.pet.name} đã sẵn sàng đồng hành cùng bạn trong mọi bài tập nhận xu.`
                   : `${purchasedPet.pet.name} đang nghỉ ngơi trong Túi Thú Cưng. Bạn có thể chọn xuất trận bất cứ lúc nào!`}
               </p>
             </div>

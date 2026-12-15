@@ -55,7 +55,7 @@ export function useReportTemplatePreview({
   const previewSubject = useMemo(
     () =>
       interpolateTemplateVars(tpl.subjectTemplate, {
-        brandName: settings.brandName.trim() || "Student Coin Portal",
+        brandName: settings.brandName.trim() || "Spark The Present",
         reportName: SAMPLE_REPORT_META[activeTemplate].sampleReportName,
         date: todayText,
         classCount:

@@ -62,7 +62,7 @@ export const REPORT_TEMPLATE_META: Record<
 };
 
 export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
-  brandName: "Student Coin Portal",
+  brandName: "Spark The Present",
   logoUrl: "/logo.webp",
   portalBaseUrl: DEFAULT_PORTAL_BASE_URL,
   templates: {
@@ -77,7 +77,7 @@ export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
       attachExcel: true,
       excelFileNamePrefix: "bao-cao-tien-do-nop-bai",
       footerNote:
-        "Email được gửi tự động từ hệ thống Student Coin Portal. Vui lòng nhấn vào đường dẫn chi tiết hoặc mở tệp Excel đính kèm để xem đầy đủ từng học sinh.",
+        "Email được gửi tự động từ hệ thống Spark The Present. Vui lòng nhấn vào đường dẫn chi tiết hoặc mở tệp Excel đính kèm để xem đầy đủ từng học sinh.",
     },
     rewards: {
       subjectTemplate:
@@ -90,7 +90,7 @@ export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
       attachExcel: true,
       excelFileNamePrefix: "bao-cao-yeu-cau-doi-qua",
       footerNote:
-        "Email được gửi tự động từ hệ thống Student Coin Portal. Thầy/Cô có thể truy cập trực tiếp đường dẫn chi tiết để duyệt đơn hoặc tải tệp Excel đính kèm để đối soát.",
+        "Email được gửi tự động từ hệ thống Spark The Present. Thầy/Cô có thể truy cập trực tiếp đường dẫn chi tiết để duyệt đơn hoặc tải tệp Excel đính kèm để đối soát.",
     },
   },
 };

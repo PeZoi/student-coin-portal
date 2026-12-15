@@ -620,7 +620,7 @@ export function renderReportEmailSubject(params: {
   const tpl = params.settings.templates[params.templateKey];
   const dateText = formatDate(params.now ?? new Date(), "dd/MM/yyyy");
   return interpolateTemplateVars(tpl.subjectTemplate, {
-    brandName: params.settings.brandName.trim() || "Student Coin Portal",
+    brandName: params.settings.brandName.trim() || "Spark The Present",
     reportName: params.reportName,
     date: dateText,
     classCount: params.classCount,
@@ -653,7 +653,7 @@ export function renderReportEmailHtml(params: RenderReportParams): string {
       : rewardsDataset.summary.totalClasses;
 
   const vars = {
-    brandName: settings.brandName.trim() || "Student Coin Portal",
+    brandName: settings.brandName.trim() || "Spark The Present",
     reportName,
     date: dateText,
     classCount,
@@ -1034,7 +1034,7 @@ export function buildReportExcelWorkbook(params: BuildReportExcelParams): {
   const graceDays = params.graceDays ?? 7;
   const tpl = settings.templates[templateKey];
   const now = params.now ?? new Date();
-  const brand = (settings.brandName.trim() || "Student Coin Portal").toUpperCase();
+  const brand = (settings.brandName.trim() || "Spark The Present").toUpperCase();
   const detailUrl = resolveAbsoluteUrl(settings.portalBaseUrl, tpl.detailPath);
   const fileName = buildReportExcelFileName(tpl.excelFileNamePrefix, now);
   const wb = XLSX.utils.book_new();

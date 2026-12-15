@@ -5,7 +5,7 @@ import { LuckyWheelView } from "@/features/student/lucky-wheel/components/LuckyW
 import { getStudentWheelInitialDataServer } from "@/features/student/lucky-wheel/services/luckyWheelServerService";
 
 export const metadata: Metadata = {
-  title: "Vòng quay may mắn - Student Coin Portal",
+  title: "Vòng quay may mắn - Spark The Present",
   description:
     "Vòng quay may mắn thử vận may nhận xu thưởng và quà tặng hấp dẫn",
 };

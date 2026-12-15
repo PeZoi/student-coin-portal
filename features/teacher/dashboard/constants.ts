@@ -36,7 +36,7 @@ export interface DashboardCoinSourceMeta {
 export const DASHBOARD_COIN_SOURCES_META: readonly DashboardCoinSourceMeta[] = [
   {
     id: "missions",
-    label: "Bài tập & Nhiệm vụ",
+    label: "Bài tập",
     barColorClass: "bg-blue-500",
     dotColorClass: "bg-blue-500",
   },

@@ -82,14 +82,14 @@ export function MissionListMobile({
     <div className="w-full flex flex-col h-full select-none min-h-0 relative">
       {/* Tấm biển gỗ tiêu đề nhỏ gọn */}
       <div className="-mt-1 mb-1.5 flex justify-center flex-shrink-0">
-        <MissionWoodBanner title="NHIỆM VỤ NHẬN XU" />
+        <MissionWoodBanner title="BÀI TẬP NHẬN XU" />
       </div>
 
       {/* Thanh Tabs 3 mục */}
       <div
         data-tour="missions-filter-tabs"
         role="tablist"
-        aria-label="Bộ lọc trạng thái nhiệm vụ"
+        aria-label="Bộ lọc trạng thái bài tập"
         className="flex items-center justify-between gap-1 w-full bg-amber-900/10 p-0.5 rounded-full border border-amber-900/15 flex-shrink-0 mb-2"
       >
         {tabs.map((tab) => (
@@ -130,11 +130,11 @@ export function MissionListMobile({
           {missions.length === 0 ? (
             <div className="py-12 text-center text-amber-800/70 font-heading font-bold text-xs sm:text-sm">
               {selectedFilter === "pending" &&
-                "Tuyệt vời! Bạn không còn nhiệm vụ nào cần làm."}
+                "Tuyệt vời! Bạn không còn bài tập nào cần làm."}
               {selectedFilter === "completed" &&
-                "Chưa có nhiệm vụ nào được hoàn thành."}
+                "Chưa có bài tập nào được hoàn thành."}
               {selectedFilter === "overdue" &&
-                "Không có nhiệm vụ nào bị quá hạn."}
+                "Không có bài tập nào bị quá hạn."}
             </div>
           ) : (
             missions.map((mission, index) => {

@@ -22,7 +22,7 @@ export const studentMissionService = {
       AppRoutes.API.STUDENT.MISSIONS
     );
     if (!res.success || !res.data) {
-      throw new Error(res.message || "Không thể tải danh sách nhiệm vụ.");
+      throw new Error(res.message || "Không thể tải danh sách bài tập.");
     }
     return res.data;
   },

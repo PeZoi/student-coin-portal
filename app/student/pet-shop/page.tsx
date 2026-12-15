@@ -7,7 +7,7 @@ import { getStudentPetShopServer } from "@/features/student/pets/services/studen
 import { requireAuth } from "@/lib/auth/guard";
 
 export const metadata: Metadata = {
-  title: "Cửa hàng thú cưng - Student Coin Portal",
+  title: "Cửa hàng thú cưng - Spark The Present",
   description: "Cửa hàng thú cưng và thực phẩm bổ sung dành cho học sinh",
 };
 

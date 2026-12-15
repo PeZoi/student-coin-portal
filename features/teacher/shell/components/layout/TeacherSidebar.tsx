@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AppRoutes } from "@/constants/routes";
@@ -11,7 +12,6 @@ import {
 	Gift,
 	Users,
 	Trophy,
-	GraduationCap,
 	X,
 	School,
 	Contact,
@@ -331,22 +331,20 @@ export function TeacherSidebar({
 				}`}
 			>
 				{/* Brand / Logo */}
-				<div className='h-16 px-4 border-b border-[#E2E8F0] flex items-center justify-between bg-white'>
+				<div className='h-16 px-4 border-b border-[#E2E8F0] flex items-center justify-between lg:justify-center bg-white'>
 					<Link
 						href={AppRoutes.TEACHER.DASHBOARD}
-						className='group flex items-center gap-3 focus:outline-none'
+						className='group flex items-center justify-center focus:outline-none py-1 transition-transform active:scale-95'
 					>
-						<div className='relative w-10 h-10 rounded-xl bg-linear-to-br from-[#0A62D6] to-[#074799] text-white flex items-center justify-center shadow-[0_4px_12px_-2px_rgba(10,98,214,0.4)] ring-1 ring-[#0A62D6]/20 shrink-0 group-hover:scale-[1.03] transition-transform'>
-							<GraduationCap className='w-5 h-5 text-white stroke-[2.2]' />
-							<span className='absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white' />
-						</div>
-						<div className='leading-tight'>
-							<div className='font-heading font-extrabold text-[15px] text-[#0F172A] tracking-tight group-hover:text-[#0A62D6] transition-colors'>
-								Góc Giáo Viên
-							</div>
-							<p className='text-[11px] text-[#64748B] font-semibold tracking-wide mt-0.5'>
-								Student Coin Portal
-							</p>
+						<div className='relative h-12 aspect-[897/482] transition-transform duration-200 group-hover:scale-105'>
+							<Image
+								src='/logo.webp'
+								alt='Spark The Present Logo'
+								fill
+								sizes='120px'
+								priority
+								className='object-contain'
+							/>
 						</div>
 					</Link>
 

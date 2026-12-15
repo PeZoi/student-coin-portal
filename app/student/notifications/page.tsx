@@ -7,7 +7,7 @@ import { getStudentNotificationsServer } from "@/features/student/notifications/
 import { requireStudent } from "@/lib/auth/guard";
 
 export const metadata: Metadata = {
-  title: "Thông báo - Student Coin Portal",
+  title: "Thông báo - Spark The Present",
   description: "Thông báo mới nhất dành cho học sinh",
 };
 

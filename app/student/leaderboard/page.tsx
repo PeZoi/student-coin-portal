@@ -7,7 +7,7 @@ import { LeaderboardView } from "@/features/student/leaderboard/components/Leade
 import { StudentLeaderboardSkeleton } from "@/features/student/leaderboard/components/StudentLeaderboardSkeleton";
 
 export const metadata: Metadata = {
-  title: "Bảng xếp hạng vinh danh - Student Coin Portal",
+  title: "Bảng xếp hạng vinh danh - Spark The Present",
   description:
     "Bảng vinh danh Top Xu học tập và 2 bảng Tiến Bộ theo nhóm phong độ trong tháng",
 };
