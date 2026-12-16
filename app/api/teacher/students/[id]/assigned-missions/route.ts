@@ -114,7 +114,7 @@ export async function GET(req: Request, { params }: RouteParams) {
 
     if (summaryError) {
       console.error("Lỗi khi tải student_missions summary:", summaryError.message);
-      return apiError("Không thể tải danh sách bài tập của học sinh.");
+      return apiError("Không thể tải danh sách bài tập của học sinh.", { cause: summaryError });
     }
 
     const allItems = allStudentMissions || [];
@@ -283,7 +283,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     console.error("Lỗi máy chủ tại GET /api/teacher/students/[id]/assigned-missions:", error.message);
     return apiError(
       "Đã xảy ra lỗi máy chủ khi tải danh sách bài tập của học sinh.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

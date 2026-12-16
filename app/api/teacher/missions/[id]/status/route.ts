@@ -42,7 +42,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi khi cập nhật trạng thái bài tập:", updateError.message);
-      return apiError("Không thể thay đổi trạng thái nhận bài.");
+      return apiError("Không thể thay đổi trạng thái nhận bài.", { cause: updateError });
     }
 
     const message = is_active
@@ -56,6 +56,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       "Lỗi máy chủ tại PATCH /api/teacher/missions/[id]/status:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi đổi trạng thái bài tập.");
+    return apiError("Đã xảy ra lỗi hệ thống khi đổi trạng thái bài tập.", { cause: err });
   }
 }

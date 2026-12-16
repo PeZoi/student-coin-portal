@@ -42,6 +42,6 @@ export async function GET(): Promise<NextResponse<ApiResponse<SystemPublicConfig
     unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi ngoại lệ tại GET /api/system/config:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi đọc cấu hình hệ thống.");
+    return apiError("Đã xảy ra lỗi máy chủ khi đọc cấu hình hệ thống.", { cause: err });
   }
 }

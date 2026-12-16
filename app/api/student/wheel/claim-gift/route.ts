@@ -71,7 +71,7 @@ export async function POST(req: Request) {
         );
       }
       console.error("Lỗi RPC claim_wheel_gift_box:", rpcError.message);
-      return apiError(`Không thể gửi yêu cầu nhận quà: ${rpcError.message}`);
+      return apiError(`Không thể gửi yêu cầu nhận quà: ${rpcError.message}`, { cause: rpcError });
     }
 
     const rawResult =
@@ -92,6 +92,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại POST /api/student/wheel/claim-gift:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi gửi yêu cầu nhận quà.");
+    return apiError("Đã xảy ra lỗi máy chủ khi gửi yêu cầu nhận quà.", { cause: err });
   }
 }

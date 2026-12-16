@@ -41,6 +41,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/student/pets/deploy error:", err.message);
-    return apiError("Không thể đổi thú cưng xuất trận.");
+    return apiError("Không thể đổi thú cưng xuất trận.", { cause: error });
   }
 }

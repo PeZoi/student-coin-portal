@@ -34,13 +34,13 @@ export async function GET(req: Request) {
 
     if (error) {
       console.error("Lỗi khi tải danh sách lớp học từ Supabase:", error.message);
-      return apiError("Không thể lấy danh sách lớp học từ cơ sở dữ liệu.");
+      return apiError("Không thể lấy danh sách lớp học từ cơ sở dữ liệu.", { cause: error });
     }
 
     return apiSuccess<ClassItem[]>((data as ClassItem[]) ?? []);
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại /api/classes:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.", { cause: err });
   }
 }

@@ -49,7 +49,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     console.error("Lỗi tại GET /api/admin/cron-jobs/[jobId]:", error.message);
     return apiError(
       error.message || "Không thể tải chi tiết Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }
@@ -108,7 +108,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     console.error("Lỗi tại PATCH /api/admin/cron-jobs/[jobId]:", error.message);
     return apiError(
       error.message || "Không thể cập nhật Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }
@@ -150,7 +150,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
     console.error("Lỗi tại DELETE /api/admin/cron-jobs/[jobId]:", error.message);
     return apiError(
       error.message || "Không thể xóa Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

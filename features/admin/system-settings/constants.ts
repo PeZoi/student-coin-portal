@@ -21,6 +21,7 @@ export const SYSTEM_SETTING_DB_KEYS = {
   DATA_RETENTION_SETTING: "data_retention_setting",
   AI_SYSTEM_SETTING: "ai_system_setting",
   REPORT_EMAIL_SETTING: "report_email_setting",
+  TELEGRAM_SETTING: "telegram_setting",
   MAINTENANCE_SETTING: "maintenance_setting",
 } as const;
 
@@ -30,6 +31,7 @@ export const ALL_ADMIN_SETTING_DB_KEYS: readonly string[] = [
   SYSTEM_SETTING_DB_KEYS.DATA_RETENTION_SETTING,
   SYSTEM_SETTING_DB_KEYS.AI_SYSTEM_SETTING,
   SYSTEM_SETTING_DB_KEYS.REPORT_EMAIL_SETTING,
+  SYSTEM_SETTING_DB_KEYS.TELEGRAM_SETTING,
   SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING,
 ];
 
@@ -159,6 +161,17 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsFormState = {
   },
   aiPromptTemplates: buildDefaultAiPromptTemplates(),
   reportEmail: DEFAULT_REPORT_EMAIL_SETTINGS,
+  telegram: {
+    enabled: true,
+    notifyApi500: true,
+    notifyCronErrors: true,
+    notifyCronSuccess: false,
+    notifyAiGradingFailed: true,
+    notifyBusinessEvents: false,
+    errorCooldownSeconds: 60,
+    disableNotification: false,
+    ignoreDevApiErrors: true,
+  },
   maintenance: {
     isMaintenanceMode: false,
     maintenanceMessage:
@@ -169,6 +182,12 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsFormState = {
 export const DEFAULT_SYSTEM_SETTINGS_PAYLOAD: SystemSettingsPayload = {
   settings: DEFAULT_SYSTEM_SETTINGS,
   hasStoredAiApiKey: false,
+  telegramEnvStatus: {
+    isConfigured: false,
+    hasBotToken: false,
+    hasChatId: false,
+    hasThreadId: false,
+  },
   updatedAt: null,
 };
 

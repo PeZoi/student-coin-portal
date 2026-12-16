@@ -187,7 +187,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     );
     return apiError(
       "Đã xảy ra lỗi máy chủ khi cập nhật lỗi AI.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

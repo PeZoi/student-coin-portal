@@ -30,6 +30,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       "Lỗi máy chủ tại POST /api/teacher/missions/[id]/restore:",
       error.message
     );
-    return apiError(error.message || "Đã xảy ra lỗi khi khôi phục bài tập.");
+    return apiError(error.message || "Đã xảy ra lỗi khi khôi phục bài tập.", { cause: err });
   }
 }

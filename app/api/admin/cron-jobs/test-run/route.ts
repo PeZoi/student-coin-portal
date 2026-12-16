@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     console.error("Lỗi tại POST /api/admin/cron-jobs/test-run:", error.message);
     return apiError(
       error.message || "Không thể chạy thử Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

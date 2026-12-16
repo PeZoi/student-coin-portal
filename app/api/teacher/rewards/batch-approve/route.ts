@@ -71,7 +71,7 @@ export async function POST(req: Request) {
 
     if (fetchError) {
       console.error("Lỗi khi tải danh sách duyệt hàng loạt:", fetchError.message);
-      return apiError("Không thể tải thông tin yêu cầu đổi quà.");
+      return apiError("Không thể tải thông tin yêu cầu đổi quà.", { cause: fetchError });
     }
 
     if (!rawRequests || rawRequests.length === 0) {
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
 
       if (tcError) {
         console.error("Lỗi lấy danh sách lớp giáo viên:", tcError.message);
-        return apiError("Lỗi xác thực quyền lớp học.");
+        return apiError("Lỗi xác thực quyền lớp học.", { cause: tcError });
       }
 
       const allowedClassIds = new Set(
@@ -130,7 +130,7 @@ export async function POST(req: Request) {
 
     if (updateError) {
       console.error("Lỗi cập nhật hàng loạt:", updateError.message);
-      return apiError("Không thể duyệt các yêu cầu đã chọn. Vui lòng thử lại.");
+      return apiError("Không thể duyệt các yêu cầu đã chọn. Vui lòng thử lại.", { cause: updateError });
     }
 
     // 4. Gửi thông báo đến từng học sinh
@@ -185,6 +185,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại POST /api/teacher/rewards/batch-approve:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi duyệt hàng loạt.");
+    return apiError("Đã xảy ra lỗi máy chủ khi duyệt hàng loạt.", { cause: err });
   }
 }

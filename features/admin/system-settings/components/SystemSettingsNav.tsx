@@ -1,6 +1,14 @@
 "use client";
 
-import { Archive, Bot, Coins, Mail, ShieldCheck, Wrench } from "lucide-react";
+import {
+  Archive,
+  Bot,
+  Coins,
+  Mail,
+  Send,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSystemSettingsContext } from "../contexts/SystemSettingsContext";
 import { SystemSettingsTabId } from "../types";
@@ -44,6 +52,12 @@ const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     icon: Mail,
   },
   {
+    id: "telegram",
+    label: "Thông báo Telegram",
+    shortDesc: "Cảnh báo Cronjob & lỗi 5xx",
+    icon: Send,
+  },
+  {
     id: "maintenance",
     label: "Bảo trì hệ thống",
     shortDesc: "Tạm đóng cổng học sinh",
@@ -55,8 +69,11 @@ const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
  * Thanh điều hướng danh mục cài đặt (đọc trực tiếp state từ SystemSettingsContext)
  */
 export function SystemSettingsNav() {
-  const { activeTab, setActiveTab, formState } = useSystemSettingsContext();
+  const { activeTab, setActiveTab, formState, telegramEnvStatus } =
+    useSystemSettingsContext();
   const { isMaintenanceMode } = formState.maintenance;
+  const isTelegramActive =
+    formState.telegram.enabled && telegramEnvStatus.isConfigured;
   const {
     isExchangeWindowEnabled,
     exchangeOpenDay,
@@ -76,6 +93,7 @@ export function SystemSettingsNav() {
           const isActive = activeTab === item.id;
           const showMaintenanceDot =
             item.id === "maintenance" && isMaintenanceMode;
+          const showTelegramDot = item.id === "telegram" && isTelegramActive;
 
           return (
             <button
@@ -112,6 +130,9 @@ export function SystemSettingsNav() {
                   </span>
                   {showMaintenanceDot && (
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                  )}
+                  {showTelegramDot && (
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                   )}
                 </div>
                 <p
@@ -167,6 +188,24 @@ export function SystemSettingsNav() {
             <span className="font-bold text-amber-700 tabular-nums">
               {stepCoins.toLocaleString("vi-VN")} xu ={" "}
               {vndPerStep.toLocaleString("vi-VN")}đ
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-slate-500">Cảnh báo Telegram</span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 font-bold",
+                isTelegramActive ? "text-emerald-700" : "text-slate-400"
+              )}
+            >
+              <span
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full",
+                  isTelegramActive ? "bg-emerald-500" : "bg-slate-300"
+                )}
+              />
+              <span>{isTelegramActive ? "Đang bật" : "Đang tắt"}</span>
             </span>
           </div>
         </div>

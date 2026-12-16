@@ -68,7 +68,7 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/students:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách học sinh.", { cause: err });
   }
 }
 
@@ -155,7 +155,7 @@ export async function POST(req: Request) {
 
     if (insertError || !newStudent) {
       console.error("Lỗi khi thêm học sinh vào users:", insertError?.message);
-      return apiError("Không thể tạo hồ sơ học sinh. Vui lòng thử lại.");
+      return apiError("Không thể tạo hồ sơ học sinh. Vui lòng thử lại.", { cause: insertError });
     }
 
     // 4. Nếu có tặng xu khởi tạo ban đầu, ghi vào sổ cái coin_transactions
@@ -220,6 +220,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tạo hồ sơ học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tạo hồ sơ học sinh.", { cause: err });
   }
 }

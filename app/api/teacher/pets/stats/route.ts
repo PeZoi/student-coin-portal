@@ -12,6 +12,6 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/teacher/pets/stats error:", err.message);
-    return apiError("Không thể tải thống kê quản lý thú cưng.");
+    return apiError("Không thể tải thống kê quản lý thú cưng.", { cause: error });
   }
 }

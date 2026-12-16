@@ -59,6 +59,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/student/pets/feed error:", err.message);
-    return apiError("Không thể cho thú cưng ăn.");
+    return apiError("Không thể cho thú cưng ăn.", { cause: error });
   }
 }

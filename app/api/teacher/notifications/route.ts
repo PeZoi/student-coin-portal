@@ -41,7 +41,7 @@ export async function GET(req: Request) {
     console.error("GET /api/teacher/notifications error:", error.message);
     return apiError(
       "Không thể tải danh sách thông báo.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

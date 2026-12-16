@@ -102,7 +102,7 @@ export async function POST(req: Request, context: RouteContext) {
       error.message
     );
     return apiError(
-      error.message || "Không thể gửi email test qua Gmail SMTP."
+      error.message || "Không thể gửi email test qua Gmail SMTP.", { cause: err }
     );
   }
 }

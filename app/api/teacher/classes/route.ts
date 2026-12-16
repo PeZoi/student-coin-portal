@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/classes:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.", { cause: err });
   }
 }
 
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
         return apiError("Tên lớp học này đã tồn tại trong hệ thống. Vui lòng chọn tên khác.", HttpStatus.CONFLICT);
       }
       console.error("Lỗi khi thêm lớp học vào Supabase:", insertError?.message);
-      return apiError("Không thể tạo lớp học. Vui lòng thử lại sau.");
+      return apiError("Không thể tạo lớp học. Vui lòng thử lại sau.", { cause: insertError });
     }
 
     const formattedDate = formatDate(createdClass.created_at, "dd/MM/yyyy", "");
@@ -113,6 +113,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/classes:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tạo lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tạo lớp học.", { cause: err });
   }
 }

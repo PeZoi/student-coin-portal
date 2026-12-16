@@ -127,7 +127,7 @@ export async function PATCH(req: Request, context: RouteContext) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi PATCH /api/teacher/report-config/[id]:", error.message);
     return apiError(
-      error.message || "Không thể cập nhật cấu hình báo cáo."
+      error.message || "Không thể cập nhật cấu hình báo cáo.", { cause: err }
     );
   }
 }
@@ -175,6 +175,6 @@ export async function DELETE(req: Request, context: RouteContext) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi DELETE /api/teacher/report-config/[id]:", error.message);
-    return apiError(error.message || "Không thể xóa cấu hình báo cáo.");
+    return apiError(error.message || "Không thể xóa cấu hình báo cáo.", { cause: err });
   }
 }

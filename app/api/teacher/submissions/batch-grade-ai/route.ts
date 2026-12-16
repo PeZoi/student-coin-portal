@@ -92,6 +92,6 @@ export async function POST(req: Request) {
       "Lỗi tại POST /api/teacher/submissions/batch-grade-ai:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi chấm AI hàng loạt.");
+    return apiError("Đã xảy ra lỗi máy chủ khi chấm AI hàng loạt.", { cause: err });
   }
 }

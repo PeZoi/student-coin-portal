@@ -56,6 +56,6 @@ export async function GET(
     unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại GET /api/admin/ai-logs/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải chi tiết nhật ký AI.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải chi tiết nhật ký AI.", { cause: err });
   }
 }

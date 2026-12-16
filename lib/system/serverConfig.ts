@@ -9,6 +9,7 @@ import {
   ReportEmailSettingConfig,
   ReportEmailTemplateStoredConfig,
   SystemPublicConfigs,
+  TelegramSettingConfig,
 } from "@/types/systemConfig";
 import { ReportEmailTemplateConfig } from "@/features/admin/system-settings/types";
 import {
@@ -654,6 +655,77 @@ export async function getReportEmailSettingConfig(): Promise<ReportEmailSettingC
         DEFAULT_REPORT_EMAIL_SETTINGS.templates.rewards
       ),
     },
+  };
+}
+
+/**
+ * Cấu hình mặc định cho phạm vi thông báo Telegram (Credentials luôn đọc từ .env)
+ * - Mặc định bật sẵn `enabled: true` làm fallback an toàn nếu DB gặp sự cố lúc cold start
+ */
+export const DEFAULT_TELEGRAM_SETTING_CONFIG: TelegramSettingConfig = {
+  enabled: true,
+  notify_api_500: true,
+  notify_cron_errors: true,
+  notify_cron_success: false,
+  notify_ai_grading_failed: true,
+  notify_business_events: false,
+  error_cooldown_seconds: 60,
+  disable_notification: false,
+  ignore_dev_api_errors: true,
+};
+
+/**
+ * Lấy cấu hình phạm vi & chống spam thông báo Telegram (`telegram_setting`) có Server In-Memory Cache
+ */
+export async function getTelegramSettingConfig(): Promise<TelegramSettingConfig> {
+  const rawConfig = await getSystemSetting<Partial<TelegramSettingConfig>>(
+    "telegram_setting"
+  );
+
+  if (!rawConfig) {
+    return { ...DEFAULT_TELEGRAM_SETTING_CONFIG };
+  }
+
+  const rawCooldown = rawConfig.error_cooldown_seconds;
+  const parsedCooldown =
+    typeof rawCooldown === "number" && Number.isFinite(rawCooldown)
+      ? Math.min(3600, Math.max(10, Math.trunc(rawCooldown)))
+      : DEFAULT_TELEGRAM_SETTING_CONFIG.error_cooldown_seconds;
+
+  return {
+    enabled:
+      typeof rawConfig.enabled === "boolean"
+        ? rawConfig.enabled
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.enabled,
+    notify_api_500:
+      typeof rawConfig.notify_api_500 === "boolean"
+        ? rawConfig.notify_api_500
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.notify_api_500,
+    notify_cron_errors:
+      typeof rawConfig.notify_cron_errors === "boolean"
+        ? rawConfig.notify_cron_errors
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.notify_cron_errors,
+    notify_cron_success:
+      typeof rawConfig.notify_cron_success === "boolean"
+        ? rawConfig.notify_cron_success
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.notify_cron_success,
+    notify_ai_grading_failed:
+      typeof rawConfig.notify_ai_grading_failed === "boolean"
+        ? rawConfig.notify_ai_grading_failed
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.notify_ai_grading_failed,
+    notify_business_events:
+      typeof rawConfig.notify_business_events === "boolean"
+        ? rawConfig.notify_business_events
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.notify_business_events,
+    error_cooldown_seconds: parsedCooldown,
+    disable_notification:
+      typeof rawConfig.disable_notification === "boolean"
+        ? rawConfig.disable_notification
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.disable_notification,
+    ignore_dev_api_errors:
+      typeof rawConfig.ignore_dev_api_errors === "boolean"
+        ? rawConfig.ignore_dev_api_errors
+        : DEFAULT_TELEGRAM_SETTING_CONFIG.ignore_dev_api_errors,
   };
 }
 

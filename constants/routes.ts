@@ -187,6 +187,7 @@ export const AppRoutes = {
     ADMIN: {
       SYSTEM_SETTINGS: "/api/admin/system-settings",
       SYSTEM_SETTINGS_TEST_AI: "/api/admin/system-settings/test-ai",
+      SYSTEM_SETTINGS_TEST_TELEGRAM: "/api/admin/system-settings/test-telegram",
       SYSTEM_SETTINGS_CLEANUP: "/api/admin/system-settings/cleanup",
       AI_LOGS: "/api/admin/ai-logs",
       AI_LOG_DETAIL: (id: string) => `/api/admin/ai-logs/${id}`,

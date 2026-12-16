@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
       if (activateError) {
         console.error("Lỗi khi mở khóa hàng loạt giáo viên:", activateError.message);
-        return apiError("Không thể mở khóa các tài khoản đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể mở khóa các tài khoản đã chọn. Vui lòng thử lại.", { cause: activateError });
       }
 
       const count = activatedList?.length || 0;
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
 
       if (deactivateError) {
         console.error("Lỗi khi tạm khóa hàng loạt giáo viên:", deactivateError.message);
-        return apiError("Không thể tạm khóa các tài khoản đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể tạm khóa các tài khoản đã chọn. Vui lòng thử lại.", { cause: deactivateError });
       }
 
       const count = deactivatedList?.length || 0;
@@ -148,7 +148,7 @@ export async function POST(req: Request) {
 
       if (softDeleteError) {
         console.error("Lỗi khi chuyển thùng rác hàng loạt giáo viên:", softDeleteError.message);
-        return apiError("Không thể chuyển các tài khoản đã chọn vào thùng rác.");
+        return apiError("Không thể chuyển các tài khoản đã chọn vào thùng rác.", { cause: softDeleteError });
       }
 
       const count = softDeletedList?.length || 0;
@@ -197,7 +197,7 @@ export async function POST(req: Request) {
 
       if (restoreError) {
         console.error("Lỗi khi khôi phục hàng loạt giáo viên:", restoreError.message);
-        return apiError("Không thể khôi phục các tài khoản đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể khôi phục các tài khoản đã chọn. Vui lòng thử lại.", { cause: restoreError });
       }
 
       const count = restoredList?.length || 0;
@@ -237,7 +237,7 @@ export async function POST(req: Request) {
 
       if (findError) {
         console.error("Lỗi khi kiểm tra thùng rác:", findError.message);
-        return apiError("Không thể kiểm tra danh sách tài khoản trong thùng rác.");
+        return apiError("Không thể kiểm tra danh sách tài khoản trong thùng rác.", { cause: findError });
       }
 
       const validTrashIds = (trashUsers || []).map((u) => u.id);
@@ -256,7 +256,7 @@ export async function POST(req: Request) {
 
       if (tcDeleteError) {
         console.error("Lỗi khi xóa phân công lớp học hàng loạt:", tcDeleteError.message);
-        return apiError("Không thể gỡ phân công lớp học của các giáo viên đã chọn. Thao tác đã bị hủy để bảo vệ dữ liệu.");
+        return apiError("Không thể gỡ phân công lớp học của các giáo viên đã chọn. Thao tác đã bị hủy để bảo vệ dữ liệu.", { cause: tcDeleteError });
       }
 
       // b. Xóa vĩnh viễn các bản ghi trong users và đếm số lượng thực tế
@@ -268,7 +268,7 @@ export async function POST(req: Request) {
 
       if (hardDeleteError) {
         console.error("Lỗi khi xóa vĩnh viễn hàng loạt giáo viên:", hardDeleteError.message);
-        return apiError("Không thể xóa vĩnh viễn các tài khoản đã chọn.");
+        return apiError("Không thể xóa vĩnh viễn các tài khoản đã chọn.", { cause: hardDeleteError });
       }
 
       const count = deletedList?.length || 0;
@@ -294,6 +294,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/teachers/batch:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xử lý thao tác hàng loạt.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xử lý thao tác hàng loạt.", { cause: err });
   }
 }

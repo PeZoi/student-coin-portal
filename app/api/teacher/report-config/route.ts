@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi GET /api/teacher/report-config:", error.message);
-    return apiError("Không thể tải danh sách cấu hình báo cáo.");
+    return apiError("Không thể tải danh sách cấu hình báo cáo.", { cause: err });
   }
 }
 
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi POST /api/teacher/report-config:", error.message);
     return apiError(
-      error.message || "Không thể tạo cấu hình báo cáo tự động."
+      error.message || "Không thể tạo cấu hình báo cáo tự động.", { cause: err }
     );
   }
 }

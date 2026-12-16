@@ -39,7 +39,7 @@ export async function GET(req: Request) {
     console.error("Lỗi tại GET /api/admin/cron-jobs:", error.message);
     return apiError(
       error.message || "Không thể tải danh sách Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }
@@ -91,7 +91,7 @@ export async function PUT(req: Request) {
     console.error("Lỗi tại PUT /api/admin/cron-jobs:", error.message);
     return apiError(
       error.message || "Không thể tạo Cronjob mới.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/teacher/pets/level-config error:", err.message);
-    return apiError("Không thể tải cấu hình Level thú cưng.");
+    return apiError("Không thể tải cấu hình Level thú cưng.", { cause: error });
   }
 }
 
@@ -87,7 +87,7 @@ export async function PUT(req: Request) {
         "PUT /api/teacher/pets/level-config levels error:",
         levelsRes.error.message
       );
-      return apiError("Không thể lưu cấu hình mốc EXP tiến hóa.");
+      return apiError("Không thể lưu cấu hình mốc EXP tiến hóa.", { cause: levelsRes.error });
     }
 
     if (settingRes.error) {
@@ -95,7 +95,7 @@ export async function PUT(req: Request) {
         "PUT /api/teacher/pets/level-config setting error:",
         settingRes.error.message
       );
-      return apiError("Không thể lưu cấu hình tỷ lệ quy đổi Xu → EXP.");
+      return apiError("Không thể lưu cấu hình tỷ lệ quy đổi Xu → EXP.", { cause: settingRes.error });
     }
 
     invalidateSystemSettingCache("pet_setting");
@@ -113,6 +113,6 @@ export async function PUT(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("PUT /api/teacher/pets/level-config error:", err.message);
-    return apiError("Không thể lưu cấu hình Level.");
+    return apiError("Không thể lưu cấu hình Level.", { cause: error });
   }
 }

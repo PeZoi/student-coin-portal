@@ -97,7 +97,7 @@ export async function POST(
 
     if (error) {
       console.error("Lỗi khi tra cứu học sinh theo SĐT:", error.message);
-      return apiError("Lỗi hệ thống khi tìm kiếm tài khoản. Vui lòng thử lại sau.");
+      return apiError("Lỗi hệ thống khi tìm kiếm tài khoản. Vui lòng thử lại sau.", { cause: error });
     }
 
     if (!data) {
@@ -156,7 +156,7 @@ export async function POST(
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi ngoại lệ tại POST /api/auth/lookup:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ trong quá trình tra cứu thông tin.");
+    return apiError("Đã xảy ra lỗi máy chủ trong quá trình tra cứu thông tin.", { cause: err });
   }
 }
 

@@ -42,6 +42,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/student/pets/buy-pet error:", err.message);
-    return apiError("Không thể thực hiện giao dịch mua thú cưng.");
+    return apiError("Không thể thực hiện giao dịch mua thú cưng.", { cause: error });
   }
 }

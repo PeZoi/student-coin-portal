@@ -25,6 +25,6 @@ export async function GET(req: Request) {
       "Lỗi máy chủ tại GET /api/teacher/teachers/available-classes:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.", { cause: err });
   }
 }

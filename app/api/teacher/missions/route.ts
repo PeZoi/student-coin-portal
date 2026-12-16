@@ -37,7 +37,7 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/missions:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách bài tập.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách bài tập.", { cause: err });
   }
 }
 
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
 
     if (insertError || !createdMission) {
       console.error("Lỗi khi tạo bài tập:", insertError?.message);
-      return apiError("Không thể tạo bài tập mới. Vui lòng thử lại sau.");
+      return apiError("Không thể tạo bài tập mới. Vui lòng thử lại sau.", { cause: insertError });
     }
 
     // 2. Thêm phân công lớp vào mission_classes
@@ -184,6 +184,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/missions:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi giao bài tập.");
+    return apiError("Đã xảy ra lỗi hệ thống khi giao bài tập.", { cause: err });
   }
 }

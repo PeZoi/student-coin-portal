@@ -40,7 +40,7 @@ export async function POST(req: Request) {
         .in("id", ids);
 
       if (error) {
-        return apiError("Không thể kích hoạt bài tập hàng loạt.");
+        return apiError("Không thể kích hoạt bài tập hàng loạt.", { cause: error });
       }
       return apiSuccess(
         { affectedCount: ids.length },
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
         .in("id", ids);
 
       if (error) {
-        return apiError("Không thể tạm đóng bài tập hàng loạt.");
+        return apiError("Không thể tạm đóng bài tập hàng loạt.", { cause: error });
       }
       return apiSuccess(
         { affectedCount: ids.length },
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
         .in("id", ids);
 
       if (error) {
-        return apiError("Không thể khôi phục bài tập hàng loạt.");
+        return apiError("Không thể khôi phục bài tập hàng loạt.", { cause: error });
       }
       return apiSuccess(
         { affectedCount: ids.length },
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
       const { error } = await supabase.from("missions").delete().in("id", ids);
 
       if (error) {
-        return apiError("Không thể xóa vĩnh viễn bài tập hàng loạt.");
+        return apiError("Không thể xóa vĩnh viễn bài tập hàng loạt.", { cause: error });
       }
 
       return apiSuccess(
@@ -134,6 +134,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/missions/batch:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xử lý thao tác hàng loạt.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xử lý thao tác hàng loạt.", { cause: err });
   }
 }

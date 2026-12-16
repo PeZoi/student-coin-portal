@@ -41,7 +41,9 @@ async function handleCleanupAiLogs(req: Request) {
     if (section?.error) {
       return apiError(
         "Không thể dọn nội dung log AI cũ.",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        undefined,
+        { skipTelegramAlert: true }
       );
     }
 
@@ -69,7 +71,9 @@ async function handleCleanupAiLogs(req: Request) {
 
     return apiError(
       "Đã xảy ra lỗi máy chủ khi dọn log AI cũ.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { skipTelegramAlert: true }
     );
   }
 }

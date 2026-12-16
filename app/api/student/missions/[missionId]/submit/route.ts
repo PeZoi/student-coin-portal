@@ -128,7 +128,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       await deleteR2Objects(validatedProofUrls).catch(() => {});
       return apiError(
         "Không thể lưu bài làm vào hệ thống. Vui lòng thử lại!",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: insertError }
       );
     }
 
@@ -182,7 +182,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     }
     return apiError(
       error.message || "Đã xảy ra lỗi khi nộp bài tập.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

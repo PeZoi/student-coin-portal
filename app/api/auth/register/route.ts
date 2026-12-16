@@ -94,7 +94,7 @@ export async function POST(
       console.error("Lỗi khi tạo tài khoản học sinh:", insertError.message);
       return apiError(
         "Không thể hoàn tất đăng ký tài khoản. Vui lòng thử lại sau.",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: insertError }
       );
     }
 
@@ -123,6 +123,6 @@ export async function POST(
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi ngoại lệ tại POST /api/auth/register:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ trong quá trình đăng ký.");
+    return apiError("Đã xảy ra lỗi máy chủ trong quá trình đăng ký.", { cause: err });
   }
 }

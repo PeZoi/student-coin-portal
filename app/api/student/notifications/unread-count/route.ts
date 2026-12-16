@@ -22,7 +22,7 @@ export async function GET(req: Request) {
         "GET /api/student/notifications/unread-count error:",
         error.message
       );
-      return apiError("Không thể tải số lượng thông báo chưa đọc.");
+      return apiError("Không thể tải số lượng thông báo chưa đọc.", { cause: error });
     }
 
     return apiSuccess({ unreadCount: count ?? 0 });
@@ -32,6 +32,6 @@ export async function GET(req: Request) {
       "GET /api/student/notifications/unread-count exception:",
       err.message
     );
-    return apiError("Không thể tải số lượng thông báo chưa đọc.");
+    return apiError("Không thể tải số lượng thông báo chưa đọc.", { cause: error });
   }
 }

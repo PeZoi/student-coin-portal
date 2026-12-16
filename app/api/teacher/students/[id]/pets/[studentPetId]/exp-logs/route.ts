@@ -84,7 +84,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     if (logsError) {
       console.error("Lỗi truy vấn pet_exp_logs:", logsError.message);
-      return apiError("Không thể tải nhật ký nhận EXP của thú cưng.");
+      return apiError("Không thể tải nhật ký nhận EXP của thú cưng.", { cause: logsError });
     }
 
     const rows = (data || []) as DbPetExpLogRow[];
@@ -113,6 +113,6 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET pet exp-logs:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải nhật ký EXP thú cưng.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải nhật ký EXP thú cưng.", { cause: err });
   }
 }

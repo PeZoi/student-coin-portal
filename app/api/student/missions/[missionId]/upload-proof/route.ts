@@ -100,7 +100,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     );
     return apiError(
       error.message || "Không thể tải ảnh minh chứng lên máy chủ.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     console.error("POST /api/teacher/notifications/read error:", error.message);
     return apiError(
       "Không thể cập nhật trạng thái thông báo.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

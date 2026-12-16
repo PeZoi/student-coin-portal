@@ -49,6 +49,6 @@ export async function GET(req: Request, { params }: RouteParams) {
       "Lỗi tại GET /api/teacher/submissions/missions/[id]:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi tải chi tiết bài tập.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải chi tiết bài tập.", { cause: err });
   }
 }

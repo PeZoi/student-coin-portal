@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
 import { notifyAdminsCronEvent } from "@/lib/notifications/teacherNotificationDispatcher";
+import { notifyTelegramCronEvent } from "@/lib/telegram/telegramNotifier";
 
 export type CronJobName =
   | "cleanup-data"
@@ -84,14 +85,30 @@ export async function logCronExecution(
       );
     }
 
-    await notifyAdminsCronEvent({
-      jobName: input.jobName,
-      status: input.status,
-      summary: input.summary,
-      errorMessage: input.errorMessage,
-      affectedCount: Math.max(0, Math.trunc(input.affectedCount)),
-      triggeredBy: input.triggeredBy,
-    });
+    const safeAffected = Math.max(0, Math.trunc(input.affectedCount));
+    const safeFailed = Math.max(0, Math.trunc(input.failedCount ?? 0));
+    const safeDuration = Math.max(0, Math.trunc(input.durationMs));
+
+    await Promise.all([
+      notifyAdminsCronEvent({
+        jobName: input.jobName,
+        status: input.status,
+        summary: input.summary,
+        errorMessage: input.errorMessage,
+        affectedCount: safeAffected,
+        triggeredBy: input.triggeredBy,
+      }),
+      notifyTelegramCronEvent({
+        jobName: input.jobName,
+        triggerType: input.triggerType ?? "cron",
+        status: input.status,
+        summary: input.summary,
+        errorMessage: input.errorMessage,
+        affectedCount: safeAffected,
+        failedCount: safeFailed,
+        durationMs: safeDuration,
+      }),
+    ]);
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(

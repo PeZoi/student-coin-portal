@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại GET /api/teacher/wheel-config:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải cấu hình vòng quay.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải cấu hình vòng quay.", { cause: err });
   }
 }
 
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
         "Lỗi khi lưu các ô giải thưởng vào DB:",
         upsertRes.error.message
       );
-      return apiError(`Lỗi lưu CSDL: ${upsertRes.error.message}`);
+      return apiError(`Lỗi lưu CSDL: ${upsertRes.error.message}`, { cause: upsertRes.error });
     }
 
     if (softDeleteRes.error) {
@@ -147,7 +147,7 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại POST /api/teacher/wheel-config:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi lưu cấu hình các ô phần thưởng.");
+    return apiError("Đã xảy ra lỗi hệ thống khi lưu cấu hình các ô phần thưởng.", { cause: err });
   }
 }
 
@@ -201,7 +201,7 @@ export async function PUT(req: Request) {
 
     if (error) {
       console.error("Lỗi khi lưu cấu hình kinh tế vòng quay:", error.message);
-      return apiError(`Lỗi lưu thiết lập kinh tế: ${error.message}`);
+      return apiError(`Lỗi lưu thiết lập kinh tế: ${error.message}`, { cause: error });
     }
 
     invalidateSystemSettingCache(WHEEL_CONSTANTS.SYSTEM_SETTING_KEY);
@@ -228,6 +228,6 @@ export async function PUT(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại PUT /api/teacher/wheel-config:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi lưu thiết lập kinh tế.");
+    return apiError("Đã xảy ra lỗi máy chủ khi lưu thiết lập kinh tế.", { cause: err });
   }
 }

@@ -27,6 +27,7 @@ export function useSystemSettingsData(initialData?: SystemSettingsPayload) {
   return {
     serverSettings: payload.settings,
     hasStoredAiApiKey: payload.hasStoredAiApiKey,
+    telegramEnvStatus: payload.telegramEnvStatus,
     updatedAt: payload.updatedAt,
     isLoading: isLoading && !data && !initialData,
     isValidating,

@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/teacher/pets/foods error:", err.message);
-    return apiError("Không thể tải danh sách thực phẩm.");
+    return apiError("Không thể tải danh sách thực phẩm.", { cause: error });
   }
 }
 
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
 
     if (insertErr || !inserted) {
       console.error("POST /api/teacher/pets/foods error:", insertErr?.message);
-      return apiError("Không thể thêm thực phẩm mới.");
+      return apiError("Không thể thêm thực phẩm mới.", { cause: insertErr });
     }
 
     const mapped = mapDbFoodToManagedItem(inserted);
@@ -92,6 +92,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/teacher/pets/foods error:", err.message);
-    return apiError("Không thể thêm thực phẩm mới.");
+    return apiError("Không thể thêm thực phẩm mới.", { cause: error });
   }
 }

@@ -100,7 +100,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi khi cập nhật bài tập:", updateError.message);
-      return apiError("Không thể cập nhật bài tập. Vui lòng thử lại sau.");
+      return apiError("Không thể cập nhật bài tập. Vui lòng thử lại sau.", { cause: updateError });
     }
 
     // 2. Đồng bộ danh sách lớp được giao nếu có truyền assigned_class_ids
@@ -154,7 +154,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PUT /api/teacher/missions/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật bài tập.");
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật bài tập.", { cause: err });
   }
 }
 
@@ -185,6 +185,6 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại DELETE /api/teacher/missions/[id]:", error.message);
-    return apiError(error.message || "Đã xảy ra lỗi hệ thống khi xóa bài tập.");
+    return apiError(error.message || "Đã xảy ra lỗi hệ thống khi xóa bài tập.", { cause: err });
   }
 }

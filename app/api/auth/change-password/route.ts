@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       console.error("POST /api/auth/change-password error:", updateError.message);
       return apiError(
         "Không thể cập nhật mật khẩu. Vui lòng thử lại.",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: updateError }
       );
     }
 
@@ -83,6 +83,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("POST /api/auth/change-password exception:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi đổi mật khẩu.");
+    return apiError("Đã xảy ra lỗi hệ thống khi đổi mật khẩu.", { cause: err });
   }
 }

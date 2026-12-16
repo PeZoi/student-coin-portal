@@ -1,3 +1,4 @@
+import { HttpStatus } from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { verifyCronAuthorization } from "@/lib/auth/guard";
 import { logCronExecution } from "@/lib/cron/cronLogger";
@@ -55,7 +56,10 @@ async function handleCronRequest(req: Request) {
     });
 
     return apiError(
-      error.message || "Đã xảy ra lỗi máy chủ khi chạy Cron chốt sổ."
+      error.message || "Đã xảy ra lỗi máy chủ khi chạy Cron chốt sổ.",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { skipTelegramAlert: true }
     );
   }
 }

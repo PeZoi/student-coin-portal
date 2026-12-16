@@ -13,22 +13,25 @@ import { SystemSettingsFormState, SystemSettingsPayload } from "../types";
 interface UseSystemSettingsMutationsParams {
   formState: SystemSettingsFormState;
   hasStoredAiApiKey: boolean;
+  telegramEnvConfigured: boolean;
   mutate: KeyedMutator<SystemSettingsPayload>;
   clearDraft: () => void;
 }
 
 /**
- * Micro-Hook 3: Quản lý thao tác Lưu cài đặt & Kiểm tra kết nối AI
+ * Micro-Hook 3: Quản lý thao tác Lưu cài đặt, Kiểm tra AI & Gửi thử Telegram
  */
 export function useSystemSettingsMutations({
   formState,
   hasStoredAiApiKey,
+  telegramEnvConfigured,
   mutate,
   clearDraft,
 }: UseSystemSettingsMutationsParams) {
   const { mutate: globalMutate } = useSWRConfig();
   const [isSaving, setIsSaving] = useState(false);
   const [isTestingAi, setIsTestingAi] = useState(false);
+  const [isTestingTelegram, setIsTestingTelegram] = useState(false);
 
   const handleSave = useCallback(async () => {
     if (isSaving) return;
@@ -101,10 +104,43 @@ export function useSystemSettingsMutations({
     }
   }, [formState.aiGrading, hasStoredAiApiKey, isTestingAi]);
 
+  const handleTestTelegramConnection = useCallback(async () => {
+    if (isTestingTelegram) return;
+
+    if (!telegramEnvConfigured) {
+      toast.warning(
+        "Chưa cấu hình TELEGRAM_BOT_TOKEN và TELEGRAM_CHAT_ID trong .env."
+      );
+      return;
+    }
+
+    try {
+      setIsTestingTelegram(true);
+      const result = await systemSettingsService.testTelegramConnection({
+        disableNotification: formState.telegram.disableNotification,
+      });
+
+      toast.success(result.message);
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      toast.error(
+        error.message || "Gửi tin nhắn thử nghiệm tới Telegram thất bại."
+      );
+    } finally {
+      setIsTestingTelegram(false);
+    }
+  }, [
+    formState.telegram.disableNotification,
+    isTestingTelegram,
+    telegramEnvConfigured,
+  ]);
+
   return {
     isSaving,
     isTestingAi,
+    isTestingTelegram,
     handleSave,
     handleTestAiConnection,
+    handleTestTelegramConnection,
   };
 }

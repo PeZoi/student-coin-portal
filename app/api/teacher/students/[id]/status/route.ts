@@ -66,7 +66,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi khi cập nhật trạng thái học sinh:", updateError.message);
-      return apiError("Không thể cập nhật trạng thái học sinh. Vui lòng thử lại.");
+      return apiError("Không thể cập nhật trạng thái học sinh. Vui lòng thử lại.", { cause: updateError });
     }
 
     scheduleAuditLog({
@@ -92,6 +92,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PATCH /api/teacher/students/[id]/status:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật trạng thái.");
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật trạng thái.", { cause: err });
   }
 }

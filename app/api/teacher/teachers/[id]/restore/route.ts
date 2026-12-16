@@ -135,7 +135,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         return apiError("Tài khoản này bị trùng tên đăng nhập, số điện thoại hoặc email với tài khoản khác.", HttpStatus.CONFLICT);
       }
       console.error("Lỗi khi khôi phục giáo viên trong Supabase:", restoreError?.message);
-      return apiError("Không thể khôi phục tài khoản giáo viên. Vui lòng thử lại sau.");
+      return apiError("Không thể khôi phục tài khoản giáo viên. Vui lòng thử lại sau.", { cause: restoreError });
     }
 
     scheduleAuditLog({
@@ -157,6 +157,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/teachers/[id]/restore:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục tài khoản giáo viên.");
+    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục tài khoản giáo viên.", { cause: err });
   }
 }

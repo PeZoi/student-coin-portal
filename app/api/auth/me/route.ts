@@ -60,7 +60,7 @@ export async function GET(): Promise<NextResponse<ApiResponse<StudentSessionData
 
     if (error) {
       console.error("Lỗi khi truy vấn thông tin người dùng /api/auth/me:", error.message);
-      return apiError("Lỗi hệ thống khi tải thông tin người dùng.");
+      return apiError("Lỗi hệ thống khi tải thông tin người dùng.", { cause: error });
     }
 
     if (!data) {
@@ -103,6 +103,6 @@ export async function GET(): Promise<NextResponse<ApiResponse<StudentSessionData
     unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi ngoại lệ tại GET /api/auth/me:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi xác thực phiên làm việc.");
+    return apiError("Đã xảy ra lỗi máy chủ khi xác thực phiên làm việc.", { cause: err });
   }
 }

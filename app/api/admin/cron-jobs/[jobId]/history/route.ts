@@ -39,7 +39,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     );
     return apiError(
       error.message || "Không thể tải lịch sử Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

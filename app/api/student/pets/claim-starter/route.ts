@@ -43,6 +43,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/student/pets/claim-starter error:", err.message);
-    return apiError("Không thể mở hộp quà thú cưng khởi đầu.");
+    return apiError("Không thể mở hộp quà thú cưng khởi đầu.", { cause: error });
   }
 }

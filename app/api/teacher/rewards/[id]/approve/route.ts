@@ -109,7 +109,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi cập nhật trạng thái đổi quà:", updateError.message);
-      return apiError("Không thể duyệt yêu cầu đổi quà. Vui lòng thử lại.");
+      return apiError("Không thể duyệt yêu cầu đổi quà. Vui lòng thử lại.", { cause: updateError });
     }
 
     // 3. Gửi thông báo đến học sinh
@@ -160,6 +160,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/rewards/[id]/approve:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi duyệt yêu cầu đổi quà.");
+    return apiError("Đã xảy ra lỗi máy chủ khi duyệt yêu cầu đổi quà.", { cause: err });
   }
 }

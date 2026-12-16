@@ -65,7 +65,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         "PATCH /api/teacher/pets/foods/[id] error:",
         updateErr.message
       );
-      return apiError("Không thể cập nhật thông tin thực phẩm.");
+      return apiError("Không thể cập nhật thông tin thực phẩm.", { cause: updateErr });
     }
 
     if (!updated) {
@@ -80,6 +80,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("PATCH /api/teacher/pets/foods/[id] error:", err.message);
-    return apiError("Không thể cập nhật thực phẩm.");
+    return apiError("Không thể cập nhật thực phẩm.", { cause: error });
   }
 }

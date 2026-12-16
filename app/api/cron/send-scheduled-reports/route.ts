@@ -352,7 +352,9 @@ async function handleSendScheduledReports(req: Request) {
 
     return apiError(
       "Đã xảy ra lỗi máy chủ khi gửi báo cáo email tự động.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { skipTelegramAlert: true }
     );
   }
 }

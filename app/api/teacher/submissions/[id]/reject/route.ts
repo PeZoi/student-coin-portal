@@ -64,7 +64,7 @@ export async function POST(req: Request, { params }: RouteParams) {
           HttpStatus.NOT_FOUND
         );
       }
-      return apiError("Không thể gửi yêu cầu nộp lại lúc này. Vui lòng thử lại.");
+      return apiError("Không thể gửi yêu cầu nộp lại lúc này. Vui lòng thử lại.", { cause: error });
     }
 
     const result = data as unknown as RejectSubmissionResult;
@@ -75,6 +75,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       "Lỗi tại POST /api/teacher/submissions/[id]/reject:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi yêu cầu nộp lại bài.");
+    return apiError("Đã xảy ra lỗi máy chủ khi yêu cầu nộp lại bài.", { cause: err });
   }
 }

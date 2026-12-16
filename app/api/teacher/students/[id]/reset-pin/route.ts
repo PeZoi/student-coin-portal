@@ -68,7 +68,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi khi đặt lại mã PIN:", updateError.message);
-      return apiError("Không thể đặt lại mã PIN cho học sinh. Vui lòng thử lại.");
+      return apiError("Không thể đặt lại mã PIN cho học sinh. Vui lòng thử lại.", { cause: updateError });
     }
 
     scheduleAuditLog({
@@ -88,6 +88,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students/[id]/reset-pin:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi đặt lại mã PIN.");
+    return apiError("Đã xảy ra lỗi hệ thống khi đặt lại mã PIN.", { cause: err });
   }
 }

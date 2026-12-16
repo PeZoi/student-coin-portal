@@ -66,7 +66,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi khi cập nhật miễn làm bài:", updateError.message);
-      return apiError("Không thể cập nhật trạng thái bài tập. Vui lòng thử lại.");
+      return apiError("Không thể cập nhật trạng thái bài tập. Vui lòng thử lại.", { cause: updateError });
     }
 
     return apiSuccess(
@@ -82,6 +82,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PATCH exempt mission:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi cập nhật miễn làm bài.");
+    return apiError("Đã xảy ra lỗi máy chủ khi cập nhật miễn làm bài.", { cause: err });
   }
 }

@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     console.error("Lỗi máy chủ tại GET /api/teacher/roster:", error.message);
     return apiError(
       "Đã xảy ra lỗi máy chủ khi tải danh sách học sinh.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

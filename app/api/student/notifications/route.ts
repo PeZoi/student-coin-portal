@@ -43,6 +43,6 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/student/notifications error:", err.message);
-    return apiError("Không thể tải danh sách thông báo.");
+    return apiError("Không thể tải danh sách thông báo.", { cause: error });
   }
 }

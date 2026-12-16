@@ -160,7 +160,7 @@ export async function POST(req: Request) {
         );
       }
       console.error("Lỗi RPC submit_reward_exchange:", rpcError.message);
-      return apiError(`Không thể gửi yêu cầu đổi quà: ${rpcError.message}`);
+      return apiError(`Không thể gửi yêu cầu đổi quà: ${rpcError.message}`, { cause: rpcError });
     }
 
     const rawResult =
@@ -196,6 +196,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại POST /api/student/rewards/exchange:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi gửi yêu cầu đổi quà.");
+    return apiError("Đã xảy ra lỗi máy chủ khi gửi yêu cầu đổi quà.", { cause: err });
   }
 }

@@ -1,6 +1,10 @@
 import { AppRoutes, UserRole } from "@/constants";
 import { supabase } from "@/lib/supabase/db";
 import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
+import {
+  notifyTelegramAiGradingFailed,
+  notifyTelegramBusinessEvent,
+} from "@/lib/telegram/telegramNotifier";
 
 export const TeacherNotificationType = {
   SUBMISSION_NEW: "teacher_submission_new",
@@ -337,26 +341,34 @@ export async function notifyTeachersAiGradingFailed(params: {
       data.student_id
     )}`;
 
-    await insertBatchNotifications(
-      recipients.map((recipientId) => ({
-        user_id: recipientId,
-        title: `AI không thể chấm bài của ${studentName}`,
-        content: `Bài nộp "${missionTitle}" (${className}) đã hết lượt chấm lại tự động. Giáo viên vui lòng kiểm tra và chấm tay.`,
-        type: TeacherNotificationType.AI_GRADING_FAILED,
-        icon_type: "submission",
-        reference_type: "submission",
-        reference_id: data.id,
-        created_by: null,
-        metadata: {
-          targetUrl,
-          classId,
-          className,
-          missionId: data.mission_id,
-          studentId: data.student_id,
-          isError: true,
-        },
-      }))
-    );
+    await Promise.all([
+      insertBatchNotifications(
+        recipients.map((recipientId) => ({
+          user_id: recipientId,
+          title: `AI không thể chấm bài của ${studentName}`,
+          content: `Bài nộp "${missionTitle}" (${className}) đã hết lượt chấm lại tự động. Giáo viên vui lòng kiểm tra và chấm tay.`,
+          type: TeacherNotificationType.AI_GRADING_FAILED,
+          icon_type: "submission",
+          reference_type: "submission",
+          reference_id: data.id,
+          created_by: null,
+          metadata: {
+            targetUrl,
+            classId,
+            className,
+            missionId: data.mission_id,
+            studentId: data.student_id,
+            isError: true,
+          },
+        }))
+      ),
+      notifyTelegramAiGradingFailed({
+        studentName,
+        className,
+        missionTitle,
+        targetUrl,
+      }),
+    ]);
   } catch (err: unknown) {
     console.error("[TeacherNotify] notifyTeachersAiGradingFailed error:", err);
   }
@@ -388,28 +400,40 @@ export async function notifyTeachersNewRewardRequest(params: {
       studentInfo.classId
     )}`;
 
-    await insertBatchNotifications(
-      recipients.map((recipientId) => ({
-        user_id: recipientId,
-        title: `Đơn đổi quà mới từ ${studentInfo.studentName}`,
-        content: `${studentInfo.studentName} (${
-          studentInfo.className
-        }) gửi yêu cầu đổi ${params.coinsToExchange.toLocaleString(
-          "vi-VN"
-        )} xu ${choiceLabel} (${params.amountVnd.toLocaleString("vi-VN")}đ).`,
-        type: TeacherNotificationType.REWARD_REQUEST,
-        icon_type: "reward",
-        reference_type: "exchange_request",
-        reference_id: params.requestId || params.studentId,
-        created_by: params.studentId,
-        metadata: {
-          targetUrl,
-          classId: studentInfo.classId,
-          className: studentInfo.className,
-          studentId: params.studentId,
-        },
-      }))
-    );
+    await Promise.all([
+      insertBatchNotifications(
+        recipients.map((recipientId) => ({
+          user_id: recipientId,
+          title: `Đơn đổi quà mới từ ${studentInfo.studentName}`,
+          content: `${studentInfo.studentName} (${
+            studentInfo.className
+          }) gửi yêu cầu đổi ${params.coinsToExchange.toLocaleString(
+            "vi-VN"
+          )} xu ${choiceLabel} (${params.amountVnd.toLocaleString("vi-VN")}đ).`,
+          type: TeacherNotificationType.REWARD_REQUEST,
+          icon_type: "reward",
+          reference_type: "exchange_request",
+          reference_id: params.requestId || params.studentId,
+          created_by: params.studentId,
+          metadata: {
+            targetUrl,
+            classId: studentInfo.classId,
+            className: studentInfo.className,
+            studentId: params.studentId,
+          },
+        }))
+      ),
+      notifyTelegramBusinessEvent({
+        title: "Yêu cầu đổi quà Heo Đất mới",
+        lines: [
+          `Học sinh: ${studentInfo.studentName} (${studentInfo.className})`,
+          `Hình thức: ${choiceLabel}`,
+          `Giá trị: ${params.coinsToExchange.toLocaleString("vi-VN")} xu (${params.amountVnd.toLocaleString("vi-VN")}đ)`,
+        ],
+        targetUrl,
+        buttonText: "🔗 Mở trang Duyệt đổi quà",
+      }),
+    ]);
   } catch (err: unknown) {
     console.error("[TeacherNotify] notifyTeachersNewRewardRequest error:", err);
   }
@@ -468,7 +492,30 @@ export async function notifyTeachersLeaderboardClosed(params: {
       }
     }
 
-    await insertBatchNotifications(rowsToInsert);
+    const totalRewarded = params.closedDetails.reduce(
+      (sum, d) => sum + d.rewardedStudents,
+      0
+    );
+    const totalAwarded = params.closedDetails.reduce(
+      (sum, d) => sum + d.awardedCoins,
+      0
+    );
+
+    await Promise.all([
+      insertBatchNotifications(rowsToInsert),
+      notifyTelegramBusinessEvent({
+        title: `Đã chốt Bảng xếp hạng ${params.monthLabel}`,
+        lines: [
+          `Số lớp đã chốt: ${params.closedDetails.length} lớp (${params.closedDetails
+            .map((d) => d.className)
+            .slice(0, 6)
+            .join(", ")}${params.closedDetails.length > 6 ? "..." : ""})`,
+          `Tổng thưởng trao: ${totalAwarded.toLocaleString("vi-VN")} xu cho ${totalRewarded} học sinh`,
+        ],
+        targetUrl: AppRoutes.TEACHER.LEADERBOARD,
+        buttonText: "🔗 Mở Bảng xếp hạng",
+      }),
+    ]);
   } catch (err: unknown) {
     console.error(
       "[TeacherNotify] notifyTeachersLeaderboardClosed error:",

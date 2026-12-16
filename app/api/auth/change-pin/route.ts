@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       console.error("POST /api/auth/change-pin error:", updateError.message);
       return apiError(
         "Không thể đổi mã PIN lúc này. Bé thử lại sau nhé!",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: updateError }
       );
     }
 
@@ -83,6 +83,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("POST /api/auth/change-pin exception:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi đổi mã PIN.");
+    return apiError("Đã xảy ra lỗi hệ thống khi đổi mã PIN.", { cause: err });
   }
 }

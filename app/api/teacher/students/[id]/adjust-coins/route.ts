@@ -98,7 +98,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (updateUserError) {
       console.error("Lỗi khi cập nhật xu/lượt quay của học sinh:", updateUserError.message);
-      return apiError("Không thể cập nhật số dư của học sinh. Vui lòng thử lại.");
+      return apiError("Không thể cập nhật số dư của học sinh. Vui lòng thử lại.", { cause: updateUserError });
     }
 
     // 5. Nếu có biến động xu (amount > 0), ghi vào sổ cái coin_transactions
@@ -215,6 +215,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students/[id]/adjust-coins:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi điều chỉnh xu hoặc lượt quay.");
+    return apiError("Đã xảy ra lỗi hệ thống khi điều chỉnh xu hoặc lượt quay.", { cause: err });
   }
 }

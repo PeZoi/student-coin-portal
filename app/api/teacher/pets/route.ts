@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/teacher/pets error:", err.message);
-    return apiError("Không thể tải danh sách thú cưng.");
+    return apiError("Không thể tải danh sách thú cưng.", { cause: error });
   }
 }
 
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
 
     if (petError || !insertedPet) {
       console.error("POST /api/teacher/pets insert error:", petError?.message);
-      return apiError("Không thể thêm thú cưng mới. Vui lòng thử lại.");
+      return apiError("Không thể thêm thú cưng mới. Vui lòng thử lại.", { cause: petError });
     }
 
     const { error: evoError } = await supabase.from("pet_evolutions").insert(
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
     if (evoError) {
       console.error("POST /api/teacher/pets evo error:", evoError.message);
       await supabase.from("pets").delete().eq("id", insertedPet.id);
-      return apiError("Không thể lưu các bậc tiến hóa cho thú cưng.");
+      return apiError("Không thể lưu các bậc tiến hóa cho thú cưng.", { cause: evoError });
     }
 
     const mapped = mapDbPetToManagedItem({
@@ -110,6 +110,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/teacher/pets error:", err.message);
-    return apiError("Không thể thêm thú cưng mới.");
+    return apiError("Không thể thêm thú cưng mới.", { cause: error });
   }
 }

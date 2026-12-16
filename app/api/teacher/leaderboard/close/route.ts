@@ -82,7 +82,7 @@ export async function POST(req: Request) {
       error.message
     );
     return apiError(
-      error.message || "Đã xảy ra lỗi máy chủ khi chốt sổ bảng xếp hạng."
+      error.message || "Đã xảy ra lỗi máy chủ khi chốt sổ bảng xếp hạng.", { cause: err }
     );
   }
 }

@@ -55,6 +55,6 @@ export async function GET(
     unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại GET /api/admin/audit-logs:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải nhật ký an ninh.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải nhật ký an ninh.", { cause: err });
   }
 }

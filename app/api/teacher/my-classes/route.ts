@@ -25,6 +25,6 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/my-classes:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách lớp học.", { cause: err });
   }
 }

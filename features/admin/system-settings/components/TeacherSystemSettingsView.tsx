@@ -13,6 +13,7 @@ import { AiPromptTemplatesCard } from "./AiPromptTemplatesCard";
 import { SecuritySettingsCard } from "./SecuritySettingsCard";
 import { SubmissionArchiveSettingsCard } from "./SubmissionArchiveSettingsCard";
 import { ReportEmailSettingsCard } from "./ReportEmailSettingsCard";
+import { TelegramSettingsCard } from "./TelegramSettingsCard";
 import { MaintenanceSettingsCard } from "./MaintenanceSettingsCard";
 
 function SystemSettingsContent() {
@@ -36,6 +37,7 @@ function SystemSettingsContent() {
           {activeTab === "security" && <SecuritySettingsCard />}
           {activeTab === "archive" && <SubmissionArchiveSettingsCard />}
           {activeTab === "reportTemplates" && <ReportEmailSettingsCard />}
+          {activeTab === "telegram" && <TelegramSettingsCard />}
           {activeTab === "maintenance" && <MaintenanceSettingsCard />}
         </div>
       </div>

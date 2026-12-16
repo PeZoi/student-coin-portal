@@ -51,6 +51,6 @@ export async function GET(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET student pets:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải túi đồ thú cưng.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải túi đồ thú cưng.", { cause: err });
   }
 }

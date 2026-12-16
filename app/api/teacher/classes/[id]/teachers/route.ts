@@ -63,7 +63,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
       if (teacherCheckError) {
         console.error("Lỗi khi kiểm tra danh sách giáo viên:", teacherCheckError.message);
-        return apiError("Không thể kiểm tra thông tin giáo viên. Vui lòng thử lại.");
+        return apiError("Không thể kiểm tra thông tin giáo viên. Vui lòng thử lại.", { cause: teacherCheckError });
       }
 
       if (!validTeachers || validTeachers.length !== uniqueTeacherIds.length) {
@@ -84,7 +84,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
     if (currentFetchError) {
       console.error("Lỗi khi đọc phân công hiện tại:", currentFetchError.message);
-      return apiError("Không thể kiểm tra phân công hiện tại của lớp học.");
+      return apiError("Không thể kiểm tra phân công hiện tại của lớp học.", { cause: currentFetchError });
     }
 
     const currentTeacherIds = (currentAssignments || []).map((r) => r.teacher_id);
@@ -105,7 +105,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
       if (insertError) {
         console.error("Lỗi khi thêm phân công mới:", insertError.message);
-        return apiError("Không thể lưu phân công giáo viên mới. Dữ liệu phân công cũ vẫn được giữ nguyên.");
+        return apiError("Không thể lưu phân công giáo viên mới. Dữ liệu phân công cũ vẫn được giữ nguyên.", { cause: insertError });
       }
     }
 
@@ -119,7 +119,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
       if (removeError) {
         console.error("Lỗi khi gỡ phân công cũ:", removeError.message);
-        return apiError("Đã thêm giáo viên mới nhưng chưa thể gỡ giáo viên cũ. Vui lòng thử lại.");
+        return apiError("Đã thêm giáo viên mới nhưng chưa thể gỡ giáo viên cũ. Vui lòng thử lại.", { cause: removeError });
       }
     }
 
@@ -148,6 +148,6 @@ export async function PUT(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PUT /api/teacher/classes/[id]/teachers:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi phân công giáo viên.");
+    return apiError("Đã xảy ra lỗi hệ thống khi phân công giáo viên.", { cause: err });
   }
 }

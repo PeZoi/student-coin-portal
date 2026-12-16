@@ -12,6 +12,7 @@ export type SystemSettingsTabId =
   | "security"
   | "archive"
   | "reportTemplates"
+  | "telegram"
   | "maintenance";
 
 export type ReportTemplateKey = "submissions" | "rewards";
@@ -97,6 +98,25 @@ export interface MaintenanceSettingsFormState {
   maintenanceMessage: string;
 }
 
+export interface TelegramSettingsFormState {
+  enabled: boolean;
+  notifyApi500: boolean;
+  notifyCronErrors: boolean;
+  notifyCronSuccess: boolean;
+  notifyAiGradingFailed: boolean;
+  notifyBusinessEvents: boolean;
+  errorCooldownSeconds: number;
+  disableNotification: boolean;
+  ignoreDevApiErrors: boolean;
+}
+
+export interface TelegramEnvStatus {
+  isConfigured: boolean;
+  hasBotToken: boolean;
+  hasChatId: boolean;
+  hasThreadId: boolean;
+}
+
 export interface SystemSettingsFormState {
   security: SecuritySettingsFormState;
   exchange: ExchangeSettingsFormState;
@@ -104,13 +124,27 @@ export interface SystemSettingsFormState {
   aiGrading: AiGradingSettingsFormState;
   aiPromptTemplates: AiPromptTemplatesMap;
   reportEmail: ReportEmailSettingsFormState;
+  telegram: TelegramSettingsFormState;
   maintenance: MaintenanceSettingsFormState;
 }
 
 export interface SystemSettingsPayload {
   settings: SystemSettingsFormState;
   hasStoredAiApiKey: boolean;
+  telegramEnvStatus: TelegramEnvStatus;
   updatedAt: string | null;
+}
+
+export interface TestTelegramConnectionPayload {
+  disableNotification?: boolean;
+}
+
+export interface TestTelegramConnectionResult {
+  connected: boolean;
+  latencyMs: number;
+  botUsername: string | null;
+  messageId: number | null;
+  message: string;
 }
 
 export interface TestAiConnectionPayload {

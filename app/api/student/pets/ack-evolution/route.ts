@@ -37,6 +37,6 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("POST /api/student/pets/ack-evolution error:", err.message);
-    return apiError("Không thể xác nhận tiến hóa.");
+    return apiError("Không thể xác nhận tiến hóa.", { cause: error });
   }
 }

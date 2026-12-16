@@ -71,7 +71,7 @@ export async function POST(req: Request) {
 
     if (prizesRes.error) {
       return apiError(
-        `Lỗi truy xuất danh sách giải thưởng: ${prizesRes.error.message}`
+        `Lỗi truy xuất danh sách giải thưởng: ${prizesRes.error.message}`, { cause: prizesRes.error }
       );
     }
 
@@ -197,7 +197,7 @@ export async function POST(req: Request) {
         );
       }
       console.error("Lỗi RPC execute_wheel_spin:", rpcError.message);
-      return apiError(`Không thể thực hiện lượt quay: ${rpcError.message}`);
+      return apiError(`Không thể thực hiện lượt quay: ${rpcError.message}`, { cause: rpcError });
     }
 
     const spinResult = rpcData as ExecuteWheelSpinRpcResult;
@@ -224,6 +224,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại POST /api/student/wheel/spin:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi thực hiện lượt quay.");
+    return apiError("Đã xảy ra lỗi máy chủ khi thực hiện lượt quay.", { cause: err });
   }
 }

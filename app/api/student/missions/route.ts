@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     console.error("Lỗi tại GET /api/student/missions:", error.message);
     return apiError(
       "Không thể tải danh sách bài tập.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

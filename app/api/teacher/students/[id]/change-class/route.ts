@@ -96,7 +96,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Lỗi khi chuyển lớp học sinh:", updateError.message);
-      return apiError("Không thể chuyển lớp học sinh. Vui lòng thử lại.");
+      return apiError("Không thể chuyển lớp học sinh. Vui lòng thử lại.", { cause: updateError });
     }
 
     // 4. Nếu yêu cầu làm mới toàn bộ dữ liệu: xóa sạch bài tập và nhật ký liên quan
@@ -212,6 +212,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students/[id]/change-class:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi chuyển lớp học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi chuyển lớp học sinh.", { cause: err });
   }
 }

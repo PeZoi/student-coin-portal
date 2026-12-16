@@ -125,7 +125,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
       if (updateGiftError) {
         console.error("Lỗi khi hoàn hộp quà cho học sinh:", updateGiftError.message);
-        return apiError("Không thể hoàn trả lượt mở Hộp quà cho học sinh. Vui lòng thử lại.");
+        return apiError("Không thể hoàn trả lượt mở Hộp quà cho học sinh. Vui lòng thử lại.", { cause: updateGiftError });
       }
 
       const { error: updateReqError } = await supabase
@@ -142,7 +142,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
       if (updateReqError) {
         console.error("Lỗi cập nhật trạng thái từ chối:", updateReqError.message);
-        return apiError("Không thể cập nhật trạng thái từ chối. Vui lòng thử lại.");
+        return apiError("Không thể cập nhật trạng thái từ chối. Vui lòng thử lại.", { cause: updateReqError });
       }
 
       const { error: notifError } = await supabase.from("notifications").insert({
@@ -202,7 +202,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (updateUserError) {
       console.error("Lỗi khi hoàn xu cho học sinh:", updateUserError.message);
-      return apiError("Không thể hoàn trả xu vào ví học sinh. Vui lòng thử lại.");
+      return apiError("Không thể hoàn trả xu vào ví học sinh. Vui lòng thử lại.", { cause: updateUserError });
     }
 
     // 3. Ghi nhận giao dịch sổ cái hoàn xu (coin_transactions)
@@ -238,7 +238,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (updateReqError) {
       console.error("Lỗi cập nhật trạng thái từ chối:", updateReqError.message);
-      return apiError("Không thể cập nhật trạng thái từ chối. Vui lòng thử lại.");
+      return apiError("Không thể cập nhật trạng thái từ chối. Vui lòng thử lại.", { cause: updateReqError });
     }
 
     // 5. Gửi thông báo đến học sinh
@@ -283,6 +283,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/rewards/[id]/reject:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi từ chối yêu cầu đổi quà.");
+    return apiError("Đã xảy ra lỗi máy chủ khi từ chối yêu cầu đổi quà.", { cause: err });
   }
 }

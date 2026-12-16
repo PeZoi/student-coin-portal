@@ -32,7 +32,7 @@ export async function GET(req: Request) {
       error.message
     );
     return apiError(
-      "Đã xảy ra lỗi máy chủ khi tải cấu hình bảng xếp hạng."
+      "Đã xảy ra lỗi máy chủ khi tải cấu hình bảng xếp hạng.", { cause: err }
     );
   }
 }
@@ -87,7 +87,7 @@ export async function PUT(req: Request) {
       error.message
     );
     return apiError(
-      error.message || "Đã xảy ra lỗi máy chủ khi lưu cấu hình bảng xếp hạng."
+      error.message || "Đã xảy ra lỗi máy chủ khi lưu cấu hình bảng xếp hạng.", { cause: err }
     );
   }
 }

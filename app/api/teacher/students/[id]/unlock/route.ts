@@ -58,7 +58,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (unlockError) {
       console.error("Lỗi khi mở khóa học sinh:", unlockError.message);
-      return apiError("Không thể mở khóa tài khoản học sinh. Vui lòng thử lại.");
+      return apiError("Không thể mở khóa tài khoản học sinh. Vui lòng thử lại.", { cause: unlockError });
     }
 
     scheduleAuditLog({
@@ -83,6 +83,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students/[id]/unlock:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi mở khóa tài khoản.");
+    return apiError("Đã xảy ra lỗi hệ thống khi mở khóa tài khoản.", { cause: err });
   }
 }

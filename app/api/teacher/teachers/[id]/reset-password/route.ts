@@ -68,7 +68,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         "Lỗi khi đặt lại mật khẩu giáo viên trong Supabase:",
         updateError.message
       );
-      return apiError("Không thể đặt lại mật khẩu. Vui lòng thử lại sau.");
+      return apiError("Không thể đặt lại mật khẩu. Vui lòng thử lại sau.", { cause: updateError });
     }
 
     scheduleAuditLog({
@@ -91,6 +91,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       "Lỗi máy chủ tại POST /api/teacher/teachers/[id]/reset-password:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi đặt lại mật khẩu.");
+    return apiError("Đã xảy ra lỗi hệ thống khi đặt lại mật khẩu.", { cause: err });
   }
 }

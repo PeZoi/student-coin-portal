@@ -85,7 +85,9 @@ async function handleCleanupData(req: Request) {
 
     return apiError(
       "Đã xảy ra lỗi máy chủ khi dọn dẹp dữ liệu cũ.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { skipTelegramAlert: true }
     );
   }
 }

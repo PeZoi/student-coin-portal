@@ -55,7 +55,7 @@ export async function POST(req: Request) {
         "Lỗi RPC batch_approve_homework_submissions:",
         error.message
       );
-      return apiError("Không thể duyệt hàng loạt bài nộp. Vui lòng thử lại.");
+      return apiError("Không thể duyệt hàng loạt bài nộp. Vui lòng thử lại.", { cause: error });
     }
 
     const result = data as unknown as BatchApproveSubmissionsResult;
@@ -69,6 +69,6 @@ export async function POST(req: Request) {
       "Lỗi tại POST /api/teacher/submissions/batch-approve:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi duyệt hàng loạt bài nộp.");
+    return apiError("Đã xảy ra lỗi máy chủ khi duyệt hàng loạt bài nộp.", { cause: err });
   }
 }

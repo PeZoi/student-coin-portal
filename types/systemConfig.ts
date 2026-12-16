@@ -94,6 +94,22 @@ export interface ReportEmailSettingConfig {
 }
 
 /**
+ * Cấu hình phạm vi & chống spam thông báo Telegram lưu trong `system_settings`
+ * (Bot Token, Chat ID / Channel ID và Topic ID luôn đọc từ `.env`)
+ */
+export interface TelegramSettingConfig {
+  enabled: boolean;
+  notify_api_500: boolean;
+  notify_cron_errors: boolean;
+  notify_cron_success: boolean;
+  notify_ai_grading_failed: boolean;
+  notify_business_events: boolean;
+  error_cooldown_seconds: number;
+  disable_notification: boolean;
+  ignore_dev_api_errors: boolean;
+}
+
+/**
  * Toàn bộ cấu hình hệ thống công khai trả về cho client
  */
 export interface SystemPublicConfigs {

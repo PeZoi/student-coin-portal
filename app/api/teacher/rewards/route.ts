@@ -46,6 +46,6 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/rewards:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải danh sách đổi quà.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải danh sách đổi quà.", { cause: err });
   }
 }

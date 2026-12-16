@@ -96,7 +96,7 @@ export async function GET(req: Request, { params }: RouteParams) {
       );
       return apiError(
         "Không thể tải lịch sử giao dịch ví xu.",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: txError }
       );
     }
 
@@ -177,7 +177,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     );
     return apiError(
       "Lỗi hệ thống khi tải lịch sử giao dịch.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: error }
     );
   }
 }

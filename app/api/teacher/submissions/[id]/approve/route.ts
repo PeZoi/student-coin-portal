@@ -113,6 +113,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       "Lỗi tại POST /api/teacher/submissions/[id]/approve:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi duyệt bài nộp.");
+    return apiError("Đã xảy ra lỗi máy chủ khi duyệt bài nộp.", { cause: err });
   }
 }

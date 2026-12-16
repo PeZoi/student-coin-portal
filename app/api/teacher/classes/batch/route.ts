@@ -59,7 +59,7 @@ export async function POST(req: Request) {
 
       if (restoreError) {
         console.error("Lỗi khi khôi phục hàng loạt lớp học:", restoreError.message);
-        return apiError("Không thể khôi phục các lớp học đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể khôi phục các lớp học đã chọn. Vui lòng thử lại.", { cause: restoreError });
       }
 
       const count = restoredList?.length || 0;
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
 
       if (findError) {
         console.error("Lỗi khi kiểm tra thùng rác:", findError.message);
-        return apiError("Không thể kiểm tra danh sách lớp học trong thùng rác.");
+        return apiError("Không thể kiểm tra danh sách lớp học trong thùng rác.", { cause: findError });
       }
 
       const validTrashIds = (trashClasses || []).map((c) => c.id);
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
 
       if (unassignError) {
         console.error("Lỗi khi giải phóng học sinh hàng loạt:", unassignError.message);
-        return apiError("Không thể giải phóng học sinh khỏi các lớp đã chọn. Thao tác đã bị hủy để bảo vệ dữ liệu.");
+        return apiError("Không thể giải phóng học sinh khỏi các lớp đã chọn. Thao tác đã bị hủy để bảo vệ dữ liệu.", { cause: unassignError });
       }
 
       // b. Xóa các phân công giáo viên liên quan - Kiểm tra lỗi
@@ -129,7 +129,7 @@ export async function POST(req: Request) {
 
       if (tcDeleteError) {
         console.error("Lỗi khi xóa phân công giáo viên hàng loạt:", tcDeleteError.message);
-        return apiError("Không thể xóa phân công giáo viên liên quan. Vui lòng thử lại.");
+        return apiError("Không thể xóa phân công giáo viên liên quan. Vui lòng thử lại.", { cause: tcDeleteError });
       }
 
       // c. Xóa các phân công nhiệm vụ liên quan - Kiểm tra lỗi
@@ -140,7 +140,7 @@ export async function POST(req: Request) {
 
       if (mcDeleteError) {
         console.error("Lỗi khi xóa nhiệm vụ của các lớp:", mcDeleteError.message);
-        return apiError("Không thể xóa bài tập liên quan của các lớp học.");
+        return apiError("Không thể xóa bài tập liên quan của các lớp học.", { cause: mcDeleteError });
       }
 
       // c2. Dọn dẹp bài tập chưa nộp của các lớp bị xóa trong student_missions
@@ -159,7 +159,7 @@ export async function POST(req: Request) {
 
       if (hardDeleteError) {
         console.error("Lỗi khi xóa vĩnh viễn hàng loạt lớp học:", hardDeleteError.message);
-        return apiError("Không thể xóa vĩnh viễn các lớp học đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể xóa vĩnh viễn các lớp học đã chọn. Vui lòng thử lại.", { cause: hardDeleteError });
       }
 
       const count = deletedList?.length || 0;
@@ -196,7 +196,7 @@ export async function POST(req: Request) {
 
       if (activateError) {
         console.error("Lỗi khi kích hoạt hàng loạt lớp học:", activateError.message);
-        return apiError("Không thể kích hoạt các lớp học đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể kích hoạt các lớp học đã chọn. Vui lòng thử lại.", { cause: activateError });
       }
 
       const count = activatedList?.length || 0;
@@ -233,7 +233,7 @@ export async function POST(req: Request) {
 
       if (deactivateError) {
         console.error("Lỗi khi tạm ẩn hàng loạt lớp học:", deactivateError.message);
-        return apiError("Không thể tạm ẩn các lớp học đã chọn. Vui lòng thử lại.");
+        return apiError("Không thể tạm ẩn các lớp học đã chọn. Vui lòng thử lại.", { cause: deactivateError });
       }
 
       const count = deactivatedList?.length || 0;
@@ -284,7 +284,7 @@ export async function POST(req: Request) {
 
       if (softDeleteError) {
         console.error("Lỗi khi chuyển thùng rác hàng loạt lớp học:", softDeleteError.message);
-        return apiError("Không thể chuyển các lớp học đã chọn vào thùng rác. Vui lòng thử lại.");
+        return apiError("Không thể chuyển các lớp học đã chọn vào thùng rác. Vui lòng thử lại.", { cause: softDeleteError });
       }
 
       const count = softDeletedList?.length || 0;
@@ -310,6 +310,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/classes/batch:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xử lý thao tác hàng loạt.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xử lý thao tác hàng loạt.", { cause: err });
   }
 }

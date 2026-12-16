@@ -19,12 +19,54 @@ import {
  * - Kiểm tra quyền hạn theo vai trò (role: student / teacher / admin).
  * ==============================================================================
  */
+const SENSITIVE_QUERY_KEYS = new Set([
+  "token",
+  "key",
+  "apikey",
+  "api_key",
+  "secret",
+  "password",
+  "pin",
+  "pin_number",
+  "code",
+]);
+
+function buildSanitizedQuery(searchParams: URLSearchParams): string {
+  if (!searchParams.toString()) return "";
+  const safeParams = new URLSearchParams();
+  searchParams.forEach((value, key) => {
+    if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+      safeParams.set(key, "[REDACTED]");
+    } else {
+      safeParams.set(key, value);
+    }
+  });
+  const encoded = safeParams.toString();
+  return encoded ? `?${encoded}` : "";
+}
+
+function nextWithApiMeta(request: NextRequest): NextResponse {
+  const { pathname, searchParams } = request.nextUrl;
+  if (!pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-portal-method", request.method);
+  requestHeaders.set("x-portal-path", pathname);
+  requestHeaders.set("x-portal-query", buildSanitizedQuery(searchParams));
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 1. Cho phép các API công khai đi qua (Login, Register, Lookup, Classes)
   if (isPublicApi(pathname)) {
-    return NextResponse.next();
+    return nextWithApiMeta(request);
   }
 
   // 2. Lấy và xác thực JWT token từ httpOnly cookie
@@ -86,7 +128,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return nextWithApiMeta(request);
 }
 
 /**

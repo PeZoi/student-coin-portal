@@ -67,7 +67,9 @@ async function handleRetryAiGrading(req: Request) {
       });
       return apiError(
         "Lỗi truy vấn bài nộp cần chấm lại AI.",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        undefined,
+        { skipTelegramAlert: true }
       );
     }
 
@@ -156,7 +158,9 @@ async function handleRetryAiGrading(req: Request) {
 
     return apiError(
       "Đã xảy ra lỗi máy chủ khi chạy Cron chấm lại AI.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { skipTelegramAlert: true }
     );
   }
 }

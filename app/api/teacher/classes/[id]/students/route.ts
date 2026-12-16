@@ -56,7 +56,7 @@ export async function GET(req: Request, { params }: RouteParams) {
 
     if (studentsError) {
       console.error("Lỗi khi tải danh sách học sinh của lớp:", studentsError.message);
-      return apiError("Không thể tải danh sách học sinh của lớp.");
+      return apiError("Không thể tải danh sách học sinh của lớp.", { cause: studentsError });
     }
 
     return apiSuccess<ClassStudentItem[]>(
@@ -65,6 +65,6 @@ export async function GET(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/classes/[id]/students:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách học sinh.", { cause: err });
   }
 }

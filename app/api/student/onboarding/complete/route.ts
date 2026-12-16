@@ -25,7 +25,7 @@ export async function POST(req: Request) {
         "POST /api/student/onboarding/complete DB error:",
         error.message
       );
-      return apiError("Không thể cập nhật trạng thái hoàn thành hướng dẫn.");
+      return apiError("Không thể cập nhật trạng thái hoàn thành hướng dẫn.", { cause: error });
     }
 
     revalidatePath(AppRoutes.STUDENT.DASHBOARD);
@@ -39,6 +39,6 @@ export async function POST(req: Request) {
       "POST /api/student/onboarding/complete error:",
       err.message
     );
-    return apiError("Đã xảy ra lỗi khi lưu trạng thái hướng dẫn.");
+    return apiError("Đã xảy ra lỗi khi lưu trạng thái hướng dẫn.", { cause: error });
   }
 }

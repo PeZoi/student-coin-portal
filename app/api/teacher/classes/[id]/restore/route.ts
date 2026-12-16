@@ -94,7 +94,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         return apiError("Tên lớp học này bị trùng lặp với một lớp học khác đang hoạt động.", HttpStatus.CONFLICT);
       }
       console.error("Lỗi khi khôi phục lớp học:", restoreError?.message);
-      return apiError("Không thể khôi phục lớp học. Vui lòng thử lại sau.");
+      return apiError("Không thể khôi phục lớp học. Vui lòng thử lại sau.", { cause: restoreError });
     }
 
     scheduleAuditLog({
@@ -116,6 +116,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/classes/[id]/restore:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục lớp học.", { cause: err });
   }
 }

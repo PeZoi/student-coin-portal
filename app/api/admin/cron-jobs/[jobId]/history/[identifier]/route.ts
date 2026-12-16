@@ -39,7 +39,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     );
     return apiError(
       error.message || "Không thể tải chi tiết lần chạy Cronjob.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

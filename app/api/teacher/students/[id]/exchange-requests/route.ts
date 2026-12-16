@@ -64,7 +64,7 @@ export async function GET(req: Request, { params }: RouteParams) {
 
     if (reqError) {
       console.error("Lỗi khi tải monthly_exchange_requests:", reqError.message);
-      return apiError("Không thể tải lịch sử đổi quà của học sinh.");
+      return apiError("Không thể tải lịch sử đổi quà của học sinh.", { cause: reqError });
     }
 
     return apiSuccess({
@@ -77,6 +77,6 @@ export async function GET(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET exchange-requests:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải lịch sử đổi quà.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải lịch sử đổi quà.", { cause: err });
   }
 }

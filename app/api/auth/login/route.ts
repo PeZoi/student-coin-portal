@@ -132,7 +132,7 @@ export async function POST(
 
     if (error) {
       console.error("Lỗi khi xác thực đăng nhập:", error.message);
-      return apiError("Lỗi hệ thống khi đăng nhập. Vui lòng thử lại sau.");
+      return apiError("Lỗi hệ thống khi đăng nhập. Vui lòng thử lại sau.", { cause: error });
     }
 
     if (!data) {
@@ -298,6 +298,6 @@ export async function POST(
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi ngoại lệ tại POST /api/auth/login:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ trong quá trình xác thực mã PIN.");
+    return apiError("Đã xảy ra lỗi máy chủ trong quá trình xác thực mã PIN.", { cause: err });
   }
 }

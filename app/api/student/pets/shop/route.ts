@@ -18,6 +18,6 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/student/pets/shop error:", err.message);
-    return apiError("Không thể tải dữ liệu Cửa hàng thú cưng.");
+    return apiError("Không thể tải dữ liệu Cửa hàng thú cưng.", { cause: error });
   }
 }

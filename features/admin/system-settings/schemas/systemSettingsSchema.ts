@@ -214,6 +214,22 @@ export const reportEmailSettingsSchema = z.object({
   }),
 });
 
+export const telegramSettingsSchema = z.object({
+  enabled: z.boolean(),
+  notifyApi500: z.boolean(),
+  notifyCronErrors: z.boolean(),
+  notifyCronSuccess: z.boolean(),
+  notifyAiGradingFailed: z.boolean(),
+  notifyBusinessEvents: z.boolean(),
+  errorCooldownSeconds: z
+    .number()
+    .int("Thời gian chống lặp phải là số nguyên.")
+    .min(10, "Thời gian chống lặp tối thiểu là 10 giây.")
+    .max(3600, "Thời gian chống lặp tối đa là 3.600 giây (1 giờ)."),
+  disableNotification: z.boolean(),
+  ignoreDevApiErrors: z.boolean(),
+});
+
 export const maintenanceSettingsSchema = z.object({
   isMaintenanceMode: z.boolean(),
   maintenanceMessage: z.string().trim().max(500),
@@ -226,7 +242,12 @@ export const systemSettingsUpdateSchema = z.object({
   aiGrading: aiGradingSettingsSchema,
   aiPromptTemplates: aiPromptTemplatesSchema,
   reportEmail: reportEmailSettingsSchema,
+  telegram: telegramSettingsSchema,
   maintenance: maintenanceSettingsSchema,
+});
+
+export const testTelegramConnectionSchema = z.object({
+  disableNotification: z.boolean().optional(),
 });
 
 export const testAiConnectionSchema = z.object({

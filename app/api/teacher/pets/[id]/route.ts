@@ -57,7 +57,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     if (updateErr) {
       console.error("PATCH /api/teacher/pets/[id] error:", updateErr.message);
-      return apiError("Không thể cập nhật thông tin thú cưng.");
+      return apiError("Không thể cập nhật thông tin thú cưng.", { cause: updateErr });
     }
 
     if (!updatedPet) {
@@ -85,7 +85,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
           "PATCH /api/teacher/pets/[id] evo error:",
           evoErr.message
         );
-        return apiError("Không thể cập nhật các bậc tiến hóa.");
+        return apiError("Không thể cập nhật các bậc tiến hóa.", { cause: evoErr });
       }
     }
 
@@ -98,7 +98,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       .single();
 
     if (fetchErr || !fullRow) {
-      return apiError("Đã cập nhật nhưng không thể tải lại thông tin thú cưng.");
+      return apiError("Đã cập nhật nhưng không thể tải lại thông tin thú cưng.", { cause: fetchErr });
     }
 
     const mapped = mapDbPetToManagedItem(
@@ -112,7 +112,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("PATCH /api/teacher/pets/[id] error:", err.message);
-    return apiError("Không thể cập nhật thú cưng.");
+    return apiError("Không thể cập nhật thú cưng.", { cause: error });
   }
 }
 
@@ -138,7 +138,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (petErr) {
       console.error("DELETE /api/teacher/pets/[id] lookup error:", petErr.message);
-      return apiError("Không thể kiểm tra thông tin thú cưng.");
+      return apiError("Không thể kiểm tra thông tin thú cưng.", { cause: petErr });
     }
 
     if (!petRow) {
@@ -161,7 +161,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
         "DELETE /api/teacher/pets/[id] relation check error:",
         ownedRes.error?.message || ordersRes.error?.message
       );
-      return apiError("Không thể kiểm tra lịch sử mua của thú cưng.");
+      return apiError("Không thể kiểm tra lịch sử mua của thú cưng.", { cause: ownedRes.error });
     }
 
     const hasPurchases =
@@ -183,7 +183,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (evoDeleteErr) {
       console.error("DELETE pet_evolutions error:", evoDeleteErr.message);
-      return apiError("Không thể xóa dữ liệu tiến hóa của thú cưng.");
+      return apiError("Không thể xóa dữ liệu tiến hóa của thú cưng.", { cause: evoDeleteErr });
     }
 
     const { error: deleteErr } = await supabase
@@ -193,7 +193,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (deleteErr) {
       console.error("DELETE /api/teacher/pets/[id] error:", deleteErr.message);
-      return apiError("Không thể xóa thú cưng.");
+      return apiError("Không thể xóa thú cưng.", { cause: deleteErr });
     }
 
     revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
@@ -205,6 +205,6 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("DELETE /api/teacher/pets/[id] error:", err.message);
-    return apiError("Không thể xóa thú cưng.");
+    return apiError("Không thể xóa thú cưng.", { cause: error });
   }
 }

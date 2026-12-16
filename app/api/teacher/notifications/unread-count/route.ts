@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     );
     return apiError(
       "Không thể tải số lượng thông báo chưa đọc.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

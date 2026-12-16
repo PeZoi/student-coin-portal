@@ -128,7 +128,9 @@ export async function authorizeStudentRequest(
       success: false,
       response: apiError(
         maintenance.maintenance_message,
-        HttpStatus.SERVICE_UNAVAILABLE
+        HttpStatus.SERVICE_UNAVAILABLE,
+        undefined,
+        { skipTelegramAlert: true }
       ),
     };
   }

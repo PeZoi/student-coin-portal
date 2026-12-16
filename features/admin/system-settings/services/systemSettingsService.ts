@@ -11,6 +11,8 @@ import {
   SystemSettingsPayload,
   TestAiConnectionPayload,
   TestAiConnectionResult,
+  TestTelegramConnectionPayload,
+  TestTelegramConnectionResult,
 } from "../types";
 
 /**
@@ -49,6 +51,21 @@ export const systemSettingsService = {
     );
     if (!res.success || !res.data) {
       throw new Error(res.message || "Kiểm tra kết nối AI thất bại.");
+    }
+    return res.data;
+  },
+
+  async testTelegramConnection(
+    payload: TestTelegramConnectionPayload = {}
+  ): Promise<TestTelegramConnectionResult> {
+    const res = await http.post<ApiResponse<TestTelegramConnectionResult>>(
+      AppRoutes.API.ADMIN.SYSTEM_SETTINGS_TEST_TELEGRAM,
+      payload
+    );
+    if (!res.success || !res.data) {
+      throw new Error(
+        res.message || "Gửi tin nhắn thử nghiệm tới Telegram thất bại."
+      );
     }
     return res.data;
   },

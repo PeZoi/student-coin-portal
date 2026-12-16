@@ -41,7 +41,7 @@ export async function GET(req: Request) {
     console.error("Lỗi tại GET /api/teacher/wheel-config/spins:", error.message);
     return apiError(
       "Đã xảy ra lỗi máy chủ khi tải lịch sử vòng quay.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }

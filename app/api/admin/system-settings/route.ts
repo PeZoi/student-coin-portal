@@ -34,7 +34,7 @@ export async function GET(req: Request) {
       "Lỗi máy chủ tại GET /api/admin/system-settings:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi tải cài đặt hệ thống.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải cài đặt hệ thống.", { cause: err });
   }
 }
 
@@ -140,7 +140,7 @@ export async function PUT(req: Request) {
       error.message
     );
     return apiError(
-      error.message || "Đã xảy ra lỗi máy chủ khi lưu cài đặt hệ thống."
+      error.message || "Đã xảy ra lỗi máy chủ khi lưu cài đặt hệ thống.", { cause: err }
     );
   }
 }

@@ -18,6 +18,7 @@ export function useSystemSettings(initialData?: SystemSettingsPayload) {
   const mutations = useSystemSettingsMutations({
     formState: form.formState,
     hasStoredAiApiKey: data.hasStoredAiApiKey,
+    telegramEnvConfigured: data.telegramEnvStatus.isConfigured,
     mutate: data.mutate,
     clearDraft: form.clearDraft,
   });

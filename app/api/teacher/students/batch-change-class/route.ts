@@ -98,7 +98,7 @@ export async function POST(req: Request) {
         batchUpdateError.message
       );
       return apiError(
-        "Không thể thực hiện chuyển lớp hàng loạt. Vui lòng thử lại."
+        "Không thể thực hiện chuyển lớp hàng loạt. Vui lòng thử lại.", { cause: batchUpdateError }
       );
     }
 
@@ -230,6 +230,6 @@ export async function POST(req: Request) {
       "Lỗi máy chủ tại POST /api/teacher/students/batch-change-class:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi chuyển lớp hàng loạt.");
+    return apiError("Đã xảy ra lỗi hệ thống khi chuyển lớp hàng loạt.", { cause: err });
   }
 }

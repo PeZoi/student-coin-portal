@@ -66,7 +66,7 @@ export async function GET(req: Request) {
       console.error("GET /api/student/coin-transactions error:", txRes.error.message);
       return apiError(
         "Không thể tải nhật ký xu Heo Đất.",
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: txRes.error }
       );
     }
 
@@ -89,6 +89,6 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("GET /api/student/coin-transactions exception:", error.message);
-    return apiError("Đã xảy ra lỗi khi tải nhật ký xu.");
+    return apiError("Đã xảy ra lỗi khi tải nhật ký xu.", { cause: err });
   }
 }

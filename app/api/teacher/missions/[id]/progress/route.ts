@@ -33,7 +33,7 @@ export async function GET(req: Request, { params }: RouteParams) {
       "Lỗi máy chủ tại GET /api/teacher/missions/[id]/progress:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi tải tiến độ làm bài.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải tiến độ làm bài.", { cause: err });
   }
 }
 
@@ -77,7 +77,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         "Lỗi khi cập nhật trạng thái miễn bài tập:",
         updateError.message
       );
-      return apiError("Không thể cập nhật trạng thái miễn bài tập.");
+      return apiError("Không thể cập nhật trạng thái miễn bài tập.", { cause: updateError });
     }
 
     return apiSuccess(
@@ -93,7 +93,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       error.message
     );
     return apiError(
-      "Đã xảy ra lỗi hệ thống khi cập nhật trạng thái miễn bài tập."
+      "Đã xảy ra lỗi hệ thống khi cập nhật trạng thái miễn bài tập.", { cause: err }
     );
   }
 }

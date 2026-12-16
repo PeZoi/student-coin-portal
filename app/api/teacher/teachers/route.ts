@@ -42,7 +42,7 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/teachers:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách giáo viên.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách giáo viên.", { cause: err });
   }
 }
 
@@ -160,7 +160,7 @@ export async function POST(req: Request) {
         "Lỗi khi thêm giáo viên vào Supabase:",
         insertError?.message
       );
-      return apiError("Không thể tạo tài khoản giáo viên. Vui lòng thử lại sau.");
+      return apiError("Không thể tạo tài khoản giáo viên. Vui lòng thử lại sau.", { cause: insertError });
     }
 
     const formattedDate = formatDate(createdUser.created_at, "dd/MM/yyyy", "");
@@ -206,6 +206,6 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/teachers:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tạo tài khoản giáo viên.");
+    return apiError("Đã xảy ra lỗi hệ thống khi tạo tài khoản giáo viên.", { cause: err });
   }
 }

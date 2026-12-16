@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (restoreError) {
       console.error("Lỗi khi khôi phục học sinh:", restoreError.message);
-      return apiError("Không thể khôi phục hồ sơ học sinh. Vui lòng thử lại.");
+      return apiError("Không thể khôi phục hồ sơ học sinh. Vui lòng thử lại.", { cause: restoreError });
     }
 
     scheduleAuditLog({
@@ -89,6 +89,6 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students/[id]/restore:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục học sinh.", { cause: err });
   }
 }

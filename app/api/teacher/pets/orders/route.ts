@@ -32,6 +32,6 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/teacher/pets/orders error:", err.message);
-    return apiError("Không thể tải lịch sử mua thú cưng và thực phẩm.");
+    return apiError("Không thể tải lịch sử mua thú cưng và thực phẩm.", { cause: error });
   }
 }

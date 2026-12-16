@@ -1,6 +1,13 @@
 import { supabase } from "@/lib/supabase/db";
 import { normalizeAiEndpoint } from "@/lib/ai/aiClient";
+import { formatDate } from "@/lib/date";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
+import {
+  escapeTelegramHtml,
+  getTelegramBotInfo,
+  sendTelegramMessage,
+} from "@/lib/telegram/telegramClient";
+import { getTelegramEnvCredentials } from "@/lib/telegram/telegramNotifier";
 import { asRecord, logServerError } from "@/lib/utils";
 import {
   ALL_MISSION_SUBMISSION_TYPES,
@@ -20,8 +27,11 @@ import {
   ReportTemplateKey,
   SystemSettingsFormState,
   SystemSettingsPayload,
+  TelegramEnvStatus,
   TestAiConnectionPayload,
   TestAiConnectionResult,
+  TestTelegramConnectionPayload,
+  TestTelegramConnectionResult,
 } from "../types";
 
 interface SystemSettingRow {
@@ -107,8 +117,18 @@ function readReportTemplate(
   };
 }
 
+function buildTelegramEnvStatus(): TelegramEnvStatus {
+  const creds = getTelegramEnvCredentials();
+  return {
+    isConfigured: creds.isConfigured,
+    hasBotToken: creds.hasBotToken,
+    hasChatId: creds.hasChatId,
+    hasThreadId: creds.messageThreadId !== null,
+  };
+}
+
 /**
- * Đọc toàn bộ 6 nhóm cấu hình hệ thống trực tiếp từ Supabase trên Server
+ * Đọc toàn bộ các nhóm cấu hình hệ thống trực tiếp từ Supabase trên Server
  * - Dùng trực tiếp trong Server Component (0ms HTTP round-trip) và GET /api/admin/system-settings
  * - Luôn merge an toàn với DEFAULT_SYSTEM_SETTINGS để chống thiếu trường
  * - Không trả nguyên văn chuỗi api_key về client (chỉ trả cờ hasStoredAiApiKey)
@@ -133,7 +153,10 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
       if (error) {
         logServerError("[SystemSettingsServer] Lỗi đọc system_settings:", error);
       }
-      return DEFAULT_SYSTEM_SETTINGS_PAYLOAD;
+      return {
+        ...DEFAULT_SYSTEM_SETTINGS_PAYLOAD,
+        telegramEnvStatus: buildTelegramEnvStatus(),
+      };
     }
 
     if (templatesRes.error) {
@@ -208,6 +231,9 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
       rowMap.get(SYSTEM_SETTING_DB_KEYS.REPORT_EMAIL_SETTING)?.value
     );
     const reportTemplatesRaw = asRecord(reportEmailRaw.templates);
+    const telegramRaw = asRecord(
+      rowMap.get(SYSTEM_SETTING_DB_KEYS.TELEGRAM_SETTING)?.value
+    );
     const maintenanceRaw = asRecord(
       rowMap.get(SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING)?.value
     );
@@ -377,6 +403,53 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
           rewards: readReportTemplate(reportTemplatesRaw, "rewards"),
         },
       },
+      telegram: {
+        enabled: readBoolean(
+          telegramRaw,
+          "enabled",
+          DEFAULT_SYSTEM_SETTINGS.telegram.enabled
+        ),
+        notifyApi500: readBoolean(
+          telegramRaw,
+          "notify_api_500",
+          DEFAULT_SYSTEM_SETTINGS.telegram.notifyApi500
+        ),
+        notifyCronErrors: readBoolean(
+          telegramRaw,
+          "notify_cron_errors",
+          DEFAULT_SYSTEM_SETTINGS.telegram.notifyCronErrors
+        ),
+        notifyCronSuccess: readBoolean(
+          telegramRaw,
+          "notify_cron_success",
+          DEFAULT_SYSTEM_SETTINGS.telegram.notifyCronSuccess
+        ),
+        notifyAiGradingFailed: readBoolean(
+          telegramRaw,
+          "notify_ai_grading_failed",
+          DEFAULT_SYSTEM_SETTINGS.telegram.notifyAiGradingFailed
+        ),
+        notifyBusinessEvents: readBoolean(
+          telegramRaw,
+          "notify_business_events",
+          DEFAULT_SYSTEM_SETTINGS.telegram.notifyBusinessEvents
+        ),
+        errorCooldownSeconds: readNumber(
+          telegramRaw,
+          "error_cooldown_seconds",
+          DEFAULT_SYSTEM_SETTINGS.telegram.errorCooldownSeconds
+        ),
+        disableNotification: readBoolean(
+          telegramRaw,
+          "disable_notification",
+          DEFAULT_SYSTEM_SETTINGS.telegram.disableNotification
+        ),
+        ignoreDevApiErrors: readBoolean(
+          telegramRaw,
+          "ignore_dev_api_errors",
+          DEFAULT_SYSTEM_SETTINGS.telegram.ignoreDevApiErrors
+        ),
+      },
       maintenance: {
         isMaintenanceMode: readBoolean(
           maintenanceRaw,
@@ -394,6 +467,7 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
     return {
       settings,
       hasStoredAiApiKey: storedApiKey.length > 0,
+      telegramEnvStatus: buildTelegramEnvStatus(),
       updatedAt: latestUpdatedAt,
     };
   } catch (err: unknown) {
@@ -401,7 +475,10 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
       "[SystemSettingsServer] Lỗi ngoại lệ getAdminSystemSettingsServer:",
       err
     );
-    return DEFAULT_SYSTEM_SETTINGS_PAYLOAD;
+    return {
+      ...DEFAULT_SYSTEM_SETTINGS_PAYLOAD,
+      telegramEnvStatus: buildTelegramEnvStatus(),
+    };
   }
 }
 
@@ -529,6 +606,28 @@ export async function updateAdminSystemSettingsServer(
       },
       description:
         "Cấu hình mẫu Email báo cáo HTML, logo, đường dẫn chi tiết và đính kèm Excel (Private/Internal)",
+      is_public: false,
+      updated_at: nowIso,
+      updated_by: updatedByUserId,
+    },
+    {
+      key: SYSTEM_SETTING_DB_KEYS.TELEGRAM_SETTING,
+      value: {
+        enabled: settings.telegram.enabled,
+        notify_api_500: settings.telegram.notifyApi500,
+        notify_cron_errors: settings.telegram.notifyCronErrors,
+        notify_cron_success: settings.telegram.notifyCronSuccess,
+        notify_ai_grading_failed: settings.telegram.notifyAiGradingFailed,
+        notify_business_events: settings.telegram.notifyBusinessEvents,
+        error_cooldown_seconds: Math.min(
+          3600,
+          Math.max(10, Math.trunc(settings.telegram.errorCooldownSeconds))
+        ),
+        disable_notification: settings.telegram.disableNotification,
+        ignore_dev_api_errors: settings.telegram.ignoreDevApiErrors,
+      },
+      description:
+        "Cấu hình phạm vi & chống spam thông báo Telegram (Credentials đọc từ .env)",
       is_public: false,
       updated_at: nowIso,
       updated_by: updatedByUserId,
@@ -672,4 +771,73 @@ export async function testAiConnectionServer(
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+/**
+ * Kiểm tra kết nối Bot Telegram từ `.env` và gửi 1 tin nhắn thử nghiệm thực tế
+ */
+export async function testTelegramConnectionServer(
+  input: TestTelegramConnectionPayload
+): Promise<TestTelegramConnectionResult> {
+  const creds = getTelegramEnvCredentials();
+
+  if (!creds.hasBotToken) {
+    throw new Error(
+      "Thiếu biến môi trường TELEGRAM_BOT_TOKEN trong .env (hoặc Vercel Environment Variables)."
+    );
+  }
+  if (!creds.hasChatId) {
+    throw new Error(
+      "Thiếu biến môi trường TELEGRAM_CHAT_ID trong .env (hoặc Vercel Environment Variables)."
+    );
+  }
+
+  const botInfo = await getTelegramBotInfo(creds.botToken);
+  if (!botInfo.ok) {
+    throw new Error(
+      botInfo.errorMessage || "Không thể xác thực TELEGRAM_BOT_TOKEN."
+    );
+  }
+
+  const nowText = `${formatDate(new Date(), "HH:mm:ss dd/MM/yyyy")} (GMT+7)`;
+  const botLabel = botInfo.username
+    ? `@${botInfo.username}`
+    : botInfo.firstName || "Telegram Bot";
+
+  const testMessage = [
+    `✅ <b>[KIỂM TRA KẾT NỐI TELEGRAM]</b>`,
+    "",
+    `• <b>Bot:</b> <code>${escapeTelegramHtml(botLabel)}</code>`,
+    `• <b>Đích nhận:</b> <code>${escapeTelegramHtml(creds.chatId)}</code>${
+      creds.messageThreadId
+        ? ` (Topic <code>#${creds.messageThreadId}</code>)`
+        : ""
+    }`,
+    `• <b>Thời gian:</b> ${escapeTelegramHtml(nowText)}`,
+    `• <b>Trạng thái:</b> Kết nối từ <code>.env</code> thành công! Hệ thống đã sẵn sàng đẩy cảnh báo Cronjob &amp; lỗi API 500.`,
+  ].join("\n");
+
+  const sendRes = await sendTelegramMessage({
+    botToken: creds.botToken,
+    chatId: creds.chatId,
+    messageThreadId: creds.messageThreadId,
+    disableNotification: Boolean(input.disableNotification),
+    text: testMessage,
+  });
+
+  if (!sendRes.ok) {
+    throw new Error(
+      sendRes.errorMessage || "Gửi tin nhắn thử nghiệm tới Telegram thất bại."
+    );
+  }
+
+  const totalLatencyMs = botInfo.latencyMs + sendRes.latencyMs;
+
+  return {
+    connected: true,
+    latencyMs: totalLatencyMs,
+    botUsername: botInfo.username ?? null,
+    messageId: sendRes.messageId ?? null,
+    message: `Đã gửi tin nhắn thử thành công qua ${botLabel} (${totalLatencyMs}ms)!`,
+  };
 }

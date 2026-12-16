@@ -49,7 +49,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (deleteError) {
       console.error("Lỗi khi xóa vĩnh viễn bài tập:", deleteError.message);
-      return apiError("Không thể xóa vĩnh viễn bài tập.");
+      return apiError("Không thể xóa vĩnh viễn bài tập.", { cause: deleteError });
     }
 
     return apiSuccess(true, "Đã xóa vĩnh viễn bài tập khỏi hệ thống!");
@@ -59,6 +59,6 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       "Lỗi máy chủ tại DELETE /api/teacher/missions/[id]/permanent:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi xóa vĩnh viễn bài tập.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xóa vĩnh viễn bài tập.", { cause: err });
   }
 }

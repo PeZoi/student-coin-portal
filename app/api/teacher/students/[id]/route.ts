@@ -124,7 +124,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     if (updateError || !updatedStudent) {
       console.error("Lỗi khi cập nhật học sinh:", updateError?.message);
-      return apiError("Không thể cập nhật hồ sơ học sinh. Vui lòng thử lại.");
+      return apiError("Không thể cập nhật hồ sơ học sinh. Vui lòng thử lại.", { cause: updateError });
     }
 
     // Lấy tên lớp
@@ -184,7 +184,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PATCH /api/teacher/students/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật hồ sơ học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật hồ sơ học sinh.", { cause: err });
   }
 }
 
@@ -259,7 +259,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
       if (hardDeleteError) {
         console.error("Lỗi khi xóa vĩnh viễn học sinh:", hardDeleteError.message);
-        return apiError("Không thể xóa vĩnh viễn hồ sơ học sinh. Vui lòng thử lại.");
+        return apiError("Không thể xóa vĩnh viễn hồ sơ học sinh. Vui lòng thử lại.", { cause: hardDeleteError });
       }
 
       scheduleAuditLog({
@@ -304,7 +304,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (softDeleteError) {
       console.error("Lỗi khi xóa mềm học sinh:", softDeleteError.message);
-      return apiError("Không thể chuyển học sinh vào thùng rác. Vui lòng thử lại.");
+      return apiError("Không thể chuyển học sinh vào thùng rác. Vui lòng thử lại.", { cause: softDeleteError });
     }
 
     scheduleAuditLog({
@@ -326,6 +326,6 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại DELETE /api/teacher/students/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xóa học sinh.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xóa học sinh.", { cause: err });
   }
 }

@@ -91,7 +91,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         return apiError("Tên lớp học này đã được sử dụng bởi lớp khác.", HttpStatus.CONFLICT);
       }
       console.error("Lỗi khi cập nhật lớp học tại Supabase:", updateError?.message);
-      return apiError("Không thể cập nhật thông tin lớp học. Vui lòng thử lại sau.");
+      return apiError("Không thể cập nhật thông tin lớp học. Vui lòng thử lại sau.", { cause: updateError });
     }
 
     scheduleAuditLog({
@@ -116,7 +116,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PATCH /api/teacher/classes/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật lớp học.", { cause: err });
   }
 }
 
@@ -170,7 +170,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (checkError) {
       console.error("Lỗi khi kiểm tra học sinh trong lớp học:", checkError.message);
-      return apiError("Không thể kiểm tra thông tin lớp học. Vui lòng thử lại.");
+      return apiError("Không thể kiểm tra thông tin lớp học. Vui lòng thử lại.", { cause: checkError });
     }
 
     const hasStudents = !!existingStudent;
@@ -201,7 +201,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
         if (unassignError) {
           console.error("Lỗi khi giải phóng học sinh khỏi lớp:", unassignError.message);
-          return apiError("Không thể giải phóng học sinh khỏi lớp. Thao tác đã bị hủy để bảo vệ dữ liệu.");
+          return apiError("Không thể giải phóng học sinh khỏi lớp. Thao tác đã bị hủy để bảo vệ dữ liệu.", { cause: unassignError });
         }
       }
 
@@ -213,7 +213,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
       if (tcDeleteError) {
         console.error("Lỗi khi xóa phân công giáo viên:", tcDeleteError.message);
-        return apiError("Không thể xóa phân công giáo viên của lớp học. Vui lòng thử lại sau.");
+        return apiError("Không thể xóa phân công giáo viên của lớp học. Vui lòng thử lại sau.", { cause: tcDeleteError });
       }
 
       // c. Xóa các liên kết nhiệm vụ theo lớp - Kiểm tra lỗi
@@ -224,7 +224,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
       if (mcDeleteError) {
         console.error("Lỗi khi xóa liên kết nhiệm vụ của lớp:", mcDeleteError.message);
-        return apiError("Không thể xóa liên kết bài tập của lớp học. Vui lòng thử lại sau.");
+        return apiError("Không thể xóa liên kết bài tập của lớp học. Vui lòng thử lại sau.", { cause: mcDeleteError });
       }
 
       // c2. Dọn dẹp các bài tập chưa nộp của lớp bị xóa trong student_missions
@@ -242,7 +242,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
       if (hardDeleteError) {
         console.error("Lỗi khi xóa vĩnh viễn lớp học:", hardDeleteError.message);
-        return apiError("Không thể xóa vĩnh viễn lớp học. Vui lòng thử lại sau.");
+        return apiError("Không thể xóa vĩnh viễn lớp học. Vui lòng thử lại sau.", { cause: hardDeleteError });
       }
 
       scheduleAuditLog({
@@ -287,7 +287,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (deleteError) {
       console.error("Lỗi khi chuyển lớp học vào thùng rác:", deleteError.message);
-      return apiError("Không thể xóa lớp học. Vui lòng thử lại sau.");
+      return apiError("Không thể xóa lớp học. Vui lòng thử lại sau.", { cause: deleteError });
     }
 
     scheduleAuditLog({
@@ -306,6 +306,6 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại DELETE /api/teacher/classes/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xóa lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xóa lớp học.", { cause: err });
   }
 }

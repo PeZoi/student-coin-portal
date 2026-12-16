@@ -165,7 +165,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         "Lỗi khi cập nhật giáo viên trong Supabase:",
         updateError?.message
       );
-      return apiError("Không thể cập nhật thông tin giáo viên. Vui lòng thử lại.");
+      return apiError("Không thể cập nhật thông tin giáo viên. Vui lòng thử lại.", { cause: updateError });
     }
 
     scheduleAuditLog({
@@ -202,7 +202,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại PATCH /api/teacher/teachers/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật thông tin giáo viên.");
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật thông tin giáo viên.", { cause: err });
   }
 }
 
@@ -285,7 +285,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
       if (tcDeleteError) {
         console.error("Lỗi khi xóa phân công lớp học của giáo viên:", tcDeleteError.message);
-        return apiError("Không thể gỡ phân công lớp học của giáo viên. Thao tác đã bị hủy để bảo vệ dữ liệu.");
+        return apiError("Không thể gỡ phân công lớp học của giáo viên. Thao tác đã bị hủy để bảo vệ dữ liệu.", { cause: tcDeleteError });
       }
 
       // b. Xóa tài khoản khỏi users - Bắt lỗi
@@ -299,7 +299,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
           "Lỗi khi xóa vĩnh viễn tài khoản giáo viên:",
           hardDeleteError.message
         );
-        return apiError("Không thể xóa vĩnh viễn tài khoản. Vui lòng thử lại.");
+        return apiError("Không thể xóa vĩnh viễn tài khoản. Vui lòng thử lại.", { cause: hardDeleteError });
       }
 
       scheduleAuditLog({
@@ -344,7 +344,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (softDeleteError) {
       console.error("Lỗi khi xóa mềm giáo viên:", softDeleteError.message);
-      return apiError("Không thể xóa tài khoản giáo viên. Vui lòng thử lại.");
+      return apiError("Không thể xóa tài khoản giáo viên. Vui lòng thử lại.", { cause: softDeleteError });
     }
 
     scheduleAuditLog({
@@ -366,6 +366,6 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại DELETE /api/teacher/teachers/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xóa tài khoản giáo viên.");
+    return apiError("Đã xảy ra lỗi hệ thống khi xóa tài khoản giáo viên.", { cause: err });
   }
 }

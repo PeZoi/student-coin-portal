@@ -28,6 +28,6 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại GET /api/teacher/submissions:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải danh sách bài tập duyệt bài.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải danh sách bài tập duyệt bài.", { cause: err });
   }
 }

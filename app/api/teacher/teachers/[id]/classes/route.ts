@@ -71,7 +71,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
       if (classCheckError) {
         console.error("Lỗi khi kiểm tra lớp học:", classCheckError.message);
-        return apiError("Không thể kiểm tra thông tin lớp học. Vui lòng thử lại.");
+        return apiError("Không thể kiểm tra thông tin lớp học. Vui lòng thử lại.", { cause: classCheckError });
       }
 
       if (!validClasses || validClasses.length !== uniqueClassIds.length) {
@@ -92,7 +92,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
     if (currentFetchError) {
       console.error("Lỗi khi đọc phân công lớp hiện tại:", currentFetchError.message);
-      return apiError("Không thể kiểm tra phân công lớp hiện tại của giáo viên.");
+      return apiError("Không thể kiểm tra phân công lớp hiện tại của giáo viên.", { cause: currentFetchError });
     }
 
     const currentClassIds = (currentAssignments || []).map((r) => r.class_id);
@@ -113,7 +113,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
       if (insertError) {
         console.error("Lỗi khi thêm phân công lớp học mới:", insertError.message);
-        return apiError("Không thể lưu phân công lớp học mới. Phân công cũ vẫn được giữ nguyên.");
+        return apiError("Không thể lưu phân công lớp học mới. Phân công cũ vẫn được giữ nguyên.", { cause: insertError });
       }
     }
 
@@ -127,7 +127,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
       if (removeError) {
         console.error("Lỗi khi gỡ phân công lớp cũ:", removeError.message);
-        return apiError("Đã thêm lớp mới nhưng chưa thể gỡ lớp cũ. Vui lòng thử lại.");
+        return apiError("Đã thêm lớp mới nhưng chưa thể gỡ lớp cũ. Vui lòng thử lại.", { cause: removeError });
       }
     }
 
@@ -174,6 +174,6 @@ export async function PUT(req: Request, { params }: RouteParams) {
       "Lỗi máy chủ tại PUT /api/teacher/teachers/[id]/classes:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi phân công lớp học.");
+    return apiError("Đã xảy ra lỗi hệ thống khi phân công lớp học.", { cause: err });
   }
 }

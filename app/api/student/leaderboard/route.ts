@@ -40,7 +40,9 @@ export async function GET(
       if (maintenance.is_maintenance_mode) {
         return apiError(
           maintenance.maintenance_message,
-          HttpStatus.SERVICE_UNAVAILABLE
+          HttpStatus.SERVICE_UNAVAILABLE,
+          undefined,
+          { skipTelegramAlert: true }
         ) as NextResponse<ApiResponse<StudentLeaderboardPayload>>;
       }
     }
@@ -71,6 +73,6 @@ export async function GET(
     unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại GET /api/student/leaderboard:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải bảng xếp hạng.");
+    return apiError("Đã xảy ra lỗi máy chủ khi tải bảng xếp hạng.", { cause: err });
   }
 }

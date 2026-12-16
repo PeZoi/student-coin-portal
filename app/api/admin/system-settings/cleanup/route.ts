@@ -57,7 +57,7 @@ export async function GET(req: Request) {
     );
     return apiError(
       "Không thể tải lịch sử thực thi Cron.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }
@@ -126,7 +126,7 @@ export async function POST(req: Request) {
     );
     return apiError(
       error.message || "Không thể thực thi dọn dẹp dữ liệu.",
-      HttpStatus.INTERNAL_SERVER_ERROR
+      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
     );
   }
 }
