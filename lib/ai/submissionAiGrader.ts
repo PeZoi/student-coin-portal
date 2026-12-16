@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase/db";
 import { normalizeStringList } from "@/lib/utils";
 import {
   AI_GRADING_ERROR_TYPE_LABELS,
+  ALL_AI_GRADING_ERROR_TYPES,
   AiGradingErrorType,
   AiGradingLogStatus,
   AiGradingLogStatusType,
@@ -25,9 +26,11 @@ import {
   computeSubjectiveCoins,
   computeSubjectiveScore,
   fetchR2ImagesAsBase64,
+  isValidAiErrorItem,
   matchesAutoApproveThreshold,
   normalizeAiErrorType,
   normalizeAiSeverity,
+  resolveAllowedFocusTypes,
 } from "./aiClient";
 
 export interface GradeSubmissionAiResult {
@@ -193,14 +196,18 @@ function buildCombinedPrompt(params: {
 Hãy đọc ảnh chụp màn hình minh chứng trắc nghiệm và trích xuất đúng 2 số: "correctCount" (số câu/điểm đúng) và "totalQuestions" (tổng số câu/điểm) dưới dạng JSON.`;
   }
 
-  const focusList = Array.isArray(mission.grading_focus)
-    ? mission.grading_focus
-      .map(
-        (key) =>
-          AI_GRADING_ERROR_TYPE_LABELS[key as AiGradingErrorType] || key
+  const allowedTypes = resolveAllowedFocusTypes(mission.grading_focus);
+  const allowedSet = new Set<AiGradingErrorType>(allowedTypes);
+  const formatFocusType = (type: AiGradingErrorType) =>
+    `${AI_GRADING_ERROR_TYPE_LABELS[type]} ("${type}")`;
+
+  const allowedLabels = allowedTypes.map(formatFocusType);
+  const excludedLabels =
+    allowedTypes.length > 0
+      ? ALL_AI_GRADING_ERROR_TYPES.filter((type) => !allowedSet.has(type)).map(
+        formatFocusType
       )
-      .filter(Boolean)
-    : [];
+      : [];
 
   const sections: string[] = [
     baseSystemPrompt,
@@ -213,8 +220,16 @@ Hãy đọc ảnh chụp màn hình minh chứng trắc nghiệm và trích xu�
     sections.push(`- Đề bài / Hướng dẫn: "${mission.description.trim()}"`);
   }
 
-  if (focusList.length > 0) {
-    sections.push(`- Trọng tâm ưu tiên bắt lỗi: ${focusList.join(", ")}`);
+  if (allowedLabels.length > 0) {
+    sections.push(
+      `- Tiêu chí ĐƯỢC CHẤM (CHỈ bắt và đưa vào mảng "errors" các lỗi thuộc nhóm): ${allowedLabels.join(", ")}`
+    );
+  }
+
+  if (excludedLabels.length > 0) {
+    sections.push(
+      `- Tiêu chí BỎ QUA (TUYỆT ĐỐI KHÔNG bắt lỗi, KHÔNG đưa vào "errors" và KHÔNG nhắc trong "overallComment" / "suggestedRevision"): ${excludedLabels.join(", ")}`
+    );
   }
 
   if (mission.custom_ai_prompt?.trim()) {
@@ -899,18 +914,26 @@ export async function gradeHomeworkSubmissionById(
     }
 
     // 9. Nhánh Tự luận / Viết tay (`subjective_writing`)
+    const allowedFocusTypes = resolveAllowedFocusTypes(mission.grading_focus);
+    const allowedFocusSet =
+      allowedFocusTypes.length > 0 ? new Set(allowedFocusTypes) : null;
+
     const rawErrors = Array.isArray(data.errors) ? data.errors : [];
-    const normalizedErrors = rawErrors.slice(0, 15).map((err) => ({
-      line_number:
-        typeof err.line === "number" && err.line > 0
-          ? Math.trunc(err.line)
-          : null,
-      student_text: (err.studentText || "").trim() || "(không rõ đoạn gốc)",
-      correction_text: (err.correction || "").trim() || "(cần sửa lại)",
-      error_type: normalizeAiErrorType(err.type),
-      severity: normalizeAiSeverity(err.severity),
-      explanation: err.explanation?.trim() || null,
-    }));
+    const normalizedErrors = rawErrors
+      .filter(isValidAiErrorItem)
+      .map((err) => ({
+        line_number:
+          typeof err.line === "number" && err.line > 0
+            ? Math.trunc(err.line)
+            : null,
+        student_text: (err.studentText || "").trim() || "(không rõ đoạn gốc)",
+        correction_text: (err.correction || "").trim() || "(cần sửa lại)",
+        error_type: normalizeAiErrorType(err.type),
+        severity: normalizeAiSeverity(err.severity),
+        explanation: err.explanation?.trim() || null,
+      }))
+      .filter((err) => !allowedFocusSet || allowedFocusSet.has(err.error_type))
+      .slice(0, 15);
 
     aiScore = computeSubjectiveScore(
       normalizedErrors.map((e) => ({ severity: e.severity })),

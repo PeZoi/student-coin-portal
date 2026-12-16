@@ -6,7 +6,7 @@ import {
 } from "@/constants";
 import { AiThinkingMode } from "@/types/systemConfig";
 
-interface AiRawErrorItem {
+export interface AiRawErrorItem {
   line?: number;
   studentText?: string;
   correction?: string;
@@ -252,6 +252,66 @@ export function matchesAutoApproveThreshold(
     return score > minScore;
   }
   return score >= minScore;
+}
+
+const NO_ERROR_CORRECTION_RE =
+  /^(?:\(?\s*(?:không\s+(?:có\s+|cần\s+)?(?:sửa|lỗi)|đúng\s+(?:rồi|ngữ\s+pháp)|no\s+errors?|none)\s*\)?)[.,!;]*$/i;
+
+const NO_ERROR_EXPLANATION_RE =
+  /^(?:(?:câu|đoạn|chỗ|từ|bài)\s+(?:này\s+)?)?(?:đã\s+)?(?:đúng(?:\s+ngữ\s+pháp|\s+chính\s+tả)?|chính\s+xác|không\s+(?:có\s+|bị\s+)?lỗi(?:\s+nào)?|không\s+sai|no\s+(?:grammar\s+)?errors?|no\s+mistakes?|correct\s+as\s+written)[.,!;\s]*$/i;
+
+/**
+ * Loại bỏ các mục lỗi giả do AI tự tạo nhầm cho câu đã đúng
+ * (ví dụ `studentText === correction` hoặc `explanation` xác nhận "không có lỗi")
+ */
+export function isValidAiErrorItem(err: AiRawErrorItem): boolean {
+  const collapseSpaces = (value: unknown) =>
+    typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+
+  const studentText = collapseSpaces(err.studentText);
+  const correctionText = collapseSpaces(err.correction);
+  const explanationText = collapseSpaces(err.explanation);
+
+  if (!studentText && !correctionText) {
+    return false;
+  }
+
+  if (studentText && studentText === correctionText) {
+    return false;
+  }
+
+  if (correctionText && NO_ERROR_CORRECTION_RE.test(correctionText)) {
+    return false;
+  }
+
+  if (
+    !correctionText &&
+    explanationText &&
+    NO_ERROR_EXPLANATION_RE.test(explanationText)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Chuẩn hóa danh sách tiêu chí bắt lỗi (`grading_focus`) hợp lệ của bài tập
+ */
+export function resolveAllowedFocusTypes(
+  rawFocus: unknown
+): AiGradingErrorType[] {
+  if (!Array.isArray(rawFocus)) return [];
+  const unique = new Set<AiGradingErrorType>();
+  for (const item of rawFocus) {
+    if (
+      typeof item === "string" &&
+      ALL_AI_GRADING_ERROR_TYPES.includes(item as AiGradingErrorType)
+    ) {
+      unique.add(item as AiGradingErrorType);
+    }
+  }
+  return Array.from(unique);
 }
 
 /**

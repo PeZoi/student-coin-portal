@@ -11,8 +11,10 @@ import {
   Maximize2,
   Minimize2,
   Phone,
+  RefreshCw,
 } from "lucide-react";
 import { formatDate } from "@/lib/date";
+import { AiGradingStatus, SubmissionApprovalStatus } from "@/constants";
 import { AppRoutes } from "@/constants/routes";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -30,12 +32,23 @@ export function StudioTopBar() {
     activeSubmission,
     nextPendingSubmission,
     selectStudentInStudio,
+    isSubmitting,
+    submittingAction,
+    handleTriggerAiGrading,
     isGradingFullscreen,
     onToggleGradingFullscreen,
     onExitGradingFullscreen,
   } = useManageSubmissionsContext();
 
   if (!selectedMissionId) return null;
+
+  const isGradingAi = submittingAction === "grade_ai";
+  const canRegradeAi =
+    Boolean(activeSubmission) &&
+    activeSubmission?.approval_status ===
+      SubmissionApprovalStatus.PENDING_APPROVAL &&
+    !activeSubmission?.is_media_purged &&
+    activeSubmission?.ai_grading_status === AiGradingStatus.COMPLETED;
 
   return (
     <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
@@ -110,8 +123,27 @@ export function StudioTopBar() {
         )}
       </div>
 
-      {/* Phía bên phải: Badge trạng thái + Chế độ chấm toàn màn hình + Nút chuyển nhanh học sinh tiếp theo */}
+      {/* Phía bên phải: Nút Chấm lại AI + Badge trạng thái + Chế độ chấm toàn màn hình + Nút chuyển nhanh học sinh tiếp theo */}
       <div className="flex items-center gap-2 flex-wrap shrink-0">
+        {activeSubmission && canRegradeAi && (
+          <Tooltip
+            content="Yêu cầu AI phân tích và chấm lại bài làm này"
+            side="top"
+          >
+            <button
+              type="button"
+              disabled={isGradingAi || isSubmitting}
+              onClick={() => handleTriggerAiGrading(activeSubmission.id)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <RefreshCw
+                className={cn("w-3.5 h-3.5 shrink-0", isGradingAi && "animate-spin")}
+              />
+              <span>{isGradingAi ? "Đang chấm..." : "Chấm lại AI"}</span>
+            </button>
+          </Tooltip>
+        )}
+
         {activeSubmission && (
           <SubmissionStatusBadge
             status={activeSubmission.approval_status}

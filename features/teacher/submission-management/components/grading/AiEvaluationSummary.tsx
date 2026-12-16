@@ -280,43 +280,23 @@ export function AiEvaluationSummary({
               <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               <span>Đánh giá từ AI Trợ Giảng</span>
             </div>
-            <div className="flex items-center gap-2.5">
-              {canTriggerAi && aiStatus === AiGradingStatus.COMPLETED && (
-                <Tooltip
-                  content="Yêu cầu AI phân tích và chấm lại bài làm này"
-                  side="top"
+            {!isApproved && (
+              <Tooltip
+                content="Dùng nội dung này làm lời nhận xét gửi học sinh"
+                side="top"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    onApplyAiComment(submission.ai_raw_response!.overall_comment!)
+                  }
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
                 >
-                  <button
-                    type="button"
-                    disabled={isGradingAi || isActionDisabled}
-                    onClick={onTriggerAiGrading}
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer disabled:opacity-60"
-                  >
-                    <RefreshCw
-                      className={cn("w-3 h-3", isGradingAi && "animate-spin")}
-                    />
-                    <span>{isGradingAi ? "Đang chấm..." : "Chấm lại AI"}</span>
-                  </button>
-                </Tooltip>
-              )}
-              {!isApproved && (
-                <Tooltip
-                  content="Dùng nội dung này làm lời nhận xét gửi học sinh"
-                  side="top"
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onApplyAiComment(submission.ai_raw_response!.overall_comment!)
-                    }
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0A62D6] hover:underline cursor-pointer"
-                  >
-                    <Wand2 className="w-3 h-3" />
-                    <span>Dùng nhận xét này</span>
-                  </button>
-                </Tooltip>
-              )}
-            </div>
+                  <Wand2 className="w-3 h-3" />
+                  <span>Dùng nhận xét này</span>
+                </button>
+              </Tooltip>
+            )}
           </div>
           <p className="text-xs text-slate-700 leading-relaxed">
             {submission.ai_raw_response.overall_comment}

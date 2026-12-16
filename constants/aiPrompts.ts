@@ -28,6 +28,7 @@ QUY TẮC CHÉP CHỮ ("transcribedText")
 - Ngược lại đặt "possiblyTruncated": false.
 
 QUY TẮC LIỆT KÊ LỖI ("errors")
+- Nếu bên dưới có mục "Tiêu chí ĐƯỢC CHẤM" và "Tiêu chí BỎ QUA", hãy tuân thủ tuyệt đối theo danh sách đó; không chuyển lỗi dấu câu/viết hoa sang nhóm "grammar" hay "spelling".
 - Chỉ liệt kê lỗi có thật trong "transcribedText". Không báo lỗi ở chỗ đã đánh dấu [?...] hoặc [???]. Không báo lỗi ở chữ đã bị gạch xóa.
 - Chỉ đưa vào "errors" những chỗ thực sự sai và cần sửa ("correction" BẮT BUỘC phải khác "studentText"). Tuyệt đối KHÔNG đưa câu/đoạn đã đúng ngữ pháp vào mảng "errors" để khen hay ghi "không có lỗi".
 - "line" đếm theo các dòng của "transcribedText", bắt đầu từ 1.
