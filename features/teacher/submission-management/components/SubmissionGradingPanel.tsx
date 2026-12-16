@@ -18,15 +18,20 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { AppRoutes } from "@/constants/routes";
 import {
+  computeSubjectiveCoins,
+  computeSubjectiveScore,
+} from "@/lib/ai/aiClient";
+import {
   SUBMISSION_GRADING_CONFIG,
   SUBMISSION_MEDIA_PATHS,
 } from "../constants";
-import { SubmissionMutationAction } from "../hooks/useSubmissionMutations";
 import {
-  TeacherGradingSubmissionItem,
-  ToggleAiErrorDismissResult,
-} from "../types";
+  OptimisticToggleErrorOutcome,
+  SubmissionMutationAction,
+} from "../hooks/useSubmissionMutations";
+import { TeacherGradingSubmissionItem } from "../types";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
+import { AiEvaluationKpiBar } from "./grading/AiEvaluationKpiBar";
 import { AiEvaluationSummary } from "./grading/AiEvaluationSummary";
 import { AiErrorBreakdownList } from "./grading/AiErrorBreakdownList";
 import { TeacherGradingForm } from "./grading/TeacherGradingForm";
@@ -45,6 +50,8 @@ export function SubmissionGradingPanel() {
     isGradingFullscreen,
     isSubmitting,
     submittingAction,
+    pendingDismissErrorIds,
+    hasPendingDismissErrors,
     handleApproveSubmission,
     handleRejectSubmission,
     handleTriggerAiGrading,
@@ -64,6 +71,8 @@ export function SubmissionGradingPanel() {
       nextPendingStudentName={nextPendingSubmission?.student_name ?? null}
       isSubmitting={isSubmitting}
       submittingAction={submittingAction}
+      pendingDismissErrorIds={pendingDismissErrorIds}
+      hasPendingDismissErrors={hasPendingDismissErrors}
       isStudioFullscreen={isGradingFullscreen}
       onApprove={handleApproveSubmission}
       onReject={handleRejectSubmission}
@@ -82,6 +91,8 @@ interface SubmissionGradingFormContentProps {
   nextPendingStudentName: string | null;
   isSubmitting: boolean;
   submittingAction: SubmissionMutationAction;
+  pendingDismissErrorIds: string[];
+  hasPendingDismissErrors: boolean;
   isStudioFullscreen: boolean;
   onApprove: (
     id: string,
@@ -97,7 +108,7 @@ interface SubmissionGradingFormContentProps {
     submissionId: string,
     errorId: string,
     isDismissed: boolean
-  ) => Promise<ToggleAiErrorDismissResult | null>;
+  ) => Promise<OptimisticToggleErrorOutcome | null>;
 }
 
 function SubmissionGradingFormContent({
@@ -109,6 +120,8 @@ function SubmissionGradingFormContent({
   nextPendingStudentName,
   isSubmitting,
   submittingAction,
+  pendingDismissErrorIds,
+  hasPendingDismissErrors,
   isStudioFullscreen,
   onApprove,
   onReject,
@@ -171,17 +184,41 @@ function SubmissionGradingFormContent({
     errorId: string,
     isDismissed: boolean
   ) => {
+    // Optimistic UI: cập nhật ngay ô Điểm & Xu đề xuất tại 0ms trước khi chờ API
+    if (
+      submission.readable &&
+      submission.submission_type === MissionSubmissionType.SUBJECTIVE_WRITING
+    ) {
+      const nextActiveErrors = submission.errors
+        .map((err) =>
+          err.id === errorId ? { ...err, is_dismissed: isDismissed } : err
+        )
+        .filter((err) => !err.is_dismissed);
+      const optimisticScore = computeSubjectiveScore(
+        nextActiveErrors,
+        majorErrorPenalty,
+        minorErrorPenalty
+      );
+      const optimisticCoins = computeSubjectiveCoins(
+        optimisticScore,
+        submission.min_reward_coins,
+        submission.max_reward_coins
+      );
+      setScoreInput(optimisticScore);
+      setCoinsInput(optimisticCoins);
+    }
+
     const updated = await onToggleDismissAiError(
       submission.id,
       errorId,
       isDismissed
     );
-    if (updated) {
-      if (updated.ai_score !== null) {
-        setScoreInput(updated.ai_score);
-      }
-      setCoinsInput(updated.ai_suggested_coins);
+    if (!updated || updated.superseded) return;
+
+    if (updated.ai_score !== null) {
+      setScoreInput(updated.ai_score);
     }
+    setCoinsInput(updated.ai_suggested_coins);
   };
 
   const handleCalcScoreFromQuestions = () => {
@@ -235,6 +272,9 @@ function SubmissionGradingFormContent({
         </div>
       </div>
 
+      {/* 1b. Sticky KPI Bar: Luôn ghim cố định 4 chỉ số AI khi scroll bên dưới */}
+      <AiEvaluationKpiBar submission={submission} />
+
       {/* 2. Nội dung cuộn dọc (tách compositor layer + overscroll-contain chống giật / scroll chaining) */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain teacher-scrollbar will-change-scroll [contain:paint] p-4 space-y-4">
         {submission.student_note && (
@@ -266,6 +306,7 @@ function SubmissionGradingFormContent({
           minorErrorPenalty={minorErrorPenalty}
           isReadOnly={isReadOnly}
           isDisabled={isSubmitting}
+          pendingErrorIds={pendingDismissErrorIds}
           onToggleDismissError={handleDismissAiError}
         />
 
@@ -338,7 +379,7 @@ function SubmissionGradingFormContent({
           <>
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || hasPendingDismissErrors}
               onClick={() => onReject(submission.id, feedbackInput)}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/90 text-xs font-bold transition-colors cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -357,7 +398,9 @@ function SubmissionGradingFormContent({
 
             <button
               type="button"
-              disabled={isSubmitting || isQuestionCountInvalid}
+              disabled={
+                isSubmitting || hasPendingDismissErrors || isQuestionCountInvalid
+              }
               onClick={() =>
                 onApprove(
                   submission.id,

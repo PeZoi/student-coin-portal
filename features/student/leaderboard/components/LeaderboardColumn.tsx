@@ -120,7 +120,7 @@ export function LeaderboardColumn({
       {/* Nội dung danh sách học sinh */}
       <div
         onScroll={handleScroll}
-        className="w-full flex-1 min-h-0 p-2 sm:p-2.5 sm:px-3.5 pt-0.5 sm:pt-1 flex flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#7DD3FC_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-sky-400/50 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent pr-1"
+        className="w-full flex-1 min-h-0 p-2 sm:p-2.5 sm:px-3.5 pt-0.5 sm:pt-1 flex flex-col overflow-y-auto overflow-x-hidden pr-1"
       >
         {isLocked ? (
           <div className="w-full flex-1 flex flex-col items-center justify-center p-6 text-center font-heading">

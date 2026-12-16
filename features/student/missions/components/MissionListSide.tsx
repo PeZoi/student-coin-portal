@@ -94,7 +94,7 @@ export function MissionListSide({
       {/* Danh sách nhiệm vụ */}
       <div
         data-tour="missions-list-area"
-        className="flex-1 flex flex-col gap-1 sm:gap-1.5 lg:gap-3 overflow-y-auto pr-1 sm:pr-1.5 min-h-0 pb-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(180,83,9,0.45)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-amber-950/5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-amber-800/40 hover:[&::-webkit-scrollbar-thumb]:bg-amber-800/70 [&::-webkit-scrollbar-thumb]:rounded-full"
+        className="flex-1 flex flex-col gap-1 sm:gap-1.5 lg:gap-3 overflow-y-auto pr-1 sm:pr-1.5 min-h-0 pb-0.5"
       >
         {missions.length === 0 ? (
           <div className="py-8 text-center text-amber-800/60 font-heading font-medium text-xs">

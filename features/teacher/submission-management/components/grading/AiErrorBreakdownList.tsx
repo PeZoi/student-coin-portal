@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Clock, EyeOff, Loader2, RotateCcw } from "lucide-react";
+import { CheckCircle2, Clock, EyeOff, RotateCcw } from "lucide-react";
 import { AiGradingSeverity, AiGradingStatus } from "@/constants";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -16,6 +15,7 @@ interface AiErrorBreakdownListProps {
   minorErrorPenalty?: number;
   isReadOnly?: boolean;
   isDisabled?: boolean;
+  pendingErrorIds?: readonly string[];
   onToggleDismissError?: (
     errorId: string,
     isDismissed: boolean
@@ -45,21 +45,18 @@ export function AiErrorBreakdownList({
   minorErrorPenalty = 0.5,
   isReadOnly = false,
   isDisabled = false,
+  pendingErrorIds = [],
   onToggleDismissError,
 }: AiErrorBreakdownListProps) {
-  const [updatingErrorId, setUpdatingErrorId] = useState<string | null>(null);
   const isCompleted = aiGradingStatus === AiGradingStatus.COMPLETED;
   const activeCount = errors.filter((e) => !e.is_dismissed).length;
   const dismissedCount = errors.length - activeCount;
 
-  const handleToggle = async (err: GradingSubmissionErrorItem) => {
-    if (!onToggleDismissError || updatingErrorId || isDisabled) return;
-    setUpdatingErrorId(err.id);
-    try {
-      await onToggleDismissError(err.id, !err.is_dismissed);
-    } finally {
-      setUpdatingErrorId(null);
+  const handleToggle = (err: GradingSubmissionErrorItem) => {
+    if (!onToggleDismissError || isDisabled || pendingErrorIds.includes(err.id)) {
+      return;
     }
+    void onToggleDismissError(err.id, !err.is_dismissed);
   };
 
   return (
@@ -113,13 +110,13 @@ export function AiErrorBreakdownList({
           {errors.map((err) => {
             const meta = AI_ERROR_TYPE_META[err.error_type];
             const isDismissed = Boolean(err.is_dismissed);
-            const isUpdating = updatingErrorId === err.id;
+            const isPendingItem = pendingErrorIds.includes(err.id);
 
             return (
               <div
                 key={err.id}
                 className={cn(
-                  "w-full text-left p-3 rounded-xl border space-y-1.5 transition-all",
+                  "w-full text-left p-3 rounded-xl border space-y-1.5 transition-all duration-200",
                   isDismissed
                     ? "bg-slate-100/70 border-dashed border-slate-300 opacity-65"
                     : "bg-slate-50/70 border-slate-200"
@@ -176,18 +173,16 @@ export function AiErrorBreakdownList({
                       >
                         <button
                           type="button"
-                          disabled={Boolean(updatingErrorId) || isDisabled}
+                          disabled={isDisabled || isPendingItem}
                           onClick={() => handleToggle(err)}
                           className={cn(
-                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer disabled:opacity-50",
+                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer disabled:opacity-70",
                             isDismissed
                               ? "bg-white hover:bg-slate-50 text-slate-700 border-slate-300"
                               : "bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-200"
                           )}
                         >
-                          {isUpdating ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                          ) : isDismissed ? (
+                          {isDismissed ? (
                             <RotateCcw className="w-3 h-3" />
                           ) : (
                             <EyeOff className="w-3 h-3" />

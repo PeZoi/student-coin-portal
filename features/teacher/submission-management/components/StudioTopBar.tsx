@@ -34,6 +34,7 @@ export function StudioTopBar() {
     selectStudentInStudio,
     isSubmitting,
     submittingAction,
+    hasPendingDismissErrors,
     handleTriggerAiGrading,
     isGradingFullscreen,
     onToggleGradingFullscreen,
@@ -132,7 +133,7 @@ export function StudioTopBar() {
           >
             <button
               type="button"
-              disabled={isGradingAi || isSubmitting}
+              disabled={isGradingAi || isSubmitting || hasPendingDismissErrors}
               onClick={() => handleTriggerAiGrading(activeSubmission.id)}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
             >

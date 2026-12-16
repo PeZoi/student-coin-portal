@@ -4,7 +4,7 @@
  */
 export const STUDENT_MODAL_THEME = {
   frame:
-    "bg-[#FFFDF7] rounded-[24px] sm:rounded-[28px] border-[3px] border-[#D97706] shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden",
+    "student-portal bg-[#FFFDF7] rounded-[24px] sm:rounded-[28px] border-[3px] border-[#D97706] shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden",
   header:
     "bg-[#FFFDF7] px-4 sm:px-6 pt-4 sm:pt-5 pb-3 border-b border-amber-900/15 flex items-center justify-between gap-3 shrink-0",
   title:

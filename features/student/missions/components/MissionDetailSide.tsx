@@ -204,41 +204,43 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
       </div>
 
       {/* CỤM GIỮA: TRẠNG THÁI BÀI NỘP / UPLOAD ẢNH */}
-      <div className="flex-1 flex flex-col justify-end min-h-0 py-2 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
-        <div className="flex items-center justify-between mb-1.5">
-          <h4 className="font-heading font-black text-amber-950 text-[11px] sm:text-[12px] lg:text-[13.5px] [text-shadow:_0_1px_1px_rgba(255,255,255,0.9)]">
-            {isApproved
-              ? "Kết quả bài làm"
-              : isSubmitted && !isResubmittingMode
-              ? "Bài đã nộp"
-              : "Nộp minh chứng"}
-          </h4>
-          {isOverdue && !mission.isCompleted && mission.canSubmit && (
-            <span className="text-[9px] sm:text-[10px] font-heading font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shadow-2xs">
-              Bài nộp muộn
-            </span>
-          )}
-        </div>
+      <div className="flex-1 flex flex-col min-h-0 py-2 overflow-y-auto pr-1 sm:pr-1.5">
+        <div className="mt-auto">
+          <div className="flex items-center justify-between mb-1.5">
+            <h4 className="font-heading font-black text-amber-950 text-[11px] sm:text-[12px] lg:text-[13.5px] [text-shadow:_0_1px_1px_rgba(255,255,255,0.9)]">
+              {isApproved
+                ? "Kết quả bài làm"
+                : isSubmitted && !isResubmittingMode
+                ? "Bài đã nộp"
+                : "Nộp minh chứng"}
+            </h4>
+            {isOverdue && !mission.isCompleted && mission.canSubmit && (
+              <span className="text-[9px] sm:text-[10px] font-heading font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shadow-2xs">
+                Bài nộp muộn
+              </span>
+            )}
+          </div>
 
-        <MissionSubmissionPanel
-          mission={mission}
-          files={files}
-          onFilesChange={setFiles}
-          studentNote={studentNote}
-          onStudentNoteChange={setStudentNote}
-          isResubmittingMode={isResubmittingMode}
-          onStartResubmit={handleStartResubmit}
-          onCancelResubmit={handleCancelResubmit}
-          submissionPhase={submissionPhase}
-          isSubmitting={isSubmitting}
-          uploadProgress={uploadProgress}
-          currentFileNumber={currentFileNumber}
-          totalFilesCount={totalFilesCount}
-          maxUploadFileSizeMb={maxUploadFileSizeMb}
-          maxUploadImages={maxUploadImages}
-          fileInputRef={fileInputRef}
-          compact
-        />
+          <MissionSubmissionPanel
+            mission={mission}
+            files={files}
+            onFilesChange={setFiles}
+            studentNote={studentNote}
+            onStudentNoteChange={setStudentNote}
+            isResubmittingMode={isResubmittingMode}
+            onStartResubmit={handleStartResubmit}
+            onCancelResubmit={handleCancelResubmit}
+            submissionPhase={submissionPhase}
+            isSubmitting={isSubmitting}
+            uploadProgress={uploadProgress}
+            currentFileNumber={currentFileNumber}
+            totalFilesCount={totalFilesCount}
+            maxUploadFileSizeMb={maxUploadFileSizeMb}
+            maxUploadImages={maxUploadImages}
+            fileInputRef={fileInputRef}
+            compact
+          />
+        </div>
       </div>
 
       {/* CỤM ĐÁY: NÚT HÀNH ĐỘNG 3D */}

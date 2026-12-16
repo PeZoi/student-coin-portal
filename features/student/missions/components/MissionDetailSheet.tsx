@@ -121,7 +121,7 @@ function MissionDetailSheetModal({
       aria-modal="true"
       aria-labelledby="mission-sheet-title"
       className={cn(
-        "fixed inset-0 z-50 flex flex-col justify-end items-center select-none",
+        "student-portal fixed inset-0 z-50 flex flex-col justify-end items-center select-none",
         isExiting ? "pointer-events-none" : "pointer-events-auto"
       )}
     >

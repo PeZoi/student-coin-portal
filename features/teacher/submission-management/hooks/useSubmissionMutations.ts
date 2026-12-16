@@ -1,13 +1,22 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useSWRConfig, KeyedMutator } from "swr";
 import { toast } from "sonner";
-import { CACHE_KEYS, SubmissionApprovalStatus } from "@/constants";
+import {
+  CACHE_KEYS,
+  MissionSubmissionType,
+  SubmissionApprovalStatus,
+} from "@/constants";
+import {
+  computeSubjectiveCoins,
+  computeSubjectiveScore,
+} from "@/lib/ai/aiClient";
 import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import { getErrorMessage } from "@/lib/http/httpClient";
 import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
+  AiPenaltyDisplayConfig,
   MissionSubmissionDetailPayload,
   TeacherGradingSubmissionItem,
   ToggleAiErrorDismissResult,
@@ -20,8 +29,54 @@ export type SubmissionMutationAction =
   | "batch_approve"
   | "grade_ai"
   | "batch_grade_ai"
-  | "dismiss_error"
   | null;
+
+export interface OptimisticToggleErrorOutcome extends ToggleAiErrorDismissResult {
+  rolledBack?: boolean;
+  superseded?: boolean;
+}
+
+const DEFAULT_AI_PENALTY: AiPenaltyDisplayConfig = {
+  majorErrorPenalty: 1,
+  minorErrorPenalty: 0.5,
+};
+
+function recomputeSubmissionWithErrorToggle(
+  sub: TeacherGradingSubmissionItem,
+  errorId: string,
+  isDismissed: boolean,
+  penalty: AiPenaltyDisplayConfig
+): TeacherGradingSubmissionItem {
+  const nextErrors = sub.errors.map((err) =>
+    err.id === errorId ? { ...err, is_dismissed: isDismissed } : err
+  );
+
+  if (
+    !sub.readable ||
+    sub.submission_type !== MissionSubmissionType.SUBJECTIVE_WRITING
+  ) {
+    return { ...sub, errors: nextErrors };
+  }
+
+  const activeErrors = nextErrors.filter((err) => !err.is_dismissed);
+  const nextScore = computeSubjectiveScore(
+    activeErrors,
+    penalty.majorErrorPenalty,
+    penalty.minorErrorPenalty
+  );
+  const nextCoins = computeSubjectiveCoins(
+    nextScore,
+    sub.min_reward_coins,
+    sub.max_reward_coins
+  );
+
+  return {
+    ...sub,
+    errors: nextErrors,
+    ai_score: nextScore,
+    ai_suggested_coins: nextCoins,
+  };
+}
 
 interface UseSubmissionMutationsParams {
   submissionsList: TeacherGradingSubmissionItem[];
@@ -44,7 +99,13 @@ export function useSubmissionMutations({
   const { mutate: globalMutate } = useSWRConfig();
   const [submittingAction, setSubmittingAction] =
     useState<SubmissionMutationAction>(null);
+  const [pendingDismissErrorIds, setPendingDismissErrorIds] = useState<string[]>(
+    []
+  );
+  const pendingDismissIdsRef = useRef<Set<string>>(new Set());
+  const dismissSeqRef = useRef<number>(0);
   const isSubmitting = submittingAction !== null;
+  const hasPendingDismissErrors = pendingDismissErrorIds.length > 0;
 
   // Đồng bộ toàn bộ cache liên quan (Detail + Overview + Sidebar Badges + Dashboard + Roster + Leaderboard + Pet Bag)
   const revalidateRelatedCaches = useCallback(async () => {
@@ -223,34 +284,127 @@ export function useSubmissionMutations({
     [submissionsList, revalidateRelatedCaches]
   );
 
-  // 5. Từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai (`PATCH /api/teacher/submissions/[id]/errors/[errorId]`)
+  // 5. Từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai với Optimistic UI 0ms
   const handleToggleDismissAiError = useCallback(
     async (
       submissionId: string,
       errorId: string,
       isDismissed: boolean
-    ): Promise<ToggleAiErrorDismissResult | null> => {
-      setSubmittingAction("dismiss_error");
+    ): Promise<OptimisticToggleErrorOutcome | null> => {
+      if (pendingDismissIdsRef.current.has(errorId)) {
+        return null;
+      }
+
+      const reqSeq = ++dismissSeqRef.current;
+      pendingDismissIdsRef.current.add(errorId);
+      setPendingDismissErrorIds(Array.from(pendingDismissIdsRef.current));
+
+      let optimisticOutcome: OptimisticToggleErrorOutcome | null = null;
+
+      // 1. Cập nhật cache SWR ngay lập tức (0ms) để card, điểm và xu thay đổi mượt mà
+      await mutateDetail(
+        (prev) => {
+          if (!prev) return prev;
+          const penalty = prev.aiPenaltyConfig ?? DEFAULT_AI_PENALTY;
+          return {
+            ...prev,
+            submissions: prev.submissions.map((sub) => {
+              if (sub.id !== submissionId) return sub;
+              const updated = recomputeSubmissionWithErrorToggle(
+                sub,
+                errorId,
+                isDismissed,
+                penalty
+              );
+              optimisticOutcome = {
+                error_id: errorId,
+                is_dismissed: isDismissed,
+                ai_score: updated.ai_score,
+                ai_suggested_coins: updated.ai_suggested_coins,
+              };
+              return updated;
+            }),
+          };
+        },
+        { revalidate: false }
+      );
+
       try {
         const result = await submissionService.toggleAiErrorDismiss(
           submissionId,
           errorId,
           isDismissed
         );
-        await mutateDetail();
+
+        const isLatest = reqSeq === dismissSeqRef.current;
+        if (isLatest) {
+          // Đồng bộ chính xác điểm/xu từ server (không cần refetch cả trang)
+          await mutateDetail(
+            (prev) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                submissions: prev.submissions.map((sub) =>
+                  sub.id === submissionId
+                    ? {
+                        ...sub,
+                        ai_score: result.ai_score,
+                        ai_suggested_coins: result.ai_suggested_coins,
+                      }
+                    : sub
+                ),
+              };
+            },
+            { revalidate: false }
+          );
+        }
+
         toast.success(
           isDismissed
-            ? "Đã bỏ qua lỗi AI và cập nhật lại điểm đề xuất!"
-            : "Đã khôi phục lỗi AI và cập nhật lại điểm đề xuất!"
+            ? "Đã bỏ qua lỗi AI và cập nhật điểm đề xuất!"
+            : "Đã khôi phục lỗi AI và cập nhật điểm đề xuất!",
+          { id: "ai-error-toggle" }
         );
-        return result;
+
+        return isLatest ? result : { ...result, superseded: true };
       } catch (err: unknown) {
+        // Rollback đúng lỗi vừa thao tác và tính lại điểm/xu an toàn
+        let rollbackOutcome: OptimisticToggleErrorOutcome | null = null;
+        await mutateDetail(
+          (prev) => {
+            if (!prev) return prev;
+            const penalty = prev.aiPenaltyConfig ?? DEFAULT_AI_PENALTY;
+            return {
+              ...prev,
+              submissions: prev.submissions.map((sub) => {
+                if (sub.id !== submissionId) return sub;
+                const reverted = recomputeSubmissionWithErrorToggle(
+                  sub,
+                  errorId,
+                  !isDismissed,
+                  penalty
+                );
+                rollbackOutcome = {
+                  error_id: errorId,
+                  is_dismissed: !isDismissed,
+                  ai_score: reverted.ai_score,
+                  ai_suggested_coins: reverted.ai_suggested_coins,
+                  rolledBack: true,
+                };
+                return reverted;
+              }),
+            };
+          },
+          { revalidate: false }
+        );
+
         toast.error(
           getErrorMessage(err, "Không thể cập nhật trạng thái lỗi AI.")
         );
-        return null;
+        return rollbackOutcome ?? (optimisticOutcome ? null : null);
       } finally {
-        setSubmittingAction(null);
+        pendingDismissIdsRef.current.delete(errorId);
+        setPendingDismissErrorIds(Array.from(pendingDismissIdsRef.current));
       }
     },
     [mutateDetail]
@@ -303,6 +457,8 @@ export function useSubmissionMutations({
   return {
     isSubmitting,
     submittingAction,
+    pendingDismissErrorIds,
+    hasPendingDismissErrors,
     handleApproveSubmission,
     handleRejectSubmission,
     handleBatchApproveValid,

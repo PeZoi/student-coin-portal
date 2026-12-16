@@ -1,14 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import {
   Sparkles,
   AlertTriangle,
-  CheckCircle2,
   FileText,
-  ShieldCheck,
-  Award,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -23,7 +19,6 @@ import { toast } from "sonner";
 import { AiGradingStatus } from "@/constants";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { SUBMISSION_MEDIA_PATHS } from "../../constants";
 import { TeacherGradingSubmissionItem } from "../../types";
 
 interface AiEvaluationSummaryProps {
@@ -59,9 +54,19 @@ export function AiEvaluationSummary({
     aiStatus === AiGradingStatus.IDLE || aiStatus === AiGradingStatus.SKIPPED;
   const canTriggerAi =
     !isApproved && !submission.is_media_purged && Boolean(onTriggerAiGrading);
-  const activeErrorsCount = submission.errors.filter(
-    (e) => !e.is_dismissed
-  ).length;
+
+  const hasBodyContent =
+    isAiRunning ||
+    isAiFailed ||
+    isAiNotRunYet ||
+    Boolean(submission.ai_raw_response?.possibly_truncated) ||
+    !submission.readable ||
+    Boolean(submission.ai_raw_response?.overall_comment) ||
+    Boolean(submission.ai_raw_response?.uncertainties?.length) ||
+    Boolean(submission.ai_raw_response?.transcribed_text) ||
+    Boolean(submission.ai_raw_response?.suggested_revision);
+
+  if (!hasBodyContent) return null;
 
   const handleCopyText = (text: string | undefined, successMsg: string) => {
     if (text) {
@@ -202,75 +207,6 @@ export function AiEvaluationSummary({
           </div>
         </div>
       )}
-
-      {/* Grid 4 Chỉ số thật từ DB: Điểm AI, Độ chính xác, Chất lượng ảnh, Xu đề xuất */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-2xs text-center space-y-0.5">
-          <div className="text-[10px] font-bold text-slate-500 flex items-center justify-center gap-1">
-            <Award className="w-3 h-3 text-indigo-600" />
-            <span>Điểm AI</span>
-          </div>
-          <div className="text-base font-black text-indigo-700 tabular-nums">
-            {submission.ai_score !== null
-              ? `${submission.ai_score.toFixed(1)}/10`
-              : "--"}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-2xs text-center space-y-0.5">
-          <div className="text-[10px] font-bold text-slate-500 flex items-center justify-center gap-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            <span>Độ chính xác</span>
-          </div>
-          <div className="text-base font-black text-emerald-700 tabular-nums">
-            {submission.correct_count !== null &&
-            submission.total_questions !== null
-              ? `${submission.correct_count}/${submission.total_questions}`
-              : aiStatus !== AiGradingStatus.COMPLETED || !submission.readable
-                ? "--"
-                : activeErrorsCount === 0
-                  ? "100%"
-                  : `${activeErrorsCount} lỗi`}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-2xs text-center space-y-0.5">
-          <div className="text-[10px] font-bold text-slate-500 flex items-center justify-center gap-1">
-            <ShieldCheck
-              className={cn(
-                "w-3 h-3",
-                submission.readable ? "text-blue-600" : "text-rose-500"
-              )}
-            />
-            <span>Ảnh</span>
-          </div>
-          <div
-            className={cn(
-              "text-sm font-black pt-0.5",
-              submission.readable ? "text-blue-700" : "text-rose-600"
-            )}
-          >
-            {submission.readable ? "Rõ nét" : "Bị mờ"}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-2xs text-center space-y-0.5">
-          <div className="text-[10px] font-bold text-slate-500 flex items-center justify-center gap-1">
-            <Image
-              src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
-              alt="Xu Heo Đất"
-              width={14}
-              height={14}
-              style={{ height: "auto" }}
-              className="w-3.5 select-none shrink-0"
-            />
-            <span>Xu đề xuất</span>
-          </div>
-          <div className="text-base font-black text-amber-700 tabular-nums">
-            +{submission.ai_suggested_coins}
-          </div>
-        </div>
-      </div>
 
       {/* Nhận xét tổng quan của AI */}
       {submission.ai_raw_response?.overall_comment && (
