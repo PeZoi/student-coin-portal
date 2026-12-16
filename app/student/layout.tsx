@@ -31,13 +31,12 @@ export default function StudentLayout({
   return (
     <div
       data-portal="student"
-      className="student-portal h-dvh w-full flex flex-col antialiased selection:bg-yellow-300 selection:text-blue-900 bg-[#1672EA] overflow-hidden"
+      className="student-portal fixed inset-0 flex flex-col antialiased selection:bg-yellow-300 selection:text-blue-900 bg-[#1672EA] overflow-hidden"
       style={{
         backgroundImage: `
           radial-gradient(ellipse 130% 70% at 50% 105%, rgba(225, 248, 255, 0.92) 0%, rgba(140, 218, 255, 0.55) 30%, rgba(55, 165, 252, 0.2) 60%, transparent 80%),
           linear-gradient(180deg, #0C5FD6 0%, #1573EB 32%, #268DFF 68%, #4DB0FF 100%)
         `,
-        backgroundAttachment: "fixed",
       }}
     >
       {/* Student Top Header / Navbar */}
