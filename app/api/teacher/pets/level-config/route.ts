@@ -3,6 +3,7 @@ import { AppRoutes } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { updateLevelConfigSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
 import { getPetLevelConfigServer } from "@/features/teacher/pet-management/services/petManagementServerService";
+import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeRequest, authorizeTeacherRequest } from "@/lib/auth/guard";
@@ -96,6 +97,9 @@ export async function PUT(req: Request) {
       );
       return apiError("Không thể lưu cấu hình tỷ lệ quy đổi Xu → EXP.");
     }
+
+    invalidateSystemSettingCache("pet_setting");
+    invalidateSystemSettingCache("__all_public_configs__");
 
     const updated = await getPetLevelConfigServer();
     revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);

@@ -18,6 +18,7 @@ interface MissionListSideProps {
   filterCounts: { pending: number; completed: number; overdue: number };
   selectedMissionId: string;
   onSelectMission: (mission: MissionItem) => void;
+  lateSubmissionGraceDays?: number;
 }
 
 export function MissionListSide({
@@ -27,6 +28,7 @@ export function MissionListSide({
   filterCounts,
   selectedMissionId,
   onSelectMission,
+  lateSubmissionGraceDays = 7,
 }: MissionListSideProps) {
   const tabs: {
     id: MissionFilter;
@@ -119,6 +121,8 @@ export function MissionListSide({
             const assignedText = formatShortDateTime(mission.assignedAt);
             const dueInfo = formatDueLabel(mission.dueAt, {
               isCompleted: mission.isCompleted,
+              isArchived: mission.isArchived,
+              lateSubmissionGraceDays,
               status: mission.status,
               studentStatus: mission.studentStatus,
             });

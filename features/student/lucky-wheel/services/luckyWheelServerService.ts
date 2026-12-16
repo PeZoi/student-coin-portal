@@ -112,7 +112,6 @@ export async function getStudentWheelInitialDataServer(
 
     let spin_cost = defaultWheelConfig.spin_cost;
     let allow_free_spin = defaultWheelConfig.allow_free_spin;
-    let daily_free_spins = defaultWheelConfig.daily_free_spins;
     let is_maintenance = false;
 
     if (settingsRes.data && settingsRes.data.value) {
@@ -120,8 +119,6 @@ export async function getStudentWheelInitialDataServer(
       if (typeof val.spin_cost === "number") spin_cost = val.spin_cost;
       if (typeof val.allow_free_spin === "boolean")
         allow_free_spin = val.allow_free_spin;
-      if (typeof val.daily_free_spins === "number")
-        daily_free_spins = val.daily_free_spins;
       if (typeof val.is_maintenance === "boolean")
         is_maintenance = val.is_maintenance;
     }
@@ -129,7 +126,6 @@ export async function getStudentWheelInitialDataServer(
     const config: WheelConfig = {
       spin_cost,
       allow_free_spin,
-      daily_free_spins,
       is_maintenance,
       prizes,
     };

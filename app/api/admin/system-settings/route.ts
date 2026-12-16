@@ -75,12 +75,47 @@ export async function PUT(req: Request) {
     >;
     const oldSections: Record<string, unknown> = {};
     const newSections: Record<string, unknown> = {};
+    const changedKeys: string[] = [];
+    const didRotateAiApiKey = parsed.data.aiGrading.apiKey.trim().length > 0;
 
     for (const key of updatedKeys) {
-      const prevVal = previousPayload[key as keyof typeof previousPayload];
-      const nextVal = updatedPayload[key as keyof typeof updatedPayload];
-      if (prevVal !== undefined) oldSections[key] = prevVal;
-      if (nextVal !== undefined) newSections[key] = nextVal;
+      const prevRaw = previousPayload.settings[key];
+      const nextRaw = updatedPayload.settings[key];
+
+      if (key === "aiGrading") {
+        const { apiKey: _prevApiKey, ...prevRest } =
+          previousPayload.settings.aiGrading;
+        const { apiKey: _nextApiKey, ...nextRest } =
+          updatedPayload.settings.aiGrading;
+        void _prevApiKey;
+        void _nextApiKey;
+
+        const prevSafe = {
+          ...prevRest,
+          hasStoredAiApiKey: previousPayload.hasStoredAiApiKey,
+        };
+        const nextSafe = {
+          ...nextRest,
+          hasStoredAiApiKey: updatedPayload.hasStoredAiApiKey,
+          ...(didRotateAiApiKey ? { apiKeyUpdated: true } : {}),
+        };
+
+        if (
+          didRotateAiApiKey ||
+          JSON.stringify(prevSafe) !== JSON.stringify(nextSafe)
+        ) {
+          oldSections[key] = prevSafe;
+          newSections[key] = nextSafe;
+          changedKeys.push(key);
+        }
+        continue;
+      }
+
+      if (JSON.stringify(prevRaw) !== JSON.stringify(nextRaw)) {
+        oldSections[key] = prevRaw;
+        newSections[key] = nextRaw;
+        changedKeys.push(key);
+      }
     }
 
     scheduleAuditLog({
@@ -88,9 +123,12 @@ export async function PUT(req: Request) {
       role: auth.session.role,
       action: "Cập nhật cài đặt hệ thống",
       entityType: "system_settings",
-      description: `Cập nhật cấu hình hệ thống (${updatedKeys.join(", ")}).`,
-      oldValues: oldSections,
-      newValues: newSections,
+      description:
+        changedKeys.length > 0
+          ? `Cập nhật cấu hình hệ thống (${changedKeys.join(", ")}).`
+          : "Lưu lại cài đặt hệ thống (không có thay đổi giá trị).",
+      oldValues: changedKeys.length > 0 ? oldSections : null,
+      newValues: changedKeys.length > 0 ? newSections : null,
       req,
     });
 

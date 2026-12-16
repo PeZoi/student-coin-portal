@@ -18,6 +18,7 @@ interface MissionListMobileProps {
   filterCounts: { pending: number; completed: number; overdue: number };
   selectedMissionId?: string;
   onSelectMission: (mission: MissionItem) => void;
+  lateSubmissionGraceDays?: number;
 }
 
 export function MissionListMobile({
@@ -27,6 +28,7 @@ export function MissionListMobile({
   filterCounts,
   selectedMissionId,
   onSelectMission,
+  lateSubmissionGraceDays = 7,
 }: MissionListMobileProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showBottomFade, setShowBottomFade] = useState(true);
@@ -149,6 +151,8 @@ export function MissionListMobile({
 
               const dueInfo = formatDueLabel(mission.dueAt, {
                 isCompleted: mission.isCompleted,
+                isArchived: mission.isArchived,
+                lateSubmissionGraceDays,
                 status: mission.status,
                 studentStatus: mission.studentStatus,
               });

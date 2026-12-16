@@ -26,8 +26,7 @@ export interface WheelSlotItem {
 
 export interface WheelGeneralSettings {
   spin_cost: number; // Phí mỗi lượt quay (ví dụ: 20 xu)
-  allow_free_spin: boolean; // Bật/tắt lượt quay miễn phí hàng ngày
-  daily_free_spins: number; // Số lượt miễn phí mỗi ngày (ví dụ: 1)
+  allow_free_spin: boolean; // Cho phép dùng lượt quay miễn phí khi học sinh có sẵn
   is_maintenance: boolean; // Tạm dừng bảo trì vòng quay
 }
 

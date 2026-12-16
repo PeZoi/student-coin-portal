@@ -11,10 +11,14 @@ import { calculateLockRemainingText } from "@/features/teacher/student-managemen
 import { useMinuteTicker } from "./useMinuteTicker";
 import { normalizeText } from "@/lib/utils";
 import { parseDateTime } from "@/lib/date";
-import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
+import {
+  DEFAULT_AUTH_SECURITY_CONFIG,
+  TABLE_PAGINATION_DEFAULTS,
+} from "@/constants/system";
 
 interface UseStudentFiltersProps {
   studentsList: StudentItem[];
+  maxFailedAttempts?: number;
   onFilterChange?: () => void;
 }
 
@@ -23,6 +27,7 @@ interface UseStudentFiltersProps {
  */
 export function useStudentFilters({
   studentsList,
+  maxFailedAttempts = DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts,
   onFilterChange,
 }: UseStudentFiltersProps) {
   const [statusFilter, setStatusFilterState] =
@@ -99,7 +104,8 @@ export function useStudentFilters({
           inactive++;
         }
         const isLocked =
-          Boolean(st.locked_until) || (st.failed_login_attempts ?? 0) >= 5;
+          Boolean(st.locked_until) ||
+          (st.failed_login_attempts ?? 0) >= maxFailedAttempts;
         if (isLocked) {
           locked++;
         }
@@ -115,7 +121,7 @@ export function useStudentFilters({
       deletedStudents: deleted,
       totalCoins: coins,
     };
-  }, [studentsList]);
+  }, [studentsList, maxFailedAttempts]);
 
   // 2. Lọc và Sắp xếp danh sách học sinh
   const filteredStudents = useMemo(() => {
@@ -133,7 +139,7 @@ export function useStudentFilters({
         if (statusFilter === "locked") {
           const isLocked =
             Boolean(item.locked_until) ||
-            (item.failed_login_attempts ?? 0) >= 5;
+            (item.failed_login_attempts ?? 0) >= maxFailedAttempts;
           if (!isLocked) return false;
         }
       }
@@ -222,6 +228,7 @@ export function useStudentFilters({
     sortField,
     sortDirection,
     currentMinute,
+    maxFailedAttempts,
   ]);
 
   // 3. Phân trang dữ liệu

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
+import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   MissionSubmissionDetailPayload,
   MissionSubmissionSummary,
@@ -18,6 +19,7 @@ export interface UseManageSubmissionsParams {
   initialDetail?: MissionSubmissionDetailPayload | null;
   initialClassId?: string;
   unauthorizedRequestedClassId?: string | null;
+  lateSubmissionGraceDays?: number;
   initialMissionId?: string;
   initialStudentId?: string;
   initialViewMode?: MissionDetailViewMode;
@@ -36,6 +38,7 @@ export function useManageSubmissions({
   initialDetail,
   initialClassId,
   unauthorizedRequestedClassId = null,
+  lateSubmissionGraceDays = SUBMISSION_GRADING_CONFIG.OVERVIEW_EXPIRED_WINDOW_DAYS,
   initialMissionId,
   initialStudentId,
   initialViewMode,
@@ -103,6 +106,7 @@ export function useManageSubmissions({
 
   return {
     workspaceClassId,
+    lateSubmissionGraceDays,
     isUnauthorizedClassModalOpen,
     handleDismissUnauthorizedClassModal,
     isGradingFullscreen,

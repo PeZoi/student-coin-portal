@@ -6,6 +6,7 @@ import { ReportConfigSkeleton } from "@/features/teacher/report-config/component
 import { ReportConfigView } from "@/features/teacher/report-config/components/ReportConfigView";
 import { getReportConfigsServer } from "@/features/teacher/report-config/services/reportConfigServerService";
 import { requireAuth } from "@/lib/auth/guard";
+import { getReportEmailSettingConfig } from "@/lib/system/serverConfig";
 
 export const metadata: Metadata = {
   title: "Cấu Hình Báo Cáo | Góc Giáo Viên",
@@ -15,9 +16,10 @@ export const metadata: Metadata = {
 
 async function ReportConfigDataContainer() {
   const session = await requireAuth([UserRole.ADMIN, UserRole.SUPER_TEACHER]);
-  const [assignedClasses, initialRules] = await Promise.all([
+  const [assignedClasses, initialRules, reportEmailConfig] = await Promise.all([
     getMyAssignedClassesServer(session),
     getReportConfigsServer(session),
+    getReportEmailSettingConfig(),
   ]);
 
   const initialClasses = assignedClasses.map((c) => ({
@@ -26,10 +28,19 @@ async function ReportConfigDataContainer() {
     student_count: c.student_count ?? 0,
   }));
 
+  const emailPreviewMeta = {
+    brandName: reportEmailConfig.brand_name,
+    subjectTemplates: {
+      submissions: reportEmailConfig.templates.submissions.subject_template,
+      rewards: reportEmailConfig.templates.rewards.subject_template,
+    },
+  };
+
   return (
     <ReportConfigView
       initialClasses={initialClasses}
       initialRules={initialRules}
+      emailPreviewMeta={emailPreviewMeta}
     />
   );
 }

@@ -2,7 +2,11 @@
 
 import { createContext, ReactNode, useContext } from "react";
 import { useReportConfig } from "../hooks/useReportConfig";
-import { ReportClassOption, ReportRecipientRule } from "../types";
+import {
+  ReportClassOption,
+  ReportEmailPreviewMeta,
+  ReportRecipientRule,
+} from "../types";
 
 export type ReportConfigContextType = ReturnType<typeof useReportConfig>;
 
@@ -12,14 +16,16 @@ interface ReportConfigProviderProps {
   children: ReactNode;
   initialClasses: ReportClassOption[];
   initialRules: ReportRecipientRule[];
+  emailPreviewMeta?: ReportEmailPreviewMeta;
 }
 
 export function ReportConfigProvider({
   children,
   initialClasses,
   initialRules,
+  emailPreviewMeta,
 }: ReportConfigProviderProps) {
-  const value = useReportConfig(initialClasses, initialRules);
+  const value = useReportConfig(initialClasses, initialRules, emailPreviewMeta);
 
   return (
     <ReportConfigContext.Provider value={value}>

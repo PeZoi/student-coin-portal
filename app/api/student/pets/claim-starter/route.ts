@@ -1,15 +1,24 @@
 import { revalidatePath } from "next/cache";
-import { AppRoutes } from "@/constants";
+import { AppRoutes, HttpStatus } from "@/constants";
 import { mapPetRpcError } from "@/features/student/pets/schemas/studentPetSchemas";
 import { StarterGachaResult } from "@/features/student/pets/types";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { authorizeStudentRequest } from "@/lib/auth/guard";
 import { supabase } from "@/lib/supabase/db";
+import { getPetSettingConfig } from "@/lib/system/serverConfig";
 
 export async function POST(req: Request) {
   try {
     const auth = await authorizeStudentRequest(req);
     if (!auth.success) return auth.response;
+
+    const petSetting = await getPetSettingConfig();
+    if (!petSetting.enable_starter_pet_gacha) {
+      return apiError(
+        "Tính năng tặng thú cưng khởi đầu hiện đang tạm tắt.",
+        HttpStatus.FORBIDDEN
+      );
+    }
 
     const { data, error } = await supabase.rpc("claim_starter_pet_gacha", {
       p_student_id: auth.session.userId,

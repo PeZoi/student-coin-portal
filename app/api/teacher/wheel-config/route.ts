@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
+import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus, WHEEL_CONSTANTS } from "@/constants";
 import { getInitialWheelConfigServer } from "@/features/teacher/wheel-management/services/wheelServerService";
@@ -152,7 +153,7 @@ export async function POST(req: Request) {
 
 /**
  * PUT /api/teacher/wheel-config
- * Lưu thiết lập kinh tế vòng quay (spin_cost, allow_free_spin, daily_free_spins, is_maintenance)
+ * Lưu thiết lập kinh tế vòng quay (spin_cost, allow_free_spin, is_maintenance)
  */
 export async function PUT(req: Request) {
   try {
@@ -202,6 +203,9 @@ export async function PUT(req: Request) {
       console.error("Lỗi khi lưu cấu hình kinh tế vòng quay:", error.message);
       return apiError(`Lỗi lưu thiết lập kinh tế: ${error.message}`);
     }
+
+    invalidateSystemSettingCache(WHEEL_CONSTANTS.SYSTEM_SETTING_KEY);
+    invalidateSystemSettingCache("__all_public_configs__");
 
     scheduleAuditLog({
       userId: auth.session.userId,

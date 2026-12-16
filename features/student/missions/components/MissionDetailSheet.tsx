@@ -46,7 +46,7 @@ function MissionDetailSheetModal({
   isExiting,
   onRequestClose,
 }: MissionDetailSheetModalProps) {
-  const { maxUploadFileSizeMb, maxUploadImages, mutate } =
+  const { maxUploadFileSizeMb, maxUploadImages, lateSubmissionGraceDays, mutate } =
     useStudentMissionsContext();
 
   const {
@@ -91,6 +91,8 @@ function MissionDetailSheetModal({
 
   const dueInfo = formatDueLabel(mission.dueAt, {
     isCompleted: mission.isCompleted,
+    isArchived: mission.isArchived,
+    lateSubmissionGraceDays,
     status: mission.status,
     studentStatus: mission.studentStatus,
   });

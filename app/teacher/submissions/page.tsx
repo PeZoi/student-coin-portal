@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { requireTeacher } from "@/lib/auth/guard";
+import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import { ManageSubmissionsView } from "@/features/teacher/submission-management/components/ManageSubmissionsView";
 import { SubmissionsSkeleton } from "@/features/teacher/submission-management/components/SubmissionsSkeleton";
 import {
@@ -45,10 +46,10 @@ async function SubmissionsDataContainer({
     );
   }
 
-  const initialMissionsOverview = await getSubmissionMissionsOverviewServer(
-    session,
-    activeClassId
-  );
+  const [initialMissionsOverview, retentionConfig] = await Promise.all([
+    getSubmissionMissionsOverviewServer(session, activeClassId),
+    getDataRetentionConfig(),
+  ]);
 
   return (
     <ManageSubmissionsView
@@ -56,6 +57,7 @@ async function SubmissionsDataContainer({
       initialMissionsOverview={initialMissionsOverview}
       initialClassId={activeClassId}
       unauthorizedRequestedClassId={unauthorizedRequestedClassId}
+      lateSubmissionGraceDays={retentionConfig.late_submission_grace_days}
     />
   );
 }

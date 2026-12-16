@@ -5,7 +5,11 @@ import {
   ReportConfigProvider,
   useReportConfigContext,
 } from "../contexts/ReportConfigContext";
-import { ReportClassOption, ReportRecipientRule } from "../types";
+import {
+  ReportClassOption,
+  ReportEmailPreviewMeta,
+  ReportRecipientRule,
+} from "../types";
 import { DeleteReportRuleModal } from "./DeleteReportRuleModal";
 import { ReportConfigKpiCards } from "./ReportConfigKpiCards";
 import { ReportConfigTable } from "./ReportConfigTable";
@@ -15,16 +19,19 @@ import { ReportTestPreviewModal } from "./ReportTestPreviewModal";
 interface ReportConfigViewProps {
   initialClasses: ReportClassOption[];
   initialRules: ReportRecipientRule[];
+  emailPreviewMeta?: ReportEmailPreviewMeta;
 }
 
 export function ReportConfigView({
   initialClasses,
   initialRules,
+  emailPreviewMeta,
 }: ReportConfigViewProps) {
   return (
     <ReportConfigProvider
       initialClasses={initialClasses}
       initialRules={initialRules}
+      emailPreviewMeta={emailPreviewMeta}
     >
       <ReportConfigContent />
     </ReportConfigProvider>

@@ -65,7 +65,6 @@ export function useWheelSlotsState({
     return (
       settings.spin_cost !== savedSettings.spin_cost ||
       settings.allow_free_spin !== savedSettings.allow_free_spin ||
-      settings.daily_free_spins !== savedSettings.daily_free_spins ||
       settings.is_maintenance !== savedSettings.is_maintenance
     );
   }, [settings, savedSettings]);

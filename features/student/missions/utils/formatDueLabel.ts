@@ -73,6 +73,8 @@ export function formatDueLabel(
   dueAt: string | Date,
   options?: {
     isCompleted?: boolean;
+    isArchived?: boolean;
+    lateSubmissionGraceDays?: number;
     status?: string;
     studentStatus?: string;
     now?: Date | string | number;
@@ -80,6 +82,8 @@ export function formatDueLabel(
 ): DueLabelResult {
   const {
     isCompleted = false,
+    isArchived = false,
+    lateSubmissionGraceDays = 7,
     status = "pending",
     studentStatus,
     now,
@@ -125,8 +129,8 @@ export function formatDueLabel(
 
   if (isOverdueStatus || isPastDueTime) {
     const diffDays = differenceInCalendarDays(vnNowDate, vnDueDate);
-    // Hết hạn quá 7 ngày: Đã chuyển sang Lưu trữ và ĐÓNG NHẬN BÀI
-    if (diffDays > 7) {
+    // Hết hạn quá thời gian nộp bù cấu hình: Đã chuyển sang Lưu trữ và ĐÓNG NHẬN BÀI
+    if (isArchived || diffDays > lateSubmissionGraceDays) {
       return {
         text: "Đã lưu trữ (Đóng nhận bài)",
         urgency: "archived",

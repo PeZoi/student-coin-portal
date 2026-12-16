@@ -80,6 +80,10 @@ const RPC_ERROR_MAP: Record<
     message: "Bé đã nhận thú cưng khởi đầu rồi!",
     status: HttpStatus.CONFLICT,
   },
+  STARTER_PET_GACHA_DISABLED: {
+    message: "Tính năng tặng thú cưng khởi đầu hiện đang tạm tắt.",
+    status: HttpStatus.FORBIDDEN,
+  },
   NO_ACTIVE_PET_AVAILABLE: {
     message: "Hiện chưa có thú cưng mở bán để tặng.",
     status: HttpStatus.BAD_REQUEST,

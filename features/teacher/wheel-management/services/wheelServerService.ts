@@ -188,10 +188,6 @@ export async function getInitialWheelConfigServer(
           typeof val.allow_free_spin === "boolean"
             ? val.allow_free_spin
             : DEFAULT_WHEEL_SETTINGS.allow_free_spin,
-        daily_free_spins:
-          typeof val.daily_free_spins === "number"
-            ? val.daily_free_spins
-            : DEFAULT_WHEEL_SETTINGS.daily_free_spins,
         is_maintenance:
           typeof val.is_maintenance === "boolean"
             ? val.is_maintenance

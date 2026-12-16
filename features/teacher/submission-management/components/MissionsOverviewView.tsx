@@ -10,7 +10,6 @@ import {
   X,
 } from "lucide-react";
 import { cn, normalizeText } from "@/lib/utils";
-import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { MissionOverviewCard } from "./MissionOverviewCard";
 import { SubmissionKpiCard } from "./shared/SubmissionKpiCard";
@@ -26,6 +25,7 @@ type OverviewTimeFilter = "all" | "active";
 export function MissionsOverviewView() {
   const {
     missionsOverview,
+    lateSubmissionGraceDays,
     totalMissionsCount,
     totalPendingAllMissions,
     totalApprovedAllMissions,
@@ -78,7 +78,7 @@ export function MissionsOverviewView() {
           </h1>
           <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
             Hiển thị các bài tập đang mở và bài quá hạn trong{" "}
-            {SUBMISSION_GRADING_CONFIG.OVERVIEW_EXPIRED_WINDOW_DAYS} ngày gần
+            {lateSubmissionGraceDays} ngày gần
             nhất để đối chiếu AI &amp; duyệt thưởng xu Heo Đất.
           </p>
         </div>
@@ -189,7 +189,7 @@ export function MissionsOverviewView() {
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
             Lớp học đang chọn hiện chưa có bài tập còn hạn hoặc quá hạn trong{" "}
-            {SUBMISSION_GRADING_CONFIG.OVERVIEW_EXPIRED_WINDOW_DAYS} ngày gần
+            {lateSubmissionGraceDays} ngày gần
             nhất.
           </p>
         </div>

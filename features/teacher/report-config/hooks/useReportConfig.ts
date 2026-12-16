@@ -6,6 +6,7 @@ import { DEFAULT_REPORT_RULE_FORM } from "../constants";
 import { reportConfigService } from "../services/reportConfigService";
 import {
   ReportClassOption,
+  ReportEmailPreviewMeta,
   ReportRecipientRule,
   ReportRuleFormState,
   ReportRuleSubmitData,
@@ -18,7 +19,8 @@ import { useReportConfigFilters } from "./useReportConfigFilters";
  */
 export function useReportConfig(
   initialClasses: ReportClassOption[],
-  initialRules?: ReportRecipientRule[]
+  initialRules?: ReportRecipientRule[],
+  emailPreviewMeta?: ReportEmailPreviewMeta
 ) {
   const data = useReportConfigData(initialClasses, initialRules);
   const filters = useReportConfigFilters(data.rules);
@@ -147,6 +149,7 @@ export function useReportConfig(
   return {
     ...data,
     ...filters,
+    emailPreviewMeta,
     isFormOpen,
     editingRuleId,
     initialFormState,

@@ -111,8 +111,7 @@ export const WHEEL_PRIZE_TYPES_LIST: WheelPrizeTypeConfig[] = Object.values(
  */
 export const DEFAULT_WHEEL_SETTINGS: WheelGeneralSettings = {
   spin_cost: WHEEL_CONSTANTS.DEFAULT_SPIN_COST,
-  allow_free_spin: false,
-  daily_free_spins: 1,
+  allow_free_spin: true,
   is_maintenance: false,
 };
 

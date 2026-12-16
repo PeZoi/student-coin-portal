@@ -45,7 +45,8 @@ export function normalizeExchangeConfig(
 
   const min_exchange_coins =
     typeof rawConfig?.min_exchange_coins === "number" &&
-    rawConfig.min_exchange_coins > 0
+    Number.isFinite(rawConfig.min_exchange_coins) &&
+    rawConfig.min_exchange_coins >= 0
       ? Math.trunc(rawConfig.min_exchange_coins)
       : step_coins;
 
@@ -125,8 +126,8 @@ export function calculateFirstValidCashCoins(
   config: ExchangeSettingConfig
 ): number {
   const step = Math.max(1, config.step_coins);
-  const min = Math.max(1, config.min_exchange_coins);
-  return Math.ceil(min / step) * step;
+  const min = Math.max(0, config.min_exchange_coins);
+  return Math.max(step, Math.ceil(min / step) * step);
 }
 
 /**

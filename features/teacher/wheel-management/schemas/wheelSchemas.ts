@@ -81,15 +81,6 @@ export const wheelGeneralSettingsSchema = z.object({
     .int("Phí quay phải là số nguyên")
     .min(0, "Phí mỗi lượt quay không hợp lệ (phải >= 0)."),
   allow_free_spin: z.boolean(),
-  daily_free_spins: z
-    .number()
-    .int()
-    .min(1, "Số lượt miễn phí tối thiểu là 1")
-    .max(
-      WHEEL_CONSTANTS.MAX_DAILY_FREE_SPINS,
-      `Số lượt miễn phí tối đa là ${WHEEL_CONSTANTS.MAX_DAILY_FREE_SPINS}`
-    )
-    .default(1),
   is_maintenance: z.boolean().default(false),
 });
 

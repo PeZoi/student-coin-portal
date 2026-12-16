@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { KeyRound, ShieldAlert } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
+import { DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants/system";
 import { StudentItem } from "@/features/teacher/student-management/types";
 import { useOptionalManageStudentsContext } from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 import { useOptionalStudentRosterContext } from "@/features/teacher/student-roster/contexts/StudentRosterContext";
@@ -26,6 +27,10 @@ export function ResetStudentPinModal() {
   const isSubmitting = manageCtx
     ? manageCtx.isSubmitting
     : (rosterCtx?.isResetPinSubmitting ?? false);
+  const maxFailedAttempts =
+    manageCtx?.maxFailedAttempts ??
+    rosterCtx?.maxFailedAttempts ??
+    DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts;
 
   if (!isOpen || !studentItem || !onSubmit) return null;
 
@@ -33,6 +38,7 @@ export function ResetStudentPinModal() {
     <ResetStudentPinDialogContent
       key={studentItem.id}
       studentItem={studentItem}
+      maxFailedAttempts={maxFailedAttempts}
       onClose={onClose}
       onSubmit={onSubmit}
       isSubmitting={isSubmitting}
@@ -42,6 +48,7 @@ export function ResetStudentPinModal() {
 
 interface ResetStudentPinDialogContentProps {
   studentItem: StudentItem;
+  maxFailedAttempts: number;
   onClose: () => void;
   onSubmit: (
     studentId: string,
@@ -52,6 +59,7 @@ interface ResetStudentPinDialogContentProps {
 
 function ResetStudentPinDialogContent({
   studentItem,
+  maxFailedAttempts,
   onClose,
   onSubmit,
   isSubmitting,
@@ -63,7 +71,7 @@ function ResetStudentPinDialogContent({
     Boolean(
       (studentItem.locked_until &&
         new Date(studentItem.locked_until).getTime() > Date.now()) ||
-        studentItem.failed_login_attempts >= 5
+        studentItem.failed_login_attempts >= maxFailedAttempts
     )
   );
 
@@ -116,7 +124,7 @@ function ResetStudentPinDialogContent({
               <div>
                 <span className="font-bold">Tài khoản này đang bị khóa tạm thời</span>
                 <p className="mt-0.5 text-rose-600">
-                  Do nhập sai mã PIN quá 5 lần. Thao tác đặt lại mã PIN sẽ tự động mở khóa tài khoản ngay lập tức cho học sinh!
+                  Do nhập sai mã PIN quá {maxFailedAttempts} lần. Thao tác đặt lại mã PIN sẽ tự động mở khóa tài khoản ngay lập tức cho học sinh!
                 </p>
               </div>
             </div>

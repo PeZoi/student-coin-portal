@@ -42,7 +42,6 @@ export interface WheelWinner {
 export interface WheelConfig {
   spin_cost: number;
   allow_free_spin: boolean;
-  daily_free_spins: number;
   is_maintenance?: boolean;
   prizes: WheelPrize[];
 }

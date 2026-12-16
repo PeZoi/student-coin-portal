@@ -21,7 +21,7 @@ export const WHEEL_CONSTANTS = {
   TARGET_TOTAL_WEIGHT: 100, // Tổng trọng số chuẩn 100%
   MIN_SLOT_WEIGHT: 1, // Trọng số tối thiểu của 1 ô
   MAX_SLOT_WEIGHT: 50, // Trọng số tối đa trên thanh trượt của 1 ô
-  MAX_DAILY_FREE_SPINS: 10, // Số lượt quay miễn phí tối đa/ngày
+  MAX_REWARD_FREE_SPINS: 10, // Số lượt quay miễn phí tặng kèm tối đa cho 1 ô thưởng
   RECENT_WINNERS_LIMIT: 20, // Số lượng lịch sử lượt quay gần nhất tải cho học sinh
   SYSTEM_SETTING_KEY: "wheel_setting", // Key lưu trong bảng system_settings
 } as const;

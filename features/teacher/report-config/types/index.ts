@@ -61,3 +61,8 @@ export interface ReportConfigKpiSummary {
   totalClassesCount: number;
   nextScheduleLabel: string;
 }
+
+export interface ReportEmailPreviewMeta {
+  brandName: string;
+  subjectTemplates: Record<ReportContentSection, string>;
+}

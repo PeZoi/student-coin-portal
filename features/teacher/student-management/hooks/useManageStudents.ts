@@ -71,6 +71,7 @@ export function useManageStudents(
   // 4. Micro-hook: Bộ lọc, Tìm kiếm, Sắp xếp và KPIs
   const filters = useStudentFilters({
     studentsList,
+    maxFailedAttempts,
     onFilterChange: selection.handleClearSelection,
   });
 

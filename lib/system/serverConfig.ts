@@ -5,6 +5,7 @@ import {
   AuthSecurityConfig,
   ExchangeSettingConfig,
   MaintenanceSettingConfig,
+  PetSettingConfig,
   ReportEmailSettingConfig,
   ReportEmailTemplateStoredConfig,
   SystemPublicConfigs,
@@ -20,6 +21,7 @@ import {
   DEFAULT_CACHE_TTL_MS,
   DEFAULT_MAINTENANCE_SETTING_CONFIG,
 } from "@/constants/system";
+import { DEFAULT_PET_SETTING } from "@/constants/pets";
 import {
   ALL_MISSION_SUBMISSION_TYPES,
   MissionSubmissionTypeValue,
@@ -265,6 +267,31 @@ export async function getMaintenanceSettingConfig(): Promise<MaintenanceSettingC
     );
 
   return normalizeMaintenanceConfig(rawConfig);
+}
+
+/**
+ * Lấy cấu hình hệ thống thú cưng (`pet_setting`) có Server In-Memory Cache
+ */
+export async function getPetSettingConfig(): Promise<PetSettingConfig> {
+  const rawConfig =
+    await getSystemSetting<Partial<PetSettingConfig>>("pet_setting");
+
+  if (!rawConfig) {
+    return { ...DEFAULT_PET_SETTING };
+  }
+
+  return {
+    coin_to_exp_ratio:
+      typeof rawConfig.coin_to_exp_ratio === "number" &&
+      Number.isFinite(rawConfig.coin_to_exp_ratio) &&
+      rawConfig.coin_to_exp_ratio >= 0
+        ? rawConfig.coin_to_exp_ratio
+        : DEFAULT_PET_SETTING.coin_to_exp_ratio,
+    enable_starter_pet_gacha:
+      typeof rawConfig.enable_starter_pet_gacha === "boolean"
+        ? rawConfig.enable_starter_pet_gacha
+        : DEFAULT_PET_SETTING.enable_starter_pet_gacha,
+  };
 }
 
 /**

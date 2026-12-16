@@ -7,6 +7,8 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@/components/ui/modal";
+import { DEFAULT_REPORT_EMAIL_SETTINGS } from "@/features/admin/system-settings/constants";
+import { formatDate } from "@/lib/date";
 import {
   describeReportSchedule,
   REPORT_CONTENT_SECTIONS,
@@ -17,6 +19,7 @@ export function ReportTestPreviewModal() {
   const {
     testingRule,
     classMap,
+    emailPreviewMeta,
     isSendingTest,
     handleCloseTest,
     handleSendTestEmail,
@@ -32,6 +35,18 @@ export function ReportTestPreviewModal() {
     (sum, c) => sum + c.student_count,
     0
   );
+
+  const brandName =
+    emailPreviewMeta?.brandName?.trim() ||
+    DEFAULT_REPORT_EMAIL_SETTINGS.brandName;
+  const subjectTemplate =
+    emailPreviewMeta?.subjectTemplates?.[testingRule.section] ||
+    DEFAULT_REPORT_EMAIL_SETTINGS.templates[testingRule.section].subjectTemplate;
+  const previewSubject = subjectTemplate
+    .replace(/\{\{\s*brandName\s*\}\}/g, brandName)
+    .replace(/\{\{\s*reportName\s*\}\}/g, `[TEST] ${testingRule.reportName}`)
+    .replace(/\{\{\s*date\s*\}\}/g, formatDate(new Date(), "dd/MM/yyyy"))
+    .replace(/\{\{\s*classCount\s*\}\}/g, String(selectedClasses.length));
 
   return (
     <Modal
@@ -65,9 +80,7 @@ export function ReportTestPreviewModal() {
             </div>
             <div>
               <span className="text-slate-400">Tiêu đề:</span>{" "}
-              <strong className="text-[#0F172A]">
-                [Spark The Present] {testingRule.reportName} ({selectedClasses.length} lớp)
-              </strong>
+              <strong className="text-[#0F172A]">{previewSubject}</strong>
             </div>
             <div>
               <span className="text-slate-400">Lịch dự kiến:</span>{" "}

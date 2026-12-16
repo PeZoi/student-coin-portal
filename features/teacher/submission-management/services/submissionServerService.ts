@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { supabase } from "@/lib/supabase/db";
 import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
-import { getAiSystemSettingConfig } from "@/lib/system/serverConfig";
+import {
+  getAiSystemSettingConfig,
+  getDataRetentionConfig,
+} from "@/lib/system/serverConfig";
 import { logServerError } from "@/lib/utils";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
 import {
@@ -281,7 +284,10 @@ export async function getSubmissionMissionsOverviewServer(
       return [];
     }
 
-    const scope = await resolveAuthorizedClassIds(session, requestedClassId);
+    const [scope, retentionConfig] = await Promise.all([
+      resolveAuthorizedClassIds(session, requestedClassId),
+      getDataRetentionConfig(),
+    ]);
     if (!scope.authorized) {
       return [];
     }
@@ -294,8 +300,7 @@ export async function getSubmissionMissionsOverviewServer(
       "get_submission_missions_overview",
       {
         p_class_ids: scope.targetClassIds ?? undefined,
-        p_expired_window_days:
-          SUBMISSION_GRADING_CONFIG.OVERVIEW_EXPIRED_WINDOW_DAYS,
+        p_expired_window_days: retentionConfig.late_submission_grace_days,
       }
     );
 

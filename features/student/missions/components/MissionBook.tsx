@@ -35,6 +35,7 @@ export function MissionBook() {
     activeMission,
     filteredMissions,
     filterCounts,
+    lateSubmissionGraceDays,
     isDetailSheetOpen,
     handleCloseDetailSheet,
     handleSelectMission,
@@ -67,6 +68,7 @@ export function MissionBook() {
               filterCounts={filterCounts}
               selectedMissionId={selectedMissionId}
               onSelectMission={handleSelectMission}
+              lateSubmissionGraceDays={lateSubmissionGraceDays}
             />
           </div>
 
@@ -87,6 +89,7 @@ export function MissionBook() {
             filterCounts={filterCounts}
             selectedMissionId={selectedMissionId}
             onSelectMission={handleSelectMission}
+            lateSubmissionGraceDays={lateSubmissionGraceDays}
           />
         </div>
       ) : (
@@ -109,6 +112,7 @@ export function MissionBook() {
               filterCounts={filterCounts}
               selectedMissionId={selectedMissionId}
               onSelectMission={handleSelectMission}
+              lateSubmissionGraceDays={lateSubmissionGraceDays}
             />
           </div>
         </div>

@@ -11,6 +11,7 @@ import {
 	TrendingUp,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
+import { DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants/system";
 import { StudentMonthlyLeaderboardSummary } from "@/features/teacher/leaderboard/types";
 
 /**
@@ -145,6 +146,7 @@ export function StudentStatusBadge({
 interface StudentPinBadgeProps {
 	failedAttempts: number;
 	lockedUntil: string | null;
+	maxFailedAttempts?: number;
 }
 
 /**
@@ -153,8 +155,9 @@ interface StudentPinBadgeProps {
 export function StudentPinBadge({
 	failedAttempts,
 	lockedUntil,
+	maxFailedAttempts = DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts,
 }: StudentPinBadgeProps) {
-	const isLocked = Boolean(lockedUntil) || failedAttempts >= 5;
+	const isLocked = Boolean(lockedUntil) || failedAttempts >= maxFailedAttempts;
 
 	if (isLocked) {
 		return (
@@ -169,7 +172,9 @@ export function StudentPinBadge({
 		return (
 			<span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap'>
 				<ShieldAlert className='w-3.5 h-3.5 text-amber-600 shrink-0' />
-				<span>Sai {failedAttempts}/5 lần</span>
+				<span>
+					Sai {failedAttempts}/{maxFailedAttempts} lần
+				</span>
 			</span>
 		);
 	}

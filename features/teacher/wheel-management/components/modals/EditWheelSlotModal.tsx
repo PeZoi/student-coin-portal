@@ -231,7 +231,7 @@ function EditWheelSlotForm({
 						<input
 							type='number'
 							min='1'
-							max={WHEEL_CONSTANTS.MAX_DAILY_FREE_SPINS}
+							max={WHEEL_CONSTANTS.MAX_REWARD_FREE_SPINS}
 							required
 							value={rewardFreeSpins}
 							onChange={(e) =>
