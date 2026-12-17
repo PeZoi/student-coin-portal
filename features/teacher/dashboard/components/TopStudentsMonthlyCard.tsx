@@ -3,12 +3,20 @@
 import Link from "next/link";
 import Image from "next/image";
 import { AppRoutes } from "@/constants/routes";
+import { cn } from "@/lib/utils";
 import { ChevronRight, CheckCircle, Award } from "lucide-react";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
 import { DASHBOARD_ASSETS, DASHBOARD_LIMITS } from "../constants";
 
+function getRankBadgeClass(rank: number): string {
+  if (rank === 1) return "bg-amber-100 text-amber-800 border-amber-300 shadow-2xs";
+  if (rank === 2) return "bg-slate-100 text-slate-700 border-slate-300";
+  if (rank === 3) return "bg-orange-100 text-orange-800 border-orange-300";
+  return "bg-slate-100 text-slate-500 border-slate-200";
+}
+
 export function TopStudentsMonthlyCard() {
-  const { topStudents } = useTeacherDashboardContext();
+  const { topStudents, period } = useTeacherDashboardContext();
 
   return (
     <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs flex flex-col justify-between">
@@ -21,7 +29,7 @@ export function TopStudentsMonthlyCard() {
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-[#0F172A] font-heading">
-                Top {DASHBOARD_LIMITS.TOP_STUDENTS} nhận xu tháng này
+                Top {DASHBOARD_LIMITS.TOP_STUDENTS} tháng {period.month}/{period.year}
               </h2>
               <p className="text-[11px] text-slate-500">
                 Học sinh nhận nhiều xu nhất
@@ -50,22 +58,17 @@ export function TopStudentsMonthlyCard() {
           </div>
         ) : (
           <div className="space-y-2">
-            {topStudents.slice(0, DASHBOARD_LIMITS.TOP_STUDENTS).map((st) => (
+            {topStudents.map((st) => (
               <div
                 key={st.student_id}
                 className="p-2.5 rounded-xl border border-slate-100/90 bg-slate-50/50 hover:bg-white hover:border-slate-200 transition-all flex items-center justify-between gap-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
-                    className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center font-heading font-black text-xs border ${
-                      st.rank === 1
-                        ? "bg-amber-100 text-amber-800 border-amber-300 shadow-2xs"
-                        : st.rank === 2
-                          ? "bg-slate-100 text-slate-700 border-slate-300"
-                          : st.rank === 3
-                            ? "bg-orange-100 text-orange-800 border-orange-300"
-                            : "bg-slate-100 text-slate-500 border-slate-200"
-                    }`}
+                    className={cn(
+                      "w-6 h-6 rounded-full shrink-0 flex items-center justify-center font-heading font-black text-xs border",
+                      getRankBadgeClass(st.rank)
+                    )}
                   >
                     <span>{st.rank}</span>
                   </div>

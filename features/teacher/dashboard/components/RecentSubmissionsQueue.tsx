@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { AppRoutes } from "@/constants/routes";
 import { formatDate } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import {
   FileCheck2,
   ChevronRight,
@@ -12,12 +13,14 @@ import {
   CheckCircle2,
   AlertTriangle,
   Image as ImageIcon,
+  ImageOff,
   Check,
   X,
   Phone,
   Eye,
   ArrowRight,
 } from "lucide-react";
+import { DASHBOARD_ASSETS, DASHBOARD_DATE_FORMAT } from "../constants";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
 
 export function RecentSubmissionsQueue() {
@@ -28,12 +31,12 @@ export function RecentSubmissionsQueue() {
     <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
       <div>
         {/* Header khối */}
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold border border-amber-200/80 shrink-0">
               <FileCheck2 className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-extrabold text-[#0F172A] font-heading">
                 Bài tập nộp gần nhất cần duyệt
               </h2>
@@ -68,7 +71,12 @@ export function RecentSubmissionsQueue() {
             {submissions.map((sub) => (
               <div
                 key={sub.id}
-                className="p-3.5 sm:p-4 rounded-xl border bg-slate-50/60 hover:bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs transition-all"
+                className={cn(
+                  "p-3.5 sm:p-4 rounded-xl border transition-all hover:shadow-xs",
+                  !sub.readable
+                    ? "bg-rose-50/40 hover:bg-white border-rose-200/90 hover:border-rose-300"
+                    : "bg-slate-50/60 hover:bg-white border-slate-200 hover:border-slate-300"
+                )}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                   {/* Phần trái: Avatar + Tên + Thông tin bài nộp & Thống kê AI */}
@@ -95,6 +103,12 @@ export function RecentSubmissionsQueue() {
                             <span>{sub.student_phone}</span>
                           </span>
                         )}
+                        {!sub.readable && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100/90 text-rose-700 border border-rose-200 text-[11px] font-bold">
+                            <ImageOff className="w-3 h-3 shrink-0" />
+                            <span>Ảnh mờ / AI khó đọc</span>
+                          </span>
+                        )}
                       </div>
 
                       <p className="text-xs font-semibold text-slate-700 mt-0.5 line-clamp-1">
@@ -106,7 +120,7 @@ export function RecentSubmissionsQueue() {
                         <span className="flex items-center gap-1 text-slate-500 tabular-nums">
                           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>
-                            {formatDate(sub.submitted_at, "HH:mm - dd/MM")}
+                            {formatDate(sub.submitted_at, DASHBOARD_DATE_FORMAT)}
                           </span>
                         </span>
 
@@ -122,11 +136,12 @@ export function RecentSubmissionsQueue() {
 
                         {/* Trạng thái Đúng hạn / Nộp muộn */}
                         <span
-                          className={`inline-flex items-center gap-1 font-semibold ${
+                          className={cn(
+                            "inline-flex items-center gap-1 font-semibold",
                             sub.is_late
                               ? "text-orange-600 font-bold"
                               : "text-emerald-700"
-                          }`}
+                          )}
                         >
                           {sub.is_late ? (
                             <AlertTriangle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
@@ -145,6 +160,21 @@ export function RecentSubmissionsQueue() {
                               <span>AI: {sub.ai_score}/10</span>
                             </span>
                           </>
+                        )}
+
+                        {/* Badge xu AI đề xuất */}
+                        {sub.ai_suggested_coins > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 font-bold tabular-nums">
+                            <Image
+                              src={DASHBOARD_ASSETS.COIN_ICON}
+                              alt="Xu"
+                              width={12}
+                              height={12}
+                              style={{ height: "auto" }}
+                              className="w-3 h-3 select-none"
+                            />
+                            <span>+{sub.ai_suggested_coins} xu</span>
+                          </span>
                         )}
 
                         {/* Tỷ lệ đúng / sai (chỉ hiển thị khi AI đã tách số câu) */}

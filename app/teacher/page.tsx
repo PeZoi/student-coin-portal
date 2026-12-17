@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { requireTeacher } from "@/lib/auth/guard";
-import { resolveTeacherActiveClassIdServer } from "@/features/teacher/submission-management/services/submissionServerService";
+import { resolveTeacherActiveClassIdFastServer } from "@/features/teacher/submission-management/services/submissionServerService";
 import { getTeacherDashboardServer } from "@/features/teacher/dashboard/services/dashboardServerService";
 import { TeacherDashboardView } from "@/features/teacher/dashboard/components/TeacherDashboardView";
 import { TeacherDashboardSkeleton } from "@/features/teacher/dashboard/components/TeacherDashboardSkeleton";
@@ -14,18 +14,29 @@ export const metadata: Metadata = {
 
 /**
  * Server Container tải toàn bộ dữ liệu Dashboard trực tiếp từ Supabase trên máy chủ
- * - Tự động nhận diện lớp đang chọn qua Cookie (teacher_selected_class_id)
- * - 0ms độ trễ chờ mạng Client khi mở trang (Quy tắc 9 & Quy tắc 11 AGENTS.md)
+ * - Tự động nhận diện lớp đang chọn qua Cookie (teacher_selected_class_id) mà không truy vấn VIEW thừa
+ * - Gọi 1 RPC duy nhất `get_teacher_dashboard_summary` (0ms độ trễ mạng Client - Quy tắc 9 & 11 AGENTS.md)
  */
 async function TeacherDashboardDataContainer() {
   const session = await requireTeacher();
-  const activeClassId = await resolveTeacherActiveClassIdServer(session);
-  const initialData = await getTeacherDashboardServer(session, activeClassId);
+  const activeClassId = await resolveTeacherActiveClassIdFastServer(session);
+
+  let initialData;
+  let initialHasError = false;
+
+  try {
+    initialData = await getTeacherDashboardServer(session, activeClassId, {
+      throwOnError: true,
+    });
+  } catch {
+    initialHasError = true;
+  }
 
   return (
     <TeacherDashboardView
       initialData={initialData}
       initialClassId={activeClassId}
+      initialHasError={initialHasError}
     />
   );
 }

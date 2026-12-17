@@ -1,6 +1,7 @@
 "use client";
 
-import useSWR from "swr";
+import { useCallback, useMemo } from "react";
+import useSWR, { mutate as globalMutate } from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { EMPTY_DASHBOARD_PAYLOAD } from "../../constants";
@@ -10,17 +11,20 @@ import { TeacherDashboardPayload } from "../../types";
 export interface UseDashboardDataParams {
   initialData?: TeacherDashboardPayload;
   initialClassId?: string;
+  initialHasError?: boolean;
 }
 
 /**
  * Micro-Hook 1: Chuyên trách Data Fetching 2 tầng (SSR initialData + SWR theo lớp Header)
  * - Tự động nhận diện lớp học đang chọn từ useTeacherWorkspaceStore
  * - Khi lớp khớp initialClassId từ Server: 0ms tải, không refetch thừa (revalidateOnMount: false)
- * - Khi đổi lớp trên Header: tự động fetch dữ liệu lớp mới và bật trạng thái loading cho Skeleton
+ * - Tắt revalidateOnFocus (tránh spam API khi cô giáo chuyển sang Zalo) & bật keepPreviousData để đổi lớp mượt
+ * - Tự động đồng bộ cache badge Sidebar khi tải dữ liệu mới (tránh lệch số liệu giữa KPI và Sidebar)
  */
 export function useDashboardData({
   initialData,
   initialClassId,
+  initialHasError = false,
 }: UseDashboardDataParams = {}) {
   const classes = useTeacherWorkspaceStore((state) => state.classes);
   const selectedWorkspaceClassId = useTeacherWorkspaceStore(
@@ -28,43 +32,80 @@ export function useDashboardData({
   );
 
   const activeClassId = selectedWorkspaceClassId ?? initialClassId ?? null;
-  const activeClass =
-    classes.find((c) => c.id === activeClassId) ?? null;
+  const activeClass = classes.find((c) => c.id === activeClassId) ?? null;
 
   const isMatchingInitial = Boolean(
-    initialData && (!initialClassId || activeClassId === initialClassId)
+    !initialHasError &&
+      initialData &&
+      (!initialClassId || activeClassId === initialClassId)
   );
+
+  const swrKey = CACHE_KEYS.DASHBOARD.TEACHER(activeClassId);
 
   const { data, mutate, isLoading, isValidating, error } =
     useSWR<TeacherDashboardPayload>(
-      CACHE_KEYS.DASHBOARD.TEACHER(activeClassId),
+      swrKey,
       () => dashboardService.getDashboard(activeClassId),
       {
         fallbackData: isMatchingInitial ? initialData : undefined,
         revalidateOnMount: !isMatchingInitial,
         revalidateIfStale: !isMatchingInitial,
-        revalidateOnFocus: true,
-        focusThrottleInterval: 30000,
-        keepPreviousData: false,
+        revalidateOnFocus: false,
+        keepPreviousData: true,
+        onSuccess: (freshData) => {
+          void globalMutate(
+            CACHE_KEYS.SIDEBAR.TEACHER_BADGES(activeClassId),
+            {
+              pendingRewards: freshData.kpis.pending_rewards_count,
+              pendingSubmissions: freshData.kpis.pending_submissions_count,
+            },
+            { revalidate: false }
+          );
+        },
       }
     );
 
-  const dashboard = data ?? (isMatchingInitial && initialData ? initialData : EMPTY_DASHBOARD_PAYLOAD);
-  const isSwitchingClass = isLoading && !data;
+  const handleRefresh = useCallback(async () => {
+    await mutate();
+  }, [mutate]);
 
-  return {
-    activeClassId,
-    activeClassName: activeClass?.class_name ?? null,
-    dashboard,
-    kpis: dashboard.kpis,
-    recentSubmissions: dashboard.recentSubmissions,
-    attentionStudents: dashboard.attentionStudents,
-    topStudents: dashboard.topStudents,
-    pendingRewards: dashboard.pendingRewards,
-    coinBreakdown: dashboard.coinBreakdown,
-    isLoading: isSwitchingClass,
-    isValidating,
-    isError: Boolean(error),
-    mutate,
-  };
+  const dashboard =
+    data ??
+    (isMatchingInitial && initialData ? initialData : EMPTY_DASHBOARD_PAYLOAD);
+
+  const isInitialLoading = isLoading && !data;
+  const isRefreshing = isValidating && !isInitialLoading;
+  const isError = Boolean(error) || (initialHasError && !data && !isValidating);
+
+  const activeClassName = activeClass?.class_name ?? null;
+
+  return useMemo(
+    () => ({
+      activeClassId,
+      activeClassName,
+      dashboard,
+      period: dashboard.period,
+      kpis: dashboard.kpis,
+      recentSubmissions: dashboard.recentSubmissions,
+      attentionStudents: dashboard.attentionStudents,
+      topStudents: dashboard.topStudents,
+      pendingRewards: dashboard.pendingRewards,
+      coinBreakdown: dashboard.coinBreakdown,
+      isLoading: isInitialLoading,
+      isRefreshing,
+      isError,
+      mutate,
+      handleRefresh,
+    }),
+    [
+      activeClassId,
+      activeClassName,
+      dashboard,
+      isInitialLoading,
+      isRefreshing,
+      isError,
+      mutate,
+      handleRefresh,
+    ]
+  );
 }

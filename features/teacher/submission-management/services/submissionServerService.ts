@@ -1,23 +1,23 @@
-import { cookies } from "next/headers";
-import { supabase } from "@/lib/supabase/db";
-import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
+import {
+  AiGradingErrorType,
+  AiGradingStatus,
+  HttpStatus,
+  HttpStatusCode,
+  StudentMissionStatus,
+  SubmissionApprovalStatus,
+  UserRole,
+} from "@/constants";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
+import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
+import { supabase } from "@/lib/supabase/db";
 import {
   getAiSystemSettingConfig,
   getDataRetentionConfig,
 } from "@/lib/system/serverConfig";
 import { logServerError } from "@/lib/utils";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
-import {
-  UserRole,
-  StudentMissionStatus,
-  SubmissionApprovalStatus,
-  AiGradingErrorType,
-  AiGradingStatus,
-  HttpStatus,
-  HttpStatusCode,
-} from "@/constants";
-import { SUBMISSION_GRADING_CONFIG } from "../constants";
+import { cookies } from "next/headers";
+import { cache } from "react";
 import {
   AiRawResponseData,
   GradingSubmissionErrorItem,
@@ -106,7 +106,91 @@ export async function resolveTeacherActiveClassIdServer(
 }
 
 /**
+ * Memoize theo từng request (React.cache - chuẩn Next.js 16.4):
+ * Lấy danh sách class_id mà giáo viên được phân công phụ trách, tránh query lặp bảng `teacher_classes`.
+ */
+const getTeacherAssignedClassIdsCached = cache(
+  async (teacherId: string): Promise<string[]> => {
+    const { data, error } = await supabase
+      .from("teacher_classes")
+      .select("class_id")
+      .eq("teacher_id", teacherId);
+
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((row) => row.class_id);
+  }
+);
+
+/**
+ * Memoize theo từng request: Lấy danh sách ID các lớp học đang hoạt động theo vai trò
+ * - Không chạm VIEW `class_statistics` (tiết kiệm 1 query nặng trên bảng `users`)
+ */
+const getScopedActiveClassIdsCached = cache(
+  async (userId: string, role: string): Promise<string[]> => {
+    const isGlobalAccess =
+      role === UserRole.ADMIN || role === UserRole.SUPER_TEACHER;
+
+    let query = supabase
+      .from("classes")
+      .select("id")
+      .eq("is_active", true)
+      .eq("is_deleted", false)
+      .order("class_name", { ascending: true });
+
+    if (!isGlobalAccess) {
+      const assignedIds = await getTeacherAssignedClassIdsCached(userId);
+      if (assignedIds.length === 0) {
+        return [];
+      }
+      query = query.in("id", assignedIds);
+    }
+
+    const { data, error } = await query;
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((row) => row.id);
+  }
+);
+
+/**
+ * Helper siêu nhẹ dành cho Server Component `page.tsx` khi chỉ cần xác định `activeClassId`:
+ * - Đọc cookie `teacher_selected_class_id` song song với kiểm tra danh sách lớp hợp lệ
+ * - Không truy vấn VIEW `class_statistics` và tận dụng `React.cache` để tránh query lặp
+ */
+export async function resolveTeacherActiveClassIdFastServer(
+  session: AuthTokenPayload,
+  requestedClassId?: string | null
+): Promise<string | undefined> {
+  const [cookieStore, activeClassIds] = await Promise.all([
+    cookies(),
+    getScopedActiveClassIdsCached(session.userId, session.role),
+  ]);
+
+  if (activeClassIds.length === 0) {
+    return undefined;
+  }
+
+  const cleanRequestedId = normalizeClassIdParam(requestedClassId);
+  if (cleanRequestedId && activeClassIds.includes(cleanRequestedId)) {
+    return cleanRequestedId;
+  }
+
+  const cookieClassId = cookieStore.get(TEACHER_WORKSPACE_COOKIE_NAME)?.value;
+  if (cookieClassId && activeClassIds.includes(cookieClassId)) {
+    return cookieClassId;
+  }
+
+  return activeClassIds[0];
+}
+
+/**
  * Helper dùng chung xác định danh sách lớp học giáo viên được phép truy cập
+ * - Tận dụng `React.cache` để không query lại `teacher_classes` trong cùng 1 request SSR
  */
 export async function resolveAuthorizedClassIds(
   session: AuthTokenPayload,
@@ -123,16 +207,13 @@ export async function resolveAuthorizedClassIds(
     };
   }
 
-  const { data: assignments, error } = await supabase
-    .from("teacher_classes")
-    .select("class_id")
-    .eq("teacher_id", session.userId);
+  const assignedClassIds = await getTeacherAssignedClassIdsCached(
+    session.userId
+  );
 
-  if (error || !assignments || assignments.length === 0) {
+  if (assignedClassIds.length === 0) {
     return { authorized: false, targetClassIds: [] };
   }
-
-  const assignedClassIds = assignments.map((row) => row.class_id);
 
   if (cleanClassId) {
     if (!assignedClassIds.includes(cleanClassId)) {

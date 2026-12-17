@@ -9,7 +9,7 @@ export { AI_ERROR_TYPE_META };
  * ==============================================================================
  */
 export const SUBMISSION_GRADING_CONFIG = {
-  /** Chỉ hiển thị các bài tập còn hạn hoặc đã quá hạn trong vòng N ngày trên trang Tổng quan */
+  /** Giá trị fallback khi chưa đọc được cấu hình `late_submission_grace_days` từ System Settings */
   OVERVIEW_EXPIRED_WINDOW_DAYS: 7,
   /** Ngưỡng điểm AI tối thiểu để đủ điều kiện "Duyệt nhanh bài hợp lệ" */
   VALID_AI_BATCH_APPROVE_MIN_SCORE: 8.0,

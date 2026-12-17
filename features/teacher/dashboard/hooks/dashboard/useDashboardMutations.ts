@@ -1,35 +1,53 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { KeyedMutator, mutate as globalMutate } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
 import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   ExchangeChoiceType,
+  ExchangeChoiceTypeValue,
   getExchangeChoiceTypeLabel,
 } from "@/constants/rewards";
 import { rewardService } from "@/features/teacher/reward-management/services/rewardService";
 import { DEFAULT_DASHBOARD_REJECT_REASON } from "../../constants";
 import { TeacherDashboardPayload } from "../../types";
 
+export interface DashboardRewardActionTarget {
+  id: string;
+  student_name: string;
+  choice_type: ExchangeChoiceTypeValue;
+  coins_to_exchange: number;
+}
+
 export interface UseDashboardMutationsParams {
-  dashboard: TeacherDashboardPayload;
   mutate: KeyedMutator<TeacherDashboardPayload>;
-  onCloseRewardDetail: () => void;
+}
+
+function removePendingRewardOptimistically(
+  prev: TeacherDashboardPayload | undefined,
+  rewardId: string
+): TeacherDashboardPayload | undefined {
+  if (!prev) return prev;
+  return {
+    ...prev,
+    kpis: {
+      ...prev.kpis,
+      pending_rewards_count: Math.max(0, prev.kpis.pending_rewards_count - 1),
+    },
+    pendingRewards: prev.pendingRewards.filter((r) => r.id !== rewardId),
+  };
 }
 
 /**
- * Micro-Hook 3: Chuyên trách tương tác API (Duyệt/Từ chối quà), Optimistic UI & Đồng bộ Cache
+ * Micro-Hook 2: Chuyên trách tương tác API (Duyệt/Từ chối quà), Optimistic UI & Đồng bộ Cache
+ * - Sử dụng functional updater của SWR (không phụ thuộc `dashboard` trong dependency array)
+ * - Không giữ state Modal trong Context chung để tránh re-render 5 widget khác
  */
-export function useDashboardMutations({
-  dashboard,
-  mutate,
-  onCloseRewardDetail,
-}: UseDashboardMutationsParams) {
+export function useDashboardMutations({ mutate }: UseDashboardMutationsParams) {
   const [isProcessingReward, setIsProcessingReward] = useState(false);
 
-  // Đồng bộ lại badge Sidebar, Đổi quà, Sổ lớp và Giao dịch học sinh
   const revalidateRelatedCaches = useCallback(() => {
     void invalidateSwrKeys(globalMutate, [
       matchKeyPrefix(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX),
@@ -42,117 +60,109 @@ export function useDashboardMutations({
     ]);
   }, []);
 
-  const handleHandoverReward = useCallback(
-    async (rewardId: string) => {
-      const target = dashboard.pendingRewards.find((r) => r.id === rewardId);
-      if (!target || isProcessingReward) return;
+  const executeRewardMutation = useCallback(
+    async (
+      target: DashboardRewardActionTarget,
+      apiCall: () => Promise<unknown>,
+      onSuccessToast: () => void,
+      errorPrefix: string
+    ): Promise<boolean> => {
+      if (isProcessingReward) return false;
 
       try {
         setIsProcessingReward(true);
-        onCloseRewardDetail();
 
         // Optimistic UI: xóa khỏi danh sách chờ duyệt và giảm KPI tức thì
         void mutate(
-          {
-            ...dashboard,
-            kpis: {
-              ...dashboard.kpis,
-              pending_rewards_count: Math.max(
-                0,
-                dashboard.kpis.pending_rewards_count - 1
-              ),
-            },
-            pendingRewards: dashboard.pendingRewards.filter(
-              (r) => r.id !== rewardId
-            ),
-          },
-          false
+          (prev) => removePendingRewardOptimistically(prev, target.id),
+          { revalidate: false }
         );
 
-        await rewardService.approveReward(rewardId);
-
-        const choiceLabel = getExchangeChoiceTypeLabel(
-          target.choice_type
-        ).toLowerCase();
-
-        toast.success(
-          `Đã duyệt yêu cầu ${choiceLabel} của học sinh ${target.student_name}!`
-        );
+        await apiCall();
+        onSuccessToast();
 
         await mutate();
         revalidateRelatedCaches();
+        return true;
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
-        toast.error(`Lỗi duyệt quà: ${error.message}`);
+        toast.error(`${errorPrefix}: ${error.message}`);
         await mutate();
+        return false;
       } finally {
         setIsProcessingReward(false);
       }
     },
-    [dashboard, isProcessingReward, mutate, onCloseRewardDetail, revalidateRelatedCaches]
+    [isProcessingReward, mutate, revalidateRelatedCaches]
+  );
+
+  const handleHandoverReward = useCallback(
+    (target: DashboardRewardActionTarget) => {
+      const choiceLabel = getExchangeChoiceTypeLabel(
+        target.choice_type
+      ).toLowerCase();
+
+      return executeRewardMutation(
+        target,
+        () => rewardService.approveReward(target.id),
+        () =>
+          toast.success(
+            `Đã duyệt yêu cầu ${choiceLabel} của học sinh ${target.student_name}!`
+          ),
+        "Lỗi duyệt quà"
+      );
+    },
+    [executeRewardMutation]
   );
 
   const handleRejectReward = useCallback(
-    async (rewardId: string, reason = DEFAULT_DASHBOARD_REJECT_REASON) => {
-      const target = dashboard.pendingRewards.find((r) => r.id === rewardId);
-      if (!target || isProcessingReward) return;
+    (
+      target: DashboardRewardActionTarget,
+      reason = DEFAULT_DASHBOARD_REJECT_REASON
+    ) => {
+      const isSpinGift = target.choice_type === ExchangeChoiceType.SPIN_GIFT;
 
-      try {
-        setIsProcessingReward(true);
-        onCloseRewardDetail();
-
-        // Optimistic UI: xóa khỏi danh sách chờ duyệt và giảm KPI tức thì
-        void mutate(
-          {
-            ...dashboard,
-            kpis: {
-              ...dashboard.kpis,
-              pending_rewards_count: Math.max(
-                0,
-                dashboard.kpis.pending_rewards_count - 1
-              ),
-            },
-            pendingRewards: dashboard.pendingRewards.filter(
-              (r) => r.id !== rewardId
-            ),
-          },
-          false
-        );
-
-        await rewardService.rejectReward(rewardId, reason);
-
-        const isSpinGift = target.choice_type === ExchangeChoiceType.SPIN_GIFT;
-        toast.info(
-          isSpinGift
-            ? `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại 1 Hộp quà (Spin).`
-            : `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại ${target.coins_to_exchange.toLocaleString("vi-VN")} xu vào Heo Đất.`
-        );
-
-        await mutate();
-        revalidateRelatedCaches();
-      } catch (err: unknown) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        toast.error(`Lỗi từ chối yêu cầu: ${error.message}`);
-        await mutate();
-      } finally {
-        setIsProcessingReward(false);
-      }
+      return executeRewardMutation(
+        target,
+        () => rewardService.rejectReward(target.id, reason),
+        () =>
+          toast.info(
+            isSpinGift
+              ? `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại 1 Hộp quà (Spin).`
+              : `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại ${target.coins_to_exchange.toLocaleString("vi-VN")} xu vào Heo Đất.`
+          ),
+        "Lỗi từ chối yêu cầu"
+      );
     },
-    [dashboard, isProcessingReward, mutate, onCloseRewardDetail, revalidateRelatedCaches]
+    [executeRewardMutation]
   );
 
   const handleCopyParentPhone = useCallback(
-    (studentName: string, phone: string) => {
-      navigator.clipboard.writeText(phone);
-      toast.success(`Đã sao chép SĐT phụ huynh em ${studentName}: ${phone}`);
+    async (studentName: string, phone: string) => {
+      try {
+        await navigator.clipboard.writeText(phone);
+        toast.success(`Đã sao chép SĐT phụ huynh em ${studentName}: ${phone}`);
+      } catch {
+        toast.error(
+          `Không thể sao chép tự động. SĐT phụ huynh em ${studentName}: ${phone}`
+        );
+      }
     },
     []
   );
 
-  return {
-    isProcessingReward,
-    handleHandoverReward,
-    handleRejectReward,
-    handleCopyParentPhone,
-  };
+  return useMemo(
+    () => ({
+      isProcessingReward,
+      handleHandoverReward,
+      handleRejectReward,
+      handleCopyParentPhone,
+    }),
+    [
+      isProcessingReward,
+      handleHandoverReward,
+      handleRejectReward,
+      handleCopyParentPhone,
+    ]
+  );
 }

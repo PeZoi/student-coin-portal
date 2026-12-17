@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { PieChart, Sparkles, Banknote } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
 import { DASHBOARD_ASSETS } from "../constants";
 
 export function CoinBreakdownWidget() {
-  const { coinBreakdown: stats } = useTeacherDashboardContext();
+  const { coinBreakdown: stats, period } = useTeacherDashboardContext();
 
   return (
     <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs">
@@ -17,7 +18,7 @@ export function CoinBreakdownWidget() {
         </div>
         <div>
           <h2 className="text-sm font-extrabold text-[#0F172A] font-heading">
-            Cơ cấu nguồn xu tháng này
+            Cơ cấu nguồn xu tháng {period.month}/{period.year}
           </h2>
           <p className="text-[11px] text-slate-500">
             Phân bổ xu thưởng & quỹ quy đổi quà
@@ -49,7 +50,7 @@ export function CoinBreakdownWidget() {
           <div
             key={src.id}
             style={{ width: `${src.percent}%` }}
-            className={`${src.barColorClass} h-full transition-all duration-500`}
+            className={cn(src.barColorClass, "h-full transition-all duration-500")}
             title={`${src.label}: ${src.coins.toLocaleString("vi-VN")} xu (${src.percent}%)`}
           />
         ))}
@@ -64,7 +65,7 @@ export function CoinBreakdownWidget() {
           >
             <div className="flex items-center gap-2 min-w-0">
               <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${src.dotColorClass}`}
+                className={cn("w-2.5 h-2.5 rounded-full shrink-0", src.dotColorClass)}
               />
               <span className="text-slate-600 font-medium truncate">
                 {src.label}
@@ -100,8 +101,15 @@ export function CoinBreakdownWidget() {
             <Banknote className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Đã quy đổi</span>
           </div>
-          <div className="text-sm font-black text-emerald-800 font-heading tabular-nums">
-            {stats.total_exchanged_vnd.toLocaleString("vi-VN")}đ
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-sm font-black text-emerald-800 font-heading tabular-nums">
+              {stats.total_exchanged_vnd.toLocaleString("vi-VN")}đ
+            </span>
+            {stats.completed_rewards_count > 0 && (
+              <span className="text-[10px] font-semibold text-emerald-700/80 tabular-nums">
+                ({stats.completed_rewards_count} đơn)
+              </span>
+            )}
           </div>
         </div>
       </div>

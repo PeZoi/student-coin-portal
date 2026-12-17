@@ -17,17 +17,19 @@ export interface TeacherDashboardProviderProps extends UseTeacherDashboardProps 
 
 /**
  * Feature Provider cho trang Tổng quan Giáo viên (Teacher Dashboard)
- * - Quản lý tập trung toàn bộ dữ liệu SWR, Modal & Mutations theo lớp đang chọn
+ * - Quản lý tập trung toàn bộ dữ liệu SWR & Mutations theo lớp đang chọn
  * - Loại bỏ hoàn toàn Prop Drilling qua các widget con (Tuân thủ Quy tắc 10 AGENTS.md)
  */
 export function TeacherDashboardProvider({
   children,
   initialData,
   initialClassId,
+  initialHasError,
 }: TeacherDashboardProviderProps) {
   const value = useTeacherDashboard({
     initialData,
     initialClassId,
+    initialHasError,
   });
 
   return (

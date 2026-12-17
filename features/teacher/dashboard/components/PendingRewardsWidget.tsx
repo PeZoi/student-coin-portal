@@ -13,53 +13,54 @@ import {
 import {
   EXCHANGE_CHOICE_TYPE_LABELS,
   ExchangeChoiceType,
-  ExchangeRequestStatus,
 } from "@/constants/rewards";
 import { TeacherRewardDetailModal } from "@/features/teacher/reward-management/components/TeacherRewardDetailModal";
 import { DASHBOARD_ASSETS } from "../constants";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
+import { useDashboardRewardModal } from "../hooks/dashboard/useDashboardRewardModal";
+
+function ChoiceTypeBadge({ choiceType }: { choiceType: string }) {
+  if (choiceType === ExchangeChoiceType.CASH) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold whitespace-nowrap">
+        <Banknote className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <span>{EXCHANGE_CHOICE_TYPE_LABELS[ExchangeChoiceType.CASH]}</span>
+      </span>
+    );
+  }
+  if (choiceType === ExchangeChoiceType.SPIN_GIFT) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/80 text-[11px] font-bold whitespace-nowrap">
+        <Gift className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+        <span>{EXCHANGE_CHOICE_TYPE_LABELS[ExchangeChoiceType.SPIN_GIFT]}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200/80 text-[11px] font-bold whitespace-nowrap">
+      <ShoppingBag className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+      <span>{EXCHANGE_CHOICE_TYPE_LABELS[ExchangeChoiceType.GIFT]}</span>
+    </span>
+  );
+}
 
 export function PendingRewardsWidget() {
   const {
     kpis,
     pendingRewards,
+    isProcessingReward,
+    handleHandoverReward,
+    handleRejectReward,
+  } = useTeacherDashboardContext();
+
+  // Cô lập state Modal tại đúng widget sử dụng -> mở/đóng popup không re-render 5 widget khác
+  const {
     selectedReward,
     isRewardModalOpen,
     selectedExchangeRequest,
     handleOpenRewardDetail,
     handleCloseRewardDetail,
-    handleHandoverReward,
-    handleRejectReward,
-  } = useTeacherDashboardContext();
-
-  const visiblePendingRewards = pendingRewards.filter(
-    (r) => r.status === ExchangeRequestStatus.PENDING
-  );
-
-  const renderChoiceTypeBadge = (choiceType: string) => {
-    if (choiceType === ExchangeChoiceType.CASH) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold whitespace-nowrap">
-          <Banknote className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span>{EXCHANGE_CHOICE_TYPE_LABELS[ExchangeChoiceType.CASH]}</span>
-        </span>
-      );
-    }
-    if (choiceType === ExchangeChoiceType.SPIN_GIFT) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/80 text-[11px] font-bold whitespace-nowrap">
-          <Gift className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-          <span>{EXCHANGE_CHOICE_TYPE_LABELS[ExchangeChoiceType.SPIN_GIFT]}</span>
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200/80 text-[11px] font-bold whitespace-nowrap">
-        <ShoppingBag className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-        <span>{EXCHANGE_CHOICE_TYPE_LABELS[ExchangeChoiceType.GIFT]}</span>
-      </span>
-    );
-  };
+  } = useDashboardRewardModal();
 
   return (
     <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs">
@@ -89,7 +90,7 @@ export function PendingRewardsWidget() {
       </div>
 
       {/* Danh sách quà chờ duyệt */}
-      {visiblePendingRewards.length === 0 ? (
+      {pendingRewards.length === 0 ? (
         <div className="py-7 text-center text-slate-400">
           <div className="w-11 h-11 rounded-full bg-blue-50/80 text-[#0A62D6]/75 border border-blue-100 mx-auto mb-2.5 flex items-center justify-center">
             <Gift className="w-5 h-5" />
@@ -103,7 +104,7 @@ export function PendingRewardsWidget() {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {visiblePendingRewards.map((reward) => (
+          {pendingRewards.map((reward) => (
             <div
               key={reward.id}
               className="p-3 rounded-xl border transition-all flex items-center justify-between gap-2.5 bg-slate-50/70 hover:bg-white border-slate-200/80 hover:shadow-2xs"
@@ -144,7 +145,7 @@ export function PendingRewardsWidget() {
                   </div>
 
                   <div className="mt-1.5">
-                    {renderChoiceTypeBadge(reward.choice_type)}
+                    <ChoiceTypeBadge choiceType={reward.choice_type} />
                   </div>
                 </div>
               </div>
@@ -152,8 +153,9 @@ export function PendingRewardsWidget() {
               <div className="shrink-0 flex items-center">
                 <button
                   type="button"
+                  disabled={isProcessingReward}
                   onClick={() => handleOpenRewardDetail(reward)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-95 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-95 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
                 >
                   <Eye className="w-3.5 h-3.5 text-slate-500" />
                   <span>Xem</span>
@@ -171,10 +173,12 @@ export function PendingRewardsWidget() {
         onClose={handleCloseRewardDetail}
         request={selectedExchangeRequest}
         onApproveAndDeliver={(req) => {
-          void handleHandoverReward(req.id);
+          handleCloseRewardDetail();
+          void handleHandoverReward(req);
         }}
         onReject={(req) => {
-          void handleRejectReward(req.id);
+          handleCloseRewardDetail();
+          void handleRejectReward(req);
         }}
       />
     </div>

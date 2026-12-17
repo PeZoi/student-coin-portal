@@ -1,21 +1,24 @@
 import {
   ExchangeChoiceTypeValue,
   ExchangeRequestStatusType,
-  MissionSubmissionType,
-  SubmissionApprovalStatus,
 } from "@/constants";
 
 /**
  * ==============================================================================
  * TEACHER DASHBOARD TYPES (BÀN LÀM VIỆC GIÁO VIÊN & QUẢN TRỊ)
  * ==============================================================================
- * Khớp 1-1 với cấu trúc Cơ sở dữ liệu Supabase:
- * - `homework_submissions` JOIN `missions`, `users`, `classes`
- * - `monthly_exchange_requests` JOIN `users`, `classes`
- * - `student_missions` JOIN `missions`, `users`
- * - `coin_transactions`, `wheel_spins`
+ * Chỉ giữ đúng các trường dữ liệu UI thực sự sử dụng (tránh over-fetching & dead fields)
+ * Khớp 1-1 với RPC `public.get_teacher_dashboard_summary(...)`
  * ==============================================================================
  */
+
+/**
+ * Kỳ thống kê tháng/năm hiện tại theo múi giờ Việt Nam (GMT+7)
+ */
+export interface DashboardPeriod {
+  month: number;
+  year: number;
+}
 
 /**
  * 4 chỉ số KPI cốt lõi trên Dashboard của Giáo viên
@@ -38,20 +41,14 @@ export interface DashboardRecentSubmissionItem {
   student_name: string;
   student_phone?: string;
   student_avatar: string;
-  class_id?: string;
-  class_name: string;
-  submission_type: MissionSubmissionType;
   proof_image_count: number;
   readable: boolean;
   is_late: boolean;
   submitted_at: string;
   ai_score: number | null;
   correct_count: number | null;
-  total_questions: number | null;
   incorrect_count: number | null;
   ai_suggested_coins: number;
-  approval_status: SubmissionApprovalStatus;
-  created_at: string;
 }
 
 /**
@@ -62,7 +59,6 @@ export interface DashboardTopStudentItem {
   student_id: string;
   student_name: string;
   avatar_url: string;
-  class_name: string;
   monthly_coins_earned: number;
   completed_missions_count: number;
 }
@@ -91,7 +87,7 @@ export interface DashboardPendingRewardItem {
 }
 
 /**
- * Học sinh cần nhắc nhở & theo dõi học tập (Chưa nộp bài hoặc bài bị trả về cần sửa)
+ * Học sinh cần nhắc nhở & theo dõi học tập (gom nhóm đại diện theo từng học sinh)
  */
 export interface DashboardStudentAttentionItem {
   id: string;
@@ -99,14 +95,13 @@ export interface DashboardStudentAttentionItem {
   student_name: string;
   student_phone?: string;
   student_avatar: string;
-  class_id?: string;
-  class_name: string;
   attention_type: "unsubmitted" | "needs_revision";
   reason_badge: string;
   mission_id: string;
   mission_title: string;
   due_label: string;
   is_overdue: boolean;
+  pending_mission_count: number;
 }
 
 /**
@@ -136,6 +131,7 @@ export interface DashboardCoinBreakdownStats {
  * Toàn bộ Payload trả về từ Server Service / API GET /api/teacher/dashboard
  */
 export interface TeacherDashboardPayload {
+  period: DashboardPeriod;
   kpis: TeacherDashboardKpiStats;
   recentSubmissions: DashboardRecentSubmissionItem[];
   attentionStudents: DashboardStudentAttentionItem[];
