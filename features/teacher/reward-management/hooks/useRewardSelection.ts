@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useTableSelection } from "@/hooks/useTableSelection";
 import { ExchangeRequestStatus } from "@/constants/rewards";
-import { TeacherExchangeRequestItem } from "../types";
-import { rewardExcelService } from "../services/rewardExcelService";
+import {
+  ExchangeExportStatus,
+  ExchangeExportSource,
+  TeacherExchangeRequestItem,
+} from "../types";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 
 export interface UseRewardSelectionProps {
@@ -19,15 +22,20 @@ export interface UseRewardSelectionProps {
     selectedIds: string[],
     onClearSelection?: () => void
   ) => Promise<void>;
+  onCloseExportModal?: () => void;
+}
+
+export interface ConfirmExportExcelParams {
+  statuses: ExchangeExportStatus[];
+  isAllSelected: boolean;
+  source: ExchangeExportSource;
+  customFileName?: string;
 }
 
 /**
  * Micro-hook chuyên trách: Quản lý chọn dòng (Table Row Selection), Duyệt hàng loạt và Xuất Excel
- * - Quản lý trạng thái checkbox từng dòng và checkbox header
- * - Lọc ra các đơn đang ở trạng thái 'pending' để duyệt đồng loạt an toàn
- * - Tính tổng tiền VNĐ các đơn được chọn
- * - Xuất file Excel nhóm được chọn hoặc toàn bộ danh sách hiện tại
- * - Tuân thủ Quy tắc 6, 7 & 12 AGENTS.md (Micro-Hooks Architecture)
+ * - Dynamic import `rewardExcelService` để cắt ~600KB xlsx-js-style khỏi initial bundle
+ * - Hỗ trợ xuất theo dữ liệu đang lọc trong bảng hoặc các dòng đã chọn, kèm tùy biến chế độ & tên file
  */
 export function useRewardSelection({
   requests,
@@ -37,84 +45,146 @@ export function useRewardSelection({
   selectedMonth,
   selectedYear,
   onBatchApprove,
+  onCloseExportModal,
 }: UseRewardSelectionProps) {
-  // 1. Quản lý trạng thái checkbox qua hook dùng chung useTableSelection
   const selection = useTableSelection<string>();
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
 
-  // 2. Danh sách toàn bộ ID hiển thị trên trang hiện tại (cho checkbox Header)
   const allVisibleIds = useMemo(
     () => paginatedRequests.map((r) => r.id),
     [paginatedRequests]
   );
 
-  // 3. Danh sách ID các đơn đang ở trạng thái 'pending' trong số những đơn được chọn
-  const selectedPendingIds = useMemo(() => {
-    if (selection.selectedIds.length === 0) return [];
+  // Gom selectedRequests, selectedPendingIds, selectedCompletedIds & selectedTotalVnd trong 1 vòng lặp
+  const {
+    selectedRequests,
+    selectedPendingIds,
+    selectedCompletedIds,
+    selectedTotalVnd,
+  } = useMemo(() => {
+    if (selection.selectedIds.length === 0) {
+      return {
+        selectedRequests: [] as TeacherExchangeRequestItem[],
+        selectedPendingIds: [] as string[],
+        selectedCompletedIds: [] as string[],
+        selectedTotalVnd: 0,
+      };
+    }
+
     const selectedSet = new Set(selection.selectedIds);
-    return requests
-      .filter(
-        (r) => selectedSet.has(r.id) && r.status === ExchangeRequestStatus.PENDING
-      )
-      .map((r) => r.id);
+    const matchedRows: TeacherExchangeRequestItem[] = [];
+    const pendingIds: string[] = [];
+    const completedIds: string[] = [];
+    let totalVnd = 0;
+
+    for (const r of requests) {
+      if (!selectedSet.has(r.id)) continue;
+      matchedRows.push(r);
+      totalVnd += r.amount_vnd || 0;
+      if (r.status === ExchangeRequestStatus.PENDING) {
+        pendingIds.push(r.id);
+      } else if (r.status === ExchangeRequestStatus.COMPLETED) {
+        completedIds.push(r.id);
+      }
+    }
+
+    return {
+      selectedRequests: matchedRows,
+      selectedPendingIds: pendingIds,
+      selectedCompletedIds: completedIds,
+      selectedTotalVnd: totalVnd,
+    };
   }, [requests, selection.selectedIds]);
 
-  // 4. Tổng tiền VNĐ của các đơn đang được chọn
-  const selectedTotalVnd = useMemo(() => {
-    if (selection.selectedIds.length === 0) return 0;
-    const selectedSet = new Set(selection.selectedIds);
-    return requests
-      .filter((r) => selectedSet.has(r.id))
-      .reduce((sum, r) => sum + (r.amount_vnd || 0), 0);
-  }, [requests, selection.selectedIds]);
-
-  // 5. Handler duyệt hàng loạt các đơn chờ duyệt trong danh sách đã chọn
   const handleBatchApproveSelected = useCallback(async () => {
     if (selectedPendingIds.length === 0) {
-      toast.info("Các yêu cầu bạn chọn đều đã được duyệt hoặc từ chối trước đó.");
+      toast.info(
+        "Các yêu cầu bạn chọn đều đã được duyệt hoặc từ chối trước đó."
+      );
       return;
     }
     await onBatchApprove(selectedPendingIds, selection.handleClearSelection);
   }, [selectedPendingIds, selection.handleClearSelection, onBatchApprove]);
 
-  // 6. Handler xuất Excel (Chỉ xuất danh sách những học sinh đã được thầy cô duyệt)
-  const handleExportExcel = useCallback(() => {
-    try {
-      const currentClass = useTeacherWorkspaceStore
-        .getState()
-        .classes.find((c) => c.id === activeClassId);
+  // Dynamic import thư viện Excel nặng (~600KB) chỉ khi giáo viên xác nhận xuất file
+  const handleConfirmExportExcel = useCallback(
+    async ({
+      statuses,
+      isAllSelected,
+      source,
+      customFileName,
+    }: ConfirmExportExcelParams) => {
+      const sourceList =
+        source === "selected" ? selectedRequests : sortedRequests;
 
-      const baseList = sortedRequests.length > 0 ? sortedRequests : requests;
-      // Chỉ lọc những đơn đã được duyệt & trao (status === COMPLETED)
-      const approvedList = baseList.filter(
-        (r) => r.status === ExchangeRequestStatus.COMPLETED
-      );
-
-      if (approvedList.length === 0) {
-        toast.info("Không có yêu cầu đổi quà nào đã được duyệt để xuất Excel.");
+      if (sourceList.length === 0) {
+        toast.info("Không có dữ liệu phù hợp trong bảng để xuất Excel.");
         return;
       }
 
-      rewardExcelService.exportRewardsToExcel(approvedList, {
-        className: currentClass?.class_name,
-        month: selectedMonth,
-        year: selectedYear,
-      });
+      try {
+        setIsExportingExcel(true);
+        const currentClass = useTeacherWorkspaceStore
+          .getState()
+          .classes.find((c) => c.id === activeClassId);
 
-      toast.success(
-        `Đã xuất danh sách ${approvedList.length} học sinh được duyệt sang file Excel!`
-      );
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(`Lỗi xuất Excel: ${error.message}`);
-    }
-  }, [sortedRequests, requests, activeClassId, selectedMonth, selectedYear]);
+        const { rewardExcelService } = await import(
+          "../services/rewardExcelService"
+        );
 
-  return {
-    selection,
-    allVisibleIds,
-    selectedPendingIds,
-    selectedTotalVnd,
-    handleBatchApproveSelected,
-    handleExportExcel,
-  };
+        const { exportedCount, fileName } =
+          rewardExcelService.exportRewardsToExcel(sourceList, {
+            className: currentClass?.class_name,
+            month: selectedMonth,
+            year: selectedYear,
+            statuses,
+            isAllSelected,
+            customFileName,
+          });
+
+        onCloseExportModal?.();
+        toast.success(
+          `Đã xuất ${exportedCount} yêu cầu đổi quà sang file "${fileName}"!`
+        );
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(`Lỗi xuất Excel: ${error.message}`);
+      } finally {
+        setIsExportingExcel(false);
+      }
+    },
+    [
+      selectedRequests,
+      sortedRequests,
+      activeClassId,
+      selectedMonth,
+      selectedYear,
+      onCloseExportModal,
+    ]
+  );
+
+  return useMemo(
+    () => ({
+      selection,
+      allVisibleIds,
+      selectedRequests,
+      selectedPendingIds,
+      selectedCompletedIds,
+      selectedTotalVnd,
+      isExportingExcel,
+      handleBatchApproveSelected,
+      handleConfirmExportExcel,
+    }),
+    [
+      selection,
+      allVisibleIds,
+      selectedRequests,
+      selectedPendingIds,
+      selectedCompletedIds,
+      selectedTotalVnd,
+      isExportingExcel,
+      handleBatchApproveSelected,
+      handleConfirmExportExcel,
+    ]
+  );
 }

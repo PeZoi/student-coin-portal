@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
 import { TeacherExchangeRequestItem } from "../types";
@@ -20,12 +20,9 @@ export interface UseRewardManagementProps {
 
 /**
  * Root Orchestrator Hook: Quản lý toàn bộ tính năng Đổi quà & Trả thưởng Heo Đất
- * - Đóng vai trò "Nhạc trưởng" điều phối:
- *   + useRewardFilters: Bộ lọc, tìm kiếm, sắp xếp, phân trang, KPIs
- *   + useRewardModals: Đóng/mở và dữ liệu của các Modals
- *   + useRewardMutations: Tương tác API duyệt/từ chối, Optimistic UI, SWR Cache
- *   + useRewardSelection: Chọn hàng loạt (Row Selection), Duyệt hàng loạt, Xuất Excel
- * - Tuân thủ Quy tắc 9 (Data Fetching 2 tầng) & Quy tắc 12 (Kiến trúc Micro-Hooks mỏng gọn < 150 dòng)
+ * - Đóng vai trò "Nhạc trưởng" điều phối 4 Micro-Hooks: Filters, Modals, Mutations, Selection
+ * - Bọc useMemo giá trị trả về -> tối ưu TeacherRewardsContext không gây re-render dây chuyền
+ * - Tuân thủ Quy tắc 8, 9, 10 & 12 AGENTS.md
  */
 export function useRewardManagement({
   initialRequests,
@@ -33,36 +30,44 @@ export function useRewardManagement({
   initialYear,
   initialClassId,
 }: UseRewardManagementProps = {}) {
-  // 1. Khởi tạo tháng và năm động theo thời gian thực hiện tại nếu không được truyền từ props
-  const now = new Date();
-  const currentYear = initialYear ?? now.getFullYear();
+  // 1. Cố định mốc thời gian hiện tại (không khởi tạo new Date() mới ở mỗi render)
+  const [{ defaultMonth, defaultYear }] = useState(() => {
+    const now = new Date();
+    return {
+      defaultMonth: now.getMonth() + 1,
+      defaultYear: now.getFullYear(),
+    };
+  });
+
+  const resolvedInitialYear = initialYear ?? defaultYear;
   const maxAllowedMonth =
-    currentYear === "all" || currentYear === now.getFullYear()
-      ? now.getMonth() + 1
+    resolvedInitialYear === "all" || resolvedInitialYear === defaultYear
+      ? defaultMonth
       : 12;
-  const currentMonth: number | "all" =
+  const resolvedInitialMonth: number | "all" =
     initialMonth === "all"
       ? "all"
       : initialMonth !== undefined
-      ? Math.min(maxAllowedMonth, Math.max(1, initialMonth))
-      : maxAllowedMonth;
+        ? Math.min(maxAllowedMonth, Math.max(1, initialMonth))
+        : maxAllowedMonth;
 
   // 2. Lấy lớp học đang chọn từ Header Workspace qua Zustand store
   const selectedWorkspaceClassId = useTeacherWorkspaceStore(
     (state) => state.selectedClassId
   );
   const activeClassId = selectedWorkspaceClassId ?? initialClassId ?? null;
+  const showClassName = !activeClassId || activeClassId === "all";
 
   // 3. State kỳ chốt sổ (Month & Year)
   const [selectedMonth, setSelectedMonthState] =
-    useState<number | "all">(currentMonth);
+    useState<number | "all">(resolvedInitialMonth);
   const [selectedYear, setSelectedYearState] =
-    useState<number | "all">(currentYear);
+    useState<number | "all">(resolvedInitialYear);
 
   // 4. SWR Data Fetching (Tầng 2 - Caching & Revalidation theo lớp và kỳ chốt sổ)
   const isMatchingInitial = Boolean(
-    selectedMonth === currentMonth &&
-      selectedYear === currentYear &&
+    selectedMonth === resolvedInitialMonth &&
+      selectedYear === resolvedInitialYear &&
       (!initialClassId || activeClassId === initialClassId)
   );
 
@@ -85,7 +90,7 @@ export function useRewardManagement({
       revalidateOnMount: !(isMatchingInitial && initialRequests),
       revalidateIfStale: !(isMatchingInitial && initialRequests),
       revalidateOnFocus: false,
-      keepPreviousData: false, // Xóa dữ liệu cũ khi đổi lớp/kỳ để skeleton hiển thị mượt mà
+      keepPreviousData: false,
     }
   );
 
@@ -96,42 +101,19 @@ export function useRewardManagement({
     selectedYear,
   });
 
-  // Tự động đưa về trang 1 khi chuyển đổi lớp học (Quy tắc 8 AGENTS.md: Derive State during Rendering)
-  const [prevClassId, setPrevClassId] = useState(activeClassId);
-  if (prevClassId !== activeClassId) {
-    setPrevClassId(activeClassId);
-    filters.resetPage();
-  }
+  // 6. Micro-hook: Quản lý đóng/mở & dữ liệu live của các Modals
+  const modals = useRewardModals({ requests });
 
-  const setSelectedMonth = useCallback(
-    (m: number | "all") => {
-      setSelectedMonthState(m);
-      filters.resetPage();
-    },
-    [filters]
-  );
-
-  const setSelectedYear = useCallback(
-    (y: number | "all") => {
-      setSelectedYearState(y);
-      filters.resetPage();
-    },
-    [filters]
-  );
-
-  // 6. Micro-hook: Quản lý đóng/mở & state của các Modals
-  const modals = useRewardModals();
-
-  // 7. Micro-hook: Tương tác API, Cập nhật SWR Cache & Optimistic UI
+  // 7. Micro-hook: Tương tác API, Patch Local Cache, Optimistic UI & Toast
   const mutations = useRewardMutations({
     requests,
     mutate,
     onCloseRejectModal: modals.handleCloseRejectModal,
     onCloseDetailModal: modals.handleCloseDetail,
-    selectedRequestId: modals.selectedRequest?.id,
+    selectedRequestId: modals.selectedRequestId,
   });
 
-  // 8. Micro-hook: Quản lý chọn hàng loạt (Table Row Selection), Duyệt hàng loạt & Xuất Excel
+  // 8. Micro-hook: Chọn hàng loạt, Duyệt hàng loạt & Xuất Excel (Dynamic Import)
   const selectionActions = useRewardSelection({
     requests,
     paginatedRequests: filters.paginatedRequests,
@@ -140,30 +122,77 @@ export function useRewardManagement({
     selectedMonth,
     selectedYear,
     onBatchApprove: mutations.handleBatchApprove,
+    onCloseExportModal: modals.handleCloseExportModal,
   });
 
-  return {
-    // Không gian lớp học & Kỳ chốt sổ
-    activeClassId,
-    selectedMonth,
-    setSelectedMonth,
-    selectedYear,
-    setSelectedYear,
+  const { resetPage } = filters;
+  const { handleClearSelection } = selectionActions.selection;
 
-    // Trạng thái SWR
-    isLoading,
-    isValidating,
+  // Tự động đưa về trang 1 & bỏ tick checkbox khi chuyển đổi lớp học (Quy tắc 8 AGENTS.md)
+  const [prevClassId, setPrevClassId] = useState(activeClassId);
+  if (prevClassId !== activeClassId) {
+    setPrevClassId(activeClassId);
+    resetPage();
+    handleClearSelection();
+  }
 
-    // Micro-hook Bộ lọc, Sắp xếp, Phân trang & KPIs
-    ...filters,
+  const setSelectedMonth = useCallback(
+    (m: number | "all") => {
+      setSelectedMonthState(m);
+      resetPage();
+      handleClearSelection();
+    },
+    [resetPage, handleClearSelection]
+  );
 
-    // Micro-hook Modals
-    ...modals,
+  const setSelectedYear = useCallback(
+    (y: number | "all") => {
+      setSelectedYearState(y);
+      // Nếu chuyển về năm hiện tại mà tháng đang chọn lớn hơn tháng hiện tại -> tự kẹp về tháng hiện tại
+      setSelectedMonthState((prev) => {
+        if (y === defaultYear && typeof prev === "number" && prev > defaultMonth) {
+          return defaultMonth;
+        }
+        return prev;
+      });
+      resetPage();
+      handleClearSelection();
+    },
+    [defaultYear, defaultMonth, resetPage, handleClearSelection]
+  );
 
-    // Micro-hook Mutations & Actions
-    ...mutations,
-
-    // Micro-hook Chọn hàng loạt, Duyệt hàng loạt & Xuất Excel
-    ...selectionActions,
-  };
+  return useMemo(
+    () => ({
+      activeClassId,
+      showClassName,
+      defaultMonth,
+      defaultYear,
+      selectedMonth,
+      setSelectedMonth,
+      selectedYear,
+      setSelectedYear,
+      isLoading,
+      isValidating,
+      ...filters,
+      ...modals,
+      ...mutations,
+      ...selectionActions,
+    }),
+    [
+      activeClassId,
+      showClassName,
+      defaultMonth,
+      defaultYear,
+      selectedMonth,
+      setSelectedMonth,
+      selectedYear,
+      setSelectedYear,
+      isLoading,
+      isValidating,
+      filters,
+      modals,
+      mutations,
+      selectionActions,
+    ]
+  );
 }

@@ -8,15 +8,11 @@ import {
   ModalBody,
   ModalFooter,
 } from "@/components/ui/modal";
-import { ExchangeChoiceType } from "@/constants/rewards";
+import {
+  ExchangeChoiceType,
+  REWARD_REJECT_QUICK_REASONS,
+} from "@/constants/rewards";
 import { useTeacherRewardsContext } from "../contexts/TeacherRewardsContext";
-
-const QUICK_REASONS = [
-  "Link món quà bị lỗi hoặc hết hàng",
-  "Sản phẩm đổi giá vượt quá số xu",
-  "Thông tin nhận tiền chưa chính xác",
-  "Sản phầm này không phù hợp với em"
-];
 
 export function TeacherRewardRejectModal() {
   const {
@@ -27,12 +23,17 @@ export function TeacherRewardRejectModal() {
     isSubmittingAction: isSubmitting,
   } = useTeacherRewardsContext();
 
-  const [reason, setReason] = useState(QUICK_REASONS[0]);
+  const isCash = request?.choice_type === ExchangeChoiceType.CASH;
+  const isSpinGift = request?.choice_type === ExchangeChoiceType.SPIN_GIFT;
 
-  if (!request) return null;
+  const quickReasons = isCash
+    ? REWARD_REJECT_QUICK_REASONS.CASH
+    : REWARD_REJECT_QUICK_REASONS.GIFT;
 
-  const isCash = request.choice_type === ExchangeChoiceType.CASH;
-  const isSpinGift = request.choice_type === ExchangeChoiceType.SPIN_GIFT;
+  // Component được remount qua key={rejectModalRequest.id} nên chỉ khởi tạo 1 lần sạch sẽ
+  const [reason, setReason] = useState<string>(quickReasons[0]);
+
+  if (!isOpen || !request) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +61,6 @@ export function TeacherRewardRejectModal() {
         />
 
         <ModalBody className="p-5 space-y-4">
-          {/* Thông tin hoàn trả tự động (Xu hoặc Hộp quà Spin) */}
           <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/90 text-amber-900 text-xs flex items-start gap-3 shadow-2xs">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -92,7 +92,6 @@ export function TeacherRewardRejectModal() {
             </div>
           </div>
 
-          {/* Nhập lý do từ chối */}
           <div className="space-y-2">
             <label
               htmlFor="reject-reason"
@@ -111,13 +110,12 @@ export function TeacherRewardRejectModal() {
             />
           </div>
 
-          {/* Gợi ý lý do nhanh */}
           <div className="space-y-1.5">
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
               Gợi ý lý do nhanh:
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {QUICK_REASONS.map((chip) => (
+              {quickReasons.map((chip) => (
                 <button
                   key={chip}
                   type="button"

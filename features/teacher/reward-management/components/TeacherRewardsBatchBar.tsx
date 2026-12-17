@@ -1,20 +1,20 @@
 "use client";
 
-import { Check, X, Loader2, Sparkles } from "lucide-react";
+import { memo } from "react";
+import { Check, X, Loader2, Sparkles, FileSpreadsheet } from "lucide-react";
 import { useTeacherRewardsContext } from "../contexts/TeacherRewardsContext";
 
 /**
- * Thanh tác vụ nổi duyệt hàng loạt yêu cầu đổi quà Heo Đất (Batch Action Bar)
- * - Tự động hiển thị khi giáo viên tick chọn từ 1 đơn trở lên
- * - Hiển thị số lượng đơn được chọn và tổng tiền VNĐ chi trả
- * - Cung cấp nút Duyệt đồng loạt các đơn chờ duyệt và nút Hủy chọn
+ * Thanh tác vụ nổi duyệt hàng loạt & xuất Excel theo các dòng đã chọn
  */
-export function TeacherRewardsBatchBar() {
+export const TeacherRewardsBatchBar = memo(function TeacherRewardsBatchBar() {
   const {
     selection,
     selectedPendingIds,
     selectedTotalVnd,
     handleBatchApproveSelected,
+    handleOpenExportModal,
+    isExportingExcel,
     isSubmittingAction,
   } = useTeacherRewardsContext();
 
@@ -25,7 +25,6 @@ export function TeacherRewardsBatchBar() {
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-200">
       <div className="bg-[#0F172A] text-white px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 backdrop-blur-md">
-        {/* Thông tin số lượng & tổng tiền */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-[#0A62D6] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
             {count}
@@ -49,9 +48,7 @@ export function TeacherRewardsBatchBar() {
           </div>
         </div>
 
-        {/* Các nút thao tác */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Nút Bỏ chọn */}
           <button
             type="button"
             onClick={selection.handleClearSelection}
@@ -62,7 +59,16 @@ export function TeacherRewardsBatchBar() {
             <span className="hidden sm:inline">Bỏ chọn</span>
           </button>
 
-          {/* Nút Duyệt hàng loạt (chỉ active khi có đơn pending) */}
+          <button
+            type="button"
+            onClick={() => handleOpenExportModal("selected")}
+            disabled={isExportingExcel}
+            className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Xuất Excel ({count})</span>
+          </button>
+
           {pendingCount > 0 ? (
             <button
               type="button"
@@ -82,13 +88,9 @@ export function TeacherRewardsBatchBar() {
                 </>
               )}
             </button>
-          ) : (
-            <span className="text-[11px] font-semibold text-slate-400 px-2 py-1 rounded-lg bg-slate-800/50 border border-slate-700/60 hidden sm:inline-block">
-              Đã duyệt hết
-            </span>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
   );
-}
+});

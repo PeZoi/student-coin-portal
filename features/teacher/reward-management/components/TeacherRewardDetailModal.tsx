@@ -17,6 +17,7 @@ import {
   Phone,
   AlertCircle,
   ShieldCheck,
+  Loader2,
 } from "lucide-react";
 import {
   Modal,
@@ -33,6 +34,7 @@ import { formatDate } from "@/lib/date";
 import { toast } from "sonner";
 import { useOptionalTeacherRewardsContext } from "../contexts/TeacherRewardsContext";
 import { TeacherExchangeRequestItem } from "../types";
+import { isSafeHttpUrl, isGiftChoiceType } from "../utils/rewardHelpers";
 
 export interface TeacherRewardDetailModalProps {
   isOpen?: boolean;
@@ -46,31 +48,41 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
   const context = useOptionalTeacherRewardsContext();
 
   const isOpen =
-    props?.isOpen !== undefined ? props.isOpen : context?.isDetailModalOpen ?? false;
+    props?.isOpen !== undefined
+      ? props.isOpen
+      : (context?.isDetailModalOpen ?? false);
   const onClose = props?.onClose ?? context?.handleCloseDetail ?? (() => {});
   const request =
-    props?.request !== undefined ? props.request : context?.selectedRequest ?? null;
+    props?.request !== undefined
+      ? props.request
+      : (context?.selectedRequest ?? null);
   const onApproveAndDeliver =
     props?.onApproveAndDeliver ?? context?.handleApproveAndDeliver;
   const onReject = props?.onReject ?? context?.handleOpenRejectModal;
+  const isProcessing = Boolean(
+    request && context?.processingIds?.has(request.id)
+  );
 
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<"link" | "phone" | "note" | null>(
+    null
+  );
 
   if (!isOpen || !request) return null;
 
   const isCash = request.choice_type === ExchangeChoiceType.CASH;
   const isSpinGift = request.choice_type === ExchangeChoiceType.SPIN_GIFT;
-  const isGift =
-    request.choice_type === ExchangeChoiceType.GIFT ||
-    (request.choice_type as string) === "shopee";
-  const isGiftLike = isGift || isSpinGift;
+  const isGiftLike = isGiftChoiceType(request.choice_type);
+  const hasSafeLink = isSafeHttpUrl(request.shopee_product_url);
 
-  const handleCopyLink = () => {
-    if (!request.shopee_product_url) return;
-    navigator.clipboard.writeText(request.shopee_product_url);
-    setCopied(true);
-    toast.success("Đã sao chép liên kết vào bộ nhớ tạm!");
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyText = (
+    text: string,
+    key: "link" | "phone" | "note",
+    successMsg: string
+  ) => {
+    void navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    toast.success(successMsg);
+    setTimeout(() => setCopiedKey(null), 2000);
   };
 
   return (
@@ -100,6 +112,7 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
         description={
           <span>
             Học sinh: <strong>{request.student_name}</strong>
+            {request.class_name ? ` • ${request.class_name}` : ""}
           </span>
         }
         onClose={onClose}
@@ -127,21 +140,25 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
             </div>
 
             <div>
-              <h3 className="text-base font-extrabold text-[#0F172A]">
-                {request.student_name}
-              </h3>
-              <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-                {request.phone_zalo && (
-                  <span className="flex items-center gap-1">
-                    <Phone className="w-3 h-3 text-slate-400" />
-                    <span>{request.phone_zalo}</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-extrabold text-[#0F172A]">
+                  {request.student_name}
+                </h3>
+                {request.class_name && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white text-[#0A62D6] border border-blue-200 text-[11px] font-bold">
+                    {request.class_name}
                   </span>
                 )}
               </div>
+              {request.phone_zalo && (
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="font-medium">{request.phone_zalo}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Badge Trạng thái: Chỉ gồm 3 trạng thái */}
           <div>
             {request.status === ExchangeRequestStatus.PENDING && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold">
@@ -168,35 +185,23 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
           </div>
         </div>
 
-        {/* Khối Hiển thị Lý do từ chối của giáo viên (nếu có) */}
-        {request.status === ExchangeRequestStatus.REJECTED && request.rejection_reason && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-1 animate-in fade-in duration-150">
-            <span className="font-bold text-rose-800 uppercase tracking-wider flex items-center gap-1.5">
-              <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              Lý do từ chối:
-            </span>
-            <p className="text-rose-900 font-semibold pl-5 text-[13px]">
-              &ldquo;{request.rejection_reason}&rdquo;
-            </p>
-          </div>
-        )}
-
-        {/* Lý do từ chối của cô giáo nếu có */}
-        {request.status === ExchangeRequestStatus.REJECTED && request.rejection_reason && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/90 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
-              <XCircle className="w-4 h-4" />
+        {/* Lý do từ chối của giáo viên (duy nhất 1 khối rõ ràng, không trùng lặp) */}
+        {request.status === ExchangeRequestStatus.REJECTED &&
+          request.rejection_reason && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/90 flex items-start gap-3 animate-in fade-in duration-150">
+              <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                <XCircle className="w-4 h-4" />
+              </div>
+              <div className="space-y-0.5 text-xs">
+                <span className="font-extrabold text-rose-950 uppercase tracking-wider block">
+                  Lý do cô giáo từ chối:
+                </span>
+                <p className="text-rose-800 font-semibold leading-relaxed">
+                  &ldquo;{request.rejection_reason}&rdquo;
+                </p>
+              </div>
             </div>
-            <div className="space-y-0.5 text-xs">
-              <span className="font-extrabold text-rose-950 uppercase tracking-wider block">
-                Lý do cô giáo từ chối:
-              </span>
-              <p className="text-rose-800 font-semibold leading-relaxed">
-                {request.rejection_reason}
-              </p>
-            </div>
-          </div>
-        )}
+          )}
 
         {/* Khối 2: Thông số Quy đổi (Xu Heo đất -> VNĐ) */}
         <div
@@ -252,10 +257,9 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
             </span>
           </div>
 
-          {/* Trường hợp 1: Quà tặng tự chọn (đổi xu hoặc trúng Spin) */}
           {isGiftLike && (
             <div className="space-y-3">
-              {request.shopee_product_url && (
+              {request.shopee_product_url ? (
                 <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/80 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-orange-950 flex items-center gap-1.5">
@@ -263,38 +267,55 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
                       <span>Đường dẫn sản phẩm học sinh gửi:</span>
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={handleCopyLink}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-700 hover:text-orange-900 px-2 py-0.5 rounded-md bg-white border border-orange-200 cursor-pointer shadow-2xs"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-600" />
-                          <span>Đã sao chép</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Sao chép link</span>
-                        </>
-                      )}
-                    </button>
+                    {hasSafeLink && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyText(
+                            request.shopee_product_url ?? "",
+                            "link",
+                            "Đã sao chép liên kết vào bộ nhớ tạm!"
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-700 hover:text-orange-900 px-2 py-0.5 rounded-md bg-white border border-orange-200 cursor-pointer shadow-2xs"
+                      >
+                        {copiedKey === "link" ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-600" />
+                            <span>Đã sao chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Sao chép link</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
 
-                  <a
-                    href={request.shopee_product_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-xs font-semibold text-orange-700 hover:text-orange-900 hover:underline break-all bg-white/80 p-2 rounded-lg border border-orange-200/60"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    <span>{request.shopee_product_url}</span>
-                  </a>
+                  {hasSafeLink ? (
+                    <a
+                      href={request.shopee_product_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-orange-700 hover:text-orange-900 hover:underline break-all bg-white/80 p-2 rounded-lg border border-orange-200/60"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>{request.shopee_product_url}</span>
+                    </a>
+                  ) : (
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>
+                        Liên kết không hợp lệ (chỉ chấp nhận URL bắt đầu bằng http/https):{" "}
+                        {request.shopee_product_url}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
+              ) : null}
 
-              {/* Ghi chú chi tiết của học sinh */}
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                   Ghi chú phân loại của học sinh (Màu sắc, kích cỡ, mã món quà):
@@ -303,24 +324,42 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
                   {request.shopee_note || "Không có ghi chú thêm."}
                 </p>
               </div>
-
-              {/* Gợi ý giáo viên */}
-              <div className="p-2.5 rounded-xl bg-blue-50/60 border border-blue-200/80 flex items-start gap-2 text-xs text-blue-900">
-                <AlertCircle className="w-4 h-4 text-[#0A62D6] shrink-0 mt-0.5" />
-                <span>
-                  Cô đặt mua quà theo link trên. Khi duyệt yêu cầu, hệ thống sẽ lưu vết lịch sử phê duyệt.
-                </span>
-              </div>
             </div>
           )}
 
-          {/* Trường hợp 2: Tiền mặt / Chuyển khoản */}
           {isCash && (
             <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                  Thông tin nhận tiền / Số tài khoản ngân hàng của phụ huynh:
-                </span>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                    Thông tin nhận tiền / Số tài khoản ngân hàng của phụ huynh:
+                  </span>
+                  {request.shopee_note && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          request.shopee_note ?? "",
+                          "note",
+                          "Đã sao chép thông tin nhận tiền!"
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-[#0A62D6] px-2 py-0.5 rounded-md bg-white border border-slate-200 cursor-pointer shadow-2xs shrink-0"
+                    >
+                      {copiedKey === "note" ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600" />
+                          <span>Đã chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Sao chép</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
                 <p className="text-xs text-slate-800 font-medium whitespace-pre-line">
                   {request.shopee_note || "Nhận tiền mặt trực tiếp tại lớp học."}
                 </p>
@@ -345,14 +384,18 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600">
             <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <span>Gửi lúc: <strong>{formatDate(request.created_at)}</strong></span>
+              <span>
+                Gửi lúc: <strong>{formatDate(request.created_at)}</strong>
+              </span>
             </div>
 
             {request.processed_at && (
               <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 <span>
-                  Xử lý bởi: <strong>{request.processor_name || "Giáo viên"}</strong> ({formatDate(request.processed_at)})
+                  Xử lý bởi:{" "}
+                  <strong>{request.processor_name || "Giáo viên"}</strong> (
+                  {formatDate(request.processed_at)})
                 </span>
               </div>
             )}
@@ -371,15 +414,15 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
         </button>
 
         <div className="flex items-center gap-2">
-          {/* Nút Từ chối (khi pending) */}
           {request.status === ExchangeRequestStatus.PENDING && onReject && (
             <button
               type="button"
+              disabled={isProcessing}
               onClick={() => {
                 onReject(request);
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all border border-rose-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all border border-rose-200 cursor-pointer disabled:opacity-60"
             >
               <XCircle className="w-3.5 h-3.5" />
               <span>
@@ -388,20 +431,25 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
             </button>
           )}
 
-          {/* Nút Duyệt trực tiếp (khi pending) */}
-          {request.status === ExchangeRequestStatus.PENDING && onApproveAndDeliver && (
-            <button
-              type="button"
-              onClick={() => {
-                onApproveAndDeliver(request);
-                onClose();
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-98"
-            >
-              <Check className="w-4 h-4" />
-              <span>Duyệt yêu cầu</span>
-            </button>
-          )}
+          {request.status === ExchangeRequestStatus.PENDING &&
+            onApproveAndDeliver && (
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={() => {
+                  onApproveAndDeliver(request);
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:opacity-60"
+              >
+                {isProcessing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}
+                <span>Duyệt yêu cầu</span>
+              </button>
+            )}
         </div>
       </ModalFooter>
     </Modal>

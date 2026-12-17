@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useDeferredValue } from "react";
 import {
   TeacherExchangeRequestItem,
   ExchangeFilterStatus,
@@ -9,7 +9,10 @@ import {
   ExchangeSortField,
   SortOrder,
 } from "../types";
-import { ExchangeRequestStatus } from "@/constants/rewards";
+import {
+  ExchangeRequestStatus,
+  EXCHANGE_STATUS_SORT_WEIGHT,
+} from "@/constants/rewards";
 import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 
 export interface UseRewardFiltersProps {
@@ -20,6 +23,8 @@ export interface UseRewardFiltersProps {
 
 /**
  * Micro-hook chuyên trách: Bộ lọc, Tìm kiếm, Sắp xếp, Phân trang và Tính toán KPIs đổi quà
+ * - Dùng useDeferredValue cho ô tìm kiếm giúp gõ mượt 60fps ngay cả khi danh sách lớn
+ * - Gom 6 vòng lặp KPI thành 1 vòng lặp duy nhất (O(n))
  * - Tuân thủ Quy tắc 12 AGENTS.md (Kiến trúc Micro-Hooks)
  */
 export function useRewardFilters({
@@ -27,21 +32,19 @@ export function useRewardFilters({
   selectedMonth,
   selectedYear,
 }: UseRewardFiltersProps) {
-  // 1. Bộ lọc & tìm kiếm
   const [searchQuery, setSearchQueryState] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [statusFilter, setStatusFilterState] =
     useState<ExchangeFilterStatus>("all");
   const [choiceTypeFilter, setChoiceTypeFilterState] =
     useState<ExchangeFilterChoiceType>("all");
   const [viewMode, setViewMode] = useState<ExchangeViewMode>("table");
 
-  // 2. Sắp xếp (Sorting)
   const [sortField, setSortField] = useState<ExchangeSortField | undefined>(
     undefined
   );
   const [sortOrder, setSortOrder] = useState<SortOrder>("none");
 
-  // 3. Phân trang (Pagination)
   const [currentPage, setCurrentPageState] = useState<number>(
     TABLE_PAGINATION_DEFAULTS.PAGE
   );
@@ -73,41 +76,74 @@ export function useRewardFilters({
     setCurrentPageState(1);
   }, []);
 
-  // 4. Lọc dữ liệu theo kỳ, trạng thái, hình thức và tìm kiếm
+  // 1. Tính danh sách trong kỳ & toàn bộ KPIs trong 1 vòng lặp duy nhất
+  const { periodRequests, counts, totalCoinsExchanged, totalVndAmount } =
+    useMemo(() => {
+      const inPeriod: TeacherExchangeRequestItem[] = [];
+      let pending = 0;
+      let completed = 0;
+      let rejected = 0;
+      let coinsSum = 0;
+      let vndSum = 0;
+
+      for (const r of requests) {
+        if (selectedMonth !== "all" && r.month !== selectedMonth) continue;
+        if (selectedYear !== "all" && r.year !== selectedYear) continue;
+
+        inPeriod.push(r);
+
+        if (r.status === ExchangeRequestStatus.PENDING) {
+          pending += 1;
+        } else if (r.status === ExchangeRequestStatus.COMPLETED) {
+          completed += 1;
+        } else if (r.status === ExchangeRequestStatus.REJECTED) {
+          rejected += 1;
+          continue;
+        }
+
+        // Chỉ cộng tổng giá trị quy đổi đối với đơn hợp lệ (Chờ duyệt + Đã duyệt)
+        coinsSum += r.coins_to_exchange || 0;
+        vndSum += r.amount_vnd || 0;
+      }
+
+      return {
+        periodRequests: inPeriod,
+        counts: {
+          all: inPeriod.length,
+          pending,
+          completed,
+          rejected,
+        },
+        totalCoinsExchanged: coinsSum,
+        totalVndAmount: vndSum,
+      };
+    }, [requests, selectedMonth, selectedYear]);
+
+  // 2. Lọc theo trạng thái, hình thức và tìm kiếm (tên học sinh, SĐT, lớp, ghi chú)
   const filteredRequests = useMemo(() => {
-    return requests.filter((r) => {
-      // Lọc theo tháng & năm (nếu không phải "all")
-      if (selectedMonth !== "all" && r.month !== selectedMonth) return false;
-      if (selectedYear !== "all" && r.year !== selectedYear) return false;
+    const query = deferredSearchQuery.trim().toLowerCase();
 
-      // Lọc theo trạng thái
+    return periodRequests.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
-
-      // Lọc theo hình thức (tiền mặt / quà tặng tự chọn)
       if (choiceTypeFilter !== "all" && r.choice_type !== choiceTypeFilter) {
         return false;
       }
 
-      // Tìm kiếm theo tên học sinh hoặc ghi chú
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const studentNameMatch = r.student_name.toLowerCase().includes(query);
-        const noteMatch = r.shopee_note?.toLowerCase().includes(query);
-        if (!studentNameMatch && !noteMatch) return false;
+      if (query) {
+        const studentMatch = r.student_name.toLowerCase().includes(query);
+        const noteMatch = r.shopee_note?.toLowerCase().includes(query) ?? false;
+        const phoneMatch = r.phone_zalo?.toLowerCase().includes(query) ?? false;
+        const classMatch = r.class_name?.toLowerCase().includes(query) ?? false;
+        if (!studentMatch && !noteMatch && !phoneMatch && !classMatch) {
+          return false;
+        }
       }
 
       return true;
     });
-  }, [
-    requests,
-    selectedMonth,
-    selectedYear,
-    statusFilter,
-    choiceTypeFilter,
-    searchQuery,
-  ]);
+  }, [periodRequests, statusFilter, choiceTypeFilter, deferredSearchQuery]);
 
-  // 5. Sắp xếp danh sách (Sorting)
+  // 3. Sắp xếp danh sách (so sánh ISO string cho created_at nhanh hơn tạo Date mỗi lần)
   const sortedRequests = useMemo(() => {
     if (!sortField || sortOrder === "none") return filteredRequests;
 
@@ -120,71 +156,26 @@ export function useRewardFilters({
       } else if (sortField === "choice_type") {
         comparison = a.choice_type.localeCompare(b.choice_type);
       } else if (sortField === "status") {
-        const statusWeight: Record<string, number> = {
-          pending: 1,
-          completed: 2,
-          rejected: 3,
-        };
         comparison =
-          (statusWeight[a.status] || 99) - (statusWeight[b.status] || 99);
+          (EXCHANGE_STATUS_SORT_WEIGHT[a.status] ?? 99) -
+          (EXCHANGE_STATUS_SORT_WEIGHT[b.status] ?? 99);
       } else if (sortField === "created_at") {
-        comparison =
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        comparison = a.created_at.localeCompare(b.created_at);
       }
 
       return sortOrder === "asc" ? comparison : -comparison;
     });
   }, [filteredRequests, sortField, sortOrder]);
 
-  // 6. Phân trang dữ liệu (Pagination)
-  const totalPages = Math.ceil(sortedRequests.length / pageSize) || 1;
+  // 4. Phân trang an toàn (tự kẹp không vượt quá totalPages khi bộ lọc thu hẹp kết quả)
+  const totalPages = Math.max(1, Math.ceil(sortedRequests.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedRequests = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safeCurrentPage - 1) * pageSize;
     return sortedRequests.slice(start, start + pageSize);
-  }, [sortedRequests, currentPage, pageSize]);
+  }, [sortedRequests, safeCurrentPage, pageSize]);
 
-  // 7. Danh sách yêu cầu trong kỳ chốt sổ (để tính KPI)
-  const periodRequests = useMemo(() => {
-    return requests.filter((r) => {
-      if (selectedMonth !== "all" && r.month !== selectedMonth) return false;
-      if (selectedYear !== "all" && r.year !== selectedYear) return false;
-      return true;
-    });
-  }, [requests, selectedMonth, selectedYear]);
-
-  // Đếm số lượng KPI
-  const counts = useMemo(() => {
-    return {
-      all: periodRequests.length,
-      pending: periodRequests.filter(
-        (r) => r.status === ExchangeRequestStatus.PENDING
-      ).length,
-      completed: periodRequests.filter(
-        (r) => r.status === ExchangeRequestStatus.COMPLETED
-      ).length,
-      rejected: periodRequests.filter(
-        (r) => r.status === ExchangeRequestStatus.REJECTED
-      ).length,
-    };
-  }, [periodRequests]);
-
-  // Tổng xu và tổng tiền VNĐ trong kỳ (chỉ tính các đơn hợp lệ: Chờ duyệt + Đã duyệt, loại trừ đơn Bị từ chối)
-  const validPeriodRequests = useMemo(() => {
-    return periodRequests.filter(
-      (r) => r.status !== ExchangeRequestStatus.REJECTED
-    );
-  }, [periodRequests]);
-
-  const totalCoinsExchanged = useMemo(() => {
-    return validPeriodRequests.reduce((sum, r) => sum + r.coins_to_exchange, 0);
-  }, [validPeriodRequests]);
-
-  const totalVndAmount = useMemo(() => {
-    return validPeriodRequests.reduce((sum, r) => sum + r.amount_vnd, 0);
-  }, [validPeriodRequests]);
-
-  // Handler toggle sắp xếp
   const handleSortToggle = useCallback(
     (field: ExchangeSortField) => {
       if (sortField !== field) {
@@ -201,29 +192,53 @@ export function useRewardFilters({
     [sortField, sortOrder]
   );
 
-  return {
-    searchQuery,
-    setSearchQuery,
-    statusFilter,
-    setStatusFilter,
-    choiceTypeFilter,
-    setChoiceTypeFilter,
-    viewMode,
-    setViewMode,
-    sortField,
-    sortOrder,
-    handleSortToggle,
-    currentPage,
-    setCurrentPage: setCurrentPageState,
-    pageSize,
-    setPageSize,
-    totalPages,
-    totalItems: sortedRequests.length,
-    sortedRequests,
-    paginatedRequests,
-    counts,
-    totalCoinsExchanged,
-    totalVndAmount,
-    resetPage,
-  };
+  return useMemo(
+    () => ({
+      searchQuery,
+      setSearchQuery,
+      statusFilter,
+      setStatusFilter,
+      choiceTypeFilter,
+      setChoiceTypeFilter,
+      viewMode,
+      setViewMode,
+      sortField,
+      sortOrder,
+      handleSortToggle,
+      currentPage: safeCurrentPage,
+      setCurrentPage: setCurrentPageState,
+      pageSize,
+      setPageSize,
+      totalPages,
+      totalItems: sortedRequests.length,
+      sortedRequests,
+      paginatedRequests,
+      counts,
+      totalCoinsExchanged,
+      totalVndAmount,
+      resetPage,
+    }),
+    [
+      searchQuery,
+      setSearchQuery,
+      statusFilter,
+      setStatusFilter,
+      choiceTypeFilter,
+      setChoiceTypeFilter,
+      viewMode,
+      sortField,
+      sortOrder,
+      handleSortToggle,
+      safeCurrentPage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      sortedRequests,
+      paginatedRequests,
+      counts,
+      totalCoinsExchanged,
+      totalVndAmount,
+      resetPage,
+    ]
+  );
 }

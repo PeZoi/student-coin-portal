@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { ExchangeRequestStatus } from "@/constants/rewards";
-import type { TeacherExchangeRequestItem } from "@/features/student/rewards/types";
+import type { TeacherExchangeRequestItem } from "@/features/teacher/reward-management/types";
 import { DashboardPendingRewardItem } from "../../types";
 
 /**
@@ -22,7 +22,7 @@ export function useDashboardRewardModal() {
       student_id: selectedReward.student_id,
       student_name: selectedReward.student_name,
       student_avatar: selectedReward.student_avatar,
-      student_phone: selectedReward.student_phone ?? undefined,
+      phone_zalo: selectedReward.student_phone ?? null,
       class_id: selectedReward.class_id,
       class_name: selectedReward.class_name,
       choice_type: selectedReward.choice_type,

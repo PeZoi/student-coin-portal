@@ -4,7 +4,9 @@ import { getTeacherRewardRequestsServer } from "@/features/teacher/reward-manage
 
 /**
  * GET /api/teacher/rewards
- * Lấy danh sách yêu cầu đổi quà tháng kèm bộ lọc theo tháng, năm, trạng thái, hình thức
+ * Lấy danh sách yêu cầu đổi quà tháng qua 1 Postgres RPC duy nhất
+ * - Trả thẳng mảng TeacherExchangeRequestItem[] (đã bỏ 4 cột audit thừa)
+ * - Gắn Cache-Control: private, no-store đảm bảo dữ liệu tài chính xu luôn tươi mới
  */
 export async function GET(req: Request) {
   try {
@@ -24,13 +26,18 @@ export async function GET(req: Request) {
     const classIdParam = searchParams.get("class_id");
     const searchParam = searchParams.get("search");
 
+    const parsedMonth =
+      monthParam && monthParam !== "all" ? Number(monthParam) : undefined;
     const month =
-      monthParam && monthParam !== "all" && !isNaN(Number(monthParam))
-        ? Number(monthParam)
+      parsedMonth !== undefined && Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
+        ? parsedMonth
         : undefined;
+
+    const parsedYear =
+      yearParam && yearParam !== "all" ? Number(yearParam) : undefined;
     const year =
-      yearParam && yearParam !== "all" && !isNaN(Number(yearParam))
-        ? Number(yearParam)
+      parsedYear !== undefined && Number.isInteger(parsedYear) && parsedYear >= 2024
+        ? parsedYear
         : undefined;
 
     const requests = await getTeacherRewardRequestsServer(auth.session, {
@@ -40,12 +47,17 @@ export async function GET(req: Request) {
       choiceType: choiceTypeParam || undefined,
       classId: classIdParam || undefined,
       search: searchParam || undefined,
+      throwOnError: true,
     });
 
-    return apiSuccess({ requests });
+    const response = apiSuccess(requests);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/rewards:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải danh sách đổi quà.", { cause: err });
+    return apiError("Đã xảy ra lỗi máy chủ khi tải danh sách đổi quà.", {
+      cause: err,
+    });
   }
 }

@@ -59,6 +59,16 @@ export const EXCHANGE_REQUEST_STATUS_LABELS: Record<ExchangeRequestStatusType, s
 };
 
 /**
+ * Trọng số sắp xếp mặc định theo trạng thái đơn đổi quà
+ */
+export const EXCHANGE_STATUS_SORT_WEIGHT: Record<ExchangeRequestStatusType, number> = {
+  [ExchangeRequestStatus.PENDING]: 1,
+  [ExchangeRequestStatus.COMPLETED]: 2,
+  [ExchangeRequestStatus.REJECTED]: 3,
+  [ExchangeRequestStatus.CANCELLED]: 4,
+};
+
+/**
  * 2. Hình thức nhận quà đổi thưởng (monthly_exchange_requests.choice_type)
  */
 export const ExchangeChoiceType = {
@@ -86,7 +96,51 @@ export const EXCHANGE_CHOICE_TYPE_LABELS: Record<ExchangeChoiceTypeValue, string
 };
 
 /**
- * Lấy nhãn hiển thị chuẩn cho hình thức đổi quà (hỗ trợ cả giá trị legacy "shopee")
+ * 3. Lý do gợi ý nhanh khi từ chối đơn đổi quà (Tách thông minh theo Tiền mặt vs Quà tặng)
+ */
+export const REWARD_REJECT_QUICK_REASONS = {
+  DEFAULT_REASON: "Yêu cầu đổi quà chưa phù hợp.",
+  CASH: [
+    "Thông tin nhận tiền chưa chính xác",
+    "Phụ huynh muốn đổi sang nhận quà tự chọn",
+    "Số xu quy đổi cần kiểm tra lại",
+    "Tạm hoãn đối soát cuối tháng",
+  ],
+  GIFT: [
+    "Link món quà bị lỗi hoặc hết hàng",
+    "Sản phẩm đổi giá vượt quá mức quy đổi",
+    "Sản phẩm này không phù hợp với em",
+    "Thiếu ghi chú phân loại (màu sắc, kích cỡ)",
+  ],
+} as const;
+
+/**
+ * 4. Cấu hình xuất file Excel danh sách chi trả thưởng
+ */
+export const REWARD_EXCEL_CONFIG = {
+  ORG_TITLE: "HỆ THỐNG QUẢN LÝ ĐỔI THƯỞNG HEO ĐẤT - SPARK THE PRESENT",
+  REPORT_TITLE: "DANH SÁCH CHI TRẢ THƯỞNG HEO ĐẤT (ĐÃ DUYỆT)",
+  REPORT_TITLES: {
+    all: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (TẤT CẢ ĐANG LỌC)",
+    completed: "DANH SÁCH CHI TRẢ THƯỞNG HEO ĐẤT (ĐÃ DUYỆT)",
+    pending: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (CHỜ DUYỆT)",
+    rejected: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (ĐÃ TỪ CHỐI)",
+  },
+  FILE_SUFFIX_BY_SCOPE: {
+    all: "Tat_ca",
+    completed: "Da_duyet",
+    pending: "Cho_duyet",
+    rejected: "Da_tu_choi",
+  },
+  SHEET_NAME: "Doi_Thuong_Heo_Dat",
+  SIGNER_LEFT_TITLE: "NGƯỜI LẬP DANH SÁCH",
+  SIGNER_RIGHT_TITLE: "GIÁO VIÊN PHỤ TRÁCH / BỘ PHẬN THƯỞNG",
+  PRIMARY_HEX: "0A62D6",
+  PRIMARY_DARK_HEX: "084DB0",
+} as const;
+
+/**
+ * Lấy nhãn hiển thị chuẩn cho hình thức đổi quà
  */
 export function getExchangeChoiceTypeLabel(choiceType: string): string {
   if (choiceType === ExchangeChoiceType.CASH) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Calendar } from "lucide-react";
 import {
   TeacherSelect,
@@ -8,25 +8,44 @@ import {
 } from "@/components/ui/TeacherSelect";
 import { useTeacherRewardsContext } from "../contexts/TeacherRewardsContext";
 
+const MIN_REWARD_YEAR = 2024;
+
 /**
  * Header của trang Đổi quà Heo Đất (Góc giáo viên)
- * - Tự động đọc dữ liệu từ TeacherRewardsContext (Quy tắc 10 - Feature Context Pattern)
+ * - Hỗ trợ chọn cả Tháng và Năm chốt sổ (cho phép tra cứu dữ liệu các năm trước)
+ * - Tự động đọc dữ liệu từ TeacherRewardsContext (Quy tắc 10 AGENTS.md)
  */
-export function TeacherRewardsHeader() {
+export const TeacherRewardsHeader = memo(function TeacherRewardsHeader() {
   const {
+    defaultMonth,
+    defaultYear,
     selectedMonth,
     selectedYear,
-    setSelectedMonth: onMonthChange,
+    setSelectedMonth,
+    setSelectedYear,
   } = useTeacherRewardsContext();
 
-  const now = new Date();
-  const defaultMonth = now.getMonth() + 1;
-  const defaultYear = now.getFullYear();
+  const yearOptions: TeacherSelectOption[] = useMemo(() => {
+    const years: TeacherSelectOption[] = [];
+    for (let y = defaultYear; y >= MIN_REWARD_YEAR; y--) {
+      years.push({
+        label: `Năm ${y}`,
+        triggerLabel: `${y}`,
+        value: String(y),
+      });
+    }
+    return [
+      ...years,
+      {
+        label: "Tất cả các năm",
+        triggerLabel: "Mọi năm",
+        value: "all",
+      },
+    ];
+  }, [defaultYear]);
 
-  // Danh sách các kỳ đổi quà hàng tháng (Rút gọn nhãn menu + Chấm xanh Live Dot cho kỳ hiện tại)
-  const periodOptions: TeacherSelectOption[] = useMemo(() => {
-    // Nếu là năm hiện tại thì tối đa là tháng hiện tại (defaultMonth); nếu là năm cũ thì tối đa là tháng 12
-    const targetYear = selectedYear === "all" ? defaultYear : selectedYear;
+  const monthOptions: TeacherSelectOption[] = useMemo(() => {
+    const targetYear = selectedYear === "all" ? null : selectedYear;
     const maxMonth = targetYear === defaultYear ? defaultMonth : 12;
 
     const monthItems: TeacherSelectOption[] = Array.from(
@@ -35,9 +54,13 @@ export function TeacherRewardsHeader() {
         const monthNum = maxMonth - i;
         const isCurrent =
           monthNum === defaultMonth && targetYear === defaultYear;
+        const label = targetYear
+          ? `Tháng ${monthNum}/${targetYear}`
+          : `Tháng ${monthNum}`;
+
         return {
-          label: `Tháng ${monthNum}/${targetYear}`,
-          triggerLabel: `Kỳ đổi: Tháng ${monthNum}/${targetYear}`,
+          label,
+          triggerLabel: `Kỳ: ${label}`,
           value: String(monthNum),
           badge: isCurrent ? (
             <span
@@ -59,8 +82,8 @@ export function TeacherRewardsHeader() {
 
     return [
       {
-        label: "Tất cả các kỳ",
-        triggerLabel: "Kỳ đổi: Tất cả các kỳ",
+        label: targetYear ? `Tất cả tháng (${targetYear})` : "Tất cả các kỳ",
+        triggerLabel: targetYear ? `Cả năm ${targetYear}` : "Tất cả các kỳ",
         value: "all",
       },
       ...monthItems,
@@ -78,19 +101,32 @@ export function TeacherRewardsHeader() {
         </p>
       </div>
 
-      {/* Cụm công cụ bên phải */}
-      <div className="w-full sm:w-60 shrink-0">
-        <TeacherSelect
-          icon={<Calendar className="w-4 h-4 text-[#0A62D6]" />}
-          size="sm"
-          options={periodOptions}
-          value={String(selectedMonth)}
-          showBadgeInTrigger={false}
-          onChange={(val) =>
-            onMonthChange(val === "all" ? "all" : Number(val))
-          }
-        />
+      {/* Cụm chọn Kỳ (Tháng & Năm) */}
+      <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+        <div className="flex-1 sm:w-52">
+          <TeacherSelect
+            icon={<Calendar className="w-4 h-4 text-[#0A62D6]" />}
+            size="sm"
+            options={monthOptions}
+            value={String(selectedMonth)}
+            showBadgeInTrigger={false}
+            onChange={(val) =>
+              setSelectedMonth(val === "all" ? "all" : Number(val))
+            }
+          />
+        </div>
+        <div className="w-32 shrink-0">
+          <TeacherSelect
+            size="sm"
+            options={yearOptions}
+            value={String(selectedYear)}
+            showBadgeInTrigger={false}
+            onChange={(val) =>
+              setSelectedYear(val === "all" ? "all" : Number(val))
+            }
+          />
+        </div>
       </div>
     </div>
   );
-}
+});

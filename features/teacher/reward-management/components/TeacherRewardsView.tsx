@@ -9,7 +9,6 @@ import { TeacherRewardsToolbar } from "./TeacherRewardsToolbar";
 import { TeacherRewardsTable } from "./TeacherRewardsTable";
 import { TeacherRewardsGrid } from "./TeacherRewardsGrid";
 import { TeacherRewardsBatchBar } from "./TeacherRewardsBatchBar";
-import { TeacherRewardRejectModal } from "./TeacherRewardRejectModal";
 import {
   RewardsKpiSkeleton,
   RewardsListSkeleton,
@@ -27,6 +26,22 @@ const TeacherRewardDetailModal = dynamic(
   { ssr: false }
 );
 
+const TeacherRewardRejectModal = dynamic(
+  () =>
+    import("./TeacherRewardRejectModal").then(
+      (m) => m.TeacherRewardRejectModal
+    ),
+  { ssr: false }
+);
+
+const TeacherRewardExportModal = dynamic(
+  () =>
+    import("./TeacherRewardExportModal").then(
+      (m) => m.TeacherRewardExportModal
+    ),
+  { ssr: false }
+);
+
 export interface TeacherRewardsViewProps {
   initialRequests?: TeacherExchangeRequestItem[];
   initialMonth?: number | "all";
@@ -36,8 +51,7 @@ export interface TeacherRewardsViewProps {
 
 /**
  * Component View chính của trang Đổi quà Heo Đất (Góc giáo viên)
- * - Áp dụng Feature Context Pattern (Quy tắc 10 AGENTS.md): Tách biệt Provider và Declarative Content
- * - Triệt tiêu hoàn toàn hiện tượng Prop Drilling (Không còn destructure 35 biến để truyền xuống con)
+ * - Lazy-load có điều kiện cả 2 Modal (chỉ tải JS chunk khi giáo viên mở modal)
  */
 export function TeacherRewardsView({
   initialRequests,
@@ -45,17 +59,11 @@ export function TeacherRewardsView({
   initialYear,
   initialClassId,
 }: TeacherRewardsViewProps) {
-  const now = new Date();
-  const currentMonth =
-    initialMonth === "all" ? "all" : initialMonth ?? now.getMonth() + 1;
-  const currentYear =
-    initialYear === "all" ? "all" : initialYear ?? now.getFullYear();
-
   return (
     <TeacherRewardsProvider
       initialRequests={initialRequests}
-      initialMonth={currentMonth}
-      initialYear={currentYear}
+      initialMonth={initialMonth}
+      initialYear={initialYear}
       initialClassId={initialClassId}
     >
       <TeacherRewardsContent />
@@ -73,24 +81,23 @@ function TeacherRewardsContent() {
     setPageSize,
     totalPages,
     totalItems,
+    isDetailModalOpen,
     selectedRequest,
+    isRejectModalOpen,
     rejectModalRequest,
+    isExportModalOpen,
+    exportModalKey,
   } = useTeacherRewardsContext();
 
   return (
     <div className="space-y-5">
-      {/* 1. Header Trang: Tự động truy xuất Context */}
       <TeacherRewardsHeader />
 
-      {/* 2. Thẻ KPI Thống Kê: Hiển thị Skeleton khi đang nạp lại theo lớp hoặc kỳ đổi */}
       {isLoading ? <RewardsKpiSkeleton /> : <TeacherRewardsKpiCards />}
 
-      {/* 3. Card Container: Toolbar, Table/Grid và Pagination */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Toolbar: Tìm kiếm, lọc trạng thái, lọc hình thức và chế độ xem */}
         <TeacherRewardsToolbar />
 
-        {/* Danh sách yêu cầu: Hiển thị Skeleton khi đang tải, hoặc Render Bảng/Thẻ */}
         {isLoading ? (
           <RewardsListSkeleton viewMode={viewMode} />
         ) : viewMode === "table" ? (
@@ -99,7 +106,6 @@ function TeacherRewardsContent() {
           <TeacherRewardsGrid />
         )}
 
-        {/* Phân trang Pagination: Ẩn khi đang loading */}
         {!isLoading && totalItems > 0 && (
           <div className="border-t border-slate-200">
             <Pagination
@@ -115,17 +121,19 @@ function TeacherRewardsContent() {
         )}
       </div>
 
-      {/* 4. Modal Chi Tiết Yêu Cầu */}
-      <TeacherRewardDetailModal
-        key={selectedRequest?.id ?? "detail-empty"}
-      />
+      {/* Render có điều kiện -> trình duyệt chỉ tải chunk Modal khi thực sự bấm mở */}
+      {isDetailModalOpen && selectedRequest && (
+        <TeacherRewardDetailModal key={selectedRequest.id} />
+      )}
 
-      {/* 5. Modal Xác Nhận Từ Chối & Hoàn Xu */}
-      <TeacherRewardRejectModal
-        key={rejectModalRequest?.id ?? "reject-empty"}
-      />
+      {isRejectModalOpen && rejectModalRequest && (
+        <TeacherRewardRejectModal key={rejectModalRequest.id} />
+      )}
 
-      {/* 6. Thanh Tác Vụ Duyệt Hàng Loạt (Batch Action Bar) */}
+      {isExportModalOpen && (
+        <TeacherRewardExportModal key={`export-${exportModalKey}`} />
+      )}
+
       <TeacherRewardsBatchBar />
     </div>
   );

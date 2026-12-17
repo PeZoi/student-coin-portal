@@ -9,6 +9,7 @@ export { TeacherRewardsKpiCards } from "./components/TeacherRewardsKpiCards";
 export { TeacherRewardsHeader } from "./components/TeacherRewardsHeader";
 export { TeacherRewardDetailModal } from "./components/TeacherRewardDetailModal";
 export { TeacherRewardRejectModal } from "./components/TeacherRewardRejectModal";
+export { TeacherRewardExportModal } from "./components/TeacherRewardExportModal";
 export {
   RewardsSkeleton,
   RewardsKpiSkeleton,

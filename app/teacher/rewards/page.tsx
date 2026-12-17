@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import { requireTeacher } from "@/lib/auth/guard";
 import { getTeacherRewardRequestsServer } from "@/features/teacher/reward-management/services/rewardServerService";
-import { resolveTeacherActiveClassIdServer } from "@/features/teacher/submission-management/services/submissionServerService";
+import { resolveTeacherActiveClassIdFastServer } from "@/features/teacher/submission-management/services/submissionServerService";
 import { TeacherRewardsView } from "@/features/teacher/reward-management";
 import { RewardsSkeleton } from "@/features/teacher/reward-management/components/RewardsSkeleton";
 
@@ -54,7 +54,7 @@ async function RewardsDataContainer({ searchParams }: RewardsPageProps) {
       : maxAllowedMonth;
 
   // 1. Xác định lớp học đang chọn: Ưu tiên ?classId= từ URL -> Cookie -> lớp đầu tiên
-  const activeClassId = await resolveTeacherActiveClassIdServer(
+  const activeClassId = await resolveTeacherActiveClassIdFastServer(
     session,
     resolvedParams.classId
   );
