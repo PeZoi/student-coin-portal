@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, ReactNode } from "react";
+import { MISSION_DEFAULTS } from "../constants";
 import { TeacherMissionItem, MissionAvailableClass } from "../types";
 import { useManageMissions } from "../hooks/useManageMissions";
 
@@ -16,6 +17,7 @@ interface ManageMissionsProviderProps {
   initialClasses?: MissionAvailableClass[];
   userRole?: string;
   initialClassId?: string;
+  initialHasError?: boolean;
   lateSubmissionGraceDays?: number;
 }
 
@@ -25,14 +27,16 @@ export function ManageMissionsProvider({
   initialClasses,
   userRole,
   initialClassId,
-  lateSubmissionGraceDays = 7,
+  initialHasError = false,
+  lateSubmissionGraceDays = MISSION_DEFAULTS.LATE_SUBMISSION_GRACE_DAYS,
 }: ManageMissionsProviderProps) {
   const value = useManageMissions(
     initialMissions,
     initialClasses,
     userRole,
     initialClassId,
-    lateSubmissionGraceDays
+    lateSubmissionGraceDays,
+    initialHasError
   );
 
   return (

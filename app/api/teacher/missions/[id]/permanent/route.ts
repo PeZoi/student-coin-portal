@@ -10,6 +10,8 @@ interface RouteParams {
 /**
  * DELETE /api/teacher/missions/[id]/permanent
  * Xóa vĩnh viễn bài tập khỏi cơ sở dữ liệu (Dành riêng cho Quản trị viên Admin)
+ * - `mission_classes` & `student_missions` tự động ON DELETE CASCADE khi xóa `missions`
+ * - `homework_submissions` có FK RESTRICT nên xóa trước (tự động CASCADE `ai_submission_errors`)
  */
 export async function DELETE(req: Request, { params }: RouteParams) {
   try {
@@ -23,25 +25,21 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       return auth.response;
     }
 
-    // 1. Xóa liên kết lớp học trước
-    await supabase
-      .from("mission_classes")
-      .delete()
-      .eq("mission_id", missionId);
-
-    // 1b. Xóa phân bổ học sinh
-    await supabase
-      .from("student_missions")
-      .delete()
-      .eq("mission_id", missionId);
-
-    // 2. Xóa bài nộp liên quan (nếu có)
-    await supabase
+    const { error: subDeleteError } = await supabase
       .from("homework_submissions")
       .delete()
       .eq("mission_id", missionId);
 
-    // 3. Xóa bài tập
+    if (subDeleteError) {
+      console.error(
+        "Lỗi khi xóa bài nộp liên quan của bài tập:",
+        subDeleteError.message
+      );
+      return apiError("Không thể xóa bài nộp liên quan trước khi xóa bài tập.", {
+        cause: subDeleteError,
+      });
+    }
+
     const { error: deleteError } = await supabase
       .from("missions")
       .delete()
@@ -49,16 +47,20 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (deleteError) {
       console.error("Lỗi khi xóa vĩnh viễn bài tập:", deleteError.message);
-      return apiError("Không thể xóa vĩnh viễn bài tập.", { cause: deleteError });
+      return apiError("Không thể xóa vĩnh viễn bài tập.", {
+        cause: deleteError,
+      });
     }
 
-    return apiSuccess(true, "Đã xóa vĩnh viễn bài tập khỏi hệ thống!");
+    return apiSuccess(null, "Đã xóa vĩnh viễn bài tập khỏi hệ thống!");
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(
       "Lỗi máy chủ tại DELETE /api/teacher/missions/[id]/permanent:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi hệ thống khi xóa vĩnh viễn bài tập.", { cause: err });
+    return apiError("Đã xảy ra lỗi hệ thống khi xóa vĩnh viễn bài tập.", {
+      cause: err,
+    });
   }
 }

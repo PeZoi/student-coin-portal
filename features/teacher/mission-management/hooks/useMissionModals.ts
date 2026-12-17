@@ -1,23 +1,27 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AppRoutes } from "@/constants";
 import { TeacherMissionItem } from "../types";
 
 /**
- * Micro-Hook 2: Quản lý trạng thái đóng/mở và đối tượng mục tiêu của các Modals trong trang Giao bài tập
+ * Micro-Hook 3: Quản lý trạng thái đóng/mở các Modals trong trang Giao bài tập
+ * - Hỗ trợ Tạo mới, Chỉnh sửa và **Nhân bản bài tập (Duplicate)**
+ * - Điều hướng thẳng tới `/teacher/submissions/[id]` (0 redirect trung gian)
  */
 export function useMissionModals(selectedCount: number) {
   const router = useRouter();
 
-  // 1. Modal Thêm / Chỉnh sửa bài tập
+  // 1. Modal Thêm / Chỉnh sửa / Nhân bản bài tập
   const [isMissionFormOpen, setIsMissionFormOpen] = useState(false);
   const [editingMission, setEditingMission] =
     useState<TeacherMissionItem | null>(null);
+  const [duplicatingMission, setDuplicatingMission] =
+    useState<TeacherMissionItem | null>(null);
   const [formKey, setFormKey] = useState(0);
 
-  // 2. Modal Xác nhận xóa bài tập (Chuyển vào thùng rác - `safe_delete_mission`)
+  // 2. Modal Xác nhận xóa bài tập (`safe_delete_mission`)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deletingMission, setDeletingMission] =
     useState<TeacherMissionItem | null>(null);
@@ -29,39 +33,49 @@ export function useMissionModals(selectedCount: number) {
   const [isBatchPermanentModalOpen, setIsBatchPermanentModalOpen] =
     useState(false);
 
-  // 4. Modal Danh sách tiến độ làm bài (Học sinh nào đã làm, học sinh nào chưa làm)
+  // 4. Modal Danh sách tiến độ làm bài (Ai đã làm, ai chưa làm, miễn bài)
   const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
   const [viewingProgressMission, setViewingProgressMission] =
     useState<TeacherMissionItem | null>(null);
 
-
-  // --- Handlers Modal 1: Tạo / Sửa ---
   const handleOpenCreateMission = useCallback(() => {
     setEditingMission(null);
+    setDuplicatingMission(null);
     setFormKey((prev) => prev + 1);
     setIsMissionFormOpen(true);
   }, []);
 
   const handleOpenEditMission = useCallback((mission: TeacherMissionItem) => {
     setEditingMission(mission);
+    setDuplicatingMission(null);
     setFormKey((prev) => prev + 1);
     setIsMissionFormOpen(true);
   }, []);
 
+  const handleOpenDuplicateMission = useCallback(
+    (mission: TeacherMissionItem) => {
+      setEditingMission(null);
+      setDuplicatingMission(mission);
+      setFormKey((prev) => prev + 1);
+      setIsMissionFormOpen(true);
+    },
+    []
+  );
+
   const handleCloseMissionForm = useCallback(() => {
     setIsMissionFormOpen(false);
     setEditingMission(null);
+    setDuplicatingMission(null);
   }, []);
 
-  // --- Điều hướng sang Studio Duyệt bài tập chuyên sâu (`/teacher/submissions?missionId=...`) ---
+  // Điều hướng thẳng sang trang chi tiết duyệt bài (không qua redirect `?missionId=`)
   const handleOpenSubmissionsModal = useCallback(
     (mission: TeacherMissionItem) => {
-      router.push(`${AppRoutes.TEACHER.SUBMISSIONS}?missionId=${mission.id}`);
+      router.push(AppRoutes.TEACHER.SUBMISSION_DETAIL(mission.id));
     },
     [router]
   );
 
-  // --- Handlers Modal 3: Xóa mềm ---
   const handleOpenDeleteModal = useCallback((mission: TeacherMissionItem) => {
     setDeletingMission(mission);
     setIsDeleteModalOpen(true);
@@ -72,7 +86,6 @@ export function useMissionModals(selectedCount: number) {
     setDeletingMission(null);
   }, []);
 
-  // --- Handlers Modal 4: Xóa vĩnh viễn ---
   const handleOpenPermanentModal = useCallback(
     (mission: TeacherMissionItem) => {
       setPermanentTargetMission(mission);
@@ -95,7 +108,6 @@ export function useMissionModals(selectedCount: number) {
     setIsBatchPermanentModalOpen(false);
   }, []);
 
-  // --- Handlers Modal 5: Tiến độ làm bài (Ai đã làm, ai chưa làm) ---
   const handleOpenProgressModal = useCallback((mission: TeacherMissionItem) => {
     setViewingProgressMission(mission);
     setIsProgressModalOpen(true);
@@ -106,32 +118,62 @@ export function useMissionModals(selectedCount: number) {
     setViewingProgressMission(null);
   }, []);
 
-  return {
-    isMissionFormOpen,
-    editingMission,
-    formKey,
-    handleOpenCreateMission,
-    handleOpenEditMission,
-    handleCloseMissionForm,
+  return useMemo(
+    () => ({
+      isMissionFormOpen,
+      editingMission,
+      duplicatingMission,
+      formKey,
+      handleOpenCreateMission,
+      handleOpenEditMission,
+      handleOpenDuplicateMission,
+      handleCloseMissionForm,
 
-    handleOpenSubmissionsModal,
+      handleOpenSubmissionsModal,
 
-    isProgressModalOpen,
-    viewingProgressMission,
-    handleOpenProgressModal,
-    handleCloseProgressModal,
+      isProgressModalOpen,
+      viewingProgressMission,
+      handleOpenProgressModal,
+      handleCloseProgressModal,
 
-    isDeleteModalOpen,
-    deletingMission,
-    handleOpenDeleteModal,
-    handleCloseDeleteModal,
+      isDeleteModalOpen,
+      deletingMission,
+      handleOpenDeleteModal,
+      handleCloseDeleteModal,
 
-    isPermanentModalOpen,
-    permanentTargetMission,
-    isBatchPermanentModalOpen,
-    handleOpenPermanentModal,
-    handleClosePermanentModal,
-    handleOpenBatchPermanentModal,
-    handleCloseBatchPermanentModal,
-  };
+      isPermanentModalOpen,
+      permanentTargetMission,
+      isBatchPermanentModalOpen,
+      handleOpenPermanentModal,
+      handleClosePermanentModal,
+      handleOpenBatchPermanentModal,
+      handleCloseBatchPermanentModal,
+    }),
+    [
+      isMissionFormOpen,
+      editingMission,
+      duplicatingMission,
+      formKey,
+      handleOpenCreateMission,
+      handleOpenEditMission,
+      handleOpenDuplicateMission,
+      handleCloseMissionForm,
+      handleOpenSubmissionsModal,
+      isProgressModalOpen,
+      viewingProgressMission,
+      handleOpenProgressModal,
+      handleCloseProgressModal,
+      isDeleteModalOpen,
+      deletingMission,
+      handleOpenDeleteModal,
+      handleCloseDeleteModal,
+      isPermanentModalOpen,
+      permanentTargetMission,
+      isBatchPermanentModalOpen,
+      handleOpenPermanentModal,
+      handleClosePermanentModal,
+      handleOpenBatchPermanentModal,
+      handleCloseBatchPermanentModal,
+    ]
+  );
 }

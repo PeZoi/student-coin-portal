@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { memo, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
+  Copy,
   FileCheck2,
   MoreHorizontal,
   Pencil,
@@ -28,18 +29,18 @@ interface MenuPosition {
   openUpward: boolean;
 }
 
-const ESTIMATED_MENU_HEIGHT = 180;
+const ESTIMATED_MENU_HEIGHT = 220;
 const VIEWPORT_PADDING = 12;
 
-export function MissionRowActions({
+export const MissionRowActions = memo(function MissionRowActions({
   item,
   fullWidth = false,
 }: MissionRowActionsProps) {
   const {
     isAdmin,
-    canSoftDelete,
     restoringId,
     handleOpenEditMission,
+    handleOpenDuplicateMission,
     handleOpenProgressModal,
     handleOpenSubmissionsModal,
     handleToggleMissionStatus,
@@ -284,6 +285,18 @@ export function MissionRowActions({
                   type="button"
                   onClick={() => {
                     setIsOpen(false);
+                    handleOpenDuplicateMission(item);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
+                >
+                  <Copy className="w-4 h-4 text-indigo-500 shrink-0" />
+                  <span>Nhân bản bài tập</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
                     handleToggleMissionStatus(item);
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
@@ -301,22 +314,22 @@ export function MissionRowActions({
                   )}
                 </button>
 
-                {canSoftDelete && (
-                  <>
-                    <div className="my-1 border-t border-slate-100" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsOpen(false);
-                        handleOpenDeleteModal(item);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
-                      <span>Chuyển vào thùng rác</span>
-                    </button>
-                  </>
-                )}
+                <div className="my-1 border-t border-slate-100" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    handleOpenDeleteModal(item);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
+                  <span>
+                    {item.submitted_count > 0
+                      ? "Chuyển vào thùng rác"
+                      : "Xóa bài tập"}
+                  </span>
+                </button>
               </>
             )}
           </div>,
@@ -324,4 +337,4 @@ export function MissionRowActions({
         )}
     </div>
   );
-}
+});

@@ -51,13 +51,11 @@ export const createMissionSchema = z
       .int("Xu thưởng phải là số nguyên")
       .positive("Xu thưởng tối đa phải lớn hơn 0")
       .default(DEFAULT_MISSION_FORM_VALUES.MAX_REWARD_COINS),
-    due_at: z
-      .string()
-      .min(10, "Hạn chót nộp bài không hợp lệ"),
+    due_at: z.string().min(10, "Hạn chót nộp bài không hợp lệ"),
     is_active: z.boolean().default(DEFAULT_MISSION_FORM_VALUES.IS_ACTIVE),
     assigned_class_ids: z
       .array(z.string().trim().min(1, "ID lớp học không hợp lệ"))
-      .default([]),
+      .min(1, "Vui lòng chọn ít nhất một lớp học nhận bài tập"),
     grading_focus: z
       .array(aiGradingErrorTypeSchema)
       .default([...DEFAULT_GRADING_FOCUS]),
@@ -79,7 +77,6 @@ export const createMissionSchema = z
       .min(0, "Mốc điểm tự động duyệt không nhỏ hơn 0")
       .max(10, "Mốc điểm tự động duyệt tối đa 10")
       .default(DEFAULT_MISSION_FORM_VALUES.AUTO_APPROVE_MIN_SCORE),
-    ai_prompt_template_id: z.string().trim().min(1).optional().nullable(),
   })
   .refine((data) => data.min_reward_coins <= data.max_reward_coins, {
     message: "Xu thưởng tối thiểu không được lớn hơn xu thưởng tối đa",
@@ -108,7 +105,6 @@ export const updateMissionSchema = z
     auto_approve_enabled: z.boolean().optional(),
     auto_approve_operator: autoApproveOperatorSchema.optional(),
     auto_approve_min_score: z.coerce.number().min(0).max(10).optional(),
-    ai_prompt_template_id: z.string().trim().min(1).optional().nullable(),
   })
   .refine(
     (data) => {
@@ -136,6 +132,16 @@ export const toggleMissionStatusSchema = z.object({
 });
 
 export type ToggleMissionStatusInput = z.infer<typeof toggleMissionStatusSchema>;
+
+/**
+ * Schema xác thực bật/tắt miễn bài tập cho học sinh (`PATCH /progress`)
+ */
+export const toggleStudentExemptSchema = z.object({
+  student_id: z.string().trim().min(1, "ID học sinh không hợp lệ"),
+  is_exempt: z.boolean(),
+});
+
+export type ToggleStudentExemptInput = z.infer<typeof toggleStudentExemptSchema>;
 
 /**
  * Schema xác thực các thao tác hàng loạt (Batch Actions)

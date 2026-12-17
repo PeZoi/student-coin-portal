@@ -35,6 +35,7 @@ import {
 	TeacherSelect,
 	TeacherSelectOption,
 } from "@/components/ui/TeacherSelect";
+import { MISSION_DATE_FORMATS, MISSION_DEFAULTS } from "../../constants";
 
 interface MissionDateTimePickerProps {
 	value: string; // ISO hoặc yyyy-MM-ddTHH:mm
@@ -68,7 +69,7 @@ const MINUTE_OPTIONS: TeacherSelectOption[] = Array.from({ length: 60 }).map(
  * Format chuỗi ngày giờ sang yyyy-MM-ddTHH:mm
  */
 function toLocalDatetimeString(date: Date): string {
-	return format(date, "yyyy-MM-dd'T'HH:mm");
+	return format(date, MISSION_DATE_FORMATS.DATETIME_LOCAL);
 }
 
 export function MissionDateTimePicker({
@@ -82,9 +83,9 @@ export function MissionDateTimePicker({
 	const currentDate = useMemo(() => {
 		const parsed = toValidDate(value);
 		if (parsed && !isNaN(parsed.getTime())) return parsed;
-		// Fallback: hôm nay + 2 ngày, giữ nguyên giờ hiện tại
+		// Fallback: hôm nay + mặc định 2 ngày, giữ nguyên giờ hiện tại
 		const d = new Date();
-		d.setDate(d.getDate() + 2);
+		d.setDate(d.getDate() + MISSION_DEFAULTS.DEFAULT_DUE_OFFSET_DAYS);
 		return d;
 	}, [value]);
 
@@ -126,6 +127,12 @@ export function MissionDateTimePicker({
 		const newDate = new Date(day);
 		newDate.setHours(currentDate.getHours(), currentDate.getMinutes(), 0, 0);
 		onChange(toLocalDatetimeString(newDate));
+	};
+
+	// Xử lý đổi đồng thời giờ & phút nguyên tử (chống stale closure khi bấm preset giờ)
+	const handleTimeChange = (newHour: number, newMinute: number) => {
+		const updated = setMinutes(setHours(currentDate, newHour), newMinute);
+		onChange(toLocalDatetimeString(updated));
 	};
 
 	// Xử lý đổi giờ
@@ -460,14 +467,13 @@ export function MissionDateTimePicker({
 											type='button'
 											onClick={() => {
 												const n = new Date();
-												handleHourChange(n.getHours());
-												handleMinuteChange(n.getMinutes());
+												handleTimeChange(n.getHours(), n.getMinutes());
 											}}
 											className='h-7.5 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 flex items-center justify-between text-xs transition-all cursor-pointer'
 											title='Chọn giờ và phút hiện tại'
 										>
 											<span className='font-semibold text-slate-800'>
-												{format(now, "HH:mm")}
+												{format(now, MISSION_DATE_FORMATS.TIME_ONLY)}
 											</span>
 											<span className='text-slate-400 font-normal'>
 												Hiện tại
@@ -476,10 +482,7 @@ export function MissionDateTimePicker({
 
 										<button
 											type='button'
-											onClick={() => {
-												handleHourChange(23);
-												handleMinuteChange(59);
-											}}
+											onClick={() => handleTimeChange(23, 59)}
 											className='h-7.5 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 flex items-center justify-between text-xs transition-all cursor-pointer'
 										>
 											<span className='font-semibold text-slate-800'>
@@ -492,10 +495,7 @@ export function MissionDateTimePicker({
 
 										<button
 											type='button'
-											onClick={() => {
-												handleHourChange(21);
-												handleMinuteChange(0);
-											}}
+											onClick={() => handleTimeChange(21, 0)}
 											className='h-7.5 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 flex items-center justify-between text-xs transition-all cursor-pointer'
 										>
 											<span className='font-semibold text-slate-800'>
@@ -508,10 +508,7 @@ export function MissionDateTimePicker({
 
 										<button
 											type='button'
-											onClick={() => {
-												handleHourChange(12);
-												handleMinuteChange(0);
-											}}
+											onClick={() => handleTimeChange(12, 0)}
 											className='h-7.5 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 flex items-center justify-between text-xs transition-all cursor-pointer'
 										>
 											<span className='font-semibold text-slate-800'>

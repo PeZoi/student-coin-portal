@@ -1,14 +1,19 @@
 import { toValidDate, formatDate, parseDateTime } from "@/lib/date";
+import { MISSION_DATE_FORMATS, MISSION_DEFAULTS } from "../constants";
+
 export { normalizeText, getInitials, onlyNumberKeyDown } from "@/lib/utils";
 export { formatDate, parseDateTime };
 
 /**
  * Kiểm tra xem bài tập đã quá hạn nộp (`due_at`) hay chưa
  */
-export function isMissionExpired(dueAt: string): boolean {
+export function isMissionExpired(
+  dueAt: string,
+  referenceNowMs: number = Date.now()
+): boolean {
   const date = toValidDate(dueAt);
   if (!date) return false;
-  return date.getTime() < Date.now();
+  return date.getTime() < referenceNowMs;
 }
 
 /**
@@ -16,18 +21,17 @@ export function isMissionExpired(dueAt: string): boolean {
  */
 export function isMissionExpiredOverOneWeek(
   dueAt: string,
-  graceDays: number = 7
+  graceDays: number = MISSION_DEFAULTS.LATE_SUBMISSION_GRACE_DAYS,
+  referenceNowMs: number = Date.now()
 ): boolean {
   const date = toValidDate(dueAt);
   if (!date) return false;
   const graceMs = Math.max(0, graceDays) * 24 * 60 * 60 * 1000;
-  return Date.now() - date.getTime() > graceMs;
+  return referenceNowMs - date.getTime() > graceMs;
 }
 
 /**
  * Format hiển thị khoảng xu thưởng từ `min_reward_coins` đến `max_reward_coins`
- * - Nếu min === max: "+40"
- * - Nếu min < max: "+20 ~ 40"
  */
 export function formatRewardCoinsLabel(
   minCoins: number,
@@ -46,7 +50,8 @@ export function getMissionDeadlineMeta(
   dueAt: string,
   isActive: boolean,
   isDeleted: boolean,
-  graceDays: number = 7
+  graceDays: number = MISSION_DEFAULTS.LATE_SUBMISSION_GRACE_DAYS,
+  referenceNowMs: number = Date.now()
 ): {
   formattedDate: string;
   formattedTime: string;
@@ -63,8 +68,8 @@ export function getMissionDeadlineMeta(
     };
   }
 
-  const formattedDate = formatDate(date, "dd/MM/yyyy");
-  const formattedTime = formatDate(date, "HH:mm");
+  const formattedDate = formatDate(date, MISSION_DATE_FORMATS.DATE_ONLY);
+  const formattedTime = formatDate(date, MISSION_DATE_FORMATS.TIME_ONLY);
 
   if (isDeleted || !isActive) {
     return {
@@ -75,8 +80,7 @@ export function getMissionDeadlineMeta(
     };
   }
 
-  // Nếu bài tập đã hết hạn quá thời gian cho phép nộp bù: đã chuyển vào mục lưu trữ và đóng nhận bài
-  if (isMissionExpiredOverOneWeek(dueAt, graceDays)) {
+  if (isMissionExpiredOverOneWeek(dueAt, graceDays, referenceNowMs)) {
     return {
       formattedDate,
       formattedTime,
@@ -85,7 +89,7 @@ export function getMissionDeadlineMeta(
     };
   }
 
-  const diffMs = date.getTime() - Date.now();
+  const diffMs = date.getTime() - referenceNowMs;
   if (diffMs < 0) {
     return {
       formattedDate,
@@ -127,18 +131,19 @@ export function getMissionDeadlineMeta(
  */
 export function getDefaultMissionDueDate(): string {
   const defaultDate = new Date();
-  defaultDate.setDate(defaultDate.getDate() + 2);
-  return formatDate(defaultDate, "yyyy-MM-dd'T'HH:mm");
+  defaultDate.setDate(
+    defaultDate.getDate() + MISSION_DEFAULTS.DEFAULT_DUE_OFFSET_DAYS
+  );
+  return formatDate(defaultDate, MISSION_DATE_FORMATS.DATETIME_LOCAL);
 }
 
 /**
- * Chuyển đổi chuỗi ISO sang định dạng chuẩn (yyyy-MM-ddTHH:mm).
- * Nếu không có giá trị (tạo bài mới), mặc định là 2 ngày kể từ hôm nay lúc giờ phút hiện tại.
+ * Chuyển đổi chuỗi ISO sang định dạng chuẩn (`yyyy-MM-ddTHH:mm`).
  */
 export function toDatetimeLocalValue(isoString?: string | null): string {
   const date = isoString ? toValidDate(isoString) : null;
   if (!date) {
     return getDefaultMissionDueDate();
   }
-  return formatDate(date, "yyyy-MM-dd'T'HH:mm");
+  return formatDate(date, MISSION_DATE_FORMATS.DATETIME_LOCAL);
 }

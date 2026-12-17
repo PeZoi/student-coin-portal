@@ -1,6 +1,10 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import { restoreMissionServer } from "@/features/teacher/mission-management/services/missionServerService";
+import { HttpStatus } from "@/constants";
+import {
+  assertTeacherCanManageMissionsServer,
+  restoreMissionServer,
+} from "@/features/teacher/mission-management/services/missionServerService";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -21,15 +25,27 @@ export async function POST(req: Request, { params }: RouteParams) {
       return auth.response;
     }
 
-    const success = await restoreMissionServer(missionId);
+    const access = await assertTeacherCanManageMissionsServer(auth.session, [
+      missionId,
+    ]);
+    if (!access.allowed) {
+      return apiError(
+        access.message || "Bạn không có quyền khôi phục bài tập này.",
+        access.status || HttpStatus.FORBIDDEN
+      );
+    }
 
-    return apiSuccess(success, "Khôi phục bài tập thành công!");
+    await restoreMissionServer(missionId, auth.session.userId);
+
+    return apiSuccess(null, "Khôi phục bài tập thành công!");
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(
       "Lỗi máy chủ tại POST /api/teacher/missions/[id]/restore:",
       error.message
     );
-    return apiError(error.message || "Đã xảy ra lỗi khi khôi phục bài tập.", { cause: err });
+    return apiError(error.message || "Đã xảy ra lỗi khi khôi phục bài tập.", {
+      cause: err,
+    });
   }
 }

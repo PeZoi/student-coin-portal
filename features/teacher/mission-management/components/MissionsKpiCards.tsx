@@ -1,14 +1,15 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import { ListTodo, CheckCircle2, FileCheck2 } from "lucide-react";
+import { MISSION_MEDIA_PATHS } from "../constants";
 import { useManageMissionsContext } from "../contexts/ManageMissionsContext";
 
 /**
  * 4 Thẻ thống kê KPI trang Giao bài tập
- * - Đồng bộ 100% hệ thống thẻ KPI với Quản lý lớp học, Học sinh và Giáo viên
  */
-export function MissionsKpiCards() {
+export const MissionsKpiCards = memo(function MissionsKpiCards() {
   const {
     activeMissionsCount,
     recentMissionsCount,
@@ -75,7 +76,7 @@ export function MissionsKpiCards() {
       <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
-            Tiến độ nộp bài
+            Tiến độ làm bài
           </span>
           <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] text-[#15803D] flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" />
@@ -86,7 +87,7 @@ export function MissionsKpiCards() {
             {averageCompletionPercent}%
           </span>
           <span className="text-xs font-semibold text-slate-500 tabular-nums">
-            ({totalSubmittedSum}/{totalAssignedStudentsSum} lượt nộp)
+            ({totalSubmittedSum}/{totalAssignedStudentsSum} lượt)
           </span>
         </div>
       </div>
@@ -117,7 +118,7 @@ export function MissionsKpiCards() {
           </span>
           <div className="w-10 h-10 rounded-xl bg-amber-50/90 border border-amber-200/60 flex items-center justify-center shrink-0">
             <Image
-              src="/wheel/coin.webp"
+              src={MISSION_MEDIA_PATHS.WHEEL_COIN_ICON}
               alt="Xu thưởng"
               width={22}
               height={22}
@@ -136,4 +137,4 @@ export function MissionsKpiCards() {
       </div>
     </div>
   );
-}
+});

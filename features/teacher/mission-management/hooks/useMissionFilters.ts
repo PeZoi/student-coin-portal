@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useDeferredValue } from "react";
 import {
   TeacherMissionItem,
   MissionStatusFilter,
-  MissionTypeFilter,
   MissionViewMode,
   MissionSortField,
   SortDirection,
 } from "../types";
-import { DEFAULT_MISSION_PAGE_SIZE } from "../constants";
+import { DEFAULT_MISSION_PAGE_SIZE, MISSION_DEFAULTS } from "../constants";
 import {
   isMissionExpired,
   isMissionExpiredOverOneWeek,
@@ -24,21 +23,23 @@ interface UseMissionFiltersParams {
 }
 
 /**
- * Micro-Hook 1: Chuyên trách Bộ lọc, Tìm kiếm, Sắp xếp, Phân trang và Tính toán KPIs Bài tập
+ * Micro-Hook 2: Chuyên trách Bộ lọc, Tìm kiếm (`useDeferredValue`), Sắp xếp, Phân trang & KPIs
+ * - Bỏ state thừa (`typeFilter`, `selectedClassId`)
+ * - Tính tiến độ đồng bộ: `(submitted_count + exempt_count) / total_students` (không trừ học sinh miễn khỏi mẫu số)
+ * - Dùng `currentSnapshotTime` thuần khiết (không gọi `Date.now()` bên trong `useMemo`)
  */
 export function useMissionFilters({
   missionsList,
-  lateSubmissionGraceDays = 7,
+  lateSubmissionGraceDays = MISSION_DEFAULTS.LATE_SUBMISSION_GRACE_DAYS,
   onFilterChange,
 }: UseMissionFiltersParams) {
-  // Snapshot mốc thời gian bằng state để đảm bảo tính Idempotent thuần khiết (tránh gọi Date.now() trong render)
   const [currentSnapshotTime] = useState(() => Date.now());
 
   const [statusFilter, setStatusFilterState] =
     useState<MissionStatusFilter>("recent");
-  const [typeFilter, setTypeFilterState] = useState<MissionTypeFilter>("all");
-  const [selectedClassId, setSelectedClassIdState] = useState<string>("all");
   const [searchQuery, setSearchQueryState] = useState<string>("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const [viewMode, setViewMode] = useState<MissionViewMode>("table");
   const [sortField, setSortField] = useState<MissionSortField | null>("due_at");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -47,28 +48,9 @@ export function useMissionFilters({
     DEFAULT_MISSION_PAGE_SIZE
   );
 
-  // Handlers tự động reset trang về 1 và xóa chọn checkbox khi đổi bộ lọc
   const setStatusFilter = useCallback(
     (filter: MissionStatusFilter) => {
       setStatusFilterState(filter);
-      setCurrentPage(1);
-      onFilterChange?.();
-    },
-    [onFilterChange]
-  );
-
-  const setTypeFilter = useCallback(
-    (type: MissionTypeFilter) => {
-      setTypeFilterState(type);
-      setCurrentPage(1);
-      onFilterChange?.();
-    },
-    [onFilterChange]
-  );
-
-  const setSelectedClassId = useCallback(
-    (classId: string) => {
-      setSelectedClassIdState(classId);
       setCurrentPage(1);
       onFilterChange?.();
     },
@@ -91,8 +73,6 @@ export function useMissionFilters({
 
   const handleResetFilter = useCallback(() => {
     setStatusFilterState("recent");
-    setTypeFilterState("all");
-    setSelectedClassIdState("all");
     setSearchQueryState("");
     setCurrentPage(1);
     onFilterChange?.();
@@ -115,11 +95,10 @@ export function useMissionFilters({
     [sortField, sortDirection]
   );
 
-  // 1. Tính toán các chỉ số thống kê KPIs tổng quan
+  // 1. Tính toán toàn bộ chỉ số KPIs trong 1 vòng lặp duy nhất
   const kpiStats = useMemo(() => {
-    const nonDeleted = missionsList.filter((m) => !m.is_deleted);
-    const deletedCount = missionsList.filter((m) => m.is_deleted).length;
-
+    let totalMissions = 0;
+    let deletedCount = 0;
     let recentCount = 0;
     let archivedCount = 0;
     let recentActiveCount = 0;
@@ -128,25 +107,29 @@ export function useMissionFilters({
     let pendingReviewTotal = 0;
     let totalCoinsAwardedAll = 0;
     let totalAssignedStudentsSum = 0;
-    let totalSubmittedSum = 0;
+    let totalCompletedProgressSum = 0;
 
-    for (const m of nonDeleted) {
-      const expired = isMissionExpired(m.due_at);
-      const expiredOverOneWeek = isMissionExpiredOverOneWeek(
+    for (const m of missionsList) {
+      if (m.is_deleted) {
+        deletedCount += 1;
+        continue;
+      }
+
+      totalMissions += 1;
+      const expired = isMissionExpired(m.due_at, currentSnapshotTime);
+      const expiredOverGrace = isMissionExpiredOverOneWeek(
         m.due_at,
-        lateSubmissionGraceDays
+        lateSubmissionGraceDays,
+        currentSnapshotTime
       );
 
-      if (expiredOverOneWeek) {
+      if (expiredOverGrace) {
         archivedCount += 1;
-        // Bài đã hết hạn quá 1 tuần: Đã lưu trữ và ĐÓNG NHẬN BÀI hoàn toàn, không tính vào số bài đang mở
       } else {
         recentCount += 1;
-        // Hoạt động gần đây: theo dõi trực tiếp các bài tập đang hiển thị
         if (!m.is_active) {
           recentInactiveCount += 1;
         } else {
-          // Bài đang mở nhận bài (bao gồm bài còn hạn và bài quá hạn trong 1 tuần nhận trễ)
           recentActiveCount += 1;
           if (expired) {
             recentExpiredCount += 1;
@@ -157,20 +140,25 @@ export function useMissionFilters({
       pendingReviewTotal += m.pending_review_count || 0;
       totalCoinsAwardedAll += m.total_coins_awarded || 0;
 
-      // Tiến độ nộp bài bám sát theo các bài tập đang hoạt động gần đây
-      if (m.is_active && !expiredOverOneWeek) {
+      if (m.is_active && !expiredOverGrace) {
         totalAssignedStudentsSum += m.total_students || 0;
-        totalSubmittedSum += m.submitted_count || 0;
+        totalCompletedProgressSum +=
+          (m.submitted_count || 0) + (m.exempt_count || 0);
       }
     }
 
     const averageCompletionPercent =
       totalAssignedStudentsSum > 0
-        ? Math.round((totalSubmittedSum / totalAssignedStudentsSum) * 100)
+        ? Math.min(
+            100,
+            Math.round(
+              (totalCompletedProgressSum / totalAssignedStudentsSum) * 100
+            )
+          )
         : 0;
 
     return {
-      totalMissions: nonDeleted.length,
+      totalMissions,
       recentMissionsCount: recentCount,
       archivedMissionsCount: archivedCount,
       activeMissionsCount: recentActiveCount,
@@ -180,52 +168,30 @@ export function useMissionFilters({
       pendingReviewTotal,
       totalCoinsAwardedAll,
       averageCompletionPercent,
-      totalSubmittedSum,
+      totalSubmittedSum: totalCompletedProgressSum,
       totalAssignedStudentsSum,
     };
-  }, [missionsList, lateSubmissionGraceDays]);
+  }, [missionsList, lateSubmissionGraceDays, currentSnapshotTime]);
 
   // 2. Lọc và Sắp xếp danh sách bài tập
   const filteredMissions = useMemo(() => {
-    const normalizedQuery = normalizeText(searchQuery);
+    const normalizedQuery = normalizeText(deferredSearchQuery);
 
     const filtered = missionsList.filter((item) => {
-      // Lọc theo trạng thái xóa mềm (Thùng rác vs Bình thường)
       if (statusFilter === "deleted") {
         if (!item.is_deleted) return false;
       } else {
         if (item.is_deleted) return false;
-        const expiredOverOneWeek = isMissionExpiredOverOneWeek(
+        const expiredOverGrace = isMissionExpiredOverOneWeek(
           item.due_at,
-          lateSubmissionGraceDays
+          lateSubmissionGraceDays,
+          currentSnapshotTime
         );
 
-        // 1. Hoạt động gần đây (Mặc định: ẩn bài tập hết hạn quá 1 tuần)
-        if (statusFilter === "recent") {
-          if (expiredOverOneWeek) return false;
-        }
-
-        // 2. Lưu trữ: Chỉ hiển thị bài tập đã hết hạn quá 1 tuần
-        if (statusFilter === "archived") {
-          if (!expiredOverOneWeek) return false;
-        }
-        // "all": Hiển thị tất cả bài tập từ trước đến nay (chỉ trừ bài đã xóa mềm)
+        if (statusFilter === "recent" && expiredOverGrace) return false;
+        if (statusFilter === "archived" && !expiredOverGrace) return false;
       }
 
-      // Lọc theo hình thức nộp bài
-      if (typeFilter !== "all" && item.submission_type !== typeFilter) {
-        return false;
-      }
-
-      // Lọc theo lớp học được giao (`mission_classes`)
-      if (
-        selectedClassId !== "all" &&
-        !item.assigned_class_ids.includes(selectedClassId)
-      ) {
-        return false;
-      }
-
-      // Lọc theo từ khóa tìm kiếm
       if (normalizedQuery) {
         const matchTitle = normalizeText(item.title).includes(normalizedQuery);
         const matchDesc = normalizeText(item.description).includes(
@@ -243,7 +209,6 @@ export function useMissionFilters({
       return true;
     });
 
-    // Sắp xếp danh sách bài tập
     const factor = sortDirection === "desc" ? -1 : 1;
 
     return [...filtered].sort((a, b) => {
@@ -255,9 +220,13 @@ export function useMissionFilters({
       }
       if (sortField === "submission_rate") {
         const rateA =
-          a.total_students > 0 ? a.submitted_count / a.total_students : 0;
+          a.total_students > 0
+            ? (a.submitted_count + (a.exempt_count ?? 0)) / a.total_students
+            : 0;
         const rateB =
-          b.total_students > 0 ? b.submitted_count / b.total_students : 0;
+          b.total_students > 0
+            ? (b.submitted_count + (b.exempt_count ?? 0)) / b.total_students
+            : 0;
         return (rateA - rateB) * factor;
       }
       if (sortField === "created_at") {
@@ -266,33 +235,23 @@ export function useMissionFilters({
         );
       }
 
-      // Sắp xếp theo Hạn nộp (mặc định hoặc khi sortField === "due_at"):
-      // 1. Ưu tiên bài CÒN HẠN lên đầu, bài ĐÃ HẾT HẠN đưa xuống cuối
-      // 2. Trong các bài CÒN HẠN: ưu tiên bài CÒN ÍT HẠN HƠN lên đầu (hạn nộp gần nhất)
-      // 3. Trong các bài ĐÃ HẾT HẠN: bài mới quá hạn gần đây xếp trước bài quá hạn lâu hơn
       const aTime = parseDateTime(a.due_at);
       const bTime = parseDateTime(b.due_at);
       const aExpired = aTime < currentSnapshotTime;
       const bExpired = bTime < currentSnapshotTime;
 
-      // Còn hạn vs Quá hạn
       if (!aExpired && bExpired) return -1;
       if (aExpired && !bExpired) return 1;
 
-      // Cùng CÒN HẠN: asc thì aTime < bTime lên trước (còn ít hạn hơn lên trước)
       if (!aExpired && !bExpired) {
         return (aTime - bTime) * factor;
       }
-
-      // Cùng ĐÃ QUÁ HẠN: asc thì bTime > aTime lên trước (mới quá hạn gần đây hơn lên trước)
       return (bTime - aTime) * factor;
     });
   }, [
     missionsList,
     statusFilter,
-    typeFilter,
-    selectedClassId,
-    searchQuery,
+    deferredSearchQuery,
     sortField,
     sortDirection,
     currentSnapshotTime,
@@ -309,29 +268,48 @@ export function useMissionFilters({
     return filteredMissions.slice(startIndex, startIndex + pageSize);
   }, [filteredMissions, safePage, pageSize]);
 
-  return {
-    ...kpiStats,
-    statusFilter,
-    setStatusFilter,
-    typeFilter,
-    setTypeFilter,
-    selectedClassId,
-    setSelectedClassId,
-    searchQuery,
-    setSearchQuery,
-    viewMode,
-    setViewMode,
-    sortField,
-    sortDirection,
-    handleSortToggle,
-    handleResetFilter,
-    filteredMissions,
-    paginatedMissions,
-    currentPage: safePage,
-    setCurrentPage,
-    pageSize,
-    setPageSize,
-    totalPages,
-    totalItems,
-  };
+  return useMemo(
+    () => ({
+      currentSnapshotTime,
+      ...kpiStats,
+      statusFilter,
+      setStatusFilter,
+      searchQuery,
+      setSearchQuery,
+      viewMode,
+      setViewMode,
+      sortField,
+      sortDirection,
+      handleSortToggle,
+      handleResetFilter,
+      filteredMissions,
+      paginatedMissions,
+      currentPage: safePage,
+      setCurrentPage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      totalItems,
+    }),
+    [
+      currentSnapshotTime,
+      kpiStats,
+      statusFilter,
+      setStatusFilter,
+      searchQuery,
+      setSearchQuery,
+      viewMode,
+      sortField,
+      sortDirection,
+      handleSortToggle,
+      handleResetFilter,
+      filteredMissions,
+      paginatedMissions,
+      safePage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      totalItems,
+    ]
+  );
 }

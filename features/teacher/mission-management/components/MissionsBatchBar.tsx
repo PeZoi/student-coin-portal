@@ -15,7 +15,6 @@ import { useManageMissionsContext } from "../contexts/ManageMissionsContext";
 export function MissionsBatchBar() {
   const {
     isAdmin,
-    canSoftDelete,
     selectedIds,
     statusFilter,
     handleClearSelection,
@@ -28,7 +27,7 @@ export function MissionsBatchBar() {
     batchActionLoading,
   } = useManageMissionsContext();
 
-  if (!canSoftDelete || selectedIds.length === 0) return null;
+  if (selectedIds.length === 0) return null;
 
   const isDeletedTab = statusFilter === "deleted";
   const isAnyLoading = Boolean(batchActionLoading) || isSubmitting;
@@ -149,31 +148,29 @@ export function MissionsBatchBar() {
               </button>
             </Tooltip>
 
-            {canSoftDelete && (
-              <Tooltip
-                content="Chuyển tất cả bài tập đã chọn vào thùng rác"
-                side="top"
+            <Tooltip
+              content="Chuyển tất cả bài tập đã chọn vào thùng rác (hoặc xóa vĩnh viễn nếu chưa có bài nộp)"
+              side="top"
+            >
+              <button
+                type="button"
+                onClick={() => handleBatchSoftDelete()}
+                disabled={isAnyLoading}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
-                <button
-                  type="button"
-                  onClick={() => handleBatchSoftDelete()}
-                  disabled={isAnyLoading}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {batchActionLoading === "delete_soft" ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Đang chuyển...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="w-4 h-4" />
-                      <span>Chuyển thùng rác ({selectedIds.length})</span>
-                    </>
-                  )}
-                </button>
-              </Tooltip>
-            )}
+                {batchActionLoading === "delete_soft" ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang xóa...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>Xóa ({selectedIds.length})</span>
+                  </>
+                )}
+              </button>
+            </Tooltip>
           </>
         )}
 

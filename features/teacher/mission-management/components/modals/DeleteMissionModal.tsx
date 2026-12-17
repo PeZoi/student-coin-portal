@@ -22,18 +22,20 @@ export function DeleteMissionModal() {
       onClose={handleCloseDeleteModal}
       onConfirm={handleConfirmDelete}
       isSubmitting={isSubmitting}
-      title="Xoá bài tập"
+      title={hasSubmissions ? "Chuyển bài tập vào thùng rác" : "Xóa vĩnh viễn bài tập"}
+      confirmLabel={hasSubmissions ? "Chuyển thùng rác" : "Xóa vĩnh viễn"}
       warningText={
         hasSubmissions
-          ? `Bài tập này đã có ${deletingMission.submitted_count} học sinh nộp bài (${deletingMission.total_coins_awarded} xu đã thưởng). Hệ thống sẽ chuyển bài tập vào thùng rác để bảo toàn 100% lịch sử bài nộp và số dư Heo Đất của học sinh.`
-          : "Bài tập này chưa có học sinh nộp bài và sẽ được chuyển vào thùng rác. Bạn có thể khôi phục bất kỳ lúc nào."
+          ? `Bài tập này đã có ${deletingMission.submitted_count} học sinh nộp bài (${deletingMission.total_coins_awarded.toLocaleString("vi-VN")} xu đã thưởng). Hệ thống sẽ chuyển bài tập vào thùng rác để bảo toàn 100% lịch sử bài nộp và số dư Heo Đất.`
+          : "Bài tập này chưa có học sinh nào nộp bài nên hệ thống sẽ xóa vĩnh viễn khỏi cơ sở dữ liệu ngay lập tức (không thể khôi phục)."
       }
     >
-      Bạn có chắc chắn muốn chuyển bài tập{" "}
+      Bạn có chắc chắn muốn{" "}
+      {hasSubmissions ? "chuyển bài tập" : "xóa vĩnh viễn bài tập"}{" "}
       <span className="font-semibold text-slate-900">
         &quot;{deletingMission.title}&quot;
       </span>{" "}
-      vào thùng rác không?
+      {hasSubmissions ? "vào thùng rác không?" : "không?"}
     </ConfirmDeleteModal>
   );
 }

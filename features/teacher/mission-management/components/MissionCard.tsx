@@ -1,14 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { memo } from "react";
 import Image from "next/image";
-import { Clock, AlertCircle, Users, Sparkles, UserCheck } from "lucide-react";
+import {
+  Clock,
+  AlertCircle,
+  Users,
+  Sparkles,
+  UserCheck,
+  ShieldCheck,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date";
+import { MissionSubmissionType } from "@/constants";
 import { TeacherMissionItem } from "../types";
-import { AI_GRADING_FOCUS_OPTIONS } from "../constants";
+import {
+  AI_GRADING_FOCUS_OPTIONS,
+  MISSION_DATE_FORMATS,
+  MISSION_MEDIA_PATHS,
+} from "../constants";
 import { useManageMissionsContext } from "../contexts/ManageMissionsContext";
-import { MissionStatusBadge } from "./MissionBadges";
+import {
+  calculateMissionProgressPercents,
+  MissionStatusBadge,
+} from "./MissionBadges";
 import { MissionRowActions } from "./MissionRowActions";
 
 interface MissionCardProps {
@@ -17,60 +32,59 @@ interface MissionCardProps {
 
 /**
  * Thẻ Bài tập trên Màn hình Quản lý / Giao bài tập (Mission Card)
- * - Đồng bộ phong cách thẻ mới từ Màn hình Duyệt bài tập:
- *   + Viền xám mảnh (#E2E8F0) bo góc mềm mại, đổ bóng nhẹ
- *   + Icon thumbnail bài tập trực quan từ /submissions/write.webp hoặc /submissions/capture.webp
- *   + Tiêu đề bài tập nổi bật, click để chỉnh sửa
- *   + Hàng Hạn chót nộp bài (kèm badge Đã quá hạn) và Thưởng Xu Heo Đất (icon /coin.webp) nằm cùng dòng
- *   + Thanh tiến độ học sinh nộp bài đa sắc (Multi-segment progress bar)
- *   + 4 khối KPI học sinh: Chờ duyệt, Đã duyệt, Cần sửa, Chưa nộp (chữ không rớt dòng)
- *   + Tiêu chí AI chấm bài đặt ngay DƯỚI 4 khối KPI
- *   + Footer tinh gọn: bên trái là thông tin người giao & ngày tạo, bên phải là nút Duyệt bài / Bài nộp và menu thao tác
- *   + Bỏ nút Danh sách học sinh theo yêu cầu
+ * - Bọc React.memo chống re-render thừa
+ * - Đồng bộ mẫu số `total_students` và cộng học sinh miễn vào thanh progress (đoạn màu tím)
  */
-export function MissionCard({ item }: MissionCardProps) {
+export const MissionCard = memo(function MissionCard({
+  item,
+}: MissionCardProps) {
   const {
     isAdmin,
     selectedIds,
+    currentSnapshotTime,
     handleToggleSelect,
     handleOpenEditMission,
     handleOpenProgressModal,
   } = useManageMissionsContext();
 
   const checked = selectedIds.includes(item.id);
-
-  // Snapshot mốc thời gian bằng state để đảm bảo tính Idempotent thuần khiết (tránh gọi Date.now() trong render)
-  const [snapshotTime] = useState(() => Date.now());
   const isExpired = Boolean(
     item.is_active &&
       !item.is_deleted &&
-      new Date(item.due_at).getTime() < snapshotTime
+      new Date(item.due_at).getTime() < currentSnapshotTime
   );
 
-  // Tính tỷ lệ phần trăm các nhóm học sinh
-  const total = Math.max(1, item.total_students);
   const submitted = item.submitted_count;
   const pending = item.pending_review_count;
   const approved = item.approved_count;
   const rejected = item.rejected_count ?? 0;
-  const unsubmitted = Math.max(0, item.total_students - submitted);
+  const exempt = item.exempt_count ?? 0;
+  const unsubmitted = Math.max(0, item.total_students - submitted - exempt);
 
-  const approvedPercent = Math.round((approved / total) * 100);
-  const pendingPercent = Math.round((pending / total) * 100);
-  const rejectedPercent = Math.round((rejected / total) * 100);
+  const {
+    completedCount,
+    percentProgress,
+    percentApproved,
+    percentExempt,
+  } = calculateMissionProgressPercents(
+    submitted,
+    item.total_students,
+    approved,
+    exempt
+  );
+  const safeTotal = Math.max(1, item.total_students);
+  const pendingPercent = Math.round((pending / safeTotal) * 100);
+  const rejectedPercent = Math.round((rejected / safeTotal) * 100);
   const unsubmittedPercent = Math.max(
     0,
-    100 - approvedPercent - pendingPercent - rejectedPercent
+    100 - percentApproved - pendingPercent - rejectedPercent - percentExempt
   );
 
-  const submissionRate = Math.round((submitted / total) * 100);
   const hasPending = pending > 0;
-
-  // Lựa chọn ảnh thumbnail bài tập từ thư mục public/submissions/
   const thumbnailSrc =
-    item.submission_type === "platform_proof"
-      ? "/submissions/capture.webp"
-      : "/submissions/write.webp";
+    item.submission_type === MissionSubmissionType.PLATFORM_PROOF
+      ? MISSION_MEDIA_PATHS.CAPTURE_ICON
+      : MISSION_MEDIA_PATHS.WRITE_ICON;
 
   return (
     <div
@@ -82,7 +96,7 @@ export function MissionCard({ item }: MissionCardProps) {
         isExpired && "bg-slate-50/40 opacity-95 hover:opacity-100"
       )}
     >
-      {/* 1. Header Thẻ: Checkbox + Thumbnail + Tiêu đề + Trạng thái */}
+      {/* 1. Header Thẻ */}
       <div className="p-5 pb-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -95,7 +109,6 @@ export function MissionCard({ item }: MissionCardProps) {
               />
             )}
 
-            {/* Thumbnail ảnh minh họa bài tập */}
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden border border-slate-200/90 bg-white shrink-0 relative shadow-2xs group-hover:scale-105 transition-transform">
               <Image
                 src={thumbnailSrc}
@@ -107,7 +120,6 @@ export function MissionCard({ item }: MissionCardProps) {
               />
             </div>
 
-            {/* Tiêu đề bài tập */}
             <div className="min-w-0 flex-1 pt-0.5">
               {item.is_deleted ? (
                 <h3 className="text-base font-extrabold text-slate-500 line-through leading-snug">
@@ -125,7 +137,6 @@ export function MissionCard({ item }: MissionCardProps) {
             </div>
           </div>
 
-          {/* Badge trạng thái bài tập */}
           <div className="shrink-0 pt-0.5">
             <MissionStatusBadge
               isActive={item.is_active}
@@ -135,9 +146,8 @@ export function MissionCard({ item }: MissionCardProps) {
           </div>
         </div>
 
-        {/* Dòng Hạn nộp + Thông tin Xu Heo Đất nằm cùng một hàng */}
+        {/* Hạn nộp + Xu Heo Đất */}
         <div className="flex items-center justify-between gap-2 text-xs font-medium pt-0.5">
-          {/* Hạn nộp */}
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
             <Clock
               className={cn(
@@ -150,7 +160,7 @@ export function MissionCard({ item }: MissionCardProps) {
                 isExpired ? "text-rose-600 font-semibold" : "text-slate-500"
               )}
             >
-              Hạn nộp: {formatDate(item.due_at, "HH:mm - dd/MM/yyyy")}
+              Hạn nộp: {formatDate(item.due_at, MISSION_DATE_FORMATS.DUE_FULL)}
             </span>
 
             {isExpired && (
@@ -161,10 +171,9 @@ export function MissionCard({ item }: MissionCardProps) {
             )}
           </div>
 
-          {/* Phần thưởng xu Heo Đất (Dùng icon xu thật /coin.webp) */}
           <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-black shrink-0 whitespace-nowrap shadow-2xs">
             <Image
-              src="/coin.webp"
+              src={MISSION_MEDIA_PATHS.COIN_ICON}
               alt="Xu Heo Đất"
               width={15}
               height={15}
@@ -172,7 +181,8 @@ export function MissionCard({ item }: MissionCardProps) {
               className="w-3.5 select-none shrink-0"
             />
             <span>
-              +{item.min_reward_coins === item.max_reward_coins
+              +
+              {item.min_reward_coins === item.max_reward_coins
                 ? item.max_reward_coins
                 : `${item.min_reward_coins}~${item.max_reward_coins}`}{" "}
               xu
@@ -181,40 +191,44 @@ export function MissionCard({ item }: MissionCardProps) {
         </div>
       </div>
 
-      {/* 2. Trọng tâm: Tiến độ Nộp bài & 4 Khối KPI & Tiêu chí AI */}
+      {/* 2. Tiến độ Làm bài & 4 Khối KPI & Tiêu chí AI */}
       <div className="px-5 py-4 bg-slate-50/70 border-y border-slate-100 space-y-3">
-        {/* Thanh tiến độ nộp bài phân màu (Multi-segment progress bar) */}
         <div
           onClick={() => handleOpenProgressModal(item)}
           className="cursor-pointer group/progress"
           title="Xem chi tiết tiến độ học sinh"
         >
-          <div className="flex items-center justify-between text-xs mb-1.5 font-bold">
-            <span className="text-slate-700 flex items-center gap-1.5 group-hover/progress:text-[#0A62D6] transition-colors">
-              <Users className="w-3.5 h-3.5 text-slate-500" />
-              <span>Tiến độ nộp bài:</span>
-              <strong className="text-[#0F172A]">
-                {submitted}/{item.total_students} học sinh
+          <div className="flex items-center justify-between text-xs mb-1.5 font-bold gap-2">
+            <span className="text-slate-700 flex items-center gap-1.5 group-hover/progress:text-[#0A62D6] transition-colors flex-wrap">
+              <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>Tiến độ làm bài:</span>
+              <strong className="text-[#0F172A] tabular-nums">
+                {completedCount}/{item.total_students} học sinh
               </strong>
+              {exempt > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200/80">
+                  <ShieldCheck className="w-3 h-3 text-purple-600 shrink-0" />
+                  <span>{exempt} miễn</span>
+                </span>
+              )}
             </span>
             <span
               className={cn(
-                "text-xs font-extrabold",
-                submissionRate >= 80 ? "text-emerald-700" : "text-amber-700"
+                "text-xs font-extrabold tabular-nums shrink-0",
+                percentProgress >= 80 ? "text-emerald-700" : "text-amber-700"
               )}
             >
-              {submissionRate}%
+              {percentProgress}%
             </span>
           </div>
 
-          {/* Progress Bar với 4 phân đoạn màu */}
           <div
             className="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden flex"
-            title={`Đã duyệt: ${approved} | Chờ duyệt: ${pending} | Cần sửa: ${rejected} | Chưa nộp: ${unsubmitted}`}
+            title={`Đã duyệt: ${approved} | Chờ duyệt: ${pending} | Cần sửa: ${rejected} | Miễn bài: ${exempt} | Chưa nộp: ${unsubmitted}`}
           >
-            {approvedPercent > 0 && (
+            {percentApproved > 0 && (
               <div
-                style={{ width: `${approvedPercent}%` }}
+                style={{ width: `${percentApproved}%` }}
                 className="bg-emerald-500 transition-all duration-300"
               />
             )}
@@ -230,6 +244,12 @@ export function MissionCard({ item }: MissionCardProps) {
                 className="bg-rose-500 transition-all duration-300"
               />
             )}
+            {percentExempt > 0 && (
+              <div
+                style={{ width: `${percentExempt}%` }}
+                className="bg-purple-500 transition-all duration-300"
+              />
+            )}
             {unsubmittedPercent > 0 && (
               <div
                 style={{ width: `${unsubmittedPercent}%` }}
@@ -239,12 +259,10 @@ export function MissionCard({ item }: MissionCardProps) {
           </div>
         </div>
 
-        {/* 4 Thẻ Pills thống kê học sinh (Đảm bảo chữ KHÔNG BAO GIỜ bị rớt dòng) */}
         <div
           onClick={() => handleOpenProgressModal(item)}
           className="grid grid-cols-4 gap-1.5 sm:gap-2 cursor-pointer"
         >
-          {/* Chờ duyệt */}
           <div
             className={cn(
               "px-1.5 sm:px-2 py-1.5 rounded-xl border text-center transition-all",
@@ -258,7 +276,7 @@ export function MissionCard({ item }: MissionCardProps) {
             </div>
             <div
               className={cn(
-                "text-xs sm:text-sm font-black flex items-center justify-center gap-1 whitespace-nowrap mt-0.5",
+                "text-xs sm:text-sm font-black flex items-center justify-center gap-1 whitespace-nowrap mt-0.5 tabular-nums",
                 hasPending ? "text-amber-700" : "text-slate-800"
               )}
             >
@@ -269,24 +287,22 @@ export function MissionCard({ item }: MissionCardProps) {
             </div>
           </div>
 
-          {/* Đã duyệt */}
           <div className="px-1.5 sm:px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-center">
             <div className="text-[11px] font-bold text-slate-600 whitespace-nowrap truncate">
               Đã duyệt
             </div>
-            <div className="text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap mt-0.5">
+            <div className="text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap mt-0.5 tabular-nums">
               {approved} bài
             </div>
           </div>
 
-          {/* Cần sửa */}
           <div className="px-1.5 sm:px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-center">
             <div className="text-[11px] font-bold text-slate-600 whitespace-nowrap truncate">
               Cần sửa
             </div>
             <div
               className={cn(
-                "text-xs sm:text-sm font-black whitespace-nowrap mt-0.5",
+                "text-xs sm:text-sm font-black whitespace-nowrap mt-0.5 tabular-nums",
                 rejected > 0 ? "text-rose-600" : "text-slate-600"
               )}
             >
@@ -294,18 +310,17 @@ export function MissionCard({ item }: MissionCardProps) {
             </div>
           </div>
 
-          {/* Chưa nộp */}
           <div className="px-1.5 sm:px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-center">
             <div className="text-[11px] font-bold text-slate-500 whitespace-nowrap truncate">
               Chưa nộp
             </div>
-            <div className="text-xs sm:text-sm font-bold text-slate-500 whitespace-nowrap mt-0.5">
+            <div className="text-xs sm:text-sm font-bold text-slate-500 whitespace-nowrap mt-0.5 tabular-nums">
               {unsubmitted} em
             </div>
           </div>
         </div>
 
-        {/* Chế độ chấm bài & Tiêu chí AI (nằm gọn dưới các KPI, không làm vỡ layout) */}
+        {/* Chế độ chấm bài & Tiêu chí AI */}
         {item.enable_ai_grading === false ? (
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
@@ -343,11 +358,11 @@ export function MissionCard({ item }: MissionCardProps) {
         )}
       </div>
 
-      {/* 3. Footer Thao Tác: Ngày giao bài + Nút Duyệt bài & Menu ... (Không có nút danh sách học sinh) */}
+      {/* 3. Footer */}
       <div className="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <span className="text-[11px] font-medium text-slate-400">
           Giao bởi {item.creator_name} •{" "}
-          {formatDate(item.created_at, "dd/MM/yyyy")}
+          {formatDate(item.created_at, MISSION_DATE_FORMATS.DATE_ONLY)}
         </span>
         <div className="w-full sm:w-auto">
           <MissionRowActions item={item} />
@@ -355,4 +370,4 @@ export function MissionCard({ item }: MissionCardProps) {
       </div>
     </div>
   );
-}
+});

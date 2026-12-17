@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import {
   Search,
   X,
@@ -28,7 +28,7 @@ import { useManageMissionsContext } from "../contexts/ManageMissionsContext";
  * - Tối ưu chiều ngang tối đa: Lược bỏ lọc lớp học và lọc hình thức
  * - Tab Bảng / Thẻ được thiết kế chuẩn Segmented Control cao cấp
  */
-export function MissionsToolbar() {
+export const MissionsToolbar = memo(function MissionsToolbar() {
   const {
     statusFilter,
     setStatusFilter: onStatusFilterChange,
@@ -171,11 +171,14 @@ export function MissionsToolbar() {
             className="w-10 h-10 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0A62D6] hover:border-[#0A62D6]/40 flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs disabled:opacity-50"
           >
             <RotateCw
-              className={`w-4 h-4 ${isRefreshing ? "animate-spin text-[#0A62D6]" : ""}`}
+              className={cn(
+                "w-4 h-4",
+                isRefreshing && "animate-spin text-[#0A62D6]"
+              )}
             />
           </button>
         </Tooltip>
       </div>
     </div>
   );
-}
+});
