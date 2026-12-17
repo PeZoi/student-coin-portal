@@ -690,6 +690,7 @@ function MissionProgressModalContent({
                     student.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL;
                   const isApproved =
                     student.approval_status === SubmissionApprovalStatus.APPROVED;
+                  const isNeedsRevision = isSubmitted && !isApproved && !isPending;
 
                   return (
                     <TableRow
@@ -752,13 +753,27 @@ function MissionProgressModalContent({
 
                       {/* Cột 3: Trạng thái nộp bài */}
                       <TableCell className="whitespace-nowrap">
-                        {isSubmitted ? (
+                        {student.is_exempt && !isApproved && !isPending ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200/80 text-[11px] font-bold">
+                              <ShieldCheck className="w-3 h-3 text-purple-600" />
+                              <span>Được miễn bài</span>
+                            </span>
+                          </div>
+                        ) : isSubmitted ? (
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                <span>Đã nộp bài</span>
-                              </span>
+                              {isNeedsRevision ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 text-[11px] font-bold">
+                                  <AlertCircle className="w-3 h-3 text-rose-500" />
+                                  <span>Cần làm lại</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                  <span>Đã nộp bài</span>
+                                </span>
+                              )}
                               {student.is_late ? (
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200/80 text-[10px] font-bold">
                                   Nộp trễ
@@ -774,16 +789,6 @@ function MissionProgressModalContent({
                                 {formatDate(student.submitted_at, "dd/MM/yyyy HH:mm")}
                               </span>
                             )}
-                          </div>
-                        ) : student.is_exempt ? (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200/80 text-[11px] font-bold">
-                              <ShieldCheck className="w-3 h-3 text-purple-600" />
-                              <span>Được miễn bài</span>
-                            </span>
-                            <span className="text-[10px] block font-medium text-purple-600">
-                              Không tính nợ bài
-                            </span>
                           </div>
                         ) : (
                           <div className="space-y-0.5">
@@ -806,35 +811,29 @@ function MissionProgressModalContent({
 
                       {/* Cột 4: Duyệt bài & Thưởng xu */}
                       <TableCell className="whitespace-nowrap">
-                        {isSubmitted ? (
-                          isApproved ? (
-                            <div className="space-y-0.5">
-                              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                <span>
-                                  Đã duyệt (+
-                                  {student.final_coins ??
-                                    mission.max_reward_coins}{" "}
-                                  xu)
-                                </span>
-                              </div>
-                              {student.ai_score !== null &&
-                                student.ai_score !== undefined && (
-                                  <span className="text-[10px] text-slate-500 block">
-                                    Điểm AI: {student.ai_score}/10
-                                  </span>
-                                )}
+                        {isSubmitted && isApproved ? (
+                          <div className="space-y-0.5">
+                            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span>
+                                Đã duyệt (+
+                                {student.final_coins ??
+                                  mission.max_reward_coins}{" "}
+                                xu)
+                              </span>
                             </div>
-                          ) : isPending ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                              <span>Chờ cô duyệt</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
-                              Cần làm lại
-                            </span>
-                          )
+                            {student.ai_score !== null &&
+                              student.ai_score !== undefined && (
+                                <span className="text-[10px] text-slate-500 block">
+                                  Điểm AI: {student.ai_score}/10
+                                </span>
+                              )}
+                          </div>
+                        ) : isSubmitted && isPending ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-bold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                            <span>Chờ cô duyệt</span>
+                          </span>
                         ) : (
                           <button
                             type="button"

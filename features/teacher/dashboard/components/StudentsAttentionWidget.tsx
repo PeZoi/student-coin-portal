@@ -31,7 +31,7 @@ export function StudentsAttentionWidget() {
           </div>
           <div>
             <h2 className="text-base font-extrabold text-[#0F172A] font-heading">
-              Học sinh cần nhắc nhở ({items.length})
+              Học sinh cần nhắc nhở
             </h2>
             <p className="text-xs text-slate-500">
               Các em chưa nộp bài sắp hết hạn hoặc có bài bị trả về cần làm lại
@@ -125,7 +125,7 @@ export function StudentsAttentionWidget() {
                       </div>
 
                       <p className="text-xs font-semibold text-slate-700 mt-0.5 line-clamp-1">
-                        {item.mission_title}
+                        Bài tập: {item.mission_title}
                       </p>
 
                       <div className="flex items-center gap-1.5 text-[11px] mt-1.5">

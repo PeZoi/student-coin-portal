@@ -255,6 +255,7 @@ export async function getTeacherDashboardServer(
 
     const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     const missionMap = new Map<string, MissionRow>();
+    const activeMissionIds = new Set<string>();
     let activeMissionsCount = 0;
     for (const m of missions) {
       missionMap.set(m.id, m);
@@ -264,6 +265,7 @@ export async function getTeacherDashboardServer(
       // Bài đang mở nhận bài: là bài đang kích hoạt và thuộc hoạt động gần đây (chưa hết hạn quá 1 tuần)
       if (m.is_active && !isExpiredOverOneWeek) {
         activeMissionsCount += 1;
+        activeMissionIds.add(m.id);
       }
     }
 
@@ -462,6 +464,9 @@ export async function getTeacherDashboardServer(
     }[] = [];
 
     for (const row of attentionRaw) {
+      // Chỉ nhắc nhở các bài tập đang hoạt động (chưa tạm ẩn và chưa hết hạn quá 1 tuần / chưa lưu trữ)
+      if (!activeMissionIds.has(row.mission_id)) continue;
+
       const mission = missionMap.get(row.mission_id);
       const student = studentMap.get(row.student_id);
       if (!mission || !student) continue;
