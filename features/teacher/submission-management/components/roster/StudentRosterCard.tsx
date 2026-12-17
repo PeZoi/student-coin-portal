@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -10,9 +11,11 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   Eye,
   FileCheck2,
   Image as ImageIcon,
+  MessageCircle,
   MessageSquareText,
   Phone,
   Sparkles,
@@ -25,6 +28,7 @@ import { AppRoutes } from "@/constants/routes";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import {
+  SUBMISSION_DATE_FORMATS,
   SUBMISSION_GRADING_CONFIG,
   SUBMISSION_MEDIA_PATHS,
 } from "../../constants";
@@ -36,6 +40,25 @@ interface StudentRosterCardProps {
   student: StudentRosterItem;
   missionId: string;
   selectedMission?: MissionSubmissionSummary;
+  onCopyPhone?: (studentName: string, phone: string) => void;
+}
+
+function SubmissionTimingBadge({ isLate }: { isLate: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 text-[11px] whitespace-nowrap",
+        isLate ? "text-orange-700 font-bold" : "text-emerald-700 font-semibold"
+      )}
+    >
+      {isLate ? (
+        <AlertTriangle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+      ) : (
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+      )}
+      <span>{isLate ? "Nộp muộn" : "Đúng hạn"}</span>
+    </span>
+  );
 }
 
 function renderQuestionSummary(student: StudentRosterItem) {
@@ -88,10 +111,11 @@ function renderQuestionSummary(student: StudentRosterItem) {
  * Thẻ học sinh trong Danh sách Học sinh (Student Roster) — hỗ trợ đủ 4 trạng thái:
  * Chờ duyệt, Đã duyệt, Cần sửa, và Chưa nộp
  */
-export function StudentRosterCard({
+export const StudentRosterCard = memo(function StudentRosterCard({
   student,
   missionId,
   selectedMission,
+  onCopyPhone,
 }: StudentRosterCardProps) {
   const isPending =
     student.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL;
@@ -100,6 +124,7 @@ export function StudentRosterCard({
   const isRejected =
     student.approval_status === SubmissionApprovalStatus.REJECTED;
   const isUnsubmitted = student.approval_status === "unsubmitted";
+  const cleanPhone = (student.student_phone ?? "").replace(/\D/g, "");
 
   return (
     <div
@@ -132,10 +157,39 @@ export function StudentRosterCard({
                 {student.student_name}
               </h4>
             </Tooltip>
-            <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 tabular-nums">
+            <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 tabular-nums">
               <Phone className="w-3 h-3 text-slate-400 shrink-0" />
               <span className="truncate">{student.student_phone || "--"}</span>
-            </p>
+              {cleanPhone && (
+                <span className="inline-flex items-center gap-0.5 shrink-0 ml-0.5">
+                  {onCopyPhone && (
+                    <Tooltip content="Sao chép SĐT phụ huynh" side="top">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onCopyPhone(student.student_name, student.student_phone!)
+                        }
+                        className="p-0.5 rounded hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                        aria-label={`Sao chép SĐT phụ huynh em ${student.student_name}`}
+                      >
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </Tooltip>
+                  )}
+                  <Tooltip content="Nhắn Zalo phụ huynh" side="top">
+                    <a
+                      href={`https://zalo.me/${cleanPhone}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-0.5 rounded hover:bg-sky-100 text-sky-500 hover:text-sky-700 transition-colors"
+                      aria-label={`Nhắn Zalo phụ huynh em ${student.student_name}`}
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                    </a>
+                  </Tooltip>
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -162,7 +216,10 @@ export function StudentRosterCard({
               <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span>
                 {student.submitted_at
-                  ? formatDate(student.submitted_at, "HH:mm - dd/MM")
+                  ? formatDate(
+                      student.submitted_at,
+                      SUBMISSION_DATE_FORMATS.SHORT
+                    )
                   : "--"}
               </span>
               {student.attempt_number > 1 && (
@@ -180,21 +237,7 @@ export function StudentRosterCard({
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
             {isPending && (
               <>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 text-[11px] whitespace-nowrap",
-                    student.is_late
-                      ? "text-orange-700 font-bold"
-                      : "text-emerald-700 font-semibold"
-                  )}
-                >
-                  {student.is_late ? (
-                    <AlertTriangle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                  ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  )}
-                  <span>{student.is_late ? "Nộp muộn" : "Đúng hạn"}</span>
-                </span>
+                <SubmissionTimingBadge isLate={student.is_late} />
 
                 {student.ai_suggested_coins != null &&
                 student.ai_suggested_coins > 0 ? (
@@ -236,21 +279,7 @@ export function StudentRosterCard({
 
             {isApproved && (
               <>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 text-[11px] whitespace-nowrap",
-                    student.is_late
-                      ? "text-orange-700 font-bold"
-                      : "text-emerald-700 font-semibold"
-                  )}
-                >
-                  {student.is_late ? (
-                    <AlertTriangle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                  ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  )}
-                  <span>{student.is_late ? "Nộp muộn" : "Đúng hạn"}</span>
-                </span>
+                <SubmissionTimingBadge isLate={student.is_late} />
 
                 {student.final_coins !== null && (
                   <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700 shrink-0 tabular-nums whitespace-nowrap">
@@ -348,7 +377,10 @@ export function StudentRosterCard({
                     <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>
                       {student.reviewed_at
-                        ? formatDate(student.reviewed_at, "HH:mm - dd/MM")
+                        ? formatDate(
+                            student.reviewed_at,
+                            SUBMISSION_DATE_FORMATS.SHORT
+                          )
                         : "--"}
                     </span>
                   </span>
@@ -378,7 +410,7 @@ export function StudentRosterCard({
                 {selectedMission
                   ? selectedMission.is_expired
                     ? "Đã quá hạn nộp"
-                    : `Hạn: ${formatDate(selectedMission.due_at, "HH:mm - dd/MM")}`
+                    : `Hạn: ${formatDate(selectedMission.due_at, SUBMISSION_DATE_FORMATS.SHORT)}`
                   : "Chưa có hạn nộp"}
               </span>
             </span>
@@ -455,4 +487,4 @@ export function StudentRosterCard({
       )}
     </div>
   );
-}
+});

@@ -1,10 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { SubmissionApprovalStatus } from "@/constants";
-import { normalizeText } from "@/lib/utils";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
-import { SubmissionStatusFilter } from "../types";
+import { useStudentRoster } from "../hooks/useStudentRoster";
 import { StudentRosterToolbar } from "./roster/StudentRosterToolbar";
 import { StudentRosterCard } from "./roster/StudentRosterCard";
 import { BatchApproveConfirmModal } from "./roster/BatchApproveConfirmModal";
@@ -12,11 +9,15 @@ import { BatchAiGradeConfirmModal } from "./roster/BatchAiGradeConfirmModal";
 
 /**
  * Giao diện Danh sách toàn bộ Học sinh của Bài tập (Student Roster View)
- * - Đã tách gọn Toolbar, StudentRosterCard & các Modal xác nhận hàng loạt
+ * - Tách toàn bộ logic lọc/tìm kiếm/modal/copy SĐT sang Micro-Hook `useStudentRoster`
+ * - Tái sử dụng trực tiếp bộ đếm từ Context, không duyệt lặp lại mảng học sinh
  */
 export function StudentRosterView() {
   const {
     studentRoster,
+    pendingCount,
+    approvedCount,
+    rejectedCount,
     selectedMission,
     selectedMissionId,
     validAiPendingCount,
@@ -28,75 +29,34 @@ export function StudentRosterView() {
     handleBatchGradeAi,
   } = useManageSubmissionsContext();
 
-  const [statusFilter, setStatusFilter] =
-    useState<SubmissionStatusFilter>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
-  const [isBatchAiModalOpen, setIsBatchAiModalOpen] = useState(false);
+  const roster = useStudentRoster({
+    studentRoster,
+    pendingCount,
+    approvedCount,
+    rejectedCount,
+  });
 
-  // Đếm số lượng cho từng tab lọc
-  const counts = useMemo(() => {
-    let pending = 0;
-    let approved = 0;
-    let rejected = 0;
-    let unsubmitted = 0;
-
-    for (const s of studentRoster) {
-      if (s.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL) {
-        pending += 1;
-      } else if (s.approval_status === SubmissionApprovalStatus.APPROVED) {
-        approved += 1;
-      } else if (s.approval_status === SubmissionApprovalStatus.REJECTED) {
-        rejected += 1;
-      } else if (s.approval_status === "unsubmitted") {
-        unsubmitted += 1;
-      }
-    }
-
-    return {
-      all: studentRoster.length,
-      pending,
-      approved,
-      rejected,
-      unsubmitted,
-    };
-  }, [studentRoster]);
-
-  // Danh sách học sinh sau khi lọc
-  const filteredRoster = useMemo(() => {
-    const query = normalizeText(searchQuery);
-    return studentRoster.filter((s) => {
-      if (statusFilter !== "all" && s.approval_status !== statusFilter) {
-        return false;
-      }
-      if (query) {
-        const matchName = normalizeText(s.student_name).includes(query);
-        const matchPhone = (s.student_phone ?? "").includes(query);
-        if (!matchName && !matchPhone) return false;
-      }
-      return true;
-    });
-  }, [studentRoster, statusFilter, searchQuery]);
+  const resolvedMissionId = selectedMissionId ?? selectedMission?.id ?? "";
 
   return (
     <div className="space-y-4">
       <StudentRosterToolbar
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        counts={counts}
+        statusFilter={roster.statusFilter}
+        onStatusFilterChange={roster.setStatusFilter}
+        searchQuery={roster.searchQuery}
+        onSearchChange={roster.setSearchQuery}
+        counts={roster.counts}
         validAiPendingCount={validAiPendingCount}
         batchAiGradableCount={batchAiGradableCount}
         isSubmitting={isSubmitting}
         isBatchGradingAi={submittingAction === "batch_grade_ai"}
-        onBatchApprove={() => setIsBatchModalOpen(true)}
-        onBatchGradeAi={() => setIsBatchAiModalOpen(true)}
+        onBatchApprove={() => roster.setIsBatchModalOpen(true)}
+        onBatchGradeAi={() => roster.setIsBatchAiModalOpen(true)}
       />
 
       <BatchApproveConfirmModal
-        isOpen={isBatchModalOpen}
-        onClose={() => setIsBatchModalOpen(false)}
+        isOpen={roster.isBatchModalOpen}
+        onClose={() => roster.setIsBatchModalOpen(false)}
         onConfirm={handleBatchApproveValid}
         isSubmitting={isSubmitting}
         validCount={validAiPendingCount}
@@ -104,24 +64,21 @@ export function StudentRosterView() {
       />
 
       <BatchAiGradeConfirmModal
-        isOpen={isBatchAiModalOpen}
-        onClose={() => setIsBatchAiModalOpen(false)}
+        isOpen={roster.isBatchAiModalOpen}
+        onClose={() => roster.setIsBatchAiModalOpen(false)}
         onConfirm={handleBatchGradeAi}
         isSubmitting={submittingAction === "batch_grade_ai"}
         gradableCount={batchAiGradableCount}
       />
 
-      {filteredRoster.length === 0 ? (
+      {roster.filteredRoster.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/90 p-10 text-center space-y-2 shadow-2xs">
           <p className="text-sm font-bold text-[#0F172A]">
             Không tìm thấy học sinh nào khớp bộ lọc
           </p>
           <button
             type="button"
-            onClick={() => {
-              setSearchQuery("");
-              setStatusFilter("all");
-            }}
+            onClick={roster.handleResetFilters}
             className="text-xs text-[#0A62D6] font-bold underline cursor-pointer"
           >
             Đặt lại bộ lọc
@@ -129,12 +86,13 @@ export function StudentRosterView() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-          {filteredRoster.map((student) => (
+          {roster.filteredRoster.map((student) => (
             <StudentRosterCard
               key={student.id}
               student={student}
-              missionId={selectedMissionId ?? selectedMission?.id ?? ""}
+              missionId={resolvedMissionId}
               selectedMission={selectedMission}
+              onCopyPhone={roster.handleCopyParentPhone}
             />
           ))}
         </div>

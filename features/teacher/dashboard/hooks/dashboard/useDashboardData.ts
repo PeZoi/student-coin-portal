@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
-import useSWR, { mutate as globalMutate } from "swr";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import useSWR, { KeyedMutator, mutate as globalMutate } from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { EMPTY_DASHBOARD_PAYLOAD } from "../../constants";
@@ -42,8 +42,13 @@ export function useDashboardData({
 
   const swrKey = CACHE_KEYS.DASHBOARD.TEACHER(activeClassId);
 
-  const { data, mutate, isLoading, isValidating, error } =
-    useSWR<TeacherDashboardPayload>(
+  const {
+    data,
+    mutate: rawMutate,
+    isLoading,
+    isValidating,
+    error,
+  } = useSWR<TeacherDashboardPayload>(
       swrKey,
       () => dashboardService.getDashboard(activeClassId),
       {
@@ -64,6 +69,31 @@ export function useDashboardData({
         },
       }
     );
+
+  const latestDataRef = useRef<TeacherDashboardPayload | undefined>(data);
+
+  useEffect(() => {
+    latestDataRef.current = data;
+  }, [data]);
+
+  const mutate = useCallback<KeyedMutator<TeacherDashboardPayload>>(
+    (updater, options) => {
+      if (typeof updater === "function") {
+        const fn = updater as (
+          currentData?: TeacherDashboardPayload
+        ) =>
+          | TeacherDashboardPayload
+          | Promise<TeacherDashboardPayload | undefined>
+          | undefined;
+        return rawMutate(
+          (prev) => fn(prev ?? latestDataRef.current),
+          options
+        );
+      }
+      return rawMutate(updater, options);
+    },
+    [rawMutate]
+  );
 
   const handleRefresh = useCallback(async () => {
     await mutate();

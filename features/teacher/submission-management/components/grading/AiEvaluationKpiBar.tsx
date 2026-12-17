@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import { Award, CheckCircle2, ShieldCheck } from "lucide-react";
 import { AiGradingStatus } from "@/constants";
@@ -13,9 +14,11 @@ interface AiEvaluationKpiBarProps {
 
 /**
  * Thanh 4 chỉ số KPI của AI (Điểm AI, Độ chính xác, Ảnh, Xu đề xuất)
- * Được ghim cố định ngay dưới header của Panel Chấm bài để luôn hiển thị khi cuộn
+ * - Bọc React.memo để không bị re-render mỗi khi cô giáo gõ lời nhận xét bên dưới
  */
-export function AiEvaluationKpiBar({ submission }: AiEvaluationKpiBarProps) {
+export const AiEvaluationKpiBar = memo(function AiEvaluationKpiBar({
+  submission,
+}: AiEvaluationKpiBarProps) {
   const aiStatus = submission.ai_grading_status;
   const activeErrorsCount = submission.errors.filter(
     (e) => !e.is_dismissed
@@ -29,7 +32,7 @@ export function AiEvaluationKpiBar({ submission }: AiEvaluationKpiBarProps) {
             <Award className="w-3 h-3 text-indigo-600" />
             <span>Điểm AI</span>
           </div>
-          <div className="text-base font-black text-indigo-700 tabular-nums leading-tight">
+          <div className="text-base font-black text-indigo-700 tabular-nums leading-tight transition-all">
             {submission.ai_score !== null
               ? `${submission.ai_score.toFixed(1)}/10`
               : "--"}
@@ -41,7 +44,7 @@ export function AiEvaluationKpiBar({ submission }: AiEvaluationKpiBarProps) {
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
             <span>Độ chính xác</span>
           </div>
-          <div className="text-base font-black text-emerald-700 tabular-nums leading-tight">
+          <div className="text-base font-black text-emerald-700 tabular-nums leading-tight transition-all">
             {submission.correct_count !== null &&
             submission.total_questions !== null
               ? `${submission.correct_count}/${submission.total_questions}`
@@ -85,11 +88,11 @@ export function AiEvaluationKpiBar({ submission }: AiEvaluationKpiBarProps) {
             />
             <span>Xu đề xuất</span>
           </div>
-          <div className="text-base font-black text-amber-700 tabular-nums leading-tight">
+          <div className="text-base font-black text-amber-700 tabular-nums leading-tight transition-all">
             +{submission.ai_suggested_coins}
           </div>
         </div>
       </div>
     </div>
   );
-}
+});

@@ -12,9 +12,15 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+interface RawRejectRpcResult {
+  teacher_feedback: string;
+  reviewed_at: string;
+}
+
 /**
  * POST /api/teacher/submissions/[id]/reject
  * Yêu cầu học sinh nộp lại bài (gọi RPC Atomic ACID Transaction)
+ * - Response rút gọn chỉ trả các trường Client dùng để patch SWR cache tức thì
  */
 export async function POST(req: Request, { params }: RouteParams) {
   try {
@@ -64,10 +70,18 @@ export async function POST(req: Request, { params }: RouteParams) {
           HttpStatus.NOT_FOUND
         );
       }
-      return apiError("Không thể gửi yêu cầu nộp lại lúc này. Vui lòng thử lại.", { cause: error });
+      return apiError(
+        "Không thể gửi yêu cầu nộp lại lúc này. Vui lòng thử lại.",
+        { cause: error }
+      );
     }
 
-    const result = data as unknown as RejectSubmissionResult;
+    const raw = data as unknown as RawRejectRpcResult;
+    const result: RejectSubmissionResult = {
+      teacher_feedback: raw.teacher_feedback,
+      reviewed_at: raw.reviewed_at,
+    };
+
     return apiSuccess(result, "Đã gửi yêu cầu nộp lại bài cho học sinh.");
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
@@ -75,6 +89,8 @@ export async function POST(req: Request, { params }: RouteParams) {
       "Lỗi tại POST /api/teacher/submissions/[id]/reject:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi yêu cầu nộp lại bài.", { cause: err });
+    return apiError("Đã xảy ra lỗi máy chủ khi yêu cầu nộp lại bài.", {
+      cause: err,
+    });
   }
 }

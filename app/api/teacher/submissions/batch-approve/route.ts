@@ -10,6 +10,7 @@ import { BatchApproveSubmissionsResult } from "@/features/teacher/submission-man
 /**
  * POST /api/teacher/submissions/batch-approve
  * Duyệt nhanh hàng loạt bài nộp hợp lệ trong 1 round-trip DB (Atomic ACID RPC)
+ * - Truyền ngưỡng điểm `p_min_score` từ cấu hình tập trung (không hardcode trong SQL)
  */
 export async function POST(req: Request) {
   try {
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
         p_default_feedback:
           teacher_feedback?.trim() ||
           SUBMISSION_GRADING_CONFIG.DEFAULT_BATCH_APPROVE_FEEDBACK,
+        p_min_score: SUBMISSION_GRADING_CONFIG.VALID_AI_BATCH_APPROVE_MIN_SCORE,
       }
     );
 
@@ -55,7 +57,10 @@ export async function POST(req: Request) {
         "Lỗi RPC batch_approve_homework_submissions:",
         error.message
       );
-      return apiError("Không thể duyệt hàng loạt bài nộp. Vui lòng thử lại.", { cause: error });
+      return apiError(
+        "Không thể duyệt hàng loạt bài nộp. Vui lòng thử lại.",
+        { cause: error }
+      );
     }
 
     const result = data as unknown as BatchApproveSubmissionsResult;
@@ -69,6 +74,8 @@ export async function POST(req: Request) {
       "Lỗi tại POST /api/teacher/submissions/batch-approve:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi duyệt hàng loạt bài nộp.", { cause: err });
+    return apiError("Đã xảy ra lỗi máy chủ khi duyệt hàng loạt bài nộp.", {
+      cause: err,
+    });
   }
 }

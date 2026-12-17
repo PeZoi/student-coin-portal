@@ -5,7 +5,6 @@ import {
   ApproveSubmissionResult,
   BatchApproveSubmissionsResult,
   BatchGradeAiSubmissionsResult,
-  GradeAiSubmissionResult,
   MissionSubmissionDetailPayload,
   MissionSubmissionSummary,
   RejectSubmissionResult,
@@ -44,12 +43,11 @@ export const submissionService = {
     missionId: string,
     classId?: string | null
   ): Promise<MissionSubmissionDetailPayload | null> {
-    const res = await http.get<ApiResponse<MissionSubmissionDetailPayload | null>>(
-      AppRoutes.API.TEACHER.SUBMISSION_MISSION_DETAIL(missionId),
-      {
-        params: classId ? { classId } : undefined,
-      }
-    );
+    const res = await http.get<
+      ApiResponse<MissionSubmissionDetailPayload | null>
+    >(AppRoutes.API.TEACHER.SUBMISSION_MISSION_DETAIL(missionId), {
+      params: classId ? { classId } : undefined,
+    });
     return res.data ?? null;
   },
 
@@ -82,7 +80,9 @@ export const submissionService = {
       payload
     );
     if (!res.data) {
-      throw new Error(res.message || "Không nhận được kết quả yêu cầu nộp lại.");
+      throw new Error(
+        res.message || "Không nhận được kết quả yêu cầu nộp lại."
+      );
     }
     return res.data;
   },
@@ -98,18 +98,18 @@ export const submissionService = {
       payload
     );
     if (!res.data) {
-      throw new Error(res.message || "Không nhận được kết quả duyệt hàng loạt.");
+      throw new Error(
+        res.message || "Không nhận được kết quả duyệt hàng loạt."
+      );
     }
     return res.data;
   },
 
   /**
-   * Kích hoạt chấm nháp (hoặc chấm lại) bằng AI cho 1 bài nộp
+   * Kích hoạt chấm nháp (hoặc chấm lại) bằng AI cho 1 bài nộp (response gọn chỉ trả message)
    */
-  async triggerAiGrading(
-    submissionId: string
-  ): Promise<ApiResponse<GradeAiSubmissionResult>> {
-    return http.post<ApiResponse<GradeAiSubmissionResult>>(
+  async triggerAiGrading(submissionId: string): Promise<ApiResponse<null>> {
+    return http.post<ApiResponse<null>>(
       AppRoutes.API.TEACHER.SUBMISSION_GRADE_AI(submissionId)
     );
   },
@@ -125,13 +125,15 @@ export const submissionService = {
       payload
     );
     if (!res.data) {
-      throw new Error(res.message || "Không nhận được kết quả chấm AI hàng loạt.");
+      throw new Error(
+        res.message || "Không nhận được kết quả chấm AI hàng loạt."
+      );
     }
     return res.data;
   },
 
   /**
-   * Giáo viên từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai
+   * Giáo viên từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai (1 RPC duy nhất)
    */
   async toggleAiErrorDismiss(
     submissionId: string,

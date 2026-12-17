@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppRoutes } from "@/constants/routes";
+import { SUBMISSION_ERROR_TEXTS } from "../constants";
 import {
   ManageSubmissionsProvider,
   useManageSubmissionsContext,
@@ -23,10 +24,22 @@ import {
   SubmissionStudioSkeleton,
 } from "./SubmissionsSkeleton";
 
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tagName = target.tagName;
+  return (
+    tagName === "INPUT" ||
+    tagName === "TEXTAREA" ||
+    tagName === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
 /**
  * Giao diện gốc của Không Gian Duyệt Bài Tập (`/teacher/submissions`)
  * - Kiến trúc 2 tầng (Level 1: Assignment Hub ↔ Level 2: Chi tiết Roster & Studio chấm bài)
  * - Hỗ trợ Chế độ chấm toàn màn hình (Fullscreen Grading Mode) giữ nguyên khi chuyển học sinh
+ * - Phím tắt: `F` bật/tắt Toàn màn hình (khi ở Studio), `Esc` thoát Toàn màn hình
  */
 export function ManageSubmissionsView(props: UseManageSubmissionsParams) {
   const isGradingFullscreen = useSubmissionUiStore(
@@ -43,21 +56,8 @@ export function ManageSubmissionsView(props: UseManageSubmissionsParams) {
     setGradingFullscreen(false);
   }, [setGradingFullscreen]);
 
-  // Nhấn ESC để thoát chế độ chấm toàn màn hình
-  useEffect(() => {
-    if (!isGradingFullscreen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setGradingFullscreen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isGradingFullscreen, setGradingFullscreen]);
-
   return (
     <ManageSubmissionsProvider
-      key={props.initialMissionId ?? "overview"}
       {...props}
       isGradingFullscreen={isGradingFullscreen}
       onToggleGradingFullscreen={toggleGradingFullscreen}
@@ -75,10 +75,50 @@ function ManageSubmissionsContent() {
     viewMode,
     activeSubmission,
     isLoadingDetail,
+    isRefreshingDetail,
+    isDetailError,
+    handleRefreshDetail,
     isGradingFullscreen,
+    onToggleGradingFullscreen,
+    onExitGradingFullscreen,
     isUnauthorizedClassModalOpen,
     handleDismissUnauthorizedClassModal,
   } = useManageSubmissionsContext();
+
+  // Phím tắt Studio: `Esc` thoát toàn màn hình, `F` bật/tắt toàn màn hình (bỏ qua khi đang nhập liệu)
+  useEffect(() => {
+    const canToggleStudioFullscreen =
+      viewMode === "studio" && Boolean(activeSubmission);
+    if (!isGradingFullscreen && !canToggleStudioFullscreen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isGradingFullscreen) {
+        onExitGradingFullscreen?.();
+        return;
+      }
+
+      if (
+        canToggleStudioFullscreen &&
+        (e.key === "f" || e.key === "F") &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isEditableElement(e.target)
+      ) {
+        e.preventDefault();
+        onToggleGradingFullscreen?.();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    viewMode,
+    activeSubmission,
+    isGradingFullscreen,
+    onExitGradingFullscreen,
+    onToggleGradingFullscreen,
+  ]);
 
   // LEVEL 1: Danh sách tổng quan các bài tập cần duyệt
   if (!selectedMissionId) {
@@ -99,6 +139,48 @@ function ManageSubmissionsContent() {
       <SubmissionStudioSkeleton />
     ) : (
       <SubmissionDetailSkeleton />
+    );
+  }
+
+  if (isDetailError && !selectedMission) {
+    return (
+      <>
+        <div className="bg-white rounded-2xl border border-rose-200/90 shadow-2xs p-12 text-center space-y-3">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+            {SUBMISSION_ERROR_TEXTS.DETAIL_LOAD_TITLE}
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+            {SUBMISSION_ERROR_TEXTS.DETAIL_LOAD_DESC}
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={handleRefreshDetail}
+              disabled={isRefreshingDetail}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              <RefreshCw
+                className={cn("w-3.5 h-3.5", isRefreshingDetail && "animate-spin")}
+              />
+              <span>Thử lại</span>
+            </button>
+            <Link
+              href={AppRoutes.TEACHER.SUBMISSIONS}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Quay lại danh sách bài tập</span>
+            </Link>
+          </div>
+        </div>
+        <UnauthorizedClassModal
+          isOpen={isUnauthorizedClassModalOpen}
+          onClose={handleDismissUnauthorizedClassModal}
+        />
+      </>
     );
   }
 

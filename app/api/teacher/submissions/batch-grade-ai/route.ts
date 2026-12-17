@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       allResults.push(...chunkResults);
 
       if (i + concurrency < uniqueIds.length) {
-        await sleep(300);
+        await sleep(SUBMISSION_GRADING_CONFIG.BATCH_AI_CHUNK_DELAY_MS);
       }
     }
 
@@ -76,7 +76,6 @@ export async function POST(req: Request) {
         .length,
       failed: allResults.filter((r) => !r.success && r.status === "failed")
         .length,
-      skipped: allResults.filter((r) => r.status === "skipped").length,
       auto_approved: allResults.filter((r) => r.autoApproved).length,
     };
 
@@ -92,6 +91,8 @@ export async function POST(req: Request) {
       "Lỗi tại POST /api/teacher/submissions/batch-grade-ai:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi chấm AI hàng loạt.", { cause: err });
+    return apiError("Đã xảy ra lỗi máy chủ khi chấm AI hàng loạt.", {
+      cause: err,
+    });
   }
 }

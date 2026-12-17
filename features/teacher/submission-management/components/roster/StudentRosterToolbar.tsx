@@ -4,6 +4,7 @@ import { Bot, CheckCheck, Loader2, Search, Sparkles, X } from "lucide-react";
 import { SubmissionApprovalStatus } from "@/constants";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { SUBMISSION_GRADING_CONFIG } from "../../constants";
 import { SubmissionStatusFilter } from "../../types";
 
 interface RosterTabCounts {
@@ -134,25 +135,28 @@ export function StudentRosterToolbar({
               type="button"
               disabled={isSubmitting}
               onClick={onBatchGradeAi}
-              className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white transition-all shadow-xs cursor-pointer active:scale-95 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0"
             >
               {isBatchGradingAi ? (
-                <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Đang chấm AI...</span>
+                </>
               ) : (
-                <span className="relative inline-flex items-center justify-center">
-                  <Bot className="w-4.5 h-4.5" />
-                  <Sparkles className="w-2.5 h-2.5 text-amber-300 fill-amber-300 absolute -bottom-1 -right-1.5" />
-                </span>
+                <>
+                  <span className="relative inline-flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4" />
+                    <Sparkles className="w-2.5 h-2.5 text-amber-300 fill-amber-300 absolute -bottom-0.5 -right-1" />
+                  </span>
+                  <span>Chấm AI ({batchAiGradableCount})</span>
+                </>
               )}
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black leading-none flex items-center justify-center border-2 border-white shadow-2xs tabular-nums">
-                {batchAiGradableCount}
-              </span>
             </button>
           </Tooltip>
         )}
 
         <Tooltip
-          content="Duyệt nhanh toàn bộ bài có ảnh rõ nét và điểm AI >= 8.0"
+          content={`Duyệt nhanh toàn bộ bài có ảnh rõ nét và điểm AI >= ${SUBMISSION_GRADING_CONFIG.VALID_AI_BATCH_APPROVE_MIN_SCORE.toFixed(1)}`}
           side="top"
         >
           <button

@@ -1,70 +1,79 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, MouseEvent } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  PointerEvent,
+} from "react";
+import { IMAGE_VIEWER_CONFIG } from "../constants";
 
 interface UseImageViewerParams {
   totalPhotos: number;
-  activePhotoIndex: number;
-  setActivePhotoIndex: (idx: number) => void;
+  enableKeyboardShortcuts?: boolean;
 }
 
-const MIN_ZOOM = 50;
-const MAX_ZOOM = 350;
-const BUTTON_ZOOM_STEP = 25;
-const WHEEL_ZOOM_STEP = 15;
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
 
 /**
  * Custom Hook quản lý trạng thái Soi ảnh đa trang (1–10 ảnh):
- * - Phóng to / Thu nhỏ (50% -> 350%) bằng nút hoặc lăn chuột (wheel)
- * - Xoay ảnh 90° Trái / Phải
- * - Kéo rê ảnh (Drag-to-Pan) khi đang phóng to hoặc đã xoay
- * - Chuyển trang ảnh
+ * - Cô lập `activePhotoIndex` tại Viewer (0 re-render Context khi lật trang ảnh!)
+ * - Phóng to / Thu nhỏ (50% -> 350%) bằng nút, lăn chuột hoặc double-click (100% <-> 200%)
+ * - Không gọi `setPanOffset` lồng trong updater của `setZoom` (tuân thủ pure state updater React 19)
+ * - Dùng `useRef` + `requestAnimationFrame` + Pointer Events hỗ trợ mượt cả chuột lẫn cảm ứng iPad/Tablet
+ * - Hỗ trợ phím tắt: `←`/`→` lật trang ảnh, `R` xoay phải 90°
  */
 export function useImageViewer({
   totalPhotos,
-  activePhotoIndex,
-  setActivePhotoIndex,
+  enableKeyboardShortcuts = true,
 }: UseImageViewerParams) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState<number>(100);
+  const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
+  const [zoom, setZoom] = useState<number>(IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM);
   const [rotation, setRotation] = useState<number>(0);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({
     x: 0,
     y: 0,
   });
 
-  // Zoom bằng con lăn chuột trực tiếp trên vùng soi ảnh (chặn scroll trang/vùng chứa)
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
+  const zoomRef = useRef<number>(IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM);
+  const panOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const isDraggingRef = useRef<boolean>(false);
+  const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const rafIdRef = useRef<number | null>(null);
+  const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
 
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const direction = e.deltaY < 0 ? 1 : -1;
-      setZoom((prev) => {
-        const next = Math.max(
-          MIN_ZOOM,
-          Math.min(MAX_ZOOM, prev + direction * WHEEL_ZOOM_STEP)
-        );
-        if (next <= 100) {
-          setPanOffset({ x: 0, y: 0 });
-        }
-        return next;
-      });
-    };
+  const safePhotoIndex =
+    totalPhotos > 0 && activePhotoIndex >= totalPhotos ? 0 : activePhotoIndex;
 
-    el.addEventListener("wheel", handleWheel, { passive: false });
-    return () => el.removeEventListener("wheel", handleWheel);
+  const applyZoom = useCallback((nextRaw: number) => {
+    const next = Math.max(
+      IMAGE_VIEWER_CONFIG.MIN_ZOOM,
+      Math.min(IMAGE_VIEWER_CONFIG.MAX_ZOOM, nextRaw)
+    );
+    zoomRef.current = next;
+    setZoom(next);
+    if (next <= IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM) {
+      panOffsetRef.current = { x: 0, y: 0 };
+      setPanOffset({ x: 0, y: 0 });
+    }
   }, []);
 
   const handleResetView = useCallback(() => {
-    setZoom(100);
+    zoomRef.current = IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM;
+    panOffsetRef.current = { x: 0, y: 0 };
+    setZoom(IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM);
     setRotation(0);
     setPanOffset({ x: 0, y: 0 });
   }, []);
@@ -73,39 +82,39 @@ export function useImageViewer({
     (index: number) => {
       if (index >= 0 && index < totalPhotos) {
         setActivePhotoIndex(index);
-        setZoom(100);
-        setRotation(0);
-        setPanOffset({ x: 0, y: 0 });
+        handleResetView();
       }
     },
-    [totalPhotos, setActivePhotoIndex]
+    [totalPhotos, handleResetView]
   );
 
   const handlePrevPhoto = useCallback(() => {
-    if (activePhotoIndex > 0) {
-      handleSelectPhoto(activePhotoIndex - 1);
+    if (safePhotoIndex > 0) {
+      handleSelectPhoto(safePhotoIndex - 1);
     }
-  }, [activePhotoIndex, handleSelectPhoto]);
+  }, [safePhotoIndex, handleSelectPhoto]);
 
   const handleNextPhoto = useCallback(() => {
-    if (activePhotoIndex < totalPhotos - 1) {
-      handleSelectPhoto(activePhotoIndex + 1);
+    if (safePhotoIndex < totalPhotos - 1) {
+      handleSelectPhoto(safePhotoIndex + 1);
     }
-  }, [activePhotoIndex, totalPhotos, handleSelectPhoto]);
+  }, [safePhotoIndex, totalPhotos, handleSelectPhoto]);
 
   const handleZoomIn = useCallback(() => {
-    setZoom((prev) => Math.min(MAX_ZOOM, prev + BUTTON_ZOOM_STEP));
-  }, []);
+    applyZoom(zoomRef.current + IMAGE_VIEWER_CONFIG.BUTTON_ZOOM_STEP);
+  }, [applyZoom]);
 
   const handleZoomOut = useCallback(() => {
-    setZoom((prev) => {
-      const next = Math.max(MIN_ZOOM, prev - BUTTON_ZOOM_STEP);
-      if (next <= 100) {
-        setPanOffset({ x: 0, y: 0 });
-      }
-      return next;
-    });
-  }, []);
+    applyZoom(zoomRef.current - IMAGE_VIEWER_CONFIG.BUTTON_ZOOM_STEP);
+  }, [applyZoom]);
+
+  const handleDoubleClickZoom = useCallback(() => {
+    if (zoomRef.current > IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM) {
+      applyZoom(IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM);
+    } else {
+      applyZoom(IMAGE_VIEWER_CONFIG.DOUBLE_CLICK_ZOOM);
+    }
+  }, [applyZoom]);
 
   const handleRotateLeft = useCallback(() => {
     setRotation((prev) => (prev - 90 + 360) % 360);
@@ -115,59 +124,129 @@ export function useImageViewer({
     setRotation((prev) => (prev + 90) % 360);
   }, []);
 
-  const handleMouseDown = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      if (zoom <= 100) return;
-      setIsDragging(true);
-      setDragStart({
-        x: e.clientX - panOffset.x,
-        y: e.clientY - panOffset.y,
-      });
-    },
-    [zoom, panOffset]
-  );
+  // Zoom bằng con lăn chuột trực tiếp trên vùng soi ảnh (chặn scroll trang)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
 
-  const handleMouseMove = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      if (!isDragging) return;
-      setPanOffset({
-        x: e.clientX - dragStart.x,
-        y: e.clientY - dragStart.y,
-      });
-    },
-    [isDragging, dragStart]
-  );
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const direction = e.deltaY < 0 ? 1 : -1;
+      applyZoom(
+        zoomRef.current + direction * IMAGE_VIEWER_CONFIG.WHEEL_ZOOM_STEP
+      );
+    };
 
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [applyZoom]);
+
+  // Phím tắt tiện dụng cho giáo viên: ← / → lật trang ảnh, R xoay phải 90°
+  useEffect(() => {
+    if (!enableKeyboardShortcuts || totalPhotos === 0) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableElement(e.target)) return;
+
+      if (e.key === "ArrowLeft" && totalPhotos > 1) {
+        e.preventDefault();
+        handlePrevPhoto();
+      } else if (e.key === "ArrowRight" && totalPhotos > 1) {
+        e.preventDefault();
+        handleNextPhoto();
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        handleRotateRight();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    enableKeyboardShortcuts,
+    totalPhotos,
+    handlePrevPhoto,
+    handleNextPhoto,
+    handleRotateRight,
+  ]);
+
+  // Dọn dẹp rAF khi unmount
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
   }, []);
 
-  const toggleFullscreen = useCallback(() => {
-    setIsFullscreen((prev) => !prev);
+  const handlePointerDown = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (zoomRef.current <= IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      isDraggingRef.current = true;
+      setIsDragging(true);
+      dragStartRef.current = {
+        x: e.clientX - panOffsetRef.current.x,
+        y: e.clientY - panOffsetRef.current.y,
+      };
+    },
+    []
+  );
+
+  const handlePointerMove = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (!isDraggingRef.current) return;
+      pendingPanRef.current = {
+        x: e.clientX - dragStartRef.current.x,
+        y: e.clientY - dragStartRef.current.y,
+      };
+
+      if (rafIdRef.current === null) {
+        rafIdRef.current = requestAnimationFrame(() => {
+          rafIdRef.current = null;
+          if (pendingPanRef.current) {
+            panOffsetRef.current = pendingPanRef.current;
+            setPanOffset(pendingPanRef.current);
+          }
+        });
+      }
+    },
+    []
+  );
+
+  const handlePointerUp = useCallback((e: PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   }, []);
 
   return {
     stageRef,
+    activePhotoIndex: safePhotoIndex,
     zoom,
-    minZoom: MIN_ZOOM,
-    maxZoom: MAX_ZOOM,
+    minZoom: IMAGE_VIEWER_CONFIG.MIN_ZOOM,
+    maxZoom: IMAGE_VIEWER_CONFIG.MAX_ZOOM,
     rotation,
-    isFullscreen,
     isDragging,
     panOffset,
-    hasPrevPhoto: activePhotoIndex > 0,
-    hasNextPhoto: activePhotoIndex < totalPhotos - 1,
+    hasPrevPhoto: safePhotoIndex > 0,
+    hasNextPhoto: safePhotoIndex < totalPhotos - 1,
     handleSelectPhoto,
     handlePrevPhoto,
     handleNextPhoto,
     handleZoomIn,
     handleZoomOut,
+    handleDoubleClickZoom,
     handleRotateLeft,
     handleRotateRight,
     handleResetView,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    toggleFullscreen,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
   };
 }

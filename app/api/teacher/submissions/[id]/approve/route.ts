@@ -11,6 +11,14 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+interface RawApproveRpcResult {
+  final_coins: number;
+  final_score: number | null;
+  correct_count: number | null;
+  total_questions: number | null;
+  reviewed_at: string;
+}
+
 function mapApproveRpcError(
   message: string
 ): { status: HttpStatusCode; text: string } {
@@ -53,6 +61,7 @@ function mapApproveRpcError(
 /**
  * POST /api/teacher/submissions/[id]/approve
  * Duyệt 1 bài nộp & cộng xu Heo Đất (gọi RPC Atomic ACID Transaction)
+ * - Response rút gọn chỉ trả các trường Client dùng để patch SWR cache tức thì
  */
 export async function POST(req: Request, { params }: RouteParams) {
   try {
@@ -102,7 +111,15 @@ export async function POST(req: Request, { params }: RouteParams) {
       return apiError(mapped.text, mapped.status);
     }
 
-    const result = data as unknown as ApproveSubmissionResult;
+    const raw = data as unknown as RawApproveRpcResult;
+    const result: ApproveSubmissionResult = {
+      final_coins: raw.final_coins,
+      final_score: raw.final_score !== null ? Number(raw.final_score) : null,
+      correct_count: raw.correct_count,
+      total_questions: raw.total_questions,
+      reviewed_at: raw.reviewed_at,
+    };
+
     return apiSuccess(
       result,
       `Đã duyệt bài nộp và cộng +${final_coins} xu Heo Đất thành công!`

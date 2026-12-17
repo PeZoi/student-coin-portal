@@ -3,19 +3,10 @@ import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import {
-  AiGradingSeverity,
-  HttpStatus,
-  MissionSubmissionType,
-  SubmissionApprovalStatus,
-} from "@/constants";
-import {
-  computeSubjectiveCoins,
-  computeSubjectiveScore,
-  normalizeAiSeverity,
-} from "@/lib/ai/aiClient";
+import { HttpStatus, HttpStatusCode } from "@/constants";
 import { getAiSystemSettingConfig } from "@/lib/system/serverConfig";
 import { assertTeacherCanGradeSubmissionsServer } from "@/features/teacher/submission-management/services/submissionServerService";
+import { ToggleAiErrorDismissResult } from "@/features/teacher/submission-management/types";
 
 interface RouteParams {
   params: Promise<{ id: string; errorId: string }>;
@@ -25,15 +16,38 @@ const toggleDismissErrorSchema = z.object({
   is_dismissed: z.boolean(),
 });
 
-interface SubmissionMissionSnippet {
-  min_reward_coins: number;
-  max_reward_coins: number;
+function mapToggleErrorRpcError(
+  message: string
+): { status: HttpStatusCode; text: string } {
+  if (message.includes("SUBMISSION_NOT_FOUND")) {
+    return {
+      status: HttpStatus.NOT_FOUND,
+      text: "Không tìm thấy bài nộp trong hệ thống.",
+    };
+  }
+  if (message.includes("SUBMISSION_NOT_PENDING")) {
+    return {
+      status: HttpStatus.BAD_REQUEST,
+      text: "Chỉ có thể điều chỉnh lỗi AI khi bài nộp đang ở trạng thái chờ duyệt.",
+    };
+  }
+  if (message.includes("ERROR_NOT_FOUND")) {
+    return {
+      status: HttpStatus.NOT_FOUND,
+      text: "Không tìm thấy lỗi AI cần cập nhật.",
+    };
+  }
+  return {
+    status: HttpStatus.INTERNAL_SERVER_ERROR,
+    text: "Không thể cập nhật trạng thái lỗi AI lúc này. Vui lòng thử lại.",
+  };
 }
 
 /**
  * PATCH /api/teacher/submissions/[id]/errors/[errorId]
- * Giáo viên từ chối (bỏ qua) hoặc khôi phục 1 lỗi AI bắt sai,
- * đồng thời tính lại `ai_score` và `ai_suggested_coins` dựa trên các lỗi còn hiệu lực
+ * Giáo viên bỏ qua hoặc khôi phục 1 lỗi AI bắt sai trong 1 RPC duy nhất (`toggle_ai_submission_error_dismiss`)
+ * - Rút gọn từ 5 vòng DB xuống 1 RPC Atomic (~3-5ms)
+ * - Response gọn chỉ trả `{ ai_score, ai_suggested_coins }`
  */
 export async function PATCH(req: Request, { params }: RouteParams) {
   try {
@@ -55,126 +69,48 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return bodyValidation.response;
     }
 
-    const permission = await assertTeacherCanGradeSubmissionsServer(
-      auth.session,
-      [submissionId]
-    );
+    const [permission, aiConfig] = await Promise.all([
+      assertTeacherCanGradeSubmissionsServer(auth.session, [submissionId]),
+      getAiSystemSettingConfig(),
+    ]);
     if (!permission.ok) {
       return apiError(permission.message, permission.status);
     }
 
-    const { data: subRow, error: subErr } = await supabase
-      .from("homework_submissions")
-      .select(
-        `
-        id,
-        approval_status,
-        submission_type,
-        readable,
-        ai_score,
-        ai_suggested_coins,
-        missions!inner (
-          min_reward_coins,
-          max_reward_coins
-        )
-      `
-      )
-      .eq("id", submissionId)
-      .maybeSingle();
-
-    if (subErr || !subRow) {
-      return apiError(
-        "Không tìm thấy bài nộp trong hệ thống.",
-        HttpStatus.NOT_FOUND
-      );
-    }
-
-    if (subRow.approval_status !== SubmissionApprovalStatus.PENDING_APPROVAL) {
-      return apiError(
-        "Chỉ có thể điều chỉnh lỗi AI khi bài nộp đang ở trạng thái chờ duyệt.",
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
     const { is_dismissed } = bodyValidation.data;
-    const nowIso = new Date().toISOString();
 
-    const { data: updatedError, error: updateErr } = await supabase
-      .from("ai_submission_errors")
-      .update({
-        is_dismissed,
-        dismissed_by: is_dismissed ? auth.session.userId : null,
-        dismissed_at: is_dismissed ? nowIso : null,
-      })
-      .eq("id", errorId)
-      .eq("submission_id", submissionId)
-      .select("id, is_dismissed")
-      .maybeSingle();
+    const { data, error } = await supabase.rpc(
+      "toggle_ai_submission_error_dismiss",
+      {
+        p_submission_id: submissionId,
+        p_error_id: errorId,
+        p_is_dismissed: is_dismissed,
+        p_actor_id: auth.session.userId,
+        p_major_penalty: aiConfig.major_error_penalty,
+        p_minor_penalty: aiConfig.minor_error_penalty,
+      }
+    );
 
-    if (updateErr || !updatedError) {
-      return apiError(
-        "Không tìm thấy lỗi AI cần cập nhật.",
-        HttpStatus.NOT_FOUND
+    if (error) {
+      console.error(
+        "Lỗi RPC toggle_ai_submission_error_dismiss:",
+        error.message
       );
+      const mapped = mapToggleErrorRpcError(error.message);
+      return apiError(mapped.text, mapped.status);
     }
 
-    // Tính lại điểm & xu đề xuất từ các lỗi chưa bị từ chối
-    let nextScore =
-      subRow.ai_score !== null ? Number(subRow.ai_score) : null;
-    let nextSuggestedCoins = subRow.ai_suggested_coins ?? 0;
-
-    if (
-      subRow.readable &&
-      subRow.submission_type === MissionSubmissionType.SUBJECTIVE_WRITING
-    ) {
-      const [{ data: activeErrors }, aiConfig] = await Promise.all([
-        supabase
-          .from("ai_submission_errors")
-          .select("severity")
-          .eq("submission_id", submissionId)
-          .eq("is_dismissed", false),
-        getAiSystemSettingConfig(),
-      ]);
-
-      const normalizedSeverities = (activeErrors ?? []).map((e) => ({
-        severity: normalizeAiSeverity(e.severity) as AiGradingSeverity,
-      }));
-
-      const missionRel = subRow.missions as unknown as
-        | SubmissionMissionSnippet
-        | SubmissionMissionSnippet[];
-      const missionInfo = Array.isArray(missionRel)
-        ? missionRel[0]
-        : missionRel;
-
-      nextScore = computeSubjectiveScore(
-        normalizedSeverities,
-        aiConfig.major_error_penalty,
-        aiConfig.minor_error_penalty
-      );
-      nextSuggestedCoins = computeSubjectiveCoins(
-        nextScore,
-        missionInfo?.min_reward_coins ?? 0,
-        missionInfo?.max_reward_coins ?? 0
-      );
-
-      await supabase
-        .from("homework_submissions")
-        .update({
-          ai_score: nextScore,
-          ai_suggested_coins: nextSuggestedCoins,
-        })
-        .eq("id", submissionId)
-        .eq("approval_status", SubmissionApprovalStatus.PENDING_APPROVAL);
-    }
+    const raw = data as unknown as {
+      ai_score: number | null;
+      ai_suggested_coins: number;
+    };
+    const result: ToggleAiErrorDismissResult = {
+      ai_score: raw?.ai_score !== null && raw?.ai_score !== undefined ? Number(raw.ai_score) : null,
+      ai_suggested_coins: Number(raw?.ai_suggested_coins ?? 0),
+    };
 
     return apiSuccess(
-      {
-        error_id: errorId,
-        is_dismissed,
-        ai_score: nextScore,
-        ai_suggested_coins: nextSuggestedCoins,
-      },
+      result,
       is_dismissed
         ? "Đã bỏ qua lỗi AI và cập nhật lại điểm đề xuất!"
         : "Đã khôi phục lỗi AI và cập nhật lại điểm đề xuất!"
@@ -187,7 +123,9 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     );
     return apiError(
       "Đã xảy ra lỗi máy chủ khi cập nhật lỗi AI.",
-      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { cause: err }
     );
   }
 }

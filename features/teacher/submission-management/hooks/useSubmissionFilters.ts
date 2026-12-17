@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { AiGradingStatus, SubmissionApprovalStatus } from "@/constants";
 import { AppRoutes } from "@/constants/routes";
-import { SUBMISSION_GRADING_CONFIG } from "../constants";
+import { IMAGE_VIEWER_CONFIG, SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   TeacherGradingSubmissionItem,
   MissionDetailViewMode,
@@ -19,7 +19,9 @@ interface UseSubmissionFiltersParams {
 
 /**
  * Micro-Hook: Điều hướng URL (Single Source of Truth), Thống kê KPI Level 2,
- * xác định bài nộp đang chấm (`activeSubmission`) và học sinh chờ duyệt kế tiếp (`nextPendingSubmission`)
+ * xác định bài nộp đang chấm (`activeSubmission`), học sinh trước (`prevSubmission`)
+ * và học sinh chờ duyệt kế tiếp (`nextPendingSubmission`)
+ * - Đã tách `activePhotoIndex` về `useImageViewer` để lật ảnh không re-render toàn cây Context!
  */
 export function useSubmissionFilters({
   submissionsList,
@@ -27,14 +29,13 @@ export function useSubmissionFilters({
   initialViewMode,
   initialStudentId,
 }: UseSubmissionFiltersParams) {
-  // Đọc thông số trực tiếp từ URL (Single Source of Truth)
   const params = useParams();
   const urlMissionId =
     (params?.id as string | undefined) || initialMissionId || null;
   const urlStudentId =
     (params?.studentId as string | undefined) || initialStudentId || null;
 
-  // Hỗ trợ chuyển học sinh tức thì trên Client (giữ nguyên chế độ toàn màn hình & 0ms tải lại DB)
+  // Hỗ trợ chuyển học sinh tức thì 0ms trên Client (giữ Fullscreen & 0 round-trip DB)
   const [clientStudentOverride, setClientStudentOverride] = useState<{
     baseUrlStudentId: string | null;
     studentId: string | null;
@@ -48,15 +49,11 @@ export function useSubmissionFilters({
 
   const selectedMissionId = urlMissionId;
 
-  // Quyết định chế độ xem hoàn toàn dựa vào URL hoặc student đang chọn trên Client
   const viewMode: MissionDetailViewMode = urlMissionId
     ? effectiveStudentId
       ? "studio"
       : (initialViewMode ?? "roster")
     : "roster";
-
-  // Trang ảnh đang soi (0-based index)
-  const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
 
   // Đồng bộ khi người dùng nhấn nút Back/Forward của trình duyệt
   useEffect(() => {
@@ -65,12 +62,13 @@ export function useSubmissionFilters({
       const prefix = `${AppRoutes.TEACHER.SUBMISSION_DETAIL(urlMissionId)}/`;
       const path = window.location.pathname;
       if (path.startsWith(prefix)) {
-        const nextId = decodeURIComponent(path.slice(prefix.length).split("/")[0] || "");
+        const nextId = decodeURIComponent(
+          path.slice(prefix.length).split("/")[0] || ""
+        );
         setClientStudentOverride({
           baseUrlStudentId: urlStudentId,
           studentId: nextId || null,
         });
-        setActivePhotoIndex(0);
       } else {
         setClientStudentOverride(null);
       }
@@ -82,7 +80,6 @@ export function useSubmissionFilters({
   const selectStudentInStudio = useCallback(
     (nextStudentId: string) => {
       if (!urlMissionId || !nextStudentId) return;
-      setActivePhotoIndex(0);
       setClientStudentOverride({
         baseUrlStudentId: urlStudentId,
         studentId: nextStudentId,
@@ -91,7 +88,10 @@ export function useSubmissionFilters({
         urlMissionId,
         nextStudentId
       );
-      if (typeof window !== "undefined" && window.location.pathname !== nextUrl) {
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname !== nextUrl
+      ) {
         window.history.pushState(null, "", nextUrl);
       }
     },
@@ -155,17 +155,23 @@ export function useSubmissionFilters({
   }, [submissionsList]);
 
   // Tìm bài nộp đích danh của học sinh đang xem
-  const activeSubmission = useMemo(() => {
-    if (!effectiveStudentId) return null;
-    return (
-      submissionsList.find(
-        (s) =>
-          s.student_id === effectiveStudentId || s.id === effectiveStudentId
-      ) ?? null
+  const activeSubmissionIndex = useMemo(() => {
+    if (!effectiveStudentId) return -1;
+    return submissionsList.findIndex(
+      (s) => s.student_id === effectiveStudentId || s.id === effectiveStudentId
     );
   }, [submissionsList, effectiveStudentId]);
 
-  // Tìm học sinh chờ duyệt kế tiếp (khác bài đang xem) để hiển thị nút "Chấm học sinh tiếp theo →"
+  const activeSubmission =
+    activeSubmissionIndex >= 0 ? submissionsList[activeSubmissionIndex] : null;
+
+  // Học sinh trước đó trong danh sách đã nộp (giúp cô giáo quay lại bài vừa chấm 0ms)
+  const prevSubmission = useMemo(() => {
+    if (activeSubmissionIndex <= 0) return null;
+    return submissionsList[activeSubmissionIndex - 1] ?? null;
+  }, [submissionsList, activeSubmissionIndex]);
+
+  // Học sinh chờ duyệt kế tiếp (khác bài đang xem)
   const nextPendingSubmission = useMemo(() => {
     const pendingList = submissionsList.filter(
       (s) =>
@@ -174,29 +180,27 @@ export function useSubmissionFilters({
     );
     if (pendingList.length === 0) return null;
 
-    if (activeSubmission) {
-      const currentIdx = submissionsList.findIndex(
-        (s) => s.id === activeSubmission.id
-      );
-      if (currentIdx >= 0) {
-        const afterCurrent = submissionsList
-          .slice(currentIdx + 1)
-          .find(
-            (s) =>
-              s.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL
-          );
-        if (afterCurrent) return afterCurrent;
-      }
+    if (activeSubmissionIndex >= 0) {
+      const afterCurrent = submissionsList
+        .slice(activeSubmissionIndex + 1)
+        .find(
+          (s) =>
+            s.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL
+        );
+      if (afterCurrent) return afterCurrent;
     }
 
     return pendingList[0];
-  }, [submissionsList, activeSubmission]);
+  }, [submissionsList, activeSubmission, activeSubmissionIndex]);
 
-  // Tải ngầm sẵn ảnh bài làm của học sinh tiếp theo vào cache trình duyệt
+  // Tải ngầm sẵn ảnh bài làm của học sinh chờ duyệt tiếp theo vào cache trình duyệt
   const preloadedImageUrlsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (typeof window === "undefined" || !nextPendingSubmission) return;
-    const urls = nextPendingSubmission.proof_image_urls.slice(0, 3);
+    const urls = nextPendingSubmission.proof_image_urls.slice(
+      0,
+      IMAGE_VIEWER_CONFIG.PRELOAD_NEXT_IMAGES_COUNT
+    );
     for (const url of urls) {
       if (!url || preloadedImageUrlsRef.current.has(url)) continue;
       preloadedImageUrlsRef.current.add(url);
@@ -205,21 +209,24 @@ export function useSubmissionFilters({
     }
   }, [nextPendingSubmission]);
 
-  // Đảm bảo activePhotoIndex luôn hợp lệ với số ảnh của bài đang xem
-  const safePhotoIndex = useMemo(() => {
-    if (!activeSubmission) return 0;
-    const maxIdx = Math.max(0, activeSubmission.proof_image_urls.length - 1);
-    return activePhotoIndex > maxIdx ? 0 : activePhotoIndex;
-  }, [activeSubmission, activePhotoIndex]);
-
-  return {
-    selectedMissionId,
-    viewMode,
-    activeSubmission,
-    nextPendingSubmission,
-    selectStudentInStudio,
-    activePhotoIndex: safePhotoIndex,
-    setActivePhotoIndex,
-    ...kpiStats,
-  };
+  return useMemo(
+    () => ({
+      selectedMissionId,
+      viewMode,
+      activeSubmission,
+      prevSubmission,
+      nextPendingSubmission,
+      selectStudentInStudio,
+      ...kpiStats,
+    }),
+    [
+      selectedMissionId,
+      viewMode,
+      activeSubmission,
+      prevSubmission,
+      nextPendingSubmission,
+      selectStudentInStudio,
+      kpiStats,
+    ]
+  );
 }

@@ -7,8 +7,8 @@ interface SubmissionUiState {
 }
 
 /**
- * Lưu trạng thái Chế độ chấm toàn màn hình xuyên suốt các lần chuyển học sinh
- * (không bị reset khi Next.js App Router chuyển segment `[studentId]`)
+ * Lưu trạng thái UI của Studio chấm bài xuyên suốt các lần chuyển học sinh:
+ * - `isGradingFullscreen`: giữ chế độ toàn màn hình (không persist khi tải lại trang)
  */
 export const useSubmissionUiStore = create<SubmissionUiState>((set) => ({
   isGradingFullscreen: false,

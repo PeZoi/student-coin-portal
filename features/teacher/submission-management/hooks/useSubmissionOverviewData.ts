@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants";
 import { MissionSubmissionSummary } from "../types";
@@ -11,40 +11,49 @@ interface UseSubmissionOverviewDataParams {
   workspaceClassId: string | null;
   initialClassId?: string;
   initialMissionsOverview?: MissionSubmissionSummary[];
+  initialHasError?: boolean;
 }
 
 /**
  * Micro-Hook: Tải & tổng hợp dữ liệu Level 1 (Danh sách Bài tập cần duyệt + 4 KPI toàn cục)
  * - Áp dụng SWR 2 tầng (Quy tắc 9 AGENTS.md): Không refetch ngầm nếu SSR đã cung cấp dữ liệu đúng lớp
- * - Tự động ngắt fetch (key = null) khi đang ở Level 2 để tránh lãng phí băng thông
+ * - Bật `keepPreviousData: true` để chuyển lớp trên Header mượt, không nháy Skeleton
+ * - Memoize toàn bộ object trả về để tránh re-render dây chuyền qua Context
  */
 export function useSubmissionOverviewData({
   enabled,
   workspaceClassId,
   initialClassId,
   initialMissionsOverview,
+  initialHasError = false,
 }: UseSubmissionOverviewDataParams) {
   const isMatchingInitialClass =
     !workspaceClassId || workspaceClassId === initialClassId;
   const hasServerInitial = Boolean(
-    isMatchingInitialClass && initialMissionsOverview !== undefined
+    !initialHasError &&
+      isMatchingInitialClass &&
+      initialMissionsOverview !== undefined
   );
 
-  const swrKey = enabled ? CACHE_KEYS.SUBMISSIONS.OVERVIEW(workspaceClassId) : null;
+  const swrKey = enabled
+    ? CACHE_KEYS.SUBMISSIONS.OVERVIEW(workspaceClassId)
+    : null;
 
   const {
     data,
     mutate: mutateOverview,
-    isLoading: isLoadingOverview,
+    isLoading: isLoadingOverviewRaw,
+    isValidating: isValidatingOverview,
     error: overviewError,
   } = useSWR(
     swrKey,
     () => submissionService.getMissionsOverview(workspaceClassId),
     {
       fallbackData: hasServerInitial ? initialMissionsOverview : undefined,
-      revalidateOnMount: hasServerInitial ? false : true,
+      revalidateOnMount: !hasServerInitial,
       revalidateIfStale: !hasServerInitial,
       revalidateOnFocus: false,
+      keepPreviousData: true,
     }
   );
 
@@ -53,7 +62,6 @@ export function useSubmissionOverviewData({
     [data]
   );
 
-  // 4 Thẻ KPI toàn cục trên Level 1
   const globalKpis = useMemo(() => {
     let totalPending = 0;
     let totalApproved = 0;
@@ -73,11 +81,34 @@ export function useSubmissionOverviewData({
     };
   }, [missionsOverview]);
 
-  return {
-    missionsOverview,
-    mutateOverview,
-    isLoadingOverview,
-    isOverviewError: Boolean(overviewError),
-    ...globalKpis,
-  };
+  const handleRefreshOverview = useCallback(async () => {
+    await mutateOverview();
+  }, [mutateOverview]);
+
+  const isLoadingOverview = isLoadingOverviewRaw && !data;
+  const isRefreshingOverview = isValidatingOverview && !isLoadingOverview;
+  const isOverviewError =
+    Boolean(overviewError) ||
+    (initialHasError && !data && !isValidatingOverview);
+
+  return useMemo(
+    () => ({
+      missionsOverview,
+      mutateOverview,
+      handleRefreshOverview,
+      isLoadingOverview,
+      isRefreshingOverview,
+      isOverviewError,
+      ...globalKpis,
+    }),
+    [
+      missionsOverview,
+      mutateOverview,
+      handleRefreshOverview,
+      isLoadingOverview,
+      isRefreshingOverview,
+      isOverviewError,
+      globalKpis,
+    ]
+  );
 }

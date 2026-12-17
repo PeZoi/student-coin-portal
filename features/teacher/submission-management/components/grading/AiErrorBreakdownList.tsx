@@ -1,15 +1,24 @@
 "use client";
 
+import { memo, useCallback } from "react";
 import { CheckCircle2, Clock, EyeOff, RotateCcw } from "lucide-react";
-import { AiGradingSeverity, AiGradingStatus } from "@/constants";
+import {
+  AiGradingSeverity,
+  AiGradingStatus,
+  MissionSubmissionType,
+} from "@/constants";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
-import { AI_ERROR_TYPE_META } from "../../constants";
+import {
+  AI_ERROR_TYPE_META,
+  SUBMISSION_GRADING_CONFIG,
+} from "../../constants";
 import { GradingSubmissionErrorItem } from "../../types";
 
 interface AiErrorBreakdownListProps {
   errors: GradingSubmissionErrorItem[];
   readable: boolean;
+  submissionType: MissionSubmissionType;
   aiGradingStatus: AiGradingStatus;
   majorErrorPenalty?: number;
   minorErrorPenalty?: number;
@@ -20,6 +29,14 @@ interface AiErrorBreakdownListProps {
     errorId: string,
     isDismissed: boolean
   ) => Promise<void>;
+}
+
+function getPenaltyValue(
+  severity: AiGradingSeverity,
+  majorPenalty: number,
+  minorPenalty: number
+): number {
+  return severity === AiGradingSeverity.MAJOR ? majorPenalty : minorPenalty;
 }
 
 function formatSeverityLabel(
@@ -33,16 +50,168 @@ function formatSeverityLabel(
   return penalty > 0 ? `${baseLabel} (-${penalty}đ)` : baseLabel;
 }
 
+interface AiErrorItemCardProps {
+  err: GradingSubmissionErrorItem;
+  majorErrorPenalty: number;
+  minorErrorPenalty: number;
+  showScoreDelta: boolean;
+  isReadOnly: boolean;
+  isDisabled: boolean;
+  isPendingItem: boolean;
+  onToggle?: (errorId: string, nextDismissed: boolean) => void;
+}
+
+/**
+ * Thẻ hiển thị 1 lỗi AI riêng lẻ được bọc React.memo:
+ * - Bỏ qua / Khôi phục lỗi #1 không gây re-render lên lỗi #2, #3, #4
+ * - Hiển thị rõ delta điểm (+0.5đ / +1đ hoặc -0.5đ / -1đ) & transition mượt 0ms
+ */
+const AiErrorItemCard = memo(function AiErrorItemCard({
+  err,
+  majorErrorPenalty,
+  minorErrorPenalty,
+  showScoreDelta,
+  isReadOnly,
+  isDisabled,
+  isPendingItem,
+  onToggle,
+}: AiErrorItemCardProps) {
+  const meta = AI_ERROR_TYPE_META[err.error_type];
+  const isDismissed = Boolean(err.is_dismissed);
+  const penalty = getPenaltyValue(
+    err.severity,
+    majorErrorPenalty,
+    minorErrorPenalty
+  );
+  const deltaText =
+    showScoreDelta && penalty > 0
+      ? isDismissed
+        ? ` (-${penalty}đ)`
+        : ` (+${penalty}đ)`
+      : "";
+
+  return (
+    <div
+      className={cn(
+        "w-full text-left p-3 rounded-xl border space-y-1.5 transition-all duration-200 ease-out",
+        isDismissed
+          ? "bg-slate-100/75 border-dashed border-slate-300/90 opacity-70"
+          : "bg-slate-50/75 border-slate-200/90 hover:border-slate-300"
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={cn(
+              "px-2 py-0.5 rounded-md text-[10px] font-bold border transition-opacity",
+              meta.badgeClass,
+              isDismissed && "opacity-65"
+            )}
+          >
+            {meta.label}
+          </span>
+          {err.line_number && (
+            <span className="text-[11px] font-bold text-slate-600 tabular-nums">
+              Dòng {err.line_number}
+            </span>
+          )}
+          {isDismissed && (
+            <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-bold">
+              Đã bỏ qua
+            </span>
+          )}
+          {isPendingItem && (
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[#0A62D6] animate-pulse"
+              title="Đang lưu thay đổi..."
+            />
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span
+            className={cn(
+              "px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums transition-colors",
+              isDismissed
+                ? "bg-slate-200/80 text-slate-500 line-through"
+                : err.severity === AiGradingSeverity.MAJOR
+                  ? "bg-rose-50 text-rose-700 border border-rose-200"
+                  : "bg-amber-50 text-amber-700 border border-amber-200"
+            )}
+          >
+            {formatSeverityLabel(
+              err.severity,
+              majorErrorPenalty,
+              minorErrorPenalty
+            )}
+          </span>
+
+          {!isReadOnly && onToggle && (
+            <Tooltip
+              content={
+                isDismissed
+                  ? "Khôi phục lại lỗi AI này và tự động trừ lại điểm"
+                  : "AI bắt nhầm? Bỏ qua lỗi này và tự động cộng lại điểm"
+              }
+              side="top"
+            >
+              <button
+                type="button"
+                disabled={isDisabled || isPendingItem}
+                onClick={() => onToggle(err.id, !isDismissed)}
+                className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-all active:scale-95 cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed tabular-nums",
+                  isDismissed
+                    ? "bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border-slate-300 hover:border-amber-300"
+                    : "bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 hover:border-emerald-300"
+                )}
+              >
+                {isDismissed ? (
+                  <RotateCcw className="w-3 h-3 shrink-0" />
+                ) : (
+                  <EyeOff className="w-3 h-3 shrink-0" />
+                )}
+                <span>
+                  {isDismissed ? `Khôi phục${deltaText}` : `Bỏ qua${deltaText}`}
+                </span>
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "text-xs space-y-0.5 transition-opacity duration-200",
+          isDismissed && "line-through opacity-75"
+        )}
+      >
+        <p className="text-rose-600 line-through font-medium">
+          {err.student_text}
+        </p>
+        <p className="text-emerald-700 font-bold">→ {err.correction_text}</p>
+      </div>
+
+      {err.explanation && (
+        <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
+          💡 {err.explanation}
+        </p>
+      )}
+    </div>
+  );
+});
+
 /**
  * Khối 2 trong Panel Chấm bài: Chi tiết bóc tách lỗi sai do AI phát hiện (`ai_submission_errors`)
- * - Cho phép giáo viên từ chối/bỏ qua lỗi AI bắt sai (và khôi phục lại nếu cần)
+ * - Optimistic UI 0ms mượt mà, bọc React.memo toàn danh sách và từng item lỗi
  */
-export function AiErrorBreakdownList({
+export const AiErrorBreakdownList = memo(function AiErrorBreakdownList({
   errors,
   readable,
+  submissionType,
   aiGradingStatus,
-  majorErrorPenalty = 1,
-  minorErrorPenalty = 0.5,
+  majorErrorPenalty = SUBMISSION_GRADING_CONFIG.DEFAULT_MAJOR_ERROR_PENALTY,
+  minorErrorPenalty = SUBMISSION_GRADING_CONFIG.DEFAULT_MINOR_ERROR_PENALTY,
   isReadOnly = false,
   isDisabled = false,
   pendingErrorIds = [],
@@ -51,22 +220,25 @@ export function AiErrorBreakdownList({
   const isCompleted = aiGradingStatus === AiGradingStatus.COMPLETED;
   const activeCount = errors.filter((e) => !e.is_dismissed).length;
   const dismissedCount = errors.length - activeCount;
+  const showScoreDelta =
+    readable && submissionType === MissionSubmissionType.SUBJECTIVE_WRITING;
 
-  const handleToggle = (err: GradingSubmissionErrorItem) => {
-    if (!onToggleDismissError || isDisabled || pendingErrorIds.includes(err.id)) {
-      return;
-    }
-    void onToggleDismissError(err.id, !err.is_dismissed);
-  };
+  const handleToggleItem = useCallback(
+    (errorId: string, nextDismissed: boolean) => {
+      if (!onToggleDismissError || isDisabled) return;
+      void onToggleDismissError(errorId, nextDismissed);
+    },
+    [onToggleDismissError, isDisabled]
+  );
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-black text-[#0F172A] uppercase tracking-wider">
             Bóc tách lỗi chi tiết
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] tabular-nums">
             {dismissedCount > 0
               ? `${activeCount}/${errors.length} lỗi hiệu lực`
               : `${errors.length} lỗi`}
@@ -107,117 +279,21 @@ export function AiErrorBreakdownList({
         )
       ) : (
         <div className="space-y-2">
-          {errors.map((err) => {
-            const meta = AI_ERROR_TYPE_META[err.error_type];
-            const isDismissed = Boolean(err.is_dismissed);
-            const isPendingItem = pendingErrorIds.includes(err.id);
-
-            return (
-              <div
-                key={err.id}
-                className={cn(
-                  "w-full text-left p-3 rounded-xl border space-y-1.5 transition-all duration-200",
-                  isDismissed
-                    ? "bg-slate-100/70 border-dashed border-slate-300 opacity-65"
-                    : "bg-slate-50/70 border-slate-200"
-                )}
-              >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "px-2 py-0.5 rounded-md text-[10px] font-bold border",
-                        meta.badgeClass
-                      )}
-                    >
-                      {meta.label}
-                    </span>
-                    {err.line_number && (
-                      <span className="text-[11px] font-bold text-slate-600">
-                        Dòng {err.line_number}
-                      </span>
-                    )}
-                    {isDismissed && (
-                      <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-bold">
-                        Đã bỏ qua
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.5 rounded text-[10px] font-bold",
-                        isDismissed
-                          ? "bg-slate-200/80 text-slate-500 line-through"
-                          : err.severity === AiGradingSeverity.MAJOR
-                            ? "bg-rose-50 text-rose-700 border border-rose-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
-                      )}
-                    >
-                      {formatSeverityLabel(
-                        err.severity,
-                        majorErrorPenalty,
-                        minorErrorPenalty
-                      )}
-                    </span>
-
-                    {!isReadOnly && onToggleDismissError && (
-                      <Tooltip
-                        content={
-                          isDismissed
-                            ? "Khôi phục lại lỗi AI này và tính lại điểm"
-                            : "AI bắt nhầm? Bỏ qua lỗi này và tự động tính lại điểm"
-                        }
-                        side="top"
-                      >
-                        <button
-                          type="button"
-                          disabled={isDisabled || isPendingItem}
-                          onClick={() => handleToggle(err)}
-                          className={cn(
-                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer disabled:opacity-70",
-                            isDismissed
-                              ? "bg-white hover:bg-slate-50 text-slate-700 border-slate-300"
-                              : "bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-200"
-                          )}
-                        >
-                          {isDismissed ? (
-                            <RotateCcw className="w-3 h-3" />
-                          ) : (
-                            <EyeOff className="w-3 h-3" />
-                          )}
-                          <span>{isDismissed ? "Khôi phục" : "Bỏ qua lỗi"}</span>
-                        </button>
-                      </Tooltip>
-                    )}
-                  </div>
-                </div>
-
-                <div
-                  className={cn(
-                    "text-xs space-y-0.5",
-                    isDismissed && "line-through opacity-75"
-                  )}
-                >
-                  <p className="text-rose-600 line-through font-medium">
-                    {err.student_text}
-                  </p>
-                  <p className="text-emerald-700 font-bold">
-                    → {err.correction_text}
-                  </p>
-                </div>
-
-                {err.explanation && (
-                  <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
-                    💡 {err.explanation}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+          {errors.map((err) => (
+            <AiErrorItemCard
+              key={err.id}
+              err={err}
+              majorErrorPenalty={majorErrorPenalty}
+              minorErrorPenalty={minorErrorPenalty}
+              showScoreDelta={showScoreDelta}
+              isReadOnly={isReadOnly}
+              isDisabled={isDisabled}
+              isPendingItem={pendingErrorIds.includes(err.id)}
+              onToggle={onToggleDismissError ? handleToggleItem : undefined}
+            />
+          ))}
         </div>
       )}
     </div>
   );
-}
+});

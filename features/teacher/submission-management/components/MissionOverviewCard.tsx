@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -13,7 +14,10 @@ import {
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AppRoutes } from "@/constants/routes";
-import { SUBMISSION_MEDIA_PATHS } from "../constants";
+import {
+  SUBMISSION_DATE_FORMATS,
+  SUBMISSION_MEDIA_PATHS,
+} from "../constants";
 import { MissionSubmissionSummary } from "../types";
 import { formatDate } from "@/lib/date";
 import { MissionThumbnail } from "./shared/MissionThumbnail";
@@ -32,7 +36,9 @@ interface MissionOverviewCardProps {
  *   + Bỏ hoàn toàn hàng AI TB, ảnh mờ và avatar học sinh
  *   + Đánh dấu rõ ràng bài tập đã quá hạn nộp
  */
-export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
+export const MissionOverviewCard = memo(function MissionOverviewCard({
+  mission,
+}: MissionOverviewCardProps) {
   const detailHref = AppRoutes.TEACHER.SUBMISSION_DETAIL(mission.id);
   // Trạng thái quá hạn nộp đã được tính toán sẵn từ Hook (100% Pure Component, không gọi Date.now trong render)
   const isExpired = Boolean(mission.is_expired);
@@ -99,7 +105,7 @@ export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
                 isExpired ? "text-rose-600 font-semibold" : "text-slate-500"
               )}
             >
-              Hạn nộp: {formatDate(mission.due_at, "HH:mm - dd/MM/yyyy")}
+              Hạn nộp: {formatDate(mission.due_at, SUBMISSION_DATE_FORMATS.DUE_FULL)}
             </span>
 
             {isExpired && (
@@ -308,4 +314,4 @@ export function MissionOverviewCard({ mission }: MissionOverviewCardProps) {
       </div>
     </div>
   );
-}
+});

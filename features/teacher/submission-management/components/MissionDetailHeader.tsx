@@ -9,12 +9,16 @@ import {
   CheckCircle2,
   Clock,
   FileCheck2,
+  RefreshCw,
   TrendingUp,
-  UserX
+  UserX,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { SUBMISSION_MEDIA_PATHS } from "../constants";
+import {
+  SUBMISSION_DATE_FORMATS,
+  SUBMISSION_MEDIA_PATHS,
+} from "../constants";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { MissionThumbnail } from "./shared/MissionThumbnail";
 import { SubmissionKpiCard } from "./shared/SubmissionKpiCard";
@@ -30,6 +34,8 @@ export function MissionDetailHeader() {
     approvedCount,
     lateCount,
     studentRoster,
+    isRefreshingDetail,
+    handleRefreshDetail,
   } = useManageSubmissionsContext();
 
   const isExpired = Boolean(selectedMission?.is_expired);
@@ -47,8 +53,8 @@ export function MissionDetailHeader() {
 
   return (
     <div className="space-y-5">
-      {/* 1. Nút Back gọn gàng phía trên tiêu đề */}
-      <div>
+      {/* 1. Nút Back + Làm mới gọn gàng phía trên tiêu đề */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <Link
           href={AppRoutes.TEACHER.SUBMISSIONS}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-xs sm:text-sm font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs group"
@@ -56,6 +62,21 @@ export function MissionDetailHeader() {
           <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
           <span>Quay lại danh sách bài tập</span>
         </Link>
+
+        <button
+          type="button"
+          onClick={handleRefreshDetail}
+          disabled={isRefreshingDetail}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+        >
+          <RefreshCw
+            className={cn(
+              "w-3.5 h-3.5",
+              isRefreshingDetail && "animate-spin text-[#0A62D6]"
+            )}
+          />
+          <span>{isRefreshingDetail ? "Đang tải..." : "Làm mới"}</span>
+        </button>
       </div>
 
       {/* 2. Thông tin Bài tập */}
@@ -97,7 +118,10 @@ export function MissionDetailHeader() {
             <span>
               Hạn nộp:{" "}
               {selectedMission
-                ? formatDate(selectedMission.due_at, "HH:mm - dd/MM/yyyy")
+                ? formatDate(
+                    selectedMission.due_at,
+                    SUBMISSION_DATE_FORMATS.DUE_FULL
+                  )
                 : "--"}
             </span>
           </div>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
-import useSWR from "swr";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import useSWR, { KeyedMutator } from "swr";
 import {
   AiGradingStatus,
   CACHE_KEYS,
   SubmissionApprovalStatus,
 } from "@/constants";
+import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   AiPenaltyDisplayConfig,
   MissionSubmissionDetailPayload,
@@ -20,21 +21,32 @@ interface UseSubmissionDetailDataParams {
   workspaceClassId: string | null;
   initialClassId?: string;
   initialDetail?: MissionSubmissionDetailPayload | null;
+  initialHasError?: boolean;
 }
+
+const EMPTY_ROSTER: StudentRosterItem[] = [];
+const EMPTY_SUBMISSIONS: TeacherGradingSubmissionItem[] = [];
+const FALLBACK_AI_PENALTY: AiPenaltyDisplayConfig = {
+  majorErrorPenalty: SUBMISSION_GRADING_CONFIG.DEFAULT_MAJOR_ERROR_PENALTY,
+  minorErrorPenalty: SUBMISSION_GRADING_CONFIG.DEFAULT_MINOR_ERROR_PENALTY,
+};
 
 /**
  * Micro-Hook: Tải dữ liệu Level 2 (Chi tiết 1 bài tập + Danh sách học sinh Roster + Bài nộp kèm lỗi AI)
  * - Chỉ kích hoạt SWR khi `missionId` tồn tại
  * - Tin tưởng `initialDetail` từ Server Component khi khớp lớp (0ms client delay, chống Duplicate Fetch)
+ * - Memoize toàn bộ object trả về để tránh re-render dây chuyền qua Context
  */
 export function useSubmissionDetailData({
   missionId,
   workspaceClassId,
   initialClassId,
   initialDetail,
+  initialHasError = false,
 }: UseSubmissionDetailDataParams) {
   const isMatchingInitial = Boolean(
-    missionId &&
+    !initialHasError &&
+      missionId &&
       initialDetail &&
       initialDetail.mission.id === missionId &&
       (!workspaceClassId || workspaceClassId === initialClassId)
@@ -46,21 +58,21 @@ export function useSubmissionDetailData({
 
   const {
     data,
-    mutate: mutateDetail,
-    isLoading: isLoadingDetail,
+    mutate: rawMutateDetail,
+    isLoading: isLoadingDetailRaw,
+    isValidating: isValidatingDetail,
     error: detailError,
   } = useSWR(
     swrKey,
     () => submissionService.getMissionDetail(missionId!, workspaceClassId),
     {
       fallbackData: isMatchingInitial ? initialDetail : undefined,
-      revalidateOnMount: isMatchingInitial ? false : true,
+      revalidateOnMount: !isMatchingInitial,
       revalidateIfStale: !isMatchingInitial,
       revalidateOnFocus: false,
       refreshInterval: (latestData) => {
-        const list = latestData?.submissions ?? [];
+        const list = latestData?.submissions ?? EMPTY_SUBMISSIONS;
         const nowMs = Date.now();
-        const maxPollAgeMs = 5 * 60 * 1000;
         const hasRunningAiJob = list.some((sub) => {
           if (
             sub.approval_status !== SubmissionApprovalStatus.PENDING_APPROVAL
@@ -72,42 +84,92 @@ export function useSubmissionDetailData({
             sub.ai_grading_status === AiGradingStatus.PROCESSING;
           if (!isRunning) return false;
           const createdMs = new Date(sub.created_at).getTime();
-          return Number.isFinite(createdMs) && nowMs - createdMs < maxPollAgeMs;
+          return (
+            Number.isFinite(createdMs) &&
+            nowMs - createdMs < SUBMISSION_GRADING_CONFIG.AI_POLLING_MAX_AGE_MS
+          );
         });
-        return hasRunningAiJob ? 4000 : 0;
+        return hasRunningAiJob
+          ? SUBMISSION_GRADING_CONFIG.AI_POLLING_INTERVAL_MS
+          : 0;
       },
     }
   );
 
+  const latestDataRef = useRef<MissionSubmissionDetailPayload | null>(
+    data ?? null
+  );
+
+  useEffect(() => {
+    latestDataRef.current = data ?? null;
+  }, [data]);
+
+  /**
+   * Wrapper an toàn cho `mutateDetail`:
+   * - Khi trang load bằng SSR `fallbackData` (`revalidateOnMount: false`), cache nội bộ SWR ban đầu là `undefined`.
+   * - Nếu gọi `mutateDetail((prev) => ...)`, SWR truyền `prev = undefined` khiến các bản vá Optimistic / Local Cache bị bỏ qua.
+   * - Fallback `prev ?? latestDataRef.current` giúp cập nhật UI 0ms tức thì ngay từ lần thao tác đầu tiên.
+   */
+  const mutateDetail = useCallback<
+    KeyedMutator<MissionSubmissionDetailPayload | null>
+  >(
+    (updater, options) => {
+      if (typeof updater === "function") {
+        const fn = updater as (
+          currentData?: MissionSubmissionDetailPayload | null
+        ) =>
+          | MissionSubmissionDetailPayload
+          | null
+          | Promise<MissionSubmissionDetailPayload | null | undefined>
+          | undefined;
+        return rawMutateDetail(
+          (prev) => fn(prev ?? latestDataRef.current),
+          options
+        );
+      }
+      return rawMutateDetail(updater, options);
+    },
+    [rawMutateDetail]
+  );
+
   const selectedMission = data?.mission ?? undefined;
+  const studentRoster = data?.roster ?? EMPTY_ROSTER;
+  const submissionsList = data?.submissions ?? EMPTY_SUBMISSIONS;
+  const aiPenaltyConfig = data?.aiPenaltyConfig ?? FALLBACK_AI_PENALTY;
 
-  const studentRoster = useMemo<StudentRosterItem[]>(
-    () => data?.roster ?? [],
-    [data?.roster]
+  const handleRefreshDetail = useCallback(async () => {
+    await mutateDetail();
+  }, [mutateDetail]);
+
+  const isLoadingDetail = isLoadingDetailRaw && !data;
+  const isRefreshingDetail = isValidatingDetail && !isLoadingDetail;
+  const isDetailError =
+    Boolean(detailError) || (initialHasError && !data && !isValidatingDetail);
+
+  return useMemo(
+    () => ({
+      detailData: data ?? null,
+      selectedMission,
+      studentRoster,
+      submissionsList,
+      aiPenaltyConfig,
+      mutateDetail,
+      handleRefreshDetail,
+      isLoadingDetail,
+      isRefreshingDetail,
+      isDetailError,
+    }),
+    [
+      data,
+      selectedMission,
+      studentRoster,
+      submissionsList,
+      aiPenaltyConfig,
+      mutateDetail,
+      handleRefreshDetail,
+      isLoadingDetail,
+      isRefreshingDetail,
+      isDetailError,
+    ]
   );
-
-  const submissionsList = useMemo<TeacherGradingSubmissionItem[]>(
-    () => data?.submissions ?? [],
-    [data?.submissions]
-  );
-
-  const aiPenaltyConfig = useMemo<AiPenaltyDisplayConfig>(
-    () =>
-      data?.aiPenaltyConfig ?? {
-        majorErrorPenalty: 1,
-        minorErrorPenalty: 0.5,
-      },
-    [data?.aiPenaltyConfig]
-  );
-
-  return {
-    detailData: data ?? null,
-    selectedMission,
-    studentRoster,
-    submissionsList,
-    aiPenaltyConfig,
-    mutateDetail,
-    isLoadingDetail,
-    isDetailError: Boolean(detailError),
-  };
 }

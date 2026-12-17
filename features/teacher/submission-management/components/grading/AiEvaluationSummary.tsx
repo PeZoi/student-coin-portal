@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Sparkles,
   AlertTriangle,
@@ -34,7 +34,7 @@ interface AiEvaluationSummaryProps {
  * Khối 1 trong Panel Chấm bài: Bảng chỉ số AI tổng quan (Trạng thái chấm AI, 4 Mini KPI,
  * Nhận xét AI, Điểm AI chưa chắc chắn và OCR chữ viết tay)
  */
-export function AiEvaluationSummary({
+export const AiEvaluationSummary = memo(function AiEvaluationSummary({
   submission,
   isApproved,
   isGradingAi = false,
@@ -68,10 +68,16 @@ export function AiEvaluationSummary({
 
   if (!hasBodyContent) return null;
 
-  const handleCopyText = (text: string | undefined, successMsg: string) => {
-    if (text) {
-      navigator.clipboard.writeText(text);
+  const handleCopyText = async (
+    text: string | undefined,
+    successMsg: string
+  ) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
       toast.success(successMsg);
+    } catch {
+      toast.error("Trình duyệt chặn quyền sao chép tự động.");
     }
   };
 
@@ -286,7 +292,7 @@ export function AiEvaluationSummary({
                 <button
                   type="button"
                   onClick={() =>
-                    handleCopyText(
+                    void handleCopyText(
                       submission.ai_raw_response?.transcribed_text,
                       "Đã sao chép văn bản nhận diện OCR vào bộ nhớ tạm!"
                     )
@@ -335,7 +341,7 @@ export function AiEvaluationSummary({
                 <button
                   type="button"
                   onClick={() =>
-                    handleCopyText(
+                    void handleCopyText(
                       submission.ai_raw_response?.suggested_revision,
                       "Đã sao chép bản viết lại gợi ý vào bộ nhớ tạm!"
                     )
@@ -355,4 +361,4 @@ export function AiEvaluationSummary({
       )}
     </div>
   );
-}
+});

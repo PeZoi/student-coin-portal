@@ -334,7 +334,7 @@ export function TeacherGradingForm({
           {!isApproved && submission.ai_raw_response?.overall_comment && (
             <button
               type="button"
-              onClick={onApplyAiComment}
+              onClick={() => onApplyAiComment()}
               className="text-[11px] font-bold text-[#0A62D6] hover:underline cursor-pointer flex items-center gap-1"
             >
               <Wand2 className="w-3 h-3" />

@@ -13,6 +13,7 @@ interface RouteParams {
 /**
  * POST /api/teacher/submissions/[id]/grade-ai
  * Giáo viên chủ động kích hoạt chấm (hoặc chấm lại) bằng AI cho 1 bài nộp chờ duyệt
+ * - Response gọn nhẹ (chỉ trả message, bỏ object data thừa không dùng trên UI)
  */
 export async function POST(req: Request, { params }: RouteParams) {
   try {
@@ -52,7 +53,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         ? "AI đã kiểm tra xong: Ảnh chụp chưa đủ rõ để đọc nội dung."
         : "Đã hoàn tất chấm nháp bằng AI!";
 
-    return apiSuccess(result, message);
+    return apiSuccess(null, message);
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(
@@ -61,7 +62,9 @@ export async function POST(req: Request, { params }: RouteParams) {
     );
     return apiError(
       "Đã xảy ra lỗi máy chủ khi kích hoạt chấm AI.",
-      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { cause: err }
     );
   }
 }

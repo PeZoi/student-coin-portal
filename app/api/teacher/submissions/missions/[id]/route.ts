@@ -9,7 +9,7 @@ interface RouteParams {
 
 /**
  * GET /api/teacher/submissions/missions/[id]?classId=...
- * Lấy chi tiết bài tập, danh sách học sinh (Roster) và bài nộp kèm lỗi AI (Level 2)
+ * Lấy chi tiết bài tập, danh sách học sinh (Roster) và bài nộp kèm lỗi AI trong 1 RPC duy nhất (Level 2)
  */
 export async function GET(req: Request, { params }: RouteParams) {
   try {
@@ -32,7 +32,8 @@ export async function GET(req: Request, { params }: RouteParams) {
     const detail = await getMissionSubmissionDetailServer(
       id,
       auth.session,
-      classId
+      classId,
+      { throwOnError: true }
     );
 
     if (!detail) {
@@ -42,13 +43,17 @@ export async function GET(req: Request, { params }: RouteParams) {
       );
     }
 
-    return apiSuccess(detail);
+    const response = apiSuccess(detail);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(
       "Lỗi tại GET /api/teacher/submissions/missions/[id]:",
       error.message
     );
-    return apiError("Đã xảy ra lỗi máy chủ khi tải chi tiết bài tập.", { cause: err });
+    return apiError("Đã xảy ra lỗi máy chủ khi tải chi tiết bài tập.", {
+      cause: err,
+    });
   }
 }

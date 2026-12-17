@@ -37,11 +37,20 @@ async function SubmissionDetailDataContainer({
   ]);
   const { activeClassId, unauthorizedRequestedClassId } =
     await resolveTeacherActiveClassWithAccessServer(session, search.classId);
-  const initialDetail = await getMissionSubmissionDetailServer(
-    id,
-    session,
-    activeClassId
-  );
+
+  let initialDetail = null;
+  let initialHasError = false;
+
+  try {
+    initialDetail = await getMissionSubmissionDetailServer(
+      id,
+      session,
+      activeClassId,
+      { throwOnError: true }
+    );
+  } catch {
+    initialHasError = true;
+  }
 
   const studentId = search.studentId || search.submissionId;
 
@@ -53,6 +62,7 @@ async function SubmissionDetailDataContainer({
       initialViewMode={studentId ? "studio" : "roster"}
       initialDetail={initialDetail}
       initialClassId={activeClassId}
+      initialHasError={initialHasError}
       unauthorizedRequestedClassId={unauthorizedRequestedClassId}
     />
   );

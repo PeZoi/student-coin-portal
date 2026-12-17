@@ -1,11 +1,12 @@
 import { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireTeacher } from "@/lib/auth/guard";
 import { getDataRetentionConfig } from "@/lib/system/serverConfig";
+import { AppRoutes } from "@/constants/routes";
 import { ManageSubmissionsView } from "@/features/teacher/submission-management/components/ManageSubmissionsView";
 import { SubmissionsSkeleton } from "@/features/teacher/submission-management/components/SubmissionsSkeleton";
 import {
-  getMissionSubmissionDetailServer,
   getSubmissionMissionsOverviewServer,
   resolveTeacherActiveClassWithAccessServer,
 } from "@/features/teacher/submission-management/services/submissionServerService";
@@ -17,45 +18,58 @@ export const metadata: Metadata = {
 };
 
 interface SubmissionsPageProps {
-  searchParams: Promise<{ missionId?: string; classId?: string }>;
+  searchParams: Promise<{
+    missionId?: string;
+    studentId?: string;
+    classId?: string;
+  }>;
 }
 
 async function SubmissionsDataContainer({
   searchParams,
 }: SubmissionsPageProps) {
   const [session, params] = await Promise.all([requireTeacher(), searchParams]);
-  const { activeClassId, unauthorizedRequestedClassId } =
-    await resolveTeacherActiveClassWithAccessServer(session, params?.classId);
-  const missionId =
-    typeof params?.missionId === "string" ? params.missionId : undefined;
 
+  // Chuẩn hóa đường dẫn cũ `?missionId=...` sang URL chuẩn `/teacher/submissions/[id]`
+  const missionId =
+    typeof params?.missionId === "string" ? params.missionId.trim() : "";
   if (missionId) {
-    const initialDetail = await getMissionSubmissionDetailServer(
-      missionId,
-      session,
-      activeClassId
-    );
-    return (
-      <ManageSubmissionsView
-        key={missionId}
-        initialMissionId={missionId}
-        initialDetail={initialDetail}
-        initialClassId={activeClassId}
-        unauthorizedRequestedClassId={unauthorizedRequestedClassId}
-      />
-    );
+    const studentId =
+      typeof params?.studentId === "string" ? params.studentId.trim() : "";
+    const baseTarget = studentId
+      ? AppRoutes.TEACHER.STUDENT_GRADING(missionId, studentId)
+      : AppRoutes.TEACHER.SUBMISSION_DETAIL(missionId);
+    const nextUrl = params?.classId
+      ? `${baseTarget}?classId=${encodeURIComponent(params.classId)}`
+      : baseTarget;
+    redirect(nextUrl);
   }
 
-  const [initialMissionsOverview, retentionConfig] = await Promise.all([
-    getSubmissionMissionsOverviewServer(session, activeClassId),
-    getDataRetentionConfig(),
-  ]);
+  const [{ activeClassId, unauthorizedRequestedClassId }, retentionConfig] =
+    await Promise.all([
+      resolveTeacherActiveClassWithAccessServer(session, params?.classId),
+      getDataRetentionConfig(),
+    ]);
+
+  let initialMissionsOverview;
+  let initialHasError = false;
+
+  try {
+    initialMissionsOverview = await getSubmissionMissionsOverviewServer(
+      session,
+      activeClassId,
+      { throwOnError: true }
+    );
+  } catch {
+    initialHasError = true;
+  }
 
   return (
     <ManageSubmissionsView
       key="overview"
       initialMissionsOverview={initialMissionsOverview}
       initialClassId={activeClassId}
+      initialHasError={initialHasError}
       unauthorizedRequestedClassId={unauthorizedRequestedClassId}
       lateSubmissionGraceDays={retentionConfig.late_submission_grace_days}
     />

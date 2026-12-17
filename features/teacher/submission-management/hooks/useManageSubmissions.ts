@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { SUBMISSION_GRADING_CONFIG } from "../constants";
@@ -18,6 +18,7 @@ export interface UseManageSubmissionsParams {
   initialMissionsOverview?: MissionSubmissionSummary[];
   initialDetail?: MissionSubmissionDetailPayload | null;
   initialClassId?: string;
+  initialHasError?: boolean;
   unauthorizedRequestedClassId?: string | null;
   lateSubmissionGraceDays?: number;
   initialMissionId?: string;
@@ -29,14 +30,15 @@ export interface UseManageSubmissionsParams {
 }
 
 /**
- * Root Orchestrator Hook: Điều phối toàn bộ Không gian Duyệt Bài Tập của Giáo Viên (< 80 dòng)
- * - Đồng bộ lớp học theo Workspace Store (`useTeacherWorkspaceStore`)
- * - Ghép 4 Micro-Hooks chuyên trách: OverviewData, DetailData, Filters và Mutations (Quy tắc 12 AGENTS.md)
+ * Root Orchestrator Hook: Điều phối toàn bộ Không gian Duyệt Bài Tập của Giáo Viên (< 100 dòng)
+ * - Đọc trực tiếp primitive `selectedClassId` từ Zustand (loại bỏ re-render thừa từ `getSelectedClass()`)
+ * - Memoize toàn bộ object trả về để giữ Context ổn định tuyệt đối (Quy tắc 10 & 12 AGENTS.md)
  */
 export function useManageSubmissions({
   initialMissionsOverview,
   initialDetail,
   initialClassId,
+  initialHasError = false,
   unauthorizedRequestedClassId = null,
   lateSubmissionGraceDays = SUBMISSION_GRADING_CONFIG.OVERVIEW_EXPIRED_WINDOW_DAYS,
   initialMissionId,
@@ -65,12 +67,11 @@ export function useManageSubmissions({
     }
   }, [pathname, router, unauthorizedRequestedClassId]);
 
-  // Lớp học đang chọn từ Header Workspace (ưu tiên initialClassId từ SSR trước khi store hydrate)
-  const selectedWorkspaceClass = useTeacherWorkspaceStore((state) =>
-    state.getSelectedClass()
+  // Đọc trực tiếp primitive `selectedClassId` (chống re-render thừa khi store cập nhật các trường khác)
+  const selectedWorkspaceClassId = useTeacherWorkspaceStore(
+    (state) => state.selectedClassId
   );
-  const workspaceClassId =
-    selectedWorkspaceClass?.id ?? initialClassId ?? null;
+  const workspaceClassId = selectedWorkspaceClassId ?? initialClassId ?? null;
 
   // 1. Micro-Hook Data Level 1 (Tổng quan danh sách bài tập)
   const overviewData = useSubmissionOverviewData({
@@ -78,6 +79,7 @@ export function useManageSubmissions({
     workspaceClassId,
     initialClassId,
     initialMissionsOverview,
+    initialHasError: !activeMissionId && initialHasError,
   });
 
   // 2. Micro-Hook Data Level 2 (Chi tiết 1 bài tập + Roster + Submissions & Lỗi AI)
@@ -86,9 +88,10 @@ export function useManageSubmissions({
     workspaceClassId,
     initialClassId,
     initialDetail,
+    initialHasError: Boolean(activeMissionId) && initialHasError,
   });
 
-  // 3. Micro-Hook Điều hướng URL, KPIs Level 2, Active & Next Pending Submission
+  // 3. Micro-Hook Điều hướng URL, KPIs Level 2, Active, Prev & Next Pending Submission
   const filters = useSubmissionFilters({
     submissionsList: detailData.submissionsList,
     initialMissionId,
@@ -96,7 +99,7 @@ export function useManageSubmissions({
     initialStudentId,
   });
 
-  // 4. Micro-Hook Mutations gọi API thật + đồng bộ SWR & Sidebar Badges
+  // 4. Micro-Hook Mutations (Review + AI) đồng bộ SWR & Sidebar Badges
   const mutations = useSubmissionMutations({
     submissionsList: detailData.submissionsList,
     validAiPendingIds: filters.validAiPendingIds,
@@ -104,17 +107,32 @@ export function useManageSubmissions({
     mutateDetail: detailData.mutateDetail,
   });
 
-  return {
-    workspaceClassId,
-    lateSubmissionGraceDays,
-    isUnauthorizedClassModalOpen,
-    handleDismissUnauthorizedClassModal,
-    isGradingFullscreen,
-    onToggleGradingFullscreen,
-    onExitGradingFullscreen,
-    ...overviewData,
-    ...detailData,
-    ...filters,
-    ...mutations,
-  };
+  return useMemo(
+    () => ({
+      workspaceClassId,
+      lateSubmissionGraceDays,
+      isUnauthorizedClassModalOpen,
+      handleDismissUnauthorizedClassModal,
+      isGradingFullscreen,
+      onToggleGradingFullscreen,
+      onExitGradingFullscreen,
+      ...overviewData,
+      ...detailData,
+      ...filters,
+      ...mutations,
+    }),
+    [
+      workspaceClassId,
+      lateSubmissionGraceDays,
+      isUnauthorizedClassModalOpen,
+      handleDismissUnauthorizedClassModal,
+      isGradingFullscreen,
+      onToggleGradingFullscreen,
+      onExitGradingFullscreen,
+      overviewData,
+      detailData,
+      filters,
+      mutations,
+    ]
+  );
 }

@@ -18,18 +18,20 @@ import { AiGradingStatus, SubmissionApprovalStatus } from "@/constants";
 import { AppRoutes } from "@/constants/routes";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { SUBMISSION_DATE_FORMATS } from "../constants";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { StudentAvatar } from "./shared/StudentAvatar";
 import { SubmissionStatusBadge } from "./shared/SubmissionStatusBadge";
 
 /**
- * Thanh Top Bar Studio: Nút quay lại danh sách học sinh, thông tin học sinh đang chấm,
- * badge trạng thái và nút chuyển nhanh "Chấm học sinh tiếp theo →"
+ * Thanh Top Bar Studio: Nút quay lại danh sách, thông tin học sinh đang chấm,
+ * nút Chấm lại AI, Trạng thái, Fullscreen & Trước/Tiếp 0ms
  */
 export function StudioTopBar() {
   const {
     selectedMissionId,
     activeSubmission,
+    prevSubmission,
     nextPendingSubmission,
     selectStudentInStudio,
     isSubmitting,
@@ -60,7 +62,8 @@ export function StudioTopBar() {
           className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-4 h-4 text-slate-600" />
-          <span>Quay lại danh sách học sinh</span>
+          <span className="hidden sm:inline">Quay lại danh sách</span>
+          <span className="sm:hidden">Danh sách</span>
         </Link>
 
         {activeSubmission && (
@@ -115,7 +118,10 @@ export function StudioTopBar() {
                   <Clock className="w-3 h-3 text-slate-400 shrink-0" />
                   <span>
                     Nộp lúc:{" "}
-                    {formatDate(activeSubmission.created_at, "HH:mm - dd/MM")}
+                    {formatDate(
+                      activeSubmission.created_at,
+                      SUBMISSION_DATE_FORMATS.SHORT
+                    )}
                   </span>
                 </span>
               </div>
@@ -124,7 +130,7 @@ export function StudioTopBar() {
         )}
       </div>
 
-      {/* Phía bên phải: Nút Chấm lại AI + Badge trạng thái + Chế độ chấm toàn màn hình + Nút chuyển nhanh học sinh tiếp theo */}
+      {/* Phía bên phải: Chấm lại AI + Trạng thái + Fullscreen + Trước/Tiếp */}
       <div className="flex items-center gap-2 flex-wrap shrink-0">
         {activeSubmission && canRegradeAi && (
           <Tooltip
@@ -134,7 +140,7 @@ export function StudioTopBar() {
             <button
               type="button"
               disabled={isGradingAi || isSubmitting || hasPendingDismissErrors}
-              onClick={() => handleTriggerAiGrading(activeSubmission.id)}
+              onClick={() => void handleTriggerAiGrading(activeSubmission.id)}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <RefreshCw
@@ -150,7 +156,8 @@ export function StudioTopBar() {
             status={activeSubmission.approval_status}
             variant="studio"
             approvedCoins={
-              activeSubmission.final_coins ?? activeSubmission.ai_suggested_coins
+              activeSubmission.final_coins ??
+              activeSubmission.ai_suggested_coins
             }
           />
         )}
@@ -159,8 +166,8 @@ export function StudioTopBar() {
           <Tooltip
             content={
               isGradingFullscreen
-                ? "Thu gọn giao diện (ESC)"
-                : "Chấm toàn màn hình"
+                ? "Thu gọn giao diện (Phím F / ESC)"
+                : "Chấm toàn màn hình (Phím F)"
             }
             side="top"
           >
@@ -183,6 +190,22 @@ export function StudioTopBar() {
           </Tooltip>
         )}
 
+        {prevSubmission && (
+          <Tooltip
+            content={`Quay lại bài: ${prevSubmission.student_name}`}
+            side="top"
+          >
+            <button
+              type="button"
+              onClick={() => selectStudentInStudio(prevSubmission.student_id)}
+              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Trước</span>
+            </button>
+          </Tooltip>
+        )}
+
         {nextPendingSubmission && (
           <Tooltip
             content={`Chấm tiếp: ${nextPendingSubmission.student_name}`}
@@ -193,7 +216,7 @@ export function StudioTopBar() {
               onClick={() =>
                 selectStudentInStudio(nextPendingSubmission.student_id)
               }
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-bold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-bold transition-colors whitespace-nowrap shadow-2xs cursor-pointer shrink-0"
             >
               <span>Học sinh tiếp</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />

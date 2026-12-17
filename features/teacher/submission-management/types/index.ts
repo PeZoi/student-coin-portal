@@ -29,31 +29,19 @@ export interface GradingSubmissionErrorItem {
   is_dismissed?: boolean;
 }
 
+/**
+ * Kết quả rút gọn từ `PATCH /api/teacher/submissions/[id]/errors/[errorId]`
+ */
 export interface ToggleAiErrorDismissResult {
-  error_id: string;
-  is_dismissed: boolean;
   ai_score: number | null;
   ai_suggested_coins: number;
 }
 
-export interface GradeAiSubmissionResult {
-  success: boolean;
-  submissionId: string;
-  status: "completed" | "failed" | "skipped";
-  autoApproved: boolean;
-  readable?: boolean;
-  aiScore?: number | null;
-  aiSuggestedCoins?: number;
-  errorMessage?: string;
-}
-
 /**
  * Cấu trúc JSON phản hồi từ AI (`homework_submissions.ai_raw_response`)
- * - Đồng bộ 100% theo API AI chấm bài thật nhưng chuẩn hóa tên trường sang snake_case
+ * - Đã loại bỏ `readable` & `unreadable_reason` trùng lặp với cột gốc trên submission
  */
 export interface AiRawResponseData {
-  readable?: boolean;
-  unreadable_reason?: string | null;
   possibly_truncated?: boolean;
   transcribed_text?: string;
   uncertainties?: string[];
@@ -67,18 +55,17 @@ export interface AiPenaltyDisplayConfig {
 }
 
 /**
- * Bản ghi Bài nộp đầy đủ trong Studio Duyệt Bài Tập
- * - Kết hợp `public.homework_submissions` + `users` (học sinh & người duyệt) + `missions` (bài tập) + `ai_submission_errors`
+ * Bản ghi Bài nộp trong Studio Duyệt Bài Tập
+ * - Đã rút gọn toàn bộ 7 trường thừa (`cancelled_at`, `ai_model_used`, và các trường lặp từ `mission`)
  */
 export interface TeacherGradingSubmissionItem {
-  // --- Cột gốc `public.homework_submissions` ---
   id: string;
   attempt_number: number;
   mission_id: string;
   student_id: string;
   submission_type: MissionSubmissionType;
   is_late: boolean;
-  proof_image_urls: string[]; // Từ 1 đến 5 tấm ảnh minh chứng
+  proof_image_urls: string[];
   readable: boolean;
   unreadable_reason: string | null;
   ai_raw_response: AiRawResponseData | null;
@@ -94,13 +81,11 @@ export interface TeacherGradingSubmissionItem {
   reviewed_by: string | null;
   reviewed_by_name?: string | null;
   reviewed_at: string | null;
-  cancelled_at?: string | null;
   is_media_purged: boolean;
   media_purged_at: string | null;
   ai_grading_status: AiGradingStatus;
   ai_grading_error: string | null;
   ai_graded_at: string | null;
-  ai_model_used: string | null;
   created_at: string;
 
   // --- Thông tin Học sinh (JOIN `public.users`) ---
@@ -108,46 +93,37 @@ export interface TeacherGradingSubmissionItem {
   student_avatar: string | null;
   student_phone: string | null;
 
-  // --- Thông tin Bài tập (JOIN `public.missions`) ---
-  mission_title: string;
-  mission_description: string | null;
+  // --- Khung thưởng của bài tập (dùng tính xu realtime khi toggle lỗi AI & form thưởng) ---
   min_reward_coins: number;
   max_reward_coins: number;
-  mission_due_at: string;
-  allow_late_submission: boolean;
-  grading_focus: AiGradingErrorType[] | null;
 
   // --- Danh sách lỗi AI bóc tách (`public.ai_submission_errors`) ---
   errors: GradingSubmissionErrorItem[];
 }
 
 /**
- * Thông tin tổng hợp một Bài tập trên Màn hình Tổng quan Duyệt bài (Assignment Overview Hub)
- * - Khớp trực tiếp bảng `missions` + thống kê từ `student_missions` & `homework_submissions`
+ * Thông tin tổng hợp một Bài tập trên Màn hình Tổng quan & Header Level 2
+ * - Đã loại bỏ các trường thừa không dùng trên UI (`allow_late_submission`, `enable_ai_grading`, `grading_focus`, `exempt_count`)
  */
 export interface MissionSubmissionSummary {
   id: string;
   title: string;
-  description: string | null;
+  /** Chỉ trả về ở Level 2 (`MissionDetailHeader`), không truyền thừa ở Level 1 */
+  description?: string | null;
   due_at: string;
   min_reward_coins: number;
   max_reward_coins: number;
   submission_type: MissionSubmissionType;
-  allow_late_submission: boolean;
-  enable_ai_grading?: boolean;
-  grading_focus: AiGradingErrorType[] | null;
   total_students: number;
   submitted_count: number;
   pending_count: number;
   approved_count: number;
   rejected_count: number;
-  exempt_count?: number;
   is_expired?: boolean;
 }
 
 /**
  * Từng học sinh trong danh sách Học sinh của Bài tập (Bao gồm cả Đã nộp và Chưa nộp)
- * - Nguồn dữ liệu: `student_missions` (bỏ qua `exempt`) LEFT JOIN lần nộp mới nhất (không `cancelled`) của `homework_submissions`
  */
 export interface StudentRosterItem {
   id: string;
@@ -186,41 +162,38 @@ export interface MissionSubmissionDetailPayload {
   aiPenaltyConfig?: AiPenaltyDisplayConfig;
 }
 
+/**
+ * Kết quả rút gọn từ `POST /api/teacher/submissions/batch-grade-ai` (bỏ `skipped` thừa)
+ */
 export interface BatchGradeAiSubmissionsResult {
   total: number;
   succeeded: number;
   failed: number;
-  skipped: number;
   auto_approved: number;
 }
 
 /**
- * Kết quả trả về từ API Duyệt 1 bài nộp
+ * Kết quả rút gọn từ `POST /api/teacher/submissions/[id]/approve`
+ * (chỉ giữ các trường cần patch SWR cache tức thì trên Client)
  */
 export interface ApproveSubmissionResult {
-  submission_id: string;
-  approval_status: SubmissionApprovalStatus;
   final_coins: number;
   final_score: number | null;
   correct_count: number | null;
   total_questions: number | null;
-  current_coins: number;
-  coin_tx_id: string | null;
   reviewed_at: string;
 }
 
 /**
- * Kết quả trả về từ API Yêu cầu nộp lại
+ * Kết quả rút gọn từ `POST /api/teacher/submissions/[id]/reject`
  */
 export interface RejectSubmissionResult {
-  submission_id: string;
-  approval_status: SubmissionApprovalStatus;
   teacher_feedback: string;
   reviewed_at: string;
 }
 
 /**
- * Kết quả trả về từ API Duyệt nhanh hàng loạt
+ * Kết quả trả về từ `POST /api/teacher/submissions/batch-approve`
  */
 export interface BatchApproveSubmissionsResult {
   approved_count: number;
@@ -230,8 +203,6 @@ export interface BatchApproveSubmissionsResult {
 
 /**
  * Chế độ hiển thị trong màn hình Chi tiết Bài tập
- * - `studio`: Không gian chấm bài tập trung của một học sinh (Soi ảnh - AI & Form cô giáo)
- * - `roster`: Danh sách tổng hợp toàn bộ học sinh lớp đối với bài tập này
  */
 export type MissionDetailViewMode = "studio" | "roster";
 

@@ -19,23 +19,23 @@ import {
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
-import { SUBMISSION_MEDIA_PATHS } from "../constants";
+import {
+  IMAGE_VIEWER_CONFIG,
+  SUBMISSION_DATE_FORMATS,
+  SUBMISSION_MEDIA_PATHS,
+} from "../constants";
 import { TeacherGradingSubmissionItem } from "../types";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { useImageViewer } from "../hooks/useImageViewer";
 
 /**
- * Cột 2 (Giữa): Khu vực Soi ảnh Minh chứng Đa trang (1–5 tấm ảnh)
- * - Tách riêng Canvas nhận `key={activeSubmission.id}` theo Quy tắc 8 để tự động reset Zoom & Xoay khi đổi học sinh
+ * Cột 1 (Trái): Khu vực Soi ảnh Minh chứng Đa trang (1–10 tấm ảnh)
+ * - Cô lập `activePhotoIndex` trong `useImageViewer` -> lật trang 0 re-render Context!
+ * - Hỗ trợ Pointer Events (chuột + cảm ứng iPad), Double-click Zoom và phím tắt (←/→, R)
  */
 export function SubmissionImageViewer() {
-  const {
-    activeSubmission,
-    activePhotoIndex,
-    setActivePhotoIndex,
-    isGradingFullscreen,
-    onToggleGradingFullscreen,
-  } = useManageSubmissionsContext();
+  const { activeSubmission, isGradingFullscreen, onToggleGradingFullscreen } =
+    useManageSubmissionsContext();
 
   if (!activeSubmission) return null;
 
@@ -43,8 +43,6 @@ export function SubmissionImageViewer() {
     <SubmissionImageViewerCanvas
       key={activeSubmission.id}
       submission={activeSubmission}
-      activePhotoIndex={activePhotoIndex}
-      setActivePhotoIndex={setActivePhotoIndex}
       isStudioFullscreen={isGradingFullscreen}
       onToggleStudioFullscreen={onToggleGradingFullscreen}
     />
@@ -53,29 +51,23 @@ export function SubmissionImageViewer() {
 
 function SubmissionImageViewerCanvas({
   submission,
-  activePhotoIndex,
-  setActivePhotoIndex,
   isStudioFullscreen,
   onToggleStudioFullscreen,
 }: {
   submission: TeacherGradingSubmissionItem;
-  activePhotoIndex: number;
-  setActivePhotoIndex: (idx: number) => void;
   isStudioFullscreen: boolean;
   onToggleStudioFullscreen?: () => void;
 }) {
   const photos = submission.is_media_purged ? [] : submission.proof_image_urls;
   const totalPhotos = photos.length;
-  const currentPhotoUrl =
-    photos[activePhotoIndex] || SUBMISSION_MEDIA_PATHS.FALLBACK_PROOF_IMAGE;
 
   const {
     stageRef,
+    activePhotoIndex,
     zoom,
     minZoom,
     maxZoom,
     rotation,
-    isFullscreen,
     isDragging,
     panOffset,
     hasPrevPhoto,
@@ -85,23 +77,17 @@ function SubmissionImageViewerCanvas({
     handleNextPhoto,
     handleZoomIn,
     handleZoomOut,
+    handleDoubleClickZoom,
     handleRotateLeft,
     handleRotateRight,
     handleResetView,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    toggleFullscreen,
-  } = useImageViewer({
-    totalPhotos,
-    activePhotoIndex,
-    setActivePhotoIndex,
-  });
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+  } = useImageViewer({ totalPhotos });
 
-  const handleFullscreenAction = onToggleStudioFullscreen ?? toggleFullscreen;
-  const effectiveFullscreen = onToggleStudioFullscreen
-    ? isStudioFullscreen
-    : isFullscreen;
+  const currentPhotoUrl =
+    photos[activePhotoIndex] || SUBMISSION_MEDIA_PATHS.FALLBACK_PROOF_IMAGE;
 
   if (submission.is_media_purged || totalPhotos === 0) {
     return (
@@ -127,27 +113,28 @@ function SubmissionImageViewerCanvas({
         {submission.is_media_purged && submission.media_purged_at && (
           <span className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 tabular-nums">
             <Clock className="w-3.5 h-3.5 text-slate-400" />
-            Đã dọn ngày {formatDate(submission.media_purged_at, "dd/MM/yyyy HH:mm")}
+            Đã dọn ngày{" "}
+            {formatDate(
+              submission.media_purged_at,
+              SUBMISSION_DATE_FORMATS.MEDIA_PURGED
+            )}
           </span>
         )}
       </div>
     );
   }
 
+  const isZoomed = zoom > IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM;
+
   return (
     <div
       className={cn(
         "bg-slate-900 rounded-2xl border border-slate-800 shadow-sm flex flex-col overflow-hidden select-none",
-        isStudioFullscreen
-          ? "h-full"
-          : effectiveFullscreen
-            ? "fixed inset-3 z-50 h-auto"
-            : "h-[740px]"
+        isStudioFullscreen ? "h-full" : "h-[740px]"
       )}
     >
       {/* 1. Thanh công cụ Soi ảnh chuyên dụng (Top Bar) */}
       <div className="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        {/* Thông tin bài đang soi */}
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0A62D6] text-white text-xs font-bold shrink-0">
             <Images className="w-3.5 h-3.5" />
@@ -160,14 +147,19 @@ function SubmissionImageViewerCanvas({
             <p className="text-xs sm:text-sm font-bold text-white truncate">
               {submission.student_name}
             </p>
-            <p className="text-[11px] text-slate-400 flex items-center gap-1 truncate">
+            <p className="text-[11px] text-slate-400 flex items-center gap-1 truncate tabular-nums">
               <Clock className="w-3 h-3 shrink-0" />
-              <span>Nộp lúc: {formatDate(submission.created_at, "HH:mm dd/MM/yyyy")}</span>
+              <span>
+                Nộp lúc:{" "}
+                {formatDate(
+                  submission.created_at,
+                  SUBMISSION_DATE_FORMATS.VIEWER_SUBMITTED
+                )}
+              </span>
             </p>
           </div>
         </div>
 
-        {/* Cụm nút điều khiển Zoom + Xoay 90° + Toàn màn hình */}
         <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
           <Tooltip content="Thu nhỏ ảnh (hoặc lăn chuột)" side="bottom">
             <button
@@ -207,7 +199,7 @@ function SubmissionImageViewerCanvas({
             </button>
           </Tooltip>
 
-          <Tooltip content="Xoay phải 90°" side="bottom">
+          <Tooltip content="Xoay phải 90° (Phím R)" side="bottom">
             <button
               type="button"
               onClick={handleRotateRight}
@@ -217,7 +209,7 @@ function SubmissionImageViewerCanvas({
             </button>
           </Tooltip>
 
-          {(zoom !== 100 || rotation !== 0) && (
+          {(zoom !== IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM || rotation !== 0) && (
             <Tooltip content="Đặt lại góc nhìn mặc định (100%)" side="bottom">
               <button
                 type="button"
@@ -230,61 +222,64 @@ function SubmissionImageViewerCanvas({
             </Tooltip>
           )}
 
-          <div className="w-px h-4 bg-slate-800 mx-0.5" />
+          {onToggleStudioFullscreen && (
+            <>
+              <div className="w-px h-4 bg-slate-800 mx-0.5" />
 
-          <Tooltip
-            content={
-              effectiveFullscreen
-                ? "Thu gọn về giao diện chuẩn"
-                : "Chế độ chấm toàn màn hình"
-            }
-            side="bottom"
-          >
-            <button
-              type="button"
-              onClick={handleFullscreenAction}
-              className="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              {effectiveFullscreen ? (
-                <Minimize2 className="w-4 h-4" />
-              ) : (
-                <Maximize2 className="w-4 h-4" />
-              )}
-            </button>
-          </Tooltip>
+              <Tooltip
+                content={
+                  isStudioFullscreen
+                    ? "Thu gọn giao diện (Phím F / ESC)"
+                    : "Chấm toàn màn hình (Phím F)"
+                }
+                side="bottom"
+              >
+                <button
+                  type="button"
+                  onClick={onToggleStudioFullscreen}
+                  className="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {isStudioFullscreen ? (
+                    <Minimize2 className="w-4 h-4" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4" />
+                  )}
+                </button>
+              </Tooltip>
+            </>
+          )}
         </div>
       </div>
 
-      {/* 2. Vùng Canvas Soi ảnh chính (Lăn chuột zoom + Kéo rê Pan + Chuyển trang Trái/Phải) */}
+      {/* 2. Vùng Canvas Soi ảnh chính (Pointer Events hỗ trợ Chuột & iPad + Double-click Zoom) */}
       <div
         ref={stageRef}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onDoubleClick={handleDoubleClickZoom}
         className={cn(
           "relative flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4 sm:p-6 bg-[#0B1120]",
-          zoom > 100
+          isZoomed
             ? isDragging
-              ? "cursor-grabbing"
-              : "cursor-grab"
-            : "cursor-default"
+              ? "cursor-grabbing touch-none"
+              : "cursor-grab touch-none"
+            : "cursor-zoom-in"
         )}
       >
-        {/* Chỉ dẫn thao tác */}
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 pointer-events-none whitespace-nowrap">
           <Move className="w-3 h-3 text-blue-400" />
           <span>
-            {zoom > 100
-              ? "Giữ chuột kéo để di chuyển · Lăn chuột để zoom"
-              : "Lăn chuột để phóng to/thu nhỏ · Bấm xoay nếu ảnh bị ngang"}
+            {isZoomed
+              ? "Kéo để di chuyển · Nhấn đúp để về 100%"
+              : "Lăn chuột hoặc nhấn đúp để zoom · Phím R xoay · ←/→ lật trang"}
           </span>
         </div>
 
-        {/* Nút lật trang trước (nếu có > 1 ảnh) */}
         {totalPhotos > 1 && (
           <Tooltip
-            content="Trang ảnh trước"
+            content="Trang ảnh trước (Phím ←)"
             side="right"
             disabled={!hasPrevPhoto}
             wrapperClassName="absolute left-3 top-1/2 -translate-y-1/2 z-20"
@@ -300,15 +295,17 @@ function SubmissionImageViewerCanvas({
           </Tooltip>
         )}
 
-        {/* Khung chứa ảnh minh chứng được biến đổi tỉ lệ & góc xoay */}
         <div
           style={{
-            transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${
+            transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${
               zoom / 100
             }) rotate(${rotation}deg)`,
             transformOrigin: "center center",
           }}
-          className="transition-transform duration-150 ease-out max-w-full"
+          className={cn(
+            "max-w-full will-change-transform",
+            !isDragging && "transition-transform duration-150 ease-out"
+          )}
         >
           <div className="bg-white rounded-xl shadow-2xl overflow-hidden border border-slate-700">
             <Image
@@ -326,10 +323,9 @@ function SubmissionImageViewerCanvas({
           </div>
         </div>
 
-        {/* Nút lật trang tiếp theo (nếu có > 1 ảnh) */}
         {totalPhotos > 1 && (
           <Tooltip
-            content="Trang ảnh tiếp theo"
+            content="Trang ảnh tiếp theo (Phím →)"
             side="left"
             disabled={!hasNextPhoto}
             wrapperClassName="absolute right-3 top-1/2 -translate-y-1/2 z-20"
@@ -346,7 +342,7 @@ function SubmissionImageViewerCanvas({
         )}
       </div>
 
-      {/* 3. Thanh Filmstrip chọn nhanh 1 - 5 tấm ảnh ở đáy Viewer */}
+      {/* 3. Thanh Filmstrip chọn nhanh 1 - 10 tấm ảnh ở đáy Viewer */}
       <div className="px-4 py-3 bg-slate-950/95 border-t border-slate-800 flex items-center justify-between gap-3 overflow-x-auto shrink-0">
         <div className="flex items-center gap-2">
           {photos.map((imgUrl, idx) => {
@@ -382,7 +378,8 @@ function SubmissionImageViewerCanvas({
         </div>
 
         <span className="text-[11px] text-slate-400 hidden sm:inline whitespace-nowrap">
-          Tổng cộng: <strong className="text-slate-200">{totalPhotos}</strong> ảnh minh chứng
+          Tổng cộng: <strong className="text-slate-200">{totalPhotos}</strong>{" "}
+          ảnh minh chứng
         </span>
       </div>
     </div>

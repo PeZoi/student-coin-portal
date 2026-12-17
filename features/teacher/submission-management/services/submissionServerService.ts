@@ -1,23 +1,21 @@
-import {
-  AiGradingErrorType,
-  AiGradingStatus,
-  HttpStatus,
-  HttpStatusCode,
-  StudentMissionStatus,
-  SubmissionApprovalStatus,
-  UserRole,
-} from "@/constants";
-import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
-import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
+import { cache } from "react";
+import { cookies } from "next/headers";
 import { supabase } from "@/lib/supabase/db";
+import { AuthTokenPayload, getAuthSession } from "@/lib/auth/jwt";
 import {
   getAiSystemSettingConfig,
   getDataRetentionConfig,
 } from "@/lib/system/serverConfig";
 import { logServerError } from "@/lib/utils";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
-import { cookies } from "next/headers";
-import { cache } from "react";
+import {
+  UserRole,
+  SubmissionApprovalStatus,
+  AiGradingStatus,
+  HttpStatus,
+  HttpStatusCode,
+} from "@/constants";
+import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   AiRawResponseData,
   GradingSubmissionErrorItem,
@@ -53,56 +51,8 @@ export interface TeacherActiveClassResolution {
   unauthorizedRequestedClassId: string | null;
 }
 
-/**
- * Helper dùng chung cho các Server Component `page.tsx`:
- * - Ưu tiên `requestedClassId` (ví dụ từ `?classId=` trong link email) nếu hợp lệ trong danh sách lớp phụ trách.
- * - Nếu có `requestedClassId` nhưng tài khoản không phụ trách lớp đó -> trả về `unauthorizedRequestedClassId` để UI hiện popup thông báo.
- * - Fallback về Cookie `teacher_selected_class_id` hoặc lớp phụ trách đầu tiên.
- */
-export async function resolveTeacherActiveClassWithAccessServer(
-  session: AuthTokenPayload,
-  requestedClassId?: string | null
-): Promise<TeacherActiveClassResolution> {
-  const [cookieStore, teacherClasses] = await Promise.all([
-    cookies(),
-    getMyAssignedClassesServer(session),
-  ]);
-
-  const cleanRequestedId = normalizeClassIdParam(requestedClassId);
-  if (cleanRequestedId) {
-    if (teacherClasses.some((c) => c.id === cleanRequestedId)) {
-      return {
-        activeClassId: cleanRequestedId,
-        unauthorizedRequestedClassId: null,
-      };
-    }
-  }
-
-  const cookieClassId = cookieStore.get(TEACHER_WORKSPACE_COOKIE_NAME)?.value;
-  const isValidCookieClass =
-    cookieClassId && teacherClasses.some((c) => c.id === cookieClassId);
-
-  const fallbackClassId = isValidCookieClass
-    ? cookieClassId
-    : teacherClasses.length > 0
-    ? teacherClasses[0].id
-    : undefined;
-
-  return {
-    activeClassId: fallbackClassId,
-    unauthorizedRequestedClassId: cleanRequestedId,
-  };
-}
-
-export async function resolveTeacherActiveClassIdServer(
-  session: AuthTokenPayload,
-  requestedClassId?: string | null
-): Promise<string | undefined> {
-  const result = await resolveTeacherActiveClassWithAccessServer(
-    session,
-    requestedClassId
-  );
-  return result.activeClassId;
+export interface ServerFetchOptions {
+  throwOnError?: boolean;
 }
 
 /**
@@ -158,34 +108,63 @@ const getScopedActiveClassIdsCached = cache(
 );
 
 /**
- * Helper siêu nhẹ dành cho Server Component `page.tsx` khi chỉ cần xác định `activeClassId`:
- * - Đọc cookie `teacher_selected_class_id` song song với kiểm tra danh sách lớp hợp lệ
- * - Không truy vấn VIEW `class_statistics` và tận dụng `React.cache` để tránh query lặp
+ * Helper dùng chung cho các Server Component `page.tsx`:
+ * - Ưu tiên `requestedClassId` (ví dụ từ `?classId=` trong link email) nếu hợp lệ trong danh sách lớp phụ trách.
+ * - Nếu có `requestedClassId` nhưng tài khoản không phụ trách lớp đó -> trả về `unauthorizedRequestedClassId` để UI hiện popup thông báo.
+ * - Tối ưu tốc độ: dùng `getScopedActiveClassIdsCached` (không query VIEW `class_statistics` nặng).
  */
-export async function resolveTeacherActiveClassIdFastServer(
+export async function resolveTeacherActiveClassWithAccessServer(
   session: AuthTokenPayload,
   requestedClassId?: string | null
-): Promise<string | undefined> {
+): Promise<TeacherActiveClassResolution> {
   const [cookieStore, activeClassIds] = await Promise.all([
     cookies(),
     getScopedActiveClassIdsCached(session.userId, session.role),
   ]);
 
-  if (activeClassIds.length === 0) {
-    return undefined;
-  }
-
   const cleanRequestedId = normalizeClassIdParam(requestedClassId);
   if (cleanRequestedId && activeClassIds.includes(cleanRequestedId)) {
-    return cleanRequestedId;
+    return {
+      activeClassId: cleanRequestedId,
+      unauthorizedRequestedClassId: null,
+    };
   }
 
   const cookieClassId = cookieStore.get(TEACHER_WORKSPACE_COOKIE_NAME)?.value;
-  if (cookieClassId && activeClassIds.includes(cookieClassId)) {
-    return cookieClassId;
-  }
+  const fallbackClassId =
+    cookieClassId && activeClassIds.includes(cookieClassId)
+      ? cookieClassId
+      : activeClassIds[0];
 
-  return activeClassIds[0];
+  return {
+    activeClassId: fallbackClassId,
+    unauthorizedRequestedClassId: cleanRequestedId,
+  };
+}
+
+export async function resolveTeacherActiveClassIdServer(
+  session: AuthTokenPayload,
+  requestedClassId?: string | null
+): Promise<string | undefined> {
+  const result = await resolveTeacherActiveClassWithAccessServer(
+    session,
+    requestedClassId
+  );
+  return result.activeClassId;
+}
+
+/**
+ * Helper siêu nhẹ dành cho Server Component `page.tsx` khi chỉ cần xác định `activeClassId`
+ */
+export async function resolveTeacherActiveClassIdFastServer(
+  session: AuthTokenPayload,
+  requestedClassId?: string | null
+): Promise<string | undefined> {
+  const result = await resolveTeacherActiveClassWithAccessServer(
+    session,
+    requestedClassId
+  );
+  return result.activeClassId;
 }
 
 /**
@@ -257,7 +236,7 @@ function toStringArray(value: unknown): string[] | undefined {
 
 /**
  * Chuẩn hóa `homework_submissions.ai_raw_response` sang chuẩn `snake_case`
- * (Tương thích ngược cả dữ liệu snake_case lẫn camelCase từ AI API)
+ * - Bỏ `readable` & `unreadable_reason` trùng lặp với cột gốc
  */
 export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -265,14 +244,6 @@ export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
   }
   const obj = raw as Record<string, unknown>;
 
-  const readable =
-    typeof obj.readable === "boolean" ? obj.readable : undefined;
-  const unreadableReason =
-    typeof obj.unreadable_reason === "string"
-      ? obj.unreadable_reason
-      : typeof obj.unreadableReason === "string"
-        ? obj.unreadableReason
-        : null;
   const transcribedText =
     typeof obj.transcribed_text === "string"
       ? obj.transcribed_text
@@ -305,10 +276,18 @@ export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
         ? obj.possiblyTruncated
         : false;
 
+  if (
+    !possiblyTruncated &&
+    !transcribedText &&
+    !overallComment &&
+    !suggestedRevision &&
+    (!uncertainties || uncertainties.length === 0)
+  ) {
+    return null;
+  }
+
   return {
-    readable,
-    unreadable_reason: unreadableReason,
-    possibly_truncated: possiblyTruncated,
+    possibly_truncated: possiblyTruncated || undefined,
     transcribed_text: transcribedText,
     overall_comment: overallComment,
     suggested_revision: suggestedRevision,
@@ -317,40 +296,16 @@ export function normalizeAiRawResponse(raw: unknown): AiRawResponseData | null {
 }
 
 /**
- * Lọc lấy lần nộp hợp lệ mới nhất (`attempt_number` lớn nhất, loại bỏ `cancelled`)
- * cho mỗi cặp `(mission_id, student_id)`
- */
-function pickLatestActiveSubmissions<
-  T extends {
-    mission_id: string;
-    student_id: string;
-    attempt_number: number;
-    approval_status: string;
-  },
->(rows: T[]): T[] {
-  const latestMap = new Map<string, T>();
-  for (const row of rows) {
-    if (row.approval_status === SubmissionApprovalStatus.CANCELLED) continue;
-    const key = `${row.mission_id}::${row.student_id}`;
-    const existing = latestMap.get(key);
-    if (!existing || row.attempt_number > existing.attempt_number) {
-      latestMap.set(key, row);
-    }
-  }
-  return Array.from(latestMap.values());
-}
-
-/**
  * ==============================================================================
  * LEVEL 1 SERVER SERVICE: Danh sách Tổng quan Bài tập Cần duyệt
- * - Gọi thẳng Postgres RPC `get_submission_missions_overview` (SQL GROUP BY + DISTINCT ON)
- * - Triệt tiêu hoàn toàn giới hạn 1.000 dòng PostgREST, chỉ trả về đúng N bài tập
- * - Tự động lọc chỉ hiển thị bài còn hạn HOẶC đã quá hạn dưới `OVERVIEW_EXPIRED_WINDOW_DAYS` (7 ngày)
+ * - Gọi thẳng Postgres RPC `get_submission_missions_overview` (1 round-trip)
+ * - Chỉ trả đúng các trường UI Level 1 sử dụng (rút gọn 4 trường thừa)
  * ==============================================================================
  */
 export async function getSubmissionMissionsOverviewServer(
   customSession?: AuthTokenPayload | null,
-  requestedClassId?: string | null
+  requestedClassId?: string | null,
+  options?: ServerFetchOptions
 ): Promise<MissionSubmissionSummary[]> {
   try {
     const session =
@@ -385,62 +340,46 @@ export async function getSubmissionMissionsOverviewServer(
       }
     );
 
-    if (error || !data) {
-      if (error) {
-        logServerError("Lỗi RPC get_submission_missions_overview:", error);
-      }
-      return [];
+    if (error) {
+      throw new Error(error.message);
     }
 
     const rows = (data ?? []) as {
       id: string;
       title: string;
-      description: string | null;
       due_at: string;
       min_reward_coins: number;
       max_reward_coins: number;
       submission_type: MissionSubmissionType;
-      allow_late_submission: boolean;
-      grading_focus: AiGradingErrorType[] | null;
       total_students: number;
       submitted_count: number;
       pending_count: number;
       approved_count: number;
       rejected_count: number;
-      exempt_count: number;
       is_expired: boolean;
     }[];
 
     return rows.map((row) => ({
       id: row.id,
       title: row.title,
-      description: row.description,
       due_at: row.due_at,
       min_reward_coins: row.min_reward_coins,
       max_reward_coins: row.max_reward_coins,
       submission_type: row.submission_type as MissionSubmissionType,
-      allow_late_submission: row.allow_late_submission,
-      grading_focus: (row.grading_focus as AiGradingErrorType[] | null) ?? null,
       total_students: row.total_students,
       submitted_count: row.submitted_count,
       pending_count: row.pending_count,
       approved_count: row.approved_count,
       rejected_count: row.rejected_count,
-      exempt_count: row.exempt_count,
       is_expired: row.is_expired,
     }));
   } catch (err: unknown) {
     logServerError("Lỗi tại getSubmissionMissionsOverviewServer:", err);
+    if (options?.throwOnError) {
+      throw err;
+    }
     return [];
   }
-}
-
-interface JoinedUserSnippet {
-  id: string;
-  full_name: string;
-  avatar_url?: string | null;
-  phone_zalo?: string | null;
-  is_deleted?: boolean;
 }
 
 function unwrapRelation<T>(raw: T | T[] | null | undefined): T | null {
@@ -448,23 +387,61 @@ function unwrapRelation<T>(raw: T | T[] | null | undefined): T | null {
   return Array.isArray(raw) ? (raw[0] ?? null) : raw;
 }
 
-const ROSTER_STATUS_ORDER: Record<string, number> = {
-  [SubmissionApprovalStatus.PENDING_APPROVAL]: 0,
-  [SubmissionApprovalStatus.REJECTED]: 1,
-  [SubmissionApprovalStatus.APPROVED]: 2,
-  unsubmitted: 3,
-};
+interface RpcDetailSubmissionRow {
+  id: string;
+  attempt_number: number;
+  mission_id: string;
+  student_id: string;
+  submission_type: MissionSubmissionType;
+  is_late: boolean;
+  proof_image_urls: unknown;
+  readable: boolean;
+  unreadable_reason: string | null;
+  ai_raw_response: unknown;
+  ai_score: number | null;
+  correct_count: number | null;
+  total_questions: number | null;
+  ai_suggested_coins: number;
+  final_coins: number | null;
+  final_score: number | null;
+  student_note: string | null;
+  teacher_feedback: string | null;
+  approval_status: SubmissionApprovalStatus;
+  reviewed_by: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  is_media_purged: boolean;
+  media_purged_at: string | null;
+  ai_grading_status: string | null;
+  ai_grading_error: string | null;
+  ai_graded_at: string | null;
+  created_at: string | null;
+  student_name: string | null;
+  student_avatar: string | null;
+  student_phone: string | null;
+  min_reward_coins: number;
+  max_reward_coins: number;
+  errors: GradingSubmissionErrorItem[] | null;
+}
+
+interface RpcMissionDetailResponse {
+  mission: MissionSubmissionSummary;
+  roster: StudentRosterItem[];
+  submissions: RpcDetailSubmissionRow[];
+}
 
 /**
  * ==============================================================================
  * LEVEL 2 SERVER SERVICE: Chi tiết Bài tập + Danh sách Học sinh (Roster) + Bài nộp & Lỗi AI
- * - Tối ưu tốc độ: Chạy song song 4 truy vấn + 1 truy vấn gộp lỗi AI (0 N+1 query)
+ * - Gọi 1 RPC Postgres duy nhất (`get_mission_submission_detail`) song song với `getAiSystemSettingConfig`
+ * - Triệt tiêu hoàn toàn 4 vòng DB tuần tự, giới hạn URL `.in()` và cắt cụt 1.000 dòng PostgREST
  * ==============================================================================
  */
 export async function getMissionSubmissionDetailServer(
   missionId: string,
   customSession?: AuthTokenPayload | null,
-  requestedClassId?: string | null
+  requestedClassId?: string | null,
+  options?: ServerFetchOptions
 ): Promise<MissionSubmissionDetailPayload | null> {
   try {
     if (!missionId || !missionId.trim()) {
@@ -483,378 +460,99 @@ export async function getMissionSubmissionDetailServer(
       return null;
     }
 
-    const scope = await resolveAuthorizedClassIds(session, requestedClassId);
+    const [scope, aiConfig] = await Promise.all([
+      resolveAuthorizedClassIds(session, requestedClassId),
+      getAiSystemSettingConfig(),
+    ]);
+
     if (!scope.authorized) {
       return null;
     }
 
-    // Truy vấn song song thông tin bài tập, phân công lớp, học sinh được giao và bài nộp
-    let studentMissionsQuery = supabase
-      .from("student_missions")
-      .select(
-        `
-        id,
-        student_id,
-        class_id,
-        status,
-        is_late,
-        submitted_at,
-        student:users!student_missions_student_id_fkey (
-          id,
-          full_name,
-          avatar_url,
-          phone_zalo,
-          is_deleted
-        )
-      `
-      )
-      .eq("mission_id", missionId);
-
-    if (scope.targetClassIds !== null) {
-      if (scope.targetClassIds.length === 0) return null;
-      studentMissionsQuery = studentMissionsQuery.in(
-        "class_id",
-        scope.targetClassIds
-      );
-    }
-
-    const [missionRes, missionClassesRes, studentMissionsRes, submissionsRes] =
-      await Promise.all([
-        supabase
-          .from("missions")
-          .select(
-            "id, title, description, due_at, min_reward_coins, max_reward_coins, submission_type, allow_late_submission, enable_ai_grading, grading_focus, is_deleted"
-          )
-          .eq("id", missionId)
-          .maybeSingle(),
-        supabase
-          .from("mission_classes")
-          .select("class_id")
-          .eq("mission_id", missionId),
-        studentMissionsQuery,
-        supabase
-          .from("homework_submissions")
-          .select(
-            `
-            id,
-            attempt_number,
-            mission_id,
-            student_id,
-            submission_type,
-            is_late,
-            proof_image_urls,
-            readable,
-            unreadable_reason,
-            ai_raw_response,
-            ai_score,
-            correct_count,
-            total_questions,
-            ai_suggested_coins,
-            final_coins,
-            final_score,
-            student_note,
-            teacher_feedback,
-            approval_status,
-            reviewed_by,
-            reviewed_at,
-            cancelled_at,
-            is_media_purged,
-            media_purged_at,
-            ai_grading_status,
-            ai_grading_error,
-            ai_graded_at,
-            ai_model_used,
-            created_at,
-            student:users!homework_submissions_student_id_fkey (
-              id,
-              full_name,
-              avatar_url,
-              phone_zalo
-            ),
-            reviewer:users!homework_submissions_reviewed_by_fkey (
-              id,
-              full_name
-            )
-          `
-          )
-          .eq("mission_id", missionId)
-          .neq("approval_status", SubmissionApprovalStatus.CANCELLED)
-          .order("created_at", { ascending: false }),
-      ]);
-
-    if (missionRes.error || !missionRes.data || missionRes.data.is_deleted) {
+    if (scope.targetClassIds !== null && scope.targetClassIds.length === 0) {
       return null;
     }
 
-    const missionRow = missionRes.data;
-
-    // Kiểm tra phân quyền lớp của giáo viên thường trên mission này
-    if (session.role === UserRole.TEACHER && scope.targetClassIds !== null) {
-      const missionClassIds = (missionClassesRes.data ?? []).map(
-        (mc) => mc.class_id
-      );
-      const hasAccess = missionClassIds.some((cid) =>
-        scope.targetClassIds!.includes(cid)
-      );
-      if (!hasAccess) {
-        return null;
+    const { data, error } = await supabase.rpc(
+      "get_mission_submission_detail",
+      {
+        p_mission_id: missionId,
+        p_class_ids: scope.targetClassIds,
+        p_is_teacher: session.role === UserRole.TEACHER,
       }
+    );
+
+    if (error) {
+      throw new Error(error.message);
     }
 
-    // Lọc học sinh hợp lệ (bỏ exempt & học sinh đã xóa mềm)
-    let exemptCount = 0;
-    const validStudentMissions: {
-      id: string;
-      student_id: string;
-      full_name: string;
-      avatar_url: string | null;
-      phone_zalo: string | null;
-    }[] = [];
-
-    for (const sm of studentMissionsRes.data ?? []) {
-      if (sm.status === StudentMissionStatus.EXEMPT) {
-        exemptCount += 1;
-        continue;
-      }
-      const studentObj = unwrapRelation(
-        sm.student as JoinedUserSnippet | JoinedUserSnippet[] | null
-      );
-      if (!studentObj || studentObj.is_deleted) continue;
-
-      validStudentMissions.push({
-        id: sm.id,
-        student_id: sm.student_id,
-        full_name: studentObj.full_name,
-        avatar_url: studentObj.avatar_url ?? null,
-        phone_zalo: studentObj.phone_zalo ?? null,
-      });
+    if (!data || typeof data !== "object") {
+      return null;
     }
 
-    const allowedStudentIds = new Set(
-      validStudentMissions.map((s) => s.student_id)
-    );
-
-    // Lọc lấy bài nộp mới nhất cho mỗi học sinh trong phạm vi lớp hợp lệ
-    const dedupedRawSubs = pickLatestActiveSubmissions(
-      submissionsRes.data ?? []
-    ).filter((sub) =>
-      allowedStudentIds.size > 0
-        ? allowedStudentIds.has(sub.student_id)
-        : scope.targetClassIds === null
-    );
-
-    // Truy vấn gộp toàn bộ lỗi AI của các bài nộp trong 1 query duy nhất
-    const submissionIds = dedupedRawSubs.map((s) => s.id);
-    const errorsBySubmission = new Map<string, GradingSubmissionErrorItem[]>();
-
-    if (submissionIds.length > 0) {
-      const { data: errRows } = await supabase
-        .from("ai_submission_errors")
-        .select(
-          "id, submission_id, line_number, student_text, correction_text, error_type, severity, explanation, is_dismissed"
-        )
-        .in("submission_id", submissionIds)
-        .order("line_number", { ascending: true, nullsFirst: false });
-
-      for (const e of errRows ?? []) {
-        let list = errorsBySubmission.get(e.submission_id);
-        if (!list) {
-          list = [];
-          errorsBySubmission.set(e.submission_id, list);
-        }
-        list.push({
-          id: e.id,
-          submission_id: e.submission_id,
-          line_number: e.line_number,
-          student_text: e.student_text,
-          correction_text: e.correction_text,
-          error_type: e.error_type as AiGradingErrorType,
-          severity: e.severity,
-          explanation: e.explanation,
-          is_dismissed: Boolean(e.is_dismissed),
-        });
-      }
+    const raw = data as unknown as RpcMissionDetailResponse;
+    if (!raw.mission) {
+      return null;
     }
 
-    // Dựng danh sách TeacherGradingSubmissionItem
-    const submissions: TeacherGradingSubmissionItem[] = dedupedRawSubs.map(
-      (sub) => {
-        const studentObj = unwrapRelation(
-          sub.student as JoinedUserSnippet | JoinedUserSnippet[] | null
-        );
-        const reviewerObj = unwrapRelation(
-          sub.reviewer as JoinedUserSnippet | JoinedUserSnippet[] | null
-        );
-
-        return {
-          id: sub.id,
-          attempt_number: sub.attempt_number,
-          mission_id: sub.mission_id,
-          student_id: sub.student_id,
-          submission_type: sub.submission_type as MissionSubmissionType,
-          is_late: sub.is_late,
-          proof_image_urls: normalizeProofImageUrls(sub.proof_image_urls),
-          readable: sub.readable,
-          unreadable_reason: sub.unreadable_reason,
-          ai_raw_response: normalizeAiRawResponse(sub.ai_raw_response),
-          ai_score: sub.ai_score !== null ? Number(sub.ai_score) : null,
-          correct_count: sub.correct_count,
-          total_questions: sub.total_questions,
-          ai_suggested_coins: sub.ai_suggested_coins,
-          final_coins: sub.final_coins,
-          final_score:
-            sub.final_score !== null ? Number(sub.final_score) : null,
-          student_note: sub.student_note ?? null,
-          teacher_feedback: sub.teacher_feedback,
-          approval_status: sub.approval_status as SubmissionApprovalStatus,
-          reviewed_by: sub.reviewed_by,
-          reviewed_by_name:
-            reviewerObj?.full_name ??
-            (sub.approval_status === SubmissionApprovalStatus.APPROVED &&
-            !sub.reviewed_by
-              ? "AI tự động duyệt"
-              : null),
-          reviewed_at: sub.reviewed_at,
-          cancelled_at: sub.cancelled_at,
-          is_media_purged: sub.is_media_purged,
-          media_purged_at: sub.media_purged_at,
-          ai_grading_status:
-            (sub.ai_grading_status as TeacherGradingSubmissionItem["ai_grading_status"]) ||
-            (sub.ai_raw_response
-              ? AiGradingStatus.COMPLETED
-              : AiGradingStatus.IDLE),
-          ai_grading_error: sub.ai_grading_error ?? null,
-          ai_graded_at: sub.ai_graded_at ?? null,
-          ai_model_used: sub.ai_model_used ?? null,
-          created_at: sub.created_at ?? new Date().toISOString(),
-          student_name: studentObj?.full_name ?? "Học sinh",
-          student_avatar: studentObj?.avatar_url ?? null,
-          student_phone: studentObj?.phone_zalo ?? null,
-          mission_title: missionRow.title,
-          mission_description: missionRow.description,
-          min_reward_coins: missionRow.min_reward_coins,
-          max_reward_coins: missionRow.max_reward_coins,
-          mission_due_at: missionRow.due_at,
-          allow_late_submission: missionRow.allow_late_submission,
-          grading_focus:
-            (missionRow.grading_focus as AiGradingErrorType[] | null) ?? null,
-          errors: errorsBySubmission.get(sub.id) ?? [],
-        };
-      }
-    );
-
-    const submissionByStudentId = new Map<string, TeacherGradingSubmissionItem>(
-      submissions.map((s) => [s.student_id, s])
-    );
-
-    // Dựng danh sách StudentRosterItem (đã nộp + chưa nộp)
-    const roster: StudentRosterItem[] = validStudentMissions.map((st) => {
-      const sub = submissionByStudentId.get(st.student_id);
-      if (sub) {
-        return {
-          id: `ros-${missionId}-${st.student_id}`,
-          student_id: st.student_id,
-          student_name: st.full_name,
-          student_avatar: st.avatar_url,
-          student_phone: st.phone_zalo,
-          submission_id: sub.id,
-          attempt_number: sub.attempt_number,
-          has_submitted: true,
-          submitted_at: sub.created_at,
-          is_late: sub.is_late,
-          proof_image_count: sub.proof_image_urls.length,
-          correct_count: sub.correct_count,
-          total_questions: sub.total_questions,
-          error_count: sub.errors.filter((e) => !e.is_dismissed).length,
-          ai_score: sub.ai_score,
-          approval_status: sub.approval_status,
-          ai_suggested_coins: sub.ai_suggested_coins,
-          final_coins: sub.final_coins,
-          final_score: sub.final_score,
-          readable: sub.readable,
-          teacher_feedback: sub.teacher_feedback,
-          reviewed_by: sub.reviewed_by,
-          reviewed_by_name: sub.reviewed_by_name ?? null,
-          reviewed_at: sub.reviewed_at,
-        };
-      }
-
+    const submissions: TeacherGradingSubmissionItem[] = (
+      raw.submissions ?? []
+    ).map((sub) => {
+      const normalizedAiRaw = normalizeAiRawResponse(sub.ai_raw_response);
       return {
-        id: `ros-${missionId}-${st.student_id}`,
-        student_id: st.student_id,
-        student_name: st.full_name,
-        student_avatar: st.avatar_url,
-        student_phone: st.phone_zalo,
-        submission_id: null,
-        attempt_number: 0,
-        has_submitted: false,
-        submitted_at: null,
-        is_late: false,
-        proof_image_count: 0,
-        correct_count: null,
-        total_questions: null,
-        error_count: 0,
-        ai_score: null,
-        approval_status: "unsubmitted",
-        ai_suggested_coins: null,
-        final_coins: null,
-        final_score: null,
-        readable: false,
-        teacher_feedback: null,
-        reviewed_by: null,
-        reviewed_by_name: null,
-        reviewed_at: null,
+        id: sub.id,
+        attempt_number: Number(sub.attempt_number ?? 1),
+        mission_id: sub.mission_id,
+        student_id: sub.student_id,
+        submission_type: sub.submission_type,
+        is_late: Boolean(sub.is_late),
+        proof_image_urls: normalizeProofImageUrls(sub.proof_image_urls),
+        readable: Boolean(sub.readable),
+        unreadable_reason: sub.unreadable_reason ?? null,
+        ai_raw_response: normalizedAiRaw,
+        ai_score: sub.ai_score !== null ? Number(sub.ai_score) : null,
+        correct_count: sub.correct_count ?? null,
+        total_questions: sub.total_questions ?? null,
+        ai_suggested_coins: Number(sub.ai_suggested_coins ?? 0),
+        final_coins: sub.final_coins !== null ? Number(sub.final_coins) : null,
+        final_score: sub.final_score !== null ? Number(sub.final_score) : null,
+        student_note: sub.student_note ?? null,
+        teacher_feedback: sub.teacher_feedback ?? null,
+        approval_status: sub.approval_status,
+        reviewed_by: sub.reviewed_by ?? null,
+        reviewed_by_name: sub.reviewed_by_name ?? null,
+        reviewed_at: sub.reviewed_at ?? null,
+        is_media_purged: Boolean(sub.is_media_purged),
+        media_purged_at: sub.media_purged_at ?? null,
+        ai_grading_status:
+          (sub.ai_grading_status as TeacherGradingSubmissionItem["ai_grading_status"]) ||
+          (normalizedAiRaw ? AiGradingStatus.COMPLETED : AiGradingStatus.IDLE),
+        ai_grading_error: sub.ai_grading_error ?? null,
+        ai_graded_at: sub.ai_graded_at ?? null,
+        created_at: sub.created_at ?? new Date().toISOString(),
+        student_name:
+          sub.student_name?.trim() ||
+          SUBMISSION_GRADING_CONFIG.DEFAULT_STUDENT_NAME,
+        student_avatar: sub.student_avatar ?? null,
+        student_phone: sub.student_phone ?? null,
+        min_reward_coins: Number(sub.min_reward_coins ?? 0),
+        max_reward_coins: Number(sub.max_reward_coins ?? 0),
+        errors: (sub.errors ?? []).map((e) => ({
+          ...e,
+          is_dismissed: Boolean(e.is_dismissed),
+        })),
       };
     });
 
-    // Sắp xếp Roster: Chờ duyệt -> Cần sửa -> Đã duyệt -> Chưa nộp
-    roster.sort((a, b) => {
-      const orderDiff =
-        (ROSTER_STATUS_ORDER[a.approval_status] ?? 9) -
-        (ROSTER_STATUS_ORDER[b.approval_status] ?? 9);
-      if (orderDiff !== 0) return orderDiff;
-      return a.student_name.localeCompare(b.student_name, "vi");
-    });
-
-    // Tính KPI tổng hợp của mission
-    let pendingCount = 0;
-    let approvedCount = 0;
-    let rejectedCount = 0;
-    for (const sub of submissions) {
-      if (sub.approval_status === SubmissionApprovalStatus.PENDING_APPROVAL) {
-        pendingCount += 1;
-      } else if (sub.approval_status === SubmissionApprovalStatus.APPROVED) {
-        approvedCount += 1;
-      } else if (sub.approval_status === SubmissionApprovalStatus.REJECTED) {
-        rejectedCount += 1;
-      }
-    }
-
-    const mission: MissionSubmissionSummary = {
-      id: missionRow.id,
-      title: missionRow.title,
-      description: missionRow.description,
-      due_at: missionRow.due_at,
-      min_reward_coins: missionRow.min_reward_coins,
-      max_reward_coins: missionRow.max_reward_coins,
-      submission_type: missionRow.submission_type as MissionSubmissionType,
-      allow_late_submission: missionRow.allow_late_submission,
-      enable_ai_grading: missionRow.enable_ai_grading ?? true,
-      grading_focus:
-        (missionRow.grading_focus as AiGradingErrorType[] | null) ?? null,
-      total_students: Math.max(roster.length, submissions.length),
-      submitted_count: submissions.length,
-      pending_count: pendingCount,
-      approved_count: approvedCount,
-      rejected_count: rejectedCount,
-      exempt_count: exemptCount,
-      is_expired: new Date(missionRow.due_at).getTime() < Date.now(),
-    };
-
-    const aiConfig = await getAiSystemSettingConfig();
+    const roster: StudentRosterItem[] = (raw.roster ?? []).map((r) => ({
+      ...r,
+      ai_score: r.ai_score !== null ? Number(r.ai_score) : null,
+      final_score: r.final_score !== null ? Number(r.final_score) : null,
+      final_coins: r.final_coins !== null ? Number(r.final_coins) : null,
+    }));
 
     return {
-      mission,
+      mission: raw.mission,
       roster,
       submissions,
       aiPenaltyConfig: {
@@ -864,12 +562,16 @@ export async function getMissionSubmissionDetailServer(
     };
   } catch (err: unknown) {
     logServerError("Lỗi tại getMissionSubmissionDetailServer:", err);
+    if (options?.throwOnError) {
+      throw err;
+    }
     return null;
   }
 }
 
 /**
- * Helper kiểm tra phân quyền giáo viên đối với danh sách bài nộp trước khi gọi RPC Duyệt / Từ chối
+ * Helper kiểm tra phân quyền giáo viên đối với danh sách bài nộp trước khi gọi RPC Duyệt / Từ chối / Chấm AI
+ * - Tái sử dụng `getTeacherAssignedClassIdsCached` (React.cache)
  */
 export async function assertTeacherCanGradeSubmissionsServer(
   session: AuthTokenPayload,
@@ -896,7 +598,6 @@ export async function assertTeacherCanGradeSubmissionsServer(
       id,
       mission_id,
       student_id,
-      approval_status,
       student:users!homework_submissions_student_id_fkey (
         id,
         class_id
@@ -921,17 +622,12 @@ export async function assertTeacherCanGradeSubmissionsServer(
     };
   }
 
-  // Giáo viên thường chỉ được duyệt bài thuộc lớp mình phụ trách
-  // Ưu tiên kiểm tra theo lớp lúc giao bài (`student_missions.class_id`) kết hợp `users.class_id` (xử lý học sinh chuyển lớp giữa kỳ)
   if (session.role === UserRole.TEACHER) {
     const missionIds = Array.from(new Set(subRows.map((r) => r.mission_id)));
     const studentIds = Array.from(new Set(subRows.map((r) => r.student_id)));
 
-    const [assignmentsRes, studentMissionsRes] = await Promise.all([
-      supabase
-        .from("teacher_classes")
-        .select("class_id")
-        .eq("teacher_id", session.userId),
+    const [assignedClassIds, studentMissionsRes] = await Promise.all([
+      getTeacherAssignedClassIdsCached(session.userId),
       supabase
         .from("student_missions")
         .select("mission_id, student_id, class_id")
@@ -939,11 +635,7 @@ export async function assertTeacherCanGradeSubmissionsServer(
         .in("student_id", studentIds),
     ]);
 
-    if (
-      assignmentsRes.error ||
-      !assignmentsRes.data ||
-      assignmentsRes.data.length === 0
-    ) {
+    if (assignedClassIds.length === 0) {
       return {
         ok: false,
         status: HttpStatus.FORBIDDEN,
@@ -951,7 +643,7 @@ export async function assertTeacherCanGradeSubmissionsServer(
       };
     }
 
-    const assignedSet = new Set(assignmentsRes.data.map((a) => a.class_id));
+    const assignedSet = new Set(assignedClassIds);
     const smClassMap = new Map<string, string>();
     for (const sm of studentMissionsRes.data ?? []) {
       smClassMap.set(`${sm.mission_id}::${sm.student_id}`, sm.class_id);

@@ -5,7 +5,8 @@ export { AI_ERROR_TYPE_META };
 /**
  * ==============================================================================
  * CẤU HÌNH TẬP TRUNG PHÂN HỆ DUYỆT BÀI TẬP (ZERO HARDCODE)
- * - Mọi ngưỡng điểm, giới hạn xu, câu nhận xét mặc định và đường dẫn ảnh đều quản lý tại đây
+ * - Mọi ngưỡng điểm, giới hạn xu, thông số AI polling, zoom ảnh, định dạng ngày
+ *   và câu nhận xét mặc định đều quản lý tập trung tại đây
  * ==============================================================================
  */
 export const SUBMISSION_GRADING_CONFIG = {
@@ -13,6 +14,9 @@ export const SUBMISSION_GRADING_CONFIG = {
   OVERVIEW_EXPIRED_WINDOW_DAYS: 7,
   /** Ngưỡng điểm AI tối thiểu để đủ điều kiện "Duyệt nhanh bài hợp lệ" */
   VALID_AI_BATCH_APPROVE_MIN_SCORE: 8.0,
+  /** Mức trừ điểm mặc định cho lỗi AI (fallback nếu chưa tải được từ System Settings) */
+  DEFAULT_MAJOR_ERROR_PENALTY: 1,
+  DEFAULT_MINOR_ERROR_PENALTY: 0.5,
   /** Điểm tối thiểu / tối đa thang 10 */
   MIN_SCORE: 0,
   MAX_SCORE: 10,
@@ -29,6 +33,8 @@ export const SUBMISSION_GRADING_CONFIG = {
   MAX_QUESTION_COUNT: 999,
   /** Nhãn mặc định khi không có tên giáo viên duyệt */
   DEFAULT_REVIEWER_NAME: "Giáo viên",
+  /** Nhãn mặc định khi không có tên học sinh */
+  DEFAULT_STUDENT_NAME: "Học sinh",
   /** Lời phê mặc định khi duyệt 1 bài nếu cô không nhập */
   DEFAULT_APPROVE_FEEDBACK:
     "Cô đã kiểm tra bài làm, con hoàn thành rất tốt! 🌟",
@@ -42,6 +48,34 @@ export const SUBMISSION_GRADING_CONFIG = {
   MAX_BATCH_AI_GRADE_COUNT: 15,
   /** Số lượng luồng AI chạy song song mỗi nhịp trong Chấm AI hàng loạt */
   BATCH_AI_CONCURRENCY: 2,
+  /** Khoảng nghỉ (ms) giữa các chunk khi Chấm AI hàng loạt để tránh Rate Limit 429 */
+  BATCH_AI_CHUNK_DELAY_MS: 300,
+  /** Thông số tự động poll trạng thái AI đang chấm nền trên Level 2 */
+  AI_POLLING_INTERVAL_MS: 4000,
+  AI_POLLING_MAX_AGE_MS: 5 * 60 * 1000,
+} as const;
+
+/**
+ * Tham số cấu hình cho bộ Soi ảnh đa trang (`useImageViewer`)
+ */
+export const IMAGE_VIEWER_CONFIG = {
+  MIN_ZOOM: 50,
+  MAX_ZOOM: 350,
+  DEFAULT_ZOOM: 100,
+  DOUBLE_CLICK_ZOOM: 200,
+  BUTTON_ZOOM_STEP: 25,
+  WHEEL_ZOOM_STEP: 15,
+  PRELOAD_NEXT_IMAGES_COUNT: 3,
+} as const;
+
+/**
+ * Chuẩn hóa định dạng ngày tháng dùng chung toàn phân hệ Duyệt bài tập
+ */
+export const SUBMISSION_DATE_FORMATS = {
+  DUE_FULL: "HH:mm - dd/MM/yyyy",
+  SHORT: "HH:mm - dd/MM",
+  VIEWER_SUBMITTED: "HH:mm dd/MM/yyyy",
+  MEDIA_PURGED: "dd/MM/yyyy HH:mm",
 } as const;
 
 /**
@@ -52,6 +86,18 @@ export const SUBMISSION_MEDIA_PATHS = {
   SUBJECTIVE_WRITING_THUMBNAIL: "/submissions/write.webp",
   COIN_ICON: "/coin.webp",
   FALLBACK_PROOF_IMAGE: "/book/book.svg",
+} as const;
+
+/**
+ * Các thông điệp trạng thái lỗi dùng chung (Overview & Detail)
+ */
+export const SUBMISSION_ERROR_TEXTS = {
+  OVERVIEW_LOAD_TITLE: "Không thể tải danh sách bài tập cần duyệt",
+  OVERVIEW_LOAD_DESC:
+    "Đã xảy ra lỗi kết nối máy chủ. Vui lòng thử tải lại để xem tiến độ nộp bài mới nhất.",
+  DETAIL_LOAD_TITLE: "Không thể tải chi tiết bài tập",
+  DETAIL_LOAD_DESC:
+    "Đã xảy ra lỗi khi tải danh sách học sinh và bài nộp. Vui lòng thử lại.",
 } as const;
 
 /**

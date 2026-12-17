@@ -30,11 +30,20 @@ async function StudentGradingDataContainer({
   ]);
   const { activeClassId, unauthorizedRequestedClassId } =
     await resolveTeacherActiveClassWithAccessServer(session, search.classId);
-  const initialDetail = await getMissionSubmissionDetailServer(
-    id,
-    session,
-    activeClassId
-  );
+
+  let initialDetail = null;
+  let initialHasError = false;
+
+  try {
+    initialDetail = await getMissionSubmissionDetailServer(
+      id,
+      session,
+      activeClassId,
+      { throwOnError: true }
+    );
+  } catch {
+    initialHasError = true;
+  }
 
   return (
     <ManageSubmissionsView
@@ -44,6 +53,7 @@ async function StudentGradingDataContainer({
       initialViewMode="studio"
       initialDetail={initialDetail}
       initialClassId={activeClassId}
+      initialHasError={initialHasError}
       unauthorizedRequestedClassId={unauthorizedRequestedClassId}
     />
   );
