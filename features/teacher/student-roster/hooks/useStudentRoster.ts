@@ -1,15 +1,18 @@
 "use client";
 
+import { useMemo } from "react";
 import useSWR from "swr";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { useTableSelection } from "@/hooks/useTableSelection";
-import { CACHE_KEYS, DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants";
+import { CACHE_KEYS, DEFAULT_AUTH_SECURITY_CONFIG, UserRole } from "@/constants";
 import { AuthSecurityConfig } from "@/types/systemConfig";
 import { TeacherRosterStudent } from "../types";
 import { studentRosterService } from "../services/studentRosterService";
 import { useStudentRosterFilters } from "./useStudentRosterFilters";
 import { useStudentRosterModals } from "./useStudentRosterModals";
 import { useStudentRosterMutations } from "./useStudentRosterMutations";
+
+const EMPTY_STUDENTS: TeacherRosterStudent[] = [];
 
 interface UseStudentRosterProps {
   initialStudents?: TeacherRosterStudent[];
@@ -26,13 +29,11 @@ interface UseStudentRosterProps {
 
 /**
  * Root Orchestrator Hook: Quản lý toàn bộ tính năng Danh sách học sinh theo lớp
- * - Tuân thủ Quy tắc 9 AGENTS.md: Mô hình Data Fetching 2 tầng SWR Cache
- * - Tự động đồng bộ theo không gian làm việc (Workspace Class)
- * - Tuân thủ Quy tắc 12 AGENTS.md: Kiến trúc Micro-Hooks (Filters, Modals, Mutations, Selection)
- * - Độ dài luôn giữ dưới 90 dòng code
+ * - Bọc useMemo giá trị trả về -> tối ưu StudentRosterContext không gây re-render dây chuyền
+ * - Không gọi API thừa khi lớp rỗng đã SSR xong hoặc chưa được phân lớp
  */
 export function useStudentRoster({
-  initialStudents = [],
+  initialStudents = EMPTY_STUDENTS,
   initialClasses = [],
   initialClassId,
   userRole,
@@ -41,7 +42,7 @@ export function useStudentRoster({
   const maxFailedAttempts =
     authSecurity.max_failed_attempts ??
     DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts;
-  // 1. Xác định lớp học đang chọn từ Header Workspace
+
   const selectedWorkspaceClassId = useTeacherWorkspaceStore(
     (state) => state.selectedClassId
   );
@@ -50,70 +51,87 @@ export function useStudentRoster({
   const workspaceClasses = useTeacherWorkspaceStore((state) => state.classes);
   const availableClasses =
     workspaceClasses.length > 0 ? workspaceClasses : initialClasses;
-  const isTeacherWithNoClasses =
-    userRole !== "admin" && availableClasses.length === 0;
+  const isHighPrivilege =
+    userRole === UserRole.ADMIN || userRole === UserRole.SUPER_TEACHER;
+  const isTeacherWithNoClasses = !isHighPrivilege && availableClasses.length === 0;
 
-  // 2. Data Fetching 2 tầng qua SWR (Mô hình Server Component + SWR Cache - Quy tắc 9)
-  // Chỉ khớp initialStudents từ máy chủ khi lớp hiện tại trùng đúng lớp ban đầu
   const isMatchingInitialClass = Boolean(
     activeClassId && initialClassId && activeClassId === initialClassId
   );
 
+  // Chỉ truyền key SWR khi đã có activeClassId (tránh gọi /api/teacher/roster rỗng)
+  const swrKey = activeClassId ? CACHE_KEYS.ROSTER.STUDENTS(activeClassId) : null;
+
   const {
-    data: students = isMatchingInitialClass ? initialStudents : [],
+    data: students = isMatchingInitialClass ? initialStudents : EMPTY_STUDENTS,
     mutate,
     isLoading,
-  } = useSWR(
-    CACHE_KEYS.ROSTER.STUDENTS(activeClassId),
+  } = useSWR<TeacherRosterStudent[]>(
+    swrKey,
     () => studentRosterService.getRosterStudents(activeClassId ?? undefined),
     {
       fallbackData: isMatchingInitialClass ? initialStudents : undefined,
-      revalidateOnMount: !(isMatchingInitialClass && initialStudents.length > 0),
-      revalidateIfStale: !(isMatchingInitialClass && initialStudents.length > 0),
+      revalidateOnMount: !isMatchingInitialClass,
+      revalidateIfStale: !isMatchingInitialClass,
       revalidateOnFocus: false,
       keepPreviousData: true,
     }
   );
 
-  // 3. Selection checkbox hàng loạt
   const selection = useTableSelection<string>();
 
-  // 4. Micro-Hook 1: Bộ lọc, Tìm kiếm, Sắp xếp, Phân trang và Thống kê KPIs
   const filters = useStudentRosterFilters({
     students,
     onFilterChange: selection.handleClearSelection,
   });
 
-  // 5. Micro-Hook 2: Quản lý 5 Modals
-  const modals = useStudentRosterModals();
+  const modals = useStudentRosterModals({ students });
 
   const currentClassName =
     availableClasses.find((c) => c.id === activeClassId)?.class_name ||
     students[0]?.class_name ||
     "Lớp học";
 
-  // 6. Micro-Hook 3: Các thao tác API Mutations & Xuất Excel
   const mutations = useStudentRosterMutations({
-    mutate,
-    modals,
-    selectedIds: selection.selectedIds,
-    handleClearSelection: selection.handleClearSelection,
     students,
     filteredStudents: filters.filteredStudents,
+    selectedIds: selection.selectedIds,
+    mutate,
+    onCloseAwardModal: modals.handleCloseAwardModal,
+    onCloseResetPinModal: modals.handleCloseResetPinModal,
+    onCloseExportModal: modals.handleCloseExportModal,
+    onClearSelection: selection.handleClearSelection,
     currentClassName,
   });
 
-  return {
-    activeClassId,
-    initialClassId,
-    isTeacherWithNoClasses,
-    maxFailedAttempts,
-    students,
-    isLoading,
-    mutate,
-    ...filters,
-    ...selection,
-    ...modals,
-    ...mutations,
-  };
+  return useMemo(
+    () => ({
+      activeClassId,
+      initialClassId,
+      currentClassName,
+      isTeacherWithNoClasses,
+      maxFailedAttempts,
+      students,
+      isLoading,
+      mutate,
+      ...filters,
+      ...selection,
+      ...modals,
+      ...mutations,
+    }),
+    [
+      activeClassId,
+      initialClassId,
+      currentClassName,
+      isTeacherWithNoClasses,
+      maxFailedAttempts,
+      students,
+      isLoading,
+      mutate,
+      filters,
+      selection,
+      modals,
+      mutations,
+    ]
+  );
 }

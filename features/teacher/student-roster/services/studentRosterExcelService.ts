@@ -1,10 +1,17 @@
 import * as XLSX from "xlsx-js-style";
-import { TeacherRosterStudent } from "../types";
+import { StudentRosterStatusFilter, TeacherRosterStudent } from "../types";
+import { ROSTER_EXCEL_CONFIG } from "../constants";
 import { formatDate } from "@/lib/date";
+import {
+  buildDefaultRosterExportBaseName,
+  sanitizeRosterExcelFileName,
+} from "../utils/rosterExportHelpers";
 
 export interface ExportStudentRosterExcelOptions {
   className?: string;
   isPartialSelection?: boolean;
+  scope?: StudentRosterStatusFilter;
+  customFileName?: string;
 }
 
 /**
@@ -22,7 +29,7 @@ export const studentRosterExcelService = {
       throw new Error("Không có dữ liệu học sinh để xuất file Excel.");
     }
 
-    const { className, isPartialSelection } = options;
+    const { className, isPartialSelection, scope = "all", customFileName } = options;
     const now = new Date();
 
     // 1. Khởi tạo Workbook
@@ -40,10 +47,8 @@ export const studentRosterExcelService = {
 
     // 3. Xây dựng ma trận dữ liệu (Array of Arrays) - 16 cột
     const aoaData: (string | number | null)[][] = [
-      // Dòng 1: Đơn vị / Hệ thống
-      ["HỆ THỐNG QUẢN LÝ HỌC SINH & ĐỔI THƯỞNG HEO ĐẤT - SPARK THE PRESENT"],
-      // Dòng 2: Tiêu đề báo cáo
-      ["DANH SÁCH HỒ SƠ HỌC SINH"],
+      [ROSTER_EXCEL_CONFIG.ORG_TITLE],
+      [ROSTER_EXCEL_CONFIG.REPORT_TITLES[scope]],
       // Dòng 3: Lớp học & Ngày xuất báo cáo
       [
         `Lớp: ${displayClassName}${selectionNotice}  |  Ngày xuất: ${formatDate(
@@ -112,13 +117,10 @@ export const studentRosterExcelService = {
           ? "Cảnh báo sai PIN"
           : "Bình thường";
 
-      // Lần đăng nhập gần nhất
-      const lastLoginText =
-        student.last_login_at &&
-        student.last_login_at !== "null" &&
-        student.last_login_at !== ""
-          ? formatDate(student.last_login_at, "dd/MM/yyyy HH:mm")
-          : "Chưa đăng nhập";
+      // Lần đăng nhập gần nhất (dùng ISO timestamp chuẩn từ DB để tránh lỗi parse chuỗi tương đối)
+      const lastLoginText = student.last_login_at_iso
+        ? formatDate(student.last_login_at_iso, "dd/MM/yyyy HH:mm")
+        : "Chưa đăng nhập";
 
       // Trạng thái tài khoản
       const accountStatusText = student.is_active
@@ -519,16 +521,17 @@ export const studentRosterExcelService = {
     ];
 
     // 16. Thêm worksheet vào workbook
-    XLSX.utils.book_append_sheet(wb, ws, "Danh_Sach_Hoc_Sinh");
+    XLSX.utils.book_append_sheet(wb, ws, ROSTER_EXCEL_CONFIG.SHEET_NAME);
 
-    // 17. Tạo tên file và kích hoạt tải về
-    const safeClassName = displayClassName.replace(
-      /[^a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9]/g,
-      "_"
-    );
-    const timestamp = formatDate(now, "yyyyMMdd_HHmm");
-    const fileName = `Danh_sach_hoc_sinh_${safeClassName}_${timestamp}.xlsx`;
+    // 17. Tạo tên file chuẩn ASCII (không dấu tiếng Việt) và kích hoạt tải về
+    const fallbackBase = buildDefaultRosterExportBaseName({
+      className: displayClassName,
+      scope,
+      now,
+    });
+    const fileName = sanitizeRosterExcelFileName(customFileName, fallbackBase);
 
     XLSX.writeFile(wb, fileName);
+    return { fileName };
   },
 };

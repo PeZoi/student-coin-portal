@@ -1,13 +1,18 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { EMPTY_COMPUTED_LEADERBOARD, parseMonthKey } from "../constants";
 import { leaderboardService } from "../services/leaderboardService";
-import { TeacherLeaderboardApiPayload } from "../types";
+import {
+  LeaderboardMonthOption,
+  TeacherLeaderboardApiPayload,
+} from "../types";
+
+const EMPTY_MONTH_OPTIONS: LeaderboardMonthOption[] = [];
 
 interface UseLeaderboardQueryProps {
   initialData?: TeacherLeaderboardApiPayload;
@@ -18,7 +23,8 @@ interface UseLeaderboardQueryProps {
 /**
  * Micro-Hook 2: Data Fetching 2 tầng (Server Component + SWR Cache)
  * - Tự động lắng nghe `selectedClassId` trên Header Workspace và fetch lại ngay khi đổi lớp
- * - Tự động fetch lại khi chọn tháng khác; tin tưởng 100% initialData khi khớp SSR (0 duplicate fetch)
+ * - Tự động suy diễn `activeClassName` thực tế để hiển thị trong Modal Chốt sổ và Sao chép vinh danh
+ * - Tin tưởng 100% `initialData` khi khớp SSR (0 duplicate fetch)
  */
 export function useLeaderboardQuery({
   initialData,
@@ -28,6 +34,7 @@ export function useLeaderboardQuery({
   const selectedWorkspaceClassId = useTeacherWorkspaceStore(
     (state) => state.selectedClassId
   );
+  const workspaceClasses = useTeacherWorkspaceStore((state) => state.classes);
 
   const activeClassId =
     selectedWorkspaceClassId ?? initialClassId ?? initialData?.classId ?? "all";
@@ -62,8 +69,31 @@ export function useLeaderboardQuery({
   );
 
   const payload = data ?? (isMatchingInitial ? initialData : undefined);
+  const computed = payload?.computed ?? EMPTY_COMPUTED_LEADERBOARD;
+  const availableMonths =
+    payload?.availableMonths ??
+    initialData?.availableMonths ??
+    EMPTY_MONTH_OPTIONS;
+  const currentMonthLabel =
+    payload?.monthLabel ?? initialData?.monthLabel ?? "";
   const isClosed = Boolean(payload?.isClosed);
   const closedAt = payload?.closedAt ?? null;
+
+  const currentMonthKey = availableMonths[0]?.monthKey ?? "";
+  const isCurrentMonth =
+    Boolean(currentMonthKey) && selectedMonthKey === currentMonthKey;
+
+  const activeClassName = useMemo(() => {
+    if (!activeClassId || activeClassId === "all") {
+      return "Toàn bộ các lớp đang hoạt động";
+    }
+    const matched = workspaceClasses.find((c) => c.id === activeClassId);
+    if (matched?.class_name) {
+      return matched.class_name;
+    }
+    const firstStudentClass = computed.topCoinsBoard[0]?.className;
+    return firstStudentClass || "Lớp đang chọn";
+  }, [activeClassId, workspaceClasses, computed.topCoinsBoard]);
 
   const revalidateBoard = useCallback(async () => {
     await mutate();
@@ -80,11 +110,12 @@ export function useLeaderboardQuery({
 
   return {
     activeClassId,
+    activeClassName,
     payload,
-    computed: payload?.computed ?? EMPTY_COMPUTED_LEADERBOARD,
-    availableMonths:
-      payload?.availableMonths ?? initialData?.availableMonths ?? [],
-    currentMonthLabel: payload?.monthLabel ?? initialData?.monthLabel ?? "",
+    computed,
+    availableMonths,
+    currentMonthLabel,
+    isCurrentMonth,
     isClosed,
     closedAt,
     isBoardLoading: isLoading && !payload,

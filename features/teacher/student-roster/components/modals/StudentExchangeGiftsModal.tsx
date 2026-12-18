@@ -500,6 +500,7 @@ export function StudentExchangeGiftsModal() {
 
   return (
     <StudentExchangeGiftsDialog
+      key={student?.id ?? "exchange-empty"}
       student={student}
       isOpen={isOpen}
       onClose={onClose}

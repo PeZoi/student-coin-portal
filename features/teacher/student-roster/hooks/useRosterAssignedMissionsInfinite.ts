@@ -5,6 +5,7 @@ import useSWRInfinite from "swr/infinite";
 import { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS, StudentMissionStatus } from "@/constants";
+import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   TeacherRosterStudent,
   RosterMissionProgressStatus,
@@ -76,20 +77,18 @@ export function useRosterAssignedMissionsInfinite(
         completed: 0,
         pending: 0,
         unsubmitted: 0,
+        exempt: 0,
         total_earned_coins: 0,
       }
     );
   }, [data]);
 
   const stats = useMemo(() => {
-    const exempt = visibleMissions.filter(
-      (m) => m.status === StudentMissionStatus.EXEMPT
-    ).length;
     const progress = calculateStudentMissionProgress({
       total: summary.total,
       approved: summary.completed,
       submitted: summary.pending,
-      exempt,
+      exempt: summary.exempt ?? 0,
     });
 
     return {
@@ -104,7 +103,7 @@ export function useRosterAssignedMissionsInfinite(
       submittedPercent: progress.submittedPercent,
       exemptPercent: progress.exemptPercent,
     };
-  }, [summary, visibleMissions]);
+  }, [summary]);
 
   const isInitialLoading = !data && isLoading;
   const isLoadingMore =
@@ -136,13 +135,9 @@ export function useRosterAssignedMissionsInfinite(
           willExempt
         );
         await mutate();
-        // Revalidate ngầm danh sách roster để thanh tiến độ và số lượng bài ở bảng tự động cập nhật mượt mà
-        globalMutate(
-          (key) =>
-            Array.isArray(key) && key[0] === CACHE_KEYS.ROSTER.STUDENTS_PREFIX,
-          undefined,
-          { revalidate: true }
-        );
+        void invalidateSwrKeys(globalMutate, [
+          matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
+        ]);
         return { status: nextStatus, title: target.title };
       } catch (err: unknown) {
         const errObj = err instanceof Error ? err : new Error(String(err));

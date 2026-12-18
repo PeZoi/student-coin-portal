@@ -1,93 +1,159 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useSWRConfig } from "swr";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
 import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import { teacherStudentService } from "@/features/teacher/student-management/services/studentService";
 import { AdjustCoinsValues } from "@/features/teacher/student-management/types";
 import { CoinTxType } from "@/constants/coins";
-import { TeacherRosterStudent } from "../types";
-import { studentRosterExcelService } from "../services/studentRosterExcelService";
-import { useStudentRosterModals } from "./useStudentRosterModals";
+import {
+  RosterExportSource,
+  StudentRosterStatusFilter,
+  TeacherRosterStudent,
+} from "../types";
+import { studentRosterService } from "../services/studentRosterService";
 
 interface UseStudentRosterMutationsProps {
-  mutate: () => Promise<unknown>;
-  modals: ReturnType<typeof useStudentRosterModals>;
-  selectedIds?: string[];
-  handleClearSelection?: () => void;
-  students?: TeacherRosterStudent[];
-  filteredStudents?: TeacherRosterStudent[];
-  currentClassName?: string;
+  students: TeacherRosterStudent[];
+  filteredStudents: TeacherRosterStudent[];
+  selectedIds: string[];
+  mutate: KeyedMutator<TeacherRosterStudent[]>;
+  onCloseAwardModal: () => void;
+  onCloseResetPinModal: () => void;
+  onCloseExportModal: () => void;
+  onClearSelection: () => void;
+  currentClassName: string;
+}
+
+export interface ConfirmRosterExportParams {
+  source: RosterExportSource;
+  scope: StudentRosterStatusFilter;
+  customFileName?: string;
 }
 
 /**
- * Micro-Hook 3: Quản lý các tương tác API Mutations (Thưởng xu, Đặt lại PIN, Làm mới dữ liệu, Xuất Excel)
+ * Micro-Hook 3: Quản lý các tương tác API Mutations (Thưởng/Trừ xu atomic, Mở khóa & Đặt lại PIN,
+ * Làm mới dữ liệu, Xuất Excel dynamic import)
+ * - Patch thẳng local SWR cache qua latestStudentsRef (0 request GET refetch thừa)
+ * - Dùng 1 API batch-adjust-coins nguyên tử khi thưởng nhiều học sinh cùng lúc
  */
 export function useStudentRosterMutations({
+  students,
+  filteredStudents,
+  selectedIds,
   mutate,
-  modals,
-  selectedIds = [],
-  handleClearSelection,
-  students = [],
-  filteredStudents = [],
+  onCloseAwardModal,
+  onCloseResetPinModal,
+  onCloseExportModal,
+  onClearSelection,
   currentClassName,
 }: UseStudentRosterMutationsProps) {
   const { mutate: globalMutate } = useSWRConfig();
   const [isAwardSubmitting, setIsAwardSubmitting] = useState(false);
   const [isResetPinSubmitting, setIsResetPinSubmitting] = useState(false);
+  const [unlockingId, setUnlockingId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
 
-  // Xử lý gửi thưởng xu
+  const latestStudentsRef = useRef(students);
+  const latestFilteredRef = useRef(filteredStudents);
+  const latestSelectedIdsRef = useRef(selectedIds);
+  const currentClassNameRef = useRef(currentClassName);
+
+  useEffect(() => {
+    latestStudentsRef.current = students;
+  }, [students]);
+
+  useEffect(() => {
+    latestFilteredRef.current = filteredStudents;
+  }, [filteredStudents]);
+
+  useEffect(() => {
+    latestSelectedIdsRef.current = selectedIds;
+  }, [selectedIds]);
+
+  useEffect(() => {
+    currentClassNameRef.current = currentClassName;
+  }, [currentClassName]);
+
+  // 1. Điều chỉnh xu / lượt quay (1 HS hoặc batch 1 RPC nguyên tử) + Patch local cache
   const handleAwardSubmit = useCallback(
     async (values: AdjustCoinsValues) => {
       setIsAwardSubmitting(true);
       try {
         const studentIdsToAward =
           values.student_id === "batch" || !values.student_id
-            ? selectedIds
+            ? latestSelectedIdsRef.current
             : [values.student_id];
 
         if (studentIdsToAward.length === 0) {
-          toast.error("Vui lòng chọn ít nhất một học sinh để thưởng xu.");
+          toast.error("Vui lòng chọn ít nhất một học sinh để điều chỉnh.");
           return;
         }
 
-        await Promise.all(
-          studentIdsToAward.map((id) =>
-            teacherStudentService.adjustCoins({
-              ...values,
-              student_id: id,
-              tx_type:
-                values.tx_type ||
-                (values.type === "add"
-                  ? CoinTxType.SPEAKING_REWARD
-                  : CoinTxType.MANUAL_ADJUST),
-            })
-          )
+        const resolvedTxType =
+          values.tx_type ||
+          (values.type === "add"
+            ? CoinTxType.SPEAKING_REWARD
+            : CoinTxType.MANUAL_ADJUST);
+        const spinDelta = values.spins_change ?? 0;
+
+        const { items, message } = await studentRosterService.batchAdjustCoins({
+          student_ids: studentIdsToAward,
+          type: values.type,
+          amount: values.amount,
+          spins_change: spinDelta,
+          reason: values.reason,
+          tx_type: resolvedTxType,
+        });
+
+        const updatedMap = new Map(items.map((item) => [item.student_id, item]));
+
+        void mutate(
+          (prev) => {
+            const base = prev ?? latestStudentsRef.current;
+            return base.map((st) => {
+              const updated = updatedMap.get(st.id);
+              if (!updated) return st;
+              return {
+                ...st,
+                current_coins: updated.new_coins,
+                free_spins: updated.new_spins,
+                total_earned_coins: updated.new_total_earned,
+              };
+            });
+          },
+          { revalidate: false }
         );
 
-        await mutate();
         void invalidateSwrKeys(globalMutate, [
           CACHE_KEYS.STUDENTS.MANAGE_ALL,
           CACHE_KEYS.CLASSES.ALL,
           matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
           matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
-          matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
           matchKeyPrefix(CACHE_KEYS.STUDENTS.TRANSACTIONS_PREFIX),
-          CACHE_KEYS.PETS.STUDENT_BAG,
-          CACHE_KEYS.PETS.STUDENT_SHOP,
         ]);
-        modals.handleCloseAwardModal();
-        handleClearSelection?.();
 
-        const successText =
-          values.type === "add"
-            ? `Đã thưởng nóng +${values.amount} xu thành công cho ${studentIdsToAward.length} học sinh!`
-            : `Đã trừ ${values.amount} xu thành công cho ${studentIdsToAward.length} học sinh!`;
+        onCloseAwardModal();
+        onClearSelection();
 
-        toast.success(successText);
+        if (message) {
+          toast.success(message);
+        } else if (values.amount > 0) {
+          toast.success(
+            values.type === "add"
+              ? `Đã thưởng +${values.amount.toLocaleString("vi-VN")} xu cho ${studentIdsToAward.length} học sinh!`
+              : `Đã trừ ${values.amount.toLocaleString("vi-VN")} xu cho ${studentIdsToAward.length} học sinh!`
+          );
+        } else {
+          toast.success(
+            spinDelta > 0
+              ? `Đã tặng +${spinDelta} lượt quay cho ${studentIdsToAward.length} học sinh!`
+              : `Đã trừ ${Math.abs(spinDelta)} lượt quay cho ${studentIdsToAward.length} học sinh!`
+          );
+        }
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message || "Không thể điều chỉnh xu học sinh.");
@@ -95,18 +161,35 @@ export function useStudentRosterMutations({
         setIsAwardSubmitting(false);
       }
     },
-    [globalMutate, mutate, modals, selectedIds, handleClearSelection]
+    [globalMutate, mutate, onCloseAwardModal, onClearSelection]
   );
 
-  // Xử lý đặt lại PIN
+  // 2. Đặt lại mã PIN + Patch local cache
   const handleResetPinSubmit = useCallback(
     async (studentId: string, newPin: string) => {
       setIsResetPinSubmitting(true);
       try {
         await teacherStudentService.resetPin(studentId, newPin);
-        await mutate();
+
+        void mutate(
+          (prev) => {
+            const base = prev ?? latestStudentsRef.current;
+            return base.map((st) =>
+              st.id === studentId
+                ? {
+                    ...st,
+                    pin_status: "ok" as const,
+                    failed_login_attempts: 0,
+                    locked_until: null,
+                  }
+                : st
+            );
+          },
+          { revalidate: false }
+        );
+
         void invalidateSwrKeys(globalMutate, [CACHE_KEYS.STUDENTS.MANAGE_ALL]);
-        modals.handleCloseResetPinModal();
+        onCloseResetPinModal();
 
         toast.success(
           `Đã đặt lại mã PIN thành công (${newPin}) cho học sinh. Tài khoản đã hoạt động bình thường!`
@@ -118,10 +201,49 @@ export function useStudentRosterMutations({
         setIsResetPinSubmitting(false);
       }
     },
-    [globalMutate, mutate, modals]
+    [globalMutate, mutate, onCloseResetPinModal]
   );
 
-  // Thao tác làm mới danh sách học sinh
+  // 3. Mở khóa PIN tức thì 1 chạm trên dòng + Patch local cache
+  const handleUnlockPin = useCallback(
+    async (student: TeacherRosterStudent) => {
+      if (unlockingId === student.id) return;
+      setUnlockingId(student.id);
+      try {
+        await studentRosterService.unlockStudentPin(student.id);
+
+        void mutate(
+          (prev) => {
+            const base = prev ?? latestStudentsRef.current;
+            return base.map((st) =>
+              st.id === student.id
+                ? {
+                    ...st,
+                    pin_status: "ok" as const,
+                    failed_login_attempts: 0,
+                    locked_until: null,
+                  }
+                : st
+            );
+          },
+          { revalidate: false }
+        );
+
+        void invalidateSwrKeys(globalMutate, [CACHE_KEYS.STUDENTS.MANAGE_ALL]);
+        toast.success(
+          `Đã mở khóa mã PIN tức thì cho bé "${student.full_name}"!`
+        );
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(error.message || "Không thể mở khóa tài khoản học sinh.");
+      } finally {
+        setUnlockingId(null);
+      }
+    },
+    [globalMutate, mutate, unlockingId]
+  );
+
+  // 4. Làm mới danh sách học sinh
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
@@ -134,48 +256,87 @@ export function useStudentRosterMutations({
     }
   }, [mutate]);
 
-  // Xử lý xuất dữ liệu ra file Excel chuyên nghiệp với xlsx-js-style
-  const handleExportExcel = useCallback(() => {
-    try {
-      const isPartialSelection = Boolean(selectedIds && selectedIds.length > 0);
-      const targetStudents = isPartialSelection
-        ? students.filter((s) => selectedIds.includes(s.id))
-        : filteredStudents.length > 0
-        ? filteredStudents
-        : students;
+  // 5. Xuất Excel (Dynamic Import ~600KB xlsx-js-style chỉ khi xác nhận tải)
+  const handleConfirmExportExcel = useCallback(
+    async ({ source, scope, customFileName }: ConfirmRosterExportParams) => {
+      const selectedSet = new Set(latestSelectedIdsRef.current);
+      const baseList =
+        source === "selected"
+          ? latestStudentsRef.current.filter((s) => selectedSet.has(s.id))
+          : latestFilteredRef.current;
+
+      const targetStudents =
+        scope === "active"
+          ? baseList.filter((s) => s.pin_status === "ok")
+          : scope === "locked"
+            ? baseList.filter(
+                (s) =>
+                  s.pin_status === "locked" ||
+                  s.pin_status === "failed_attempts"
+              )
+            : baseList;
 
       if (targetStudents.length === 0) {
-        toast.warning("Không có học sinh nào trong danh sách để xuất file Excel.");
+        toast.warning(
+          "Không có học sinh nào phù hợp với lựa chọn để xuất file Excel."
+        );
         return;
       }
 
-      toast.info(
-        isPartialSelection
-          ? `Đang xuất Excel cho ${targetStudents.length} học sinh được chọn...`
-          : `Đang xuất danh sách ${targetStudents.length} học sinh ra file Excel...`
-      );
+      try {
+        setIsExportingExcel(true);
+        const { studentRosterExcelService } = await import(
+          "../services/studentRosterExcelService"
+        );
 
-      studentRosterExcelService.exportStudentsToExcel(targetStudents, {
-        className: currentClassName,
-        isPartialSelection,
-      });
+        const result = studentRosterExcelService.exportStudentsToExcel(
+          targetStudents,
+          {
+            className: currentClassNameRef.current,
+            isPartialSelection: source === "selected",
+            scope,
+            customFileName,
+          }
+        );
 
-      toast.success(
-        `Đã xuất thành công file Excel (${targetStudents.length} học sinh)!`
-      );
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(`Lỗi xuất file Excel: ${error.message}`);
-    }
-  }, [students, filteredStudents, selectedIds, currentClassName]);
+        onCloseExportModal();
+        toast.success(
+          `Đã xuất ${targetStudents.length} học sinh sang file "${result.fileName}"!`
+        );
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(`Lỗi xuất file Excel: ${error.message}`);
+      } finally {
+        setIsExportingExcel(false);
+      }
+    },
+    [onCloseExportModal]
+  );
 
-  return {
-    isAwardSubmitting,
-    isResetPinSubmitting,
-    isRefreshing,
-    handleAwardSubmit,
-    handleResetPinSubmit,
-    handleRefresh,
-    handleExportExcel,
-  };
+  return useMemo(
+    () => ({
+      isAwardSubmitting,
+      isResetPinSubmitting,
+      unlockingId,
+      isRefreshing,
+      isExportingExcel,
+      handleAwardSubmit,
+      handleResetPinSubmit,
+      handleUnlockPin,
+      handleRefresh,
+      handleConfirmExportExcel,
+    }),
+    [
+      isAwardSubmitting,
+      isResetPinSubmitting,
+      unlockingId,
+      isRefreshing,
+      isExportingExcel,
+      handleAwardSubmit,
+      handleResetPinSubmit,
+      handleUnlockPin,
+      handleRefresh,
+      handleConfirmExportExcel,
+    ]
+  );
 }

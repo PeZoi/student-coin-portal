@@ -6,10 +6,17 @@ import { getSystemSetting } from "@/lib/system/serverConfig";
 import { UserRole } from "@/constants/auth";
 import { MonthlyRewardSettingConfig } from "@/types/systemConfig";
 import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
-import { computeLiveMonthlyLeaderboard } from "@/features/shared/leaderboard/services/leaderboardDataService";
+import {
+  computeLiveMonthlyLeaderboard,
+  getClosedMonthlyLeaderboard,
+} from "@/features/shared/leaderboard/services/leaderboardDataService";
+import { ComputedLeaderboardData } from "@/features/teacher/leaderboard/types";
 import { formatLeaderboardCutoffTime } from "@/features/teacher/leaderboard-config/constants";
 import { normalizeLeaderboardConfig } from "@/features/teacher/leaderboard-config/services/leaderboardConfigServerService";
-import { BoardRewardTierForm } from "@/features/teacher/leaderboard-config/types";
+import {
+  BoardRewardTierForm,
+  LeaderboardConfigFormState,
+} from "@/features/teacher/leaderboard-config/types";
 import {
   PeriodType,
   StudentClassOption,
@@ -20,25 +27,8 @@ import {
 
 export interface GetStudentLeaderboardServerOptions {
   period?: PeriodType;
-  /** Chỉ có tác dụng khi session.role === ADMIN */
+  /** Chỉ có tác dụng khi session.role === ADMIN / SUPER_TEACHER / TEACHER */
   classId?: string | null;
-}
-
-interface LeaderboardSnapshotRow {
-  student_id: string;
-  class_id: string;
-  monthly_earned_coins: number;
-  rank_coins: number | null;
-  bonus_rank_coins: number;
-  delta_coins: number;
-  progress_group: "leaders" | "risers" | null;
-  rank_progress: number | null;
-  bonus_progress_coins: number;
-  prev_month_coins: number;
-  prev_month_rank: number | null;
-  completed_missions_count: number;
-  total_missions_count: number;
-  closed_at: string | null;
 }
 
 function resolveTierBonus(
@@ -78,10 +68,7 @@ function buildEmptyStudentPayload(params: {
 
   return {
     period,
-    periodLabel:
-      period === "current_month"
-        ? `Tháng ${paddedMonth}/${targetYear}`
-        : `Tháng ${paddedMonth}/${targetYear}`,
+    periodLabel: `Tháng ${paddedMonth}/${targetYear}`,
     month: targetMonth,
     year: targetYear,
     previousMonthLabel: null,
@@ -103,11 +90,132 @@ function buildEmptyStudentPayload(params: {
 }
 
 /**
+ * Helper dùng chung chuyển đổi `ComputedLeaderboardData` (từ cả Snapshot lẫn Live RPC)
+ * sang `StudentLeaderboardPayload` (tránh lặp code mapping giữa 2 nhánh).
+ */
+function buildStudentPayloadFromComputed(params: {
+  computed: ComputedLeaderboardData;
+  currentUserId: string;
+  period: PeriodType;
+  targetMonth: number;
+  targetYear: number;
+  previousMonthLabel: string;
+  isSnapshotClosed: boolean;
+  cutoffTime: string;
+  canSelectClass: boolean;
+  selectedClassId: string;
+  selectedClassLabel: string;
+  availableClasses: StudentClassOption[];
+  leaderboardConfig: LeaderboardConfigFormState;
+  rewardConfig: StudentLeaderboardPayload["rewardConfig"];
+}): StudentLeaderboardPayload {
+  const {
+    computed,
+    currentUserId,
+    period,
+    targetMonth,
+    targetYear,
+    previousMonthLabel,
+    isSnapshotClosed,
+    cutoffTime,
+    canSelectClass,
+    selectedClassId,
+    selectedClassLabel,
+    availableClasses,
+    leaderboardConfig,
+    rewardConfig,
+  } = params;
+
+  const paddedMonth = String(targetMonth).padStart(2, "0");
+  const useSingleClassLabel = Boolean(selectedClassId && selectedClassId !== "all");
+
+  const topCoins: TopCoinStudent[] = computed.topCoinsBoard.map((item) => ({
+    id: item.studentId,
+    rank: item.rank,
+    name: item.fullName,
+    avatarId: item.avatarUrl,
+    coins: item.currentMonthCoins,
+    prevMonthCoins: item.prevMonthCoins,
+    deltaCoins: item.deltaCoins,
+    completedMissionsCount: item.completedMissionsCount,
+    totalMissionsCount: item.totalMissionsCount,
+    bonusCoins:
+      item.bonusCoins && item.bonusCoins > 0
+        ? item.bonusCoins
+        : item.currentMonthCoins > 0
+          ? resolveTierBonus(item.rank, leaderboardConfig.boards.top_coins)
+          : undefined,
+    isCurrentUser: item.studentId === currentUserId,
+    classGroup: useSingleClassLabel ? selectedClassLabel : item.className,
+  }));
+
+  const mapProgressEntry = (
+    item: ComputedLeaderboardData["progressLeadersBoard"][number]
+  ): TopProgressStudent => {
+    const groupTier =
+      item.group === "leaders"
+        ? leaderboardConfig.boards.progress_leaders
+        : leaderboardConfig.boards.progress_risers;
+
+    return {
+      id: item.studentId,
+      rank: item.rank,
+      group: item.group,
+      name: item.fullName,
+      avatarId: item.avatarUrl,
+      prevMonthRank: item.prevMonthRank,
+      prevMonthCoins: item.prevMonthCoins,
+      currentMonthCoins: item.currentMonthCoins,
+      deltaCoins: item.deltaCoins,
+      completedMissionsCount: item.completedMissionsCount,
+      totalMissionsCount: item.totalMissionsCount,
+      isImproved: item.isImproved,
+      isNewStudent: item.isNewStudent,
+      bonusCoins:
+        item.bonusCoins && item.bonusCoins > 0
+          ? item.bonusCoins
+          : item.isImproved && !item.isNewStudent
+            ? resolveTierBonus(item.rank, groupTier)
+            : undefined,
+      isCurrentUser: item.studentId === currentUserId,
+      classGroup: useSingleClassLabel ? selectedClassLabel : item.className,
+    };
+  };
+
+  const isClosed = isSnapshotClosed || period === "previous_month";
+  const footerNote = isSnapshotClosed
+    ? `Đã chốt top vào lúc ${cutoffTime}. Thưởng xu đã được tổng kết cho các bạn xuất sắc!`
+    : isClosed
+      ? `Kết quả kỳ xếp hạng tháng ${paddedMonth}/${targetYear} (chốt lúc ${cutoffTime}).`
+      : `BXH sẽ chốt top vào lúc ${cutoffTime}!`;
+
+  return {
+    period,
+    periodLabel: `Tháng ${paddedMonth}/${targetYear}`,
+    month: targetMonth,
+    year: targetYear,
+    previousMonthLabel: computed.hasPreviousMonthData
+      ? previousMonthLabel
+      : null,
+    hasPreviousMonthData: computed.hasPreviousMonthData,
+    isClosed,
+    cutoffTime,
+    footerNote,
+    canSelectClass,
+    selectedClassId,
+    selectedClassLabel,
+    availableClasses,
+    topCoins,
+    progressLeaders: computed.progressLeadersBoard.map(mapProgressEntry),
+    progressRisers: computed.progressRisersBoard.map(mapProgressEntry),
+    rewardConfig,
+  };
+}
+
+/**
  * Server Service: Nạp dữ liệu 3 Bảng xếp hạng thi đua cho Cổng Học Sinh
- * - Học sinh: Luôn xem đúng lớp mình đang theo học (`users.class_id`), không thể đổi lớp.
- * - Admin: Được cấp danh sách lớp và chọn lớp bất kỳ để test UI.
- * - Tái sử dụng 100% tiêu chí tính xu học tập (`missions_coins + bonus_coins`, loại trừ `wheel_coins`)
- *   và thuật toán chia 3 bảng xếp hạng từ `computeThreeLeaderboards`.
+ * - Tái sử dụng 100% `getClosedMonthlyLeaderboard` (Snapshot) & `computeLiveMonthlyLeaderboard` (RPC)
+ *   dùng chung với Cổng Giáo Viên
  */
 export async function getStudentLeaderboardServer(
   session: AuthTokenPayload,
@@ -134,7 +242,6 @@ export async function getStudentLeaderboardServer(
   const canSelectClass =
     isHighPrivilege || session.role === UserRole.TEACHER;
 
-  // Đọc cấu hình lịch chốt & mức thưởng Top 1/2/3 của cả 3 bảng từ RAM cache server (0ms)
   const rawRewardSetting = await getSystemSetting<
     Partial<MonthlyRewardSettingConfig>
   >("monthly_reward_setting");
@@ -220,15 +327,15 @@ export async function getStudentLeaderboardServer(
         availableClasses.find((c) => c.id === targetClassId)?.label ??
         assignedClasses[0].class_name;
     } else {
-      // Học sinh: chỉ xem đúng lớp của mình, ẩn select lớp và badge lớp
       const { data: studentUser } = await supabase
         .from("users")
         .select("class_id")
         .eq("id", session.userId)
         .maybeSingle();
 
-      const studentClassId = (studentUser as { class_id: string | null } | null)
-        ?.class_id;
+      const studentClassId = (
+        studentUser as { class_id: string | null } | null
+      )?.class_id;
 
       if (!studentClassId) {
         return buildEmptyStudentPayload({
@@ -257,151 +364,36 @@ export async function getStudentLeaderboardServer(
         "Lớp của bạn";
     }
 
-    // 2. Ưu tiên đọc Snapshot bất biến nếu lớp & tháng này đã được chốt sổ trong `monthly_leaderboard`
+    // 2. Ưu tiên đọc Snapshot bất biến nếu lớp & tháng này đã được chốt sổ
     if (targetClassId && targetClassId !== "all") {
-      const { data: snapshotRows, error: snapshotError } = await supabase
-        .from("monthly_leaderboard")
-        .select(
-          "student_id, class_id, monthly_earned_coins, rank_coins, bonus_rank_coins, delta_coins, progress_group, rank_progress, bonus_progress_coins, prev_month_coins, prev_month_rank, completed_missions_count, total_missions_count, closed_at"
-        )
-        .eq("month", targetMonth)
-        .eq("year", targetYear)
-        .eq("class_id", targetClassId);
+      const closedSnapshot = await getClosedMonthlyLeaderboard({
+        classId: targetClassId,
+        targetMonth,
+        targetYear,
+        fallbackClassName: selectedClassLabel,
+      });
 
-      if (!snapshotError && snapshotRows && snapshotRows.length > 0) {
-        const rows = snapshotRows as LeaderboardSnapshotRow[];
-        const studentIds = Array.from(new Set(rows.map((r) => r.student_id)));
-
-        const { data: usersData } = await supabase
-          .from("users")
-          .select("id, full_name, avatar_url")
-          .in("id", studentIds);
-
-        const userMap = new Map<
-          string,
-          { full_name: string; avatar_url: string | null }
-        >();
-        for (const u of (usersData ?? []) as {
-          id: string;
-          full_name: string;
-          avatar_url: string | null;
-        }[]) {
-          userMap.set(u.id, {
-            full_name: u.full_name,
-            avatar_url: u.avatar_url,
-          });
-        }
-
-        const hasPreviousMonthData = rows.some(
-          (r) => r.progress_group !== null
-        );
-
-        const sortedCoins = [...rows].sort((a, b) => {
-          const rankA = a.rank_coins ?? Number.MAX_SAFE_INTEGER;
-          const rankB = b.rank_coins ?? Number.MAX_SAFE_INTEGER;
-          if (rankA !== rankB) return rankA - rankB;
-          return b.monthly_earned_coins - a.monthly_earned_coins;
-        });
-
-        const topCoins: TopCoinStudent[] = sortedCoins.map((r, idx) => {
-          const rank = r.rank_coins ?? idx + 1;
-          const user = userMap.get(r.student_id);
-          const bonus =
-            r.bonus_rank_coins > 0
-              ? r.bonus_rank_coins
-              : r.monthly_earned_coins > 0
-                ? resolveTierBonus(rank, leaderboardConfig.boards.top_coins)
-                : undefined;
-
-          return {
-            id: r.student_id,
-            rank,
-            name: user?.full_name || "Học sinh",
-            avatarId: user?.avatar_url || "/avatar-chibi/male-1.webp",
-            coins: r.monthly_earned_coins,
-            prevMonthCoins: hasPreviousMonthData ? r.prev_month_coins : null,
-            deltaCoins: hasPreviousMonthData ? r.delta_coins : null,
-            completedMissionsCount: r.completed_missions_count,
-            totalMissionsCount: r.total_missions_count,
-            bonusCoins: bonus,
-            isCurrentUser: r.student_id === session.userId,
-            classGroup: selectedClassLabel,
-          };
-        });
-
-        const mapProgressRow = (
-          r: LeaderboardSnapshotRow,
-          idx: number,
-          group: "leaders" | "risers"
-        ): TopProgressStudent => {
-          const rank = r.rank_progress ?? idx + 1;
-          const user = userMap.get(r.student_id);
-          const isNewStudent = r.prev_month_rank === 0 || r.prev_month_rank === null;
-          const isImproved = !isNewStudent && r.delta_coins > 0;
-          const groupTier =
-            group === "leaders"
-              ? leaderboardConfig.boards.progress_leaders
-              : leaderboardConfig.boards.progress_risers;
-          const bonus =
-            r.bonus_progress_coins > 0
-              ? r.bonus_progress_coins
-              : isImproved
-                ? resolveTierBonus(rank, groupTier)
-                : undefined;
-
-          return {
-            id: r.student_id,
-            rank,
-            group,
-            name: user?.full_name || "Học sinh",
-            avatarId: user?.avatar_url || "/avatar-chibi/male-1.webp",
-            prevMonthRank: r.prev_month_rank ?? 0,
-            prevMonthCoins: r.prev_month_coins,
-            currentMonthCoins: r.monthly_earned_coins,
-            deltaCoins: r.delta_coins,
-            completedMissionsCount: r.completed_missions_count,
-            totalMissionsCount: r.total_missions_count,
-            isImproved,
-            isNewStudent,
-            bonusCoins: bonus,
-            isCurrentUser: r.student_id === session.userId,
-            classGroup: selectedClassLabel,
-          };
-        };
-
-        const progressLeaders = rows
-          .filter((r) => r.progress_group === "leaders")
-          .sort((a, b) => (a.rank_progress ?? 999) - (b.rank_progress ?? 999))
-          .map((r, idx) => mapProgressRow(r, idx, "leaders"));
-
-        const progressRisers = rows
-          .filter((r) => r.progress_group === "risers")
-          .sort((a, b) => (a.rank_progress ?? 999) - (b.rank_progress ?? 999))
-          .map((r, idx) => mapProgressRow(r, idx, "risers"));
-
-        return {
+      if (closedSnapshot) {
+        return buildStudentPayloadFromComputed({
+          computed: closedSnapshot.computed,
+          currentUserId: session.userId,
           period,
-          periodLabel: `Tháng ${paddedMonth}/${targetYear}`,
-          month: targetMonth,
-          year: targetYear,
-          previousMonthLabel: hasPreviousMonthData ? previousMonthLabel : null,
-          hasPreviousMonthData,
-          isClosed: true,
+          targetMonth,
+          targetYear,
+          previousMonthLabel,
+          isSnapshotClosed: true,
           cutoffTime,
-          footerNote: `Đã chốt top vào lúc ${cutoffTime}. Thưởng xu đã được tổng kết cho các bạn xuất sắc!`,
           canSelectClass,
           selectedClassId: targetClassId,
           selectedClassLabel,
           availableClasses,
-          topCoins,
-          progressLeaders,
-          progressRisers,
+          leaderboardConfig,
           rewardConfig,
-        };
+        });
       }
     }
 
-    // 3. Nếu chưa chốt sổ: đọc real-time dùng chung qua shared leaderboardDataService
+    // 3. Nếu chưa chốt sổ: đọc real-time dùng chung qua shared leaderboardDataService (1 RPC)
     const { isEmpty, computed } = await computeLiveMonthlyLeaderboard({
       targetMonth,
       targetYear,
@@ -424,79 +416,22 @@ export async function getStudentLeaderboardServer(
       });
     }
 
-    const topCoins: TopCoinStudent[] = computed.topCoinsBoard.map((item) => ({
-      id: item.studentId,
-      rank: item.rank,
-      name: item.fullName,
-      avatarId: item.avatarUrl,
-      coins: item.currentMonthCoins,
-      prevMonthCoins: item.prevMonthCoins,
-      deltaCoins: item.deltaCoins,
-      completedMissionsCount: item.completedMissionsCount,
-      totalMissionsCount: item.totalMissionsCount,
-      bonusCoins:
-        item.currentMonthCoins > 0
-          ? resolveTierBonus(item.rank, leaderboardConfig.boards.top_coins)
-          : undefined,
-      isCurrentUser: item.studentId === session.userId,
-      classGroup: item.className,
-    }));
-
-    const mapComputedProgress = (
-      item: (typeof computed.progressLeadersBoard)[number]
-    ): TopProgressStudent => {
-      const groupTier =
-        item.group === "leaders"
-          ? leaderboardConfig.boards.progress_leaders
-          : leaderboardConfig.boards.progress_risers;
-      return {
-        id: item.studentId,
-        rank: item.rank,
-        group: item.group,
-        name: item.fullName,
-        avatarId: item.avatarUrl,
-        prevMonthRank: item.prevMonthRank,
-        prevMonthCoins: item.prevMonthCoins,
-        currentMonthCoins: item.currentMonthCoins,
-        deltaCoins: item.deltaCoins,
-        completedMissionsCount: item.completedMissionsCount,
-        totalMissionsCount: item.totalMissionsCount,
-        isImproved: item.isImproved,
-        isNewStudent: item.isNewStudent,
-        bonusCoins:
-          item.isImproved && !item.isNewStudent
-            ? resolveTierBonus(item.rank, groupTier)
-            : undefined,
-        isCurrentUser: item.studentId === session.userId,
-        classGroup: item.className,
-      };
-    };
-
-    const isClosed = period === "previous_month";
-
-    return {
+    return buildStudentPayloadFromComputed({
+      computed,
+      currentUserId: session.userId,
       period,
-      periodLabel: `Tháng ${paddedMonth}/${targetYear}`,
-      month: targetMonth,
-      year: targetYear,
-      previousMonthLabel: computed.hasPreviousMonthData
-        ? previousMonthLabel
-        : null,
-      hasPreviousMonthData: computed.hasPreviousMonthData,
-      isClosed,
+      targetMonth,
+      targetYear,
+      previousMonthLabel,
+      isSnapshotClosed: false,
       cutoffTime,
-      footerNote: isClosed
-        ? `Kết quả kỳ xếp hạng tháng ${paddedMonth}/${targetYear} (chốt lúc ${cutoffTime}).`
-        : `BXH sẽ chốt top vào lúc ${cutoffTime}!`,
       canSelectClass,
       selectedClassId: targetClassId,
       selectedClassLabel,
       availableClasses,
-      topCoins,
-      progressLeaders: computed.progressLeadersBoard.map(mapComputedProgress),
-      progressRisers: computed.progressRisersBoard.map(mapComputedProgress),
+      leaderboardConfig,
       rewardConfig,
-    };
+    });
   } catch (err: unknown) {
     logServerError(
       "[StudentLeaderboardServer] Lỗi ngoại lệ getStudentLeaderboardServer:",

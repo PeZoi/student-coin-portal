@@ -96,8 +96,11 @@ export function computeThreeLeaderboards(
     };
   }
 
-  // 2. Xếp hạng THÁNG TRƯỚC để chia 2 nhóm công bằng
-  // Học sinh mới vào trong tháng luôn xếp sau cùng để đẩy vào Nhóm Vươn Lên
+  // 2. Xếp hạng THÁNG TRƯỚC để chia 2 nhóm công bằng (cố định theo kết quả tháng trước)
+  // - Học sinh mới vào trong tháng luôn xếp sau cùng để đẩy vào Nhóm Vươn Lên
+  // - Nếu bằng xu tháng trước: xét đúng bộ tiêu chí của Top Xu tháng trước
+  //   (số bài hoàn thành tháng trước -> thời điểm đạt xu tháng trước -> hạng snapshot đã chốt)
+  // - Tuyệt đối không dùng xu tháng hiện tại để tránh xáo trộn 2 nhóm trong tháng
   const sortedByPrevCoins = [...students].sort((a, b) => {
     const aNew = Boolean(a.isNewStudent);
     const bNew = Boolean(b.isNewStudent);
@@ -105,8 +108,20 @@ export function computeThreeLeaderboards(
     if (b.prevMonthCoins !== a.prevMonthCoins) {
       return b.prevMonthCoins - a.prevMonthCoins;
     }
-    if (b.currentMonthCoins !== a.currentMonthCoins) {
-      return b.currentMonthCoins - a.currentMonthCoins;
+    const prevMissionsA = a.prevCompletedMissionsCount ?? 0;
+    const prevMissionsB = b.prevCompletedMissionsCount ?? 0;
+    if (prevMissionsB !== prevMissionsA) {
+      return prevMissionsB - prevMissionsA;
+    }
+    const prevTimeDiff = compareReachedEarlier(
+      a.prevLastAcademicCoinAt,
+      b.prevLastAcademicCoinAt
+    );
+    if (prevTimeDiff !== 0) return prevTimeDiff;
+    const snapA = a.prevSnapshotRank ?? Number.MAX_SAFE_INTEGER;
+    const snapB = b.prevSnapshotRank ?? Number.MAX_SAFE_INTEGER;
+    if (snapA !== snapB) {
+      return snapA - snapB;
     }
     return a.studentId.localeCompare(b.studentId);
   });

@@ -1,37 +1,36 @@
 "use client";
 
-import { Award, KeyRound, X } from "lucide-react";
+import { memo } from "react";
+import { Award, KeyRound, X, FileSpreadsheet } from "lucide-react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useStudentRosterContext } from "../contexts/StudentRosterContext";
 
-/**
- * Thanh tác vụ hàng loạt nổi bật khi giáo viên chọn học sinh bằng checkbox
- * - Đồng bộ với MissionsBatchBar và StudentsBatchBar
- * - Tự động kết nối StudentRosterContext (Quy tắc 10 AGENTS.md)
- */
-export function StudentRosterBatchBar() {
+export const StudentRosterBatchBar = memo(function StudentRosterBatchBar() {
   const {
     selectedIds,
     handleClearSelection,
     handleQuickAward,
     handleResetPin,
+    handleOpenExportModal,
     students,
   } = useStudentRosterContext();
 
   const selectedCount = selectedIds.length;
   if (selectedCount === 0) return null;
 
+  const isSingleSelected = selectedCount === 1;
+
   const onBatchResetPin = () => {
-    if (selectedIds.length === 1) {
-      const found = students.find((s) => s.id === selectedIds[0]);
-      if (found) handleResetPin(found);
-    }
+    if (!isSingleSelected) return;
+    const found = students.find((s) => s.id === selectedIds[0]);
+    if (found) handleResetPin(found);
   };
 
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0F172A] text-white px-5 py-3 rounded-2xl shadow-xl border border-slate-700/60 flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
       <div className="flex items-center gap-2 pr-3 border-r border-slate-700">
         <span className="w-2 h-2 rounded-full bg-[#0A62D6] animate-pulse" />
-        <span className="text-xs sm:text-sm font-bold text-slate-200">
+        <span className="text-xs sm:text-sm font-bold text-slate-200 whitespace-nowrap">
           Đã chọn <strong className="text-white">{selectedCount}</strong> học sinh
         </span>
       </div>
@@ -40,20 +39,39 @@ export function StudentRosterBatchBar() {
         <button
           type="button"
           onClick={() => handleQuickAward()}
-          className="h-8.5 px-3 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-95"
+          className="h-8.5 px-3 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-95 whitespace-nowrap"
         >
           <Award className="w-3.5 h-3.5" />
-          <span>Thưởng xu</span>
+          <span>Thưởng / Trừ xu</span>
         </button>
 
         <button
           type="button"
-          onClick={onBatchResetPin}
-          className="h-8.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700 active:scale-95"
+          onClick={() => handleOpenExportModal("selected")}
+          className="h-8.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
         >
-          <KeyRound className="w-3.5 h-3.5" />
-          <span>Đặt lại PIN</span>
+          <FileSpreadsheet className="w-3.5 h-3.5" />
+          <span>Xuất Excel</span>
         </button>
+
+        <Tooltip
+          content={
+            isSingleSelected
+              ? "Đặt lại mã PIN cho học sinh đang chọn"
+              : "Chỉ áp dụng khi chọn đúng 1 học sinh"
+          }
+          side="top"
+        >
+          <button
+            type="button"
+            disabled={!isSingleSelected}
+            onClick={onBatchResetPin}
+            className="h-8.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Đặt lại PIN</span>
+          </button>
+        </Tooltip>
 
         <button
           type="button"
@@ -67,4 +85,4 @@ export function StudentRosterBatchBar() {
       </div>
     </div>
   );
-}
+});

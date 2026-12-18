@@ -78,7 +78,7 @@ export function buildDefaultRewardExportBaseName(options: {
     year,
     now = new Date(),
   } = options;
-
+                                
   const safeClassName =
     className && className !== "all"
       ? `_${removeVietnameseAccents(className.trim()).replace(/\s+/g, "_")}`

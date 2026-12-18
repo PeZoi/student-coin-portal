@@ -83,7 +83,7 @@ export type BatchChangeStudentClassInput = z.infer<
 /**
  * Schema điều chỉnh số xu và lượt quay Heo Đất
  */
-export const adjustStudentCoinsSchema = z.object({
+const baseAdjustStudentCoinsSchema = z.object({
   type: z.enum(["add", "deduct"]),
   amount: z
     .number()
@@ -102,7 +102,31 @@ export const adjustStudentCoinsSchema = z.object({
   tx_type: z.string().optional(),
 });
 
+export const adjustStudentCoinsSchema = baseAdjustStudentCoinsSchema.refine(
+  (data) => data.amount > 0 || (data.spins_change ?? 0) !== 0,
+  { message: "Số xu hoặc số lượt quay điều chỉnh phải khác 0." }
+);
+
 export type AdjustStudentCoinsInput = z.infer<typeof adjustStudentCoinsSchema>;
+
+export const batchAdjustStudentCoinsSchema = baseAdjustStudentCoinsSchema
+  .extend({
+    student_ids: z
+      .array(z.string().trim().min(1, "Mã học sinh không hợp lệ."))
+      .min(1, "Vui lòng chọn ít nhất 1 học sinh.")
+      .max(100, "Mỗi lượt chỉ điều chỉnh tối đa 100 học sinh."),
+  })
+  .refine((data) => data.amount > 0 || (data.spins_change ?? 0) !== 0, {
+    message: "Số xu hoặc số lượt quay điều chỉnh phải khác 0.",
+  });
+
+export type BatchAdjustStudentCoinsInput = z.infer<
+  typeof batchAdjustStudentCoinsSchema
+>;
+
+export const exemptStudentMissionSchema = z.object({
+  is_exempt: z.boolean().optional().default(true),
+});
 
 /**
  * Schema đặt lại mã PIN học sinh

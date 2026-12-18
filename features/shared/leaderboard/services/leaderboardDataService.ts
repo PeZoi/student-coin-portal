@@ -5,40 +5,57 @@ import {
   getNextMonthYear,
   getPreviousMonthYear,
 } from "@/lib/date";
-import { UserRole } from "@/constants/auth";
-import { formatMonthKey } from "@/features/teacher/leaderboard/constants";
+import { logServerError } from "@/lib/utils";
+import {
+  DEFAULT_LEADERBOARD_AVATAR,
+  formatMonthKey,
+} from "@/features/teacher/leaderboard/constants";
 import {
   ComputedLeaderboardData,
   MonthlyLeaderboardDataset,
+  ProgressRankEntry,
   RawStudentMonthPerformance,
   StudentMonthlyLeaderboardSummary,
+  TopCoinsRankEntry,
 } from "@/features/teacher/leaderboard/types";
 import { computeThreeLeaderboards } from "@/features/teacher/leaderboard/utils/rankingCalculator";
 
-interface StudentRow {
-  id: string;
+interface LiveLeaderboardRawRow {
+  student_id: string;
   full_name: string;
   avatar_url: string | null;
   class_id: string | null;
-  created_at: string | null;
-}
-
-interface LeaderboardViewRow {
-  student_id: string;
-  class_id?: string | null;
-  month: number;
-  year: number;
-  missions_coins?: number;
-  bonus_coins?: number;
-  wheel_coins?: number;
-  monthly_coins_earned: number;
-  completed_missions_count: number;
-  last_academic_coin_at?: string | null;
-}
-
-interface ClassRow {
-  id: string;
   class_name: string;
+  created_at: string | null;
+  curr_academic_coins: number;
+  prev_academic_coins: number;
+  completed_missions_count: number;
+  prev_completed_missions_count?: number;
+  last_academic_coin_at: string | null;
+  prev_last_academic_coin_at?: string | null;
+  prev_snapshot_rank?: number | null;
+}
+
+interface LeaderboardSnapshotRow {
+  student_id: string;
+  class_id: string;
+  monthly_earned_coins: number;
+  rank_coins: number | null;
+  bonus_rank_coins: number | null;
+  delta_coins: number;
+  progress_group: "leaders" | "risers" | null;
+  rank_progress: number | null;
+  bonus_progress_coins: number | null;
+  prev_month_coins: number;
+  prev_month_rank: number | null;
+  completed_missions_count: number;
+  total_missions_count: number;
+  closed_at: string | null;
+}
+
+export interface ClosedMonthlyLeaderboardResult {
+  closedAt: string | null;
+  computed: ComputedLeaderboardData;
 }
 
 export interface ComputeLiveLeaderboardParams {
@@ -59,80 +76,233 @@ export interface ComputeLiveLeaderboardResult {
 }
 
 /**
- * Helper thuần xây dựng MonthlyLeaderboardDataset từ dữ liệu đã fetch (tái sử dụng cho cả 1 lớp & nhiều lớp)
+ * Shared Server Service: Đọc & dựng 3 Bảng xếp hạng từ Snapshot đã chốt sổ (`monthly_leaderboard`)
+ * - Dùng chung cho cả Cổng Giáo Viên và Cổng Học Sinh (tránh trùng lặp query & mapping logic)
+ * - Trả về `null` nếu lớp & tháng này chưa được chốt sổ
  */
-function buildMonthlyDatasetFromRaw(params: {
-  students: StudentRow[];
-  currRows: LeaderboardViewRow[];
-  prevRows: LeaderboardViewRow[];
-  classNameMap: Map<string, string>;
+export async function getClosedMonthlyLeaderboard(params: {
+  classId: string;
+  targetMonth: number;
+  targetYear: number;
+  fallbackClassName?: string;
+}): Promise<ClosedMonthlyLeaderboardResult | null> {
+  const { classId, targetMonth, targetYear, fallbackClassName = "Lớp học" } =
+    params;
+
+  if (!classId || classId === "all") {
+    return null;
+  }
+
+  const { data: snapshotRows, error: snapshotError } = await supabase
+    .from("monthly_leaderboard")
+    .select(
+      "student_id, class_id, monthly_earned_coins, rank_coins, bonus_rank_coins, delta_coins, progress_group, rank_progress, bonus_progress_coins, prev_month_coins, prev_month_rank, completed_missions_count, total_missions_count, closed_at"
+    )
+    .eq("month", targetMonth)
+    .eq("year", targetYear)
+    .eq("class_id", classId);
+
+  if (snapshotError || !snapshotRows || snapshotRows.length === 0) {
+    return null;
+  }
+
+  const rows = snapshotRows as LeaderboardSnapshotRow[];
+  const studentIds = Array.from(new Set(rows.map((r) => r.student_id)));
+  const classIds = Array.from(new Set(rows.map((r) => r.class_id)));
+
+  const [usersRes, classesRes] = await Promise.all([
+    studentIds.length > 0
+      ? supabase
+          .from("users")
+          .select("id, full_name, avatar_url")
+          .in("id", studentIds)
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            full_name: string;
+            avatar_url: string | null;
+          }[],
+        }),
+    classIds.length > 0
+      ? supabase.from("classes").select("id, class_name").in("id", classIds)
+      : Promise.resolve({ data: [] as { id: string; class_name: string }[] }),
+  ]);
+
+  const userMap = new Map<
+    string,
+    { full_name: string; avatar_url: string | null }
+  >();
+  for (const u of (usersRes.data ?? []) as {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  }[]) {
+    userMap.set(u.id, { full_name: u.full_name, avatar_url: u.avatar_url });
+  }
+
+  const classMap = new Map<string, string>();
+  for (const c of (classesRes.data ?? []) as {
+    id: string;
+    class_name: string;
+  }[]) {
+    classMap.set(c.id, c.class_name);
+  }
+
+  const hasPreviousMonthData = rows.some((r) => r.progress_group !== null);
+
+  const sortedTopCoins = [...rows].sort((a, b) => {
+    const rankA = a.rank_coins ?? Number.MAX_SAFE_INTEGER;
+    const rankB = b.rank_coins ?? Number.MAX_SAFE_INTEGER;
+    if (rankA !== rankB) return rankA - rankB;
+    return b.monthly_earned_coins - a.monthly_earned_coins;
+  });
+
+  const topCoinsBoard: TopCoinsRankEntry[] = sortedTopCoins.map((r, idx) => {
+    const user = userMap.get(r.student_id);
+    const bonusRank = Number(r.bonus_rank_coins) || 0;
+    return {
+      rank: r.rank_coins ?? idx + 1,
+      studentId: r.student_id,
+      fullName: user?.full_name || "Học sinh",
+      avatarUrl: user?.avatar_url || DEFAULT_LEADERBOARD_AVATAR,
+      className: classMap.get(r.class_id) || fallbackClassName,
+      currentMonthCoins: r.monthly_earned_coins,
+      prevMonthCoins: hasPreviousMonthData ? r.prev_month_coins : null,
+      deltaCoins: hasPreviousMonthData ? r.delta_coins : null,
+      completedMissionsCount: r.completed_missions_count,
+      totalMissionsCount: r.total_missions_count,
+      ...(bonusRank > 0 ? { bonusCoins: bonusRank } : {}),
+    };
+  });
+
+  const toProgressEntry = (
+    r: LeaderboardSnapshotRow,
+    idx: number,
+    group: "leaders" | "risers"
+  ): ProgressRankEntry => {
+    const user = userMap.get(r.student_id);
+    const isNewStudent = r.prev_month_rank === 0 || r.prev_month_rank === null;
+    const isImproved = !isNewStudent && r.delta_coins > 0;
+    const bonusProgress = Number(r.bonus_progress_coins) || 0;
+
+    return {
+      rank: r.rank_progress ?? idx + 1,
+      group,
+      studentId: r.student_id,
+      fullName: user?.full_name || "Học sinh",
+      avatarUrl: user?.avatar_url || DEFAULT_LEADERBOARD_AVATAR,
+      className: classMap.get(r.class_id) || fallbackClassName,
+      prevMonthRank: r.prev_month_rank ?? 0,
+      prevMonthCoins: r.prev_month_coins,
+      currentMonthCoins: r.monthly_earned_coins,
+      deltaCoins: r.delta_coins,
+      completedMissionsCount: r.completed_missions_count,
+      totalMissionsCount: r.total_missions_count,
+      isImproved,
+      isNewStudent,
+      ...(bonusProgress > 0 ? { bonusCoins: bonusProgress } : {}),
+    };
+  };
+
+  const progressLeadersBoard = rows
+    .filter((r) => r.progress_group === "leaders")
+    .sort(
+      (a, b) =>
+        (a.rank_progress ?? Number.MAX_SAFE_INTEGER) -
+        (b.rank_progress ?? Number.MAX_SAFE_INTEGER)
+    )
+    .map((r, idx) => toProgressEntry(r, idx, "leaders"));
+
+  const progressRisersBoard = rows
+    .filter((r) => r.progress_group === "risers")
+    .sort(
+      (a, b) =>
+        (a.rank_progress ?? Number.MAX_SAFE_INTEGER) -
+        (b.rank_progress ?? Number.MAX_SAFE_INTEGER)
+    )
+    .map((r, idx) => toProgressEntry(r, idx, "risers"));
+
+  let totalEarnedCoins = 0;
+  let improvedStudentsCount = 0;
+  let latestClosedAt: string | null = null;
+
+  for (const r of rows) {
+    totalEarnedCoins += r.monthly_earned_coins;
+    if (
+      hasPreviousMonthData &&
+      r.prev_month_rank !== 0 &&
+      r.prev_month_rank !== null &&
+      r.delta_coins > 0
+    ) {
+      improvedStudentsCount += 1;
+    }
+    if (r.closed_at && (!latestClosedAt || r.closed_at > latestClosedAt)) {
+      latestClosedAt = r.closed_at;
+    }
+  }
+
+  return {
+    closedAt: latestClosedAt,
+    computed: {
+      hasPreviousMonthData,
+      totalStudents: rows.length,
+      totalEarnedCoins,
+      improvedStudentsCount,
+      leadersGroupCount: progressLeadersBoard.length,
+      risersGroupCount: progressRisersBoard.length,
+      topCoinsBoard,
+      progressLeadersBoard,
+      progressRisersBoard,
+    },
+  };
+}
+
+/**
+ * Helper thuần xây dựng MonthlyLeaderboardDataset từ mảng JSONB trả về bởi RPC
+ */
+function buildMonthlyDatasetFromRpcRows(params: {
+  rows: LiveLeaderboardRawRow[];
   monthKey: string;
   monthLabel: string;
   previousMonthLabel: string;
   currMonthStartISO: string;
 }): MonthlyLeaderboardDataset {
-  const {
-    students,
-    currRows,
-    prevRows,
-    classNameMap,
-    monthKey,
-    monthLabel,
-    previousMonthLabel,
-    currMonthStartISO,
-  } = params;
-
-  const studentIdSet = new Set(students.map((s) => s.id));
-
-  // Chỉ tính xu học tập = missions_coins + bonus_coins (loại trừ wheel_coins may rủi)
-  const currCoinsMap = new Map<string, number>();
-  const currCompletedMap = new Map<string, number>();
-  const currLastCoinAtMap = new Map<string, string | null>();
-  for (const row of currRows) {
-    if (!studentIdSet.has(row.student_id)) continue;
-    const academicCoins =
-      (Number(row.missions_coins) || 0) + (Number(row.bonus_coins) || 0);
-    currCoinsMap.set(row.student_id, academicCoins);
-    currCompletedMap.set(
-      row.student_id,
-      Number(row.completed_missions_count) || 0
-    );
-    currLastCoinAtMap.set(row.student_id, row.last_academic_coin_at ?? null);
-  }
-
-  const prevCoinsMap = new Map<string, number>();
-  let totalPrevMonthCoins = 0;
-  for (const row of prevRows) {
-    if (!studentIdSet.has(row.student_id)) continue;
-    const prevAcademicCoins =
-      (Number(row.missions_coins) || 0) + (Number(row.bonus_coins) || 0);
-    prevCoinsMap.set(row.student_id, prevAcademicCoins);
-    totalPrevMonthCoins += prevAcademicCoins;
-  }
+  const { rows, monthKey, monthLabel, previousMonthLabel, currMonthStartISO } =
+    params;
 
   const currMonthStartMs = new Date(currMonthStartISO).getTime();
-  const hasPreviousMonthData = totalPrevMonthCoins > 0;
+  let totalPrevMonthCoins = 0;
 
-  const rawPerformances: RawStudentMonthPerformance[] = students.map((s) => {
-    const completedCount = currCompletedMap.get(s.id) ?? 0;
+  const rawPerformances: RawStudentMonthPerformance[] = rows.map((row) => {
+    const prevCoins = Number(row.prev_academic_coins) || 0;
+    totalPrevMonthCoins += prevCoins;
+
     const isNewStudent = Boolean(
-      s.created_at && new Date(s.created_at).getTime() >= currMonthStartMs
+      row.created_at && new Date(row.created_at).getTime() >= currMonthStartMs
     );
 
     return {
-      studentId: s.id,
-      fullName: s.full_name,
-      avatarUrl: s.avatar_url || "/avatar-chibi/male-1.webp",
-      className:
-        (s.class_id ? classNameMap.get(s.class_id) : undefined) || "Lớp học",
-      currentMonthCoins: currCoinsMap.get(s.id) ?? 0,
-      prevMonthCoins: prevCoinsMap.get(s.id) ?? 0,
-      completedMissionsCount: completedCount,
+      studentId: row.student_id,
+      fullName: row.full_name,
+      avatarUrl: row.avatar_url || DEFAULT_LEADERBOARD_AVATAR,
+      className: row.class_name || "Lớp học",
+      currentMonthCoins: Number(row.curr_academic_coins) || 0,
+      prevMonthCoins: prevCoins,
+      completedMissionsCount: Number(row.completed_missions_count) || 0,
       totalMissionsCount: 0,
-      lastAcademicCoinAt: currLastCoinAtMap.get(s.id) ?? null,
+      prevCompletedMissionsCount:
+        Number(row.prev_completed_missions_count) || 0,
+      prevLastAcademicCoinAt: row.prev_last_academic_coin_at ?? null,
+      prevSnapshotRank:
+        typeof row.prev_snapshot_rank === "number"
+          ? row.prev_snapshot_rank
+          : null,
+      lastAcademicCoinAt: row.last_academic_coin_at ?? null,
       isNewStudent,
     };
   });
+
+  const hasPreviousMonthData = totalPrevMonthCoins > 0;
 
   return {
     monthKey,
@@ -144,90 +314,63 @@ function buildMonthlyDatasetFromRaw(params: {
 }
 
 /**
- * Helper truy vấn song song 1 lượt (4 queries cố định) từ Supabase
+ * Helper truy vấn ĐÚNG 1 RPC duy nhất (`get_live_monthly_leaderboard_raw`):
+ * - Range-scan sargable trên `coin_transactions` & `student_missions` (chỉ quét đúng 2 tháng liên tiếp)
+ * - Trả về đầy đủ `prev_completed_missions_count`, `prev_last_academic_coin_at` và `prev_snapshot_rank`
+ *   để phân nhóm Tiến bộ khớp 100% và cố định theo Top Xu tháng trước
  */
-async function fetchLeaderboardRawBatch(params: {
+async function fetchLiveLeaderboardRawRows(params: {
   targetMonth: number;
   targetYear: number;
   classId?: string | null;
   allowedClassIds?: string[] | null;
-}) {
+}): Promise<{
+  rows: LiveLeaderboardRawRow[];
+  currMonthStartISO: string;
+  hasError: boolean;
+}> {
   const { targetMonth, targetYear, classId, allowedClassIds } = params;
   const prev = getPreviousMonthYear(targetMonth, targetYear);
   const next = getNextMonthYear(targetMonth, targetYear);
+
+  const prevMonthStartISO = getMonthStartVietnamISO(prev.month, prev.year);
   const currMonthStartISO = getMonthStartVietnamISO(targetMonth, targetYear);
   const nextMonthStartISO = getMonthStartVietnamISO(next.month, next.year);
 
   const hasSpecificClass = Boolean(classId && classId !== "all");
-  const hasAllowedScope = Boolean(
-    !hasSpecificClass && allowedClassIds && allowedClassIds.length > 0
-  );
-
-  let studentsQuery = supabase
-    .from("users")
-    .select("id, full_name, avatar_url, class_id, created_at")
-    .eq("role", UserRole.STUDENT)
-    .eq("is_deleted", false)
-    .eq("is_active", true)
-    .lt("created_at", nextMonthStartISO)
-    .limit(5000);
-
-  let currViewQuery = supabase
-    .from("v_student_monthly_leaderboard")
-    .select(
-      "student_id, class_id, month, year, missions_coins, bonus_coins, wheel_coins, monthly_coins_earned, completed_missions_count, last_academic_coin_at"
-    )
-    .eq("month", targetMonth)
-    .eq("year", targetYear)
-    .limit(5000);
-
-  let prevViewQuery = supabase
-    .from("v_student_monthly_leaderboard")
-    .select(
-      "student_id, class_id, month, year, missions_coins, bonus_coins, wheel_coins, monthly_coins_earned, completed_missions_count"
-    )
-    .eq("month", prev.month)
-    .eq("year", prev.year)
-    .limit(5000);
-
-  let classesQuery = supabase
-    .from("classes")
-    .select("id, class_name")
-    .eq("is_deleted", false);
+  let targetClassIds: string[] | null = null;
 
   if (hasSpecificClass && classId) {
-    studentsQuery = studentsQuery.eq("class_id", classId);
-    currViewQuery = currViewQuery.eq("class_id", classId);
-    prevViewQuery = prevViewQuery.eq("class_id", classId);
-    classesQuery = classesQuery.eq("id", classId);
-  } else if (hasAllowedScope && allowedClassIds) {
-    studentsQuery = studentsQuery.in("class_id", allowedClassIds);
-    currViewQuery = currViewQuery.in("class_id", allowedClassIds);
-    prevViewQuery = prevViewQuery.in("class_id", allowedClassIds);
-    classesQuery = classesQuery.in("id", allowedClassIds);
+    targetClassIds = [classId];
+  } else if (allowedClassIds !== undefined && allowedClassIds !== null) {
+    if (allowedClassIds.length === 0) {
+      return { rows: [], currMonthStartISO, hasError: false };
+    }
+    targetClassIds = allowedClassIds;
   }
 
-  const [studentsRes, currViewRes, prevViewRes, classesRes] = await Promise.all(
-    [studentsQuery, currViewQuery, prevViewQuery, classesQuery]
+  const { data, error } = await supabase.rpc(
+    "get_live_monthly_leaderboard_raw",
+    {
+      p_curr_start: currMonthStartISO,
+      p_curr_end: nextMonthStartISO,
+      p_prev_start: prevMonthStartISO,
+      p_class_ids: targetClassIds,
+    }
   );
 
-  const classNameMap = new Map<string, string>();
-  for (const c of (classesRes.data ?? []) as ClassRow[]) {
-    classNameMap.set(c.id, c.class_name);
+  if (error) {
+    logServerError("Lỗi RPC get_live_monthly_leaderboard_raw:", error);
+    return { rows: [], currMonthStartISO, hasError: true };
   }
 
-  return {
-    studentsError: studentsRes.error,
-    students: (studentsRes.data ?? []) as StudentRow[],
-    currRows: (currViewRes.data ?? []) as LeaderboardViewRow[],
-    prevRows: (prevViewRes.data ?? []) as LeaderboardViewRow[],
-    classNameMap,
-    currMonthStartISO,
-  };
+  const rows = Array.isArray(data) ? (data as LiveLeaderboardRawRow[]) : [];
+  return { rows, currMonthStartISO, hasError: false };
 }
 
 /**
- * Shared Server Service: Truy vấn real-time dữ liệu Bảng xếp hạng tháng từ View `v_student_monthly_leaderboard`
+ * Shared Server Service: Truy vấn real-time dữ liệu Bảng xếp hạng tháng qua 1 RPC tối ưu
+ * (Dùng chung cho cả Teacher Leaderboard và Student Leaderboard)
  */
 export async function computeLiveMonthlyLeaderboard(
   params: ComputeLiveLeaderboardParams
@@ -241,7 +384,7 @@ export async function computeLiveMonthlyLeaderboard(
     allowedClassIds,
   } = params;
 
-  const raw = await fetchLeaderboardRawBatch({
+  const raw = await fetchLiveLeaderboardRawRows({
     targetMonth,
     targetYear,
     classId,
@@ -250,7 +393,7 @@ export async function computeLiveMonthlyLeaderboard(
 
   const monthKey = formatMonthKey(targetMonth, targetYear);
 
-  if (raw.studentsError || raw.students.length === 0) {
+  if (raw.hasError || raw.rows.length === 0) {
     const emptyDataset: MonthlyLeaderboardDataset = {
       monthKey,
       label: monthLabel,
@@ -265,11 +408,8 @@ export async function computeLiveMonthlyLeaderboard(
     };
   }
 
-  const dataset = buildMonthlyDatasetFromRaw({
-    students: raw.students,
-    currRows: raw.currRows,
-    prevRows: raw.prevRows,
-    classNameMap: raw.classNameMap,
+  const dataset = buildMonthlyDatasetFromRpcRows({
+    rows: raw.rows,
     monthKey,
     monthLabel,
     previousMonthLabel,
@@ -285,7 +425,7 @@ export async function computeLiveMonthlyLeaderboard(
 
 /**
  * Shared Server Helper: Tổng hợp nhanh vị trí 2 BXH tháng hiện tại cho danh sách lớp học
- * - Tối ưu O(1): Chỉ tốn ĐÚNG 1 lượt `Promise.all` (4 queries) cho mọi số lượng lớp, sau đó gom theo `class_id` trong RAM
+ * - Tối ưu O(1): Chỉ tốn ĐÚNG 1 RPC call duy nhất cho mọi số lượng lớp, sau đó gom theo `class_id` trong RAM
  */
 export async function getStudentMonthlyLeaderboardMapServer(
   classIds: string[]
@@ -300,53 +440,29 @@ export async function getStudentMonthlyLeaderboardMapServer(
   }
 
   const { month: targetMonth, year: targetYear } = getCurrentVietnamMonthYear();
-  const raw = await fetchLeaderboardRawBatch({
+  const raw = await fetchLiveLeaderboardRawRows({
     targetMonth,
     targetYear,
     allowedClassIds: uniqueClassIds,
   });
 
-  if (raw.studentsError || raw.students.length === 0) {
+  if (raw.hasError || raw.rows.length === 0) {
     return result;
   }
 
   const monthKey = formatMonthKey(targetMonth, targetYear);
 
-  // Gom dữ liệu theo từng `class_id` ngay trong RAM
-  const studentsByClass = new Map<string, StudentRow[]>();
-  const studentClassMap = new Map<string, string>();
-  for (const s of raw.students) {
-    if (!s.class_id) continue;
-    studentClassMap.set(s.id, s.class_id);
-    const list = studentsByClass.get(s.class_id);
-    if (list) list.push(s);
-    else studentsByClass.set(s.class_id, [s]);
-  }
-
-  const currByClass = new Map<string, LeaderboardViewRow[]>();
-  for (const row of raw.currRows) {
-    const cid = row.class_id || studentClassMap.get(row.student_id);
-    if (!cid) continue;
-    const list = currByClass.get(cid);
+  const rowsByClass = new Map<string, LiveLeaderboardRawRow[]>();
+  for (const row of raw.rows) {
+    if (!row.class_id) continue;
+    const list = rowsByClass.get(row.class_id);
     if (list) list.push(row);
-    else currByClass.set(cid, [row]);
+    else rowsByClass.set(row.class_id, [row]);
   }
 
-  const prevByClass = new Map<string, LeaderboardViewRow[]>();
-  for (const row of raw.prevRows) {
-    const cid = row.class_id || studentClassMap.get(row.student_id);
-    if (!cid) continue;
-    const list = prevByClass.get(cid);
-    if (list) list.push(row);
-    else prevByClass.set(cid, [row]);
-  }
-
-  for (const [cid, classStudents] of studentsByClass) {
-    const dataset = buildMonthlyDatasetFromRaw({
-      students: classStudents,
-      currRows: currByClass.get(cid) ?? [],
-      prevRows: prevByClass.get(cid) ?? [],
-      classNameMap: raw.classNameMap,
+  for (const [, classRows] of rowsByClass) {
+    const dataset = buildMonthlyDatasetFromRpcRows({
+      rows: classRows,
       monthKey,
       monthLabel: "",
       previousMonthLabel: "",

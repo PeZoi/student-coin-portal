@@ -1,44 +1,75 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { TeacherRosterStudent } from "../types";
+import { useState, useCallback, useMemo } from "react";
+import { RosterExportSource, TeacherRosterStudent } from "../types";
 import { StudentItem } from "@/features/teacher/student-management/types";
 
+interface UseStudentRosterModalsProps {
+  students: TeacherRosterStudent[];
+}
+
 /**
- * Micro-Hook 2: Quản lý trạng thái đóng/mở và dữ liệu của 5 Modals trong trang Roster
+ * Micro-Hook 2: Quản lý trạng thái đóng/mở và dữ liệu live của 7 Modals trong trang Roster
+ * - Lưu ID thay vì snapshot -> dữ liệu tự đồng bộ live sau khi thưởng xu / mở khóa PIN
+ * - Fix bug toStudentItem: truyền đầy đủ free_spins, failed_login_attempts, locked_until
  */
-export function useStudentRosterModals() {
-  // 1. Modal xem chi tiết quà đã đổi
-  const [rewardsStudent, setRewardsStudent] =
-    useState<TeacherRosterStudent | null>(null);
+export function useStudentRosterModals({
+  students,
+}: UseStudentRosterModalsProps) {
+  const [rewardsStudentId, setRewardsStudentId] = useState<string | null>(null);
   const [isRewardsModalOpen, setIsRewardsModalOpen] = useState(false);
 
-  // 2. Modal xem lịch sử giao dịch ví xu (sao kê)
-  const [historyStudent, setHistoryStudent] =
-    useState<TeacherRosterStudent | null>(null);
+  const [historyStudentId, setHistoryStudentId] = useState<string | null>(null);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
-  // 3. Modal xem danh sách bài tập đã giao
-  const [missionsStudent, setMissionsStudent] =
-    useState<TeacherRosterStudent | null>(null);
+  const [missionsStudentId, setMissionsStudentId] = useState<string | null>(null);
   const [isMissionsModalOpen, setIsMissionsModalOpen] = useState(false);
 
-  // 4. Modal Thưởng nóng / Trừ xu học sinh (Tái sử dụng AdjustStudentCoinsModal)
-  const [awardStudent, setAwardStudent] =
-    useState<TeacherRosterStudent | null>(null);
+  const [awardStudentId, setAwardStudentId] = useState<string | null>(null);
   const [isAwardModalOpen, setIsAwardModalOpen] = useState(false);
 
-  // 5. Modal Đặt lại mã PIN học sinh (Tái sử dụng ResetStudentPinModal)
-  const [resetPinStudent, setResetPinStudent] =
-    useState<TeacherRosterStudent | null>(null);
+  const [resetPinStudentId, setResetPinStudentId] = useState<string | null>(null);
   const [isResetPinModalOpen, setIsResetPinModalOpen] = useState(false);
 
-  // 6. Modal xem Túi đồ Thú cưng & Thực phẩm của học sinh
-  const [petsStudent, setPetsStudent] =
-    useState<TeacherRosterStudent | null>(null);
+  const [petsStudentId, setPetsStudentId] = useState<string | null>(null);
   const [isPetsModalOpen, setIsPetsModalOpen] = useState(false);
 
-  // Helper chuyển đổi TeacherRosterStudent sang StudentItem để tái sử dụng modals
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportSource, setExportSource] = useState<RosterExportSource>("table");
+  const [exportModalKey, setExportModalKey] = useState(0);
+
+  const findStudent = useCallback(
+    (id: string | null) =>
+      id ? (students.find((s) => s.id === id) ?? null) : null,
+    [students]
+  );
+
+  const rewardsStudent = useMemo(
+    () => findStudent(rewardsStudentId),
+    [findStudent, rewardsStudentId]
+  );
+  const historyStudent = useMemo(
+    () => findStudent(historyStudentId),
+    [findStudent, historyStudentId]
+  );
+  const missionsStudent = useMemo(
+    () => findStudent(missionsStudentId),
+    [findStudent, missionsStudentId]
+  );
+  const awardStudent = useMemo(
+    () => findStudent(awardStudentId),
+    [findStudent, awardStudentId]
+  );
+  const resetPinStudent = useMemo(
+    () => findStudent(resetPinStudentId),
+    [findStudent, resetPinStudentId]
+  );
+  const petsStudent = useMemo(
+    () => findStudent(petsStudentId),
+    [findStudent, petsStudentId]
+  );
+
+  // Chuyển đổi chuẩn sang StudentItem kèm đầy đủ free_spins, failed_login_attempts & locked_until
   const toStudentItem = useCallback(
     (student: TeacherRosterStudent | null): StudentItem | null => {
       if (!student) return null;
@@ -47,73 +78,65 @@ export function useStudentRosterModals() {
         full_name: student.full_name,
         avatar_url: student.avatar_url,
         phone_zalo: student.phone_zalo || "",
-        class_id: null,
+        class_id: student.class_id ?? null,
         class_name: student.class_name || "",
         current_coins: student.current_coins,
-        free_spins: 0,
+        free_spins: student.free_spins ?? 0,
         total_earned_coins: student.total_earned_coins,
         pin_number: null,
         is_active: student.is_active,
         is_deleted: false,
-        failed_login_attempts: 0,
-        locked_until: null,
+        failed_login_attempts: student.failed_login_attempts ?? 0,
+        locked_until: student.locked_until ?? null,
         created_at: "",
       };
     },
     []
   );
 
-  // Handlers mở / đóng Modal Thưởng xu
-  const handleQuickAward = useCallback(
-    (student?: TeacherRosterStudent) => {
-      setAwardStudent(student ?? null);
-      setIsAwardModalOpen(true);
-    },
-    []
-  );
+  const handleQuickAward = useCallback((student?: TeacherRosterStudent) => {
+    setAwardStudentId(student?.id ?? null);
+    setIsAwardModalOpen(true);
+  }, []);
 
   const handleCloseAwardModal = useCallback(() => {
     setIsAwardModalOpen(false);
-    setAwardStudent(null);
+    setAwardStudentId(null);
   }, []);
 
-  // Handlers mở / đóng Modal Đặt lại PIN
   const handleResetPin = useCallback((student: TeacherRosterStudent) => {
-    setResetPinStudent(student);
+    setResetPinStudentId(student.id);
     setIsResetPinModalOpen(true);
   }, []);
 
   const handleCloseResetPinModal = useCallback(() => {
     setIsResetPinModalOpen(false);
-    setResetPinStudent(null);
+    setResetPinStudentId(null);
   }, []);
 
-  // Handlers mở / đóng Modal Lịch sử sao kê xu
   const handleViewHistory = useCallback((student: TeacherRosterStudent) => {
-    setHistoryStudent(student);
+    setHistoryStudentId(student.id);
     setIsHistoryModalOpen(true);
   }, []);
 
   const handleCloseHistoryModal = useCallback(() => {
     setIsHistoryModalOpen(false);
-    setHistoryStudent(null);
+    setHistoryStudentId(null);
   }, []);
 
-  // Handlers mở / đóng Modal Bài tập đã giao
   const handleViewMissions = useCallback((student: TeacherRosterStudent) => {
-    setMissionsStudent(student);
+    setMissionsStudentId(student.id);
     setIsMissionsModalOpen(true);
   }, []);
 
   const handleCloseMissionsModal = useCallback(() => {
     setIsMissionsModalOpen(false);
-    setMissionsStudent(null);
+    setMissionsStudentId(null);
   }, []);
 
-  // Handlers mở / đóng Modal Quà đã đổi
   const handleViewRedeemedRewards = useCallback(
     (student: TeacherRosterStudent) => {
-      setRewardsStudent(student);
+      setRewardsStudentId(student.id);
       setIsRewardsModalOpen(true);
     },
     []
@@ -121,51 +144,103 @@ export function useStudentRosterModals() {
 
   const handleCloseRewardsModal = useCallback(() => {
     setIsRewardsModalOpen(false);
-    setRewardsStudent(null);
+    setRewardsStudentId(null);
   }, []);
 
-  // Handlers mở / đóng Modal Túi đồ Thú cưng
   const handleViewStudentPets = useCallback((student: TeacherRosterStudent) => {
-    setPetsStudent(student);
+    setPetsStudentId(student.id);
     setIsPetsModalOpen(true);
   }, []);
 
   const handleClosePetsModal = useCallback(() => {
     setIsPetsModalOpen(false);
-    setPetsStudent(null);
+    setPetsStudentId(null);
   }, []);
 
-  return {
-    rewardsStudent,
-    isRewardsModalOpen,
-    handleViewRedeemedRewards,
-    handleCloseRewardsModal,
+  const handleOpenExportModal = useCallback(
+    (source: RosterExportSource = "table") => {
+      setExportSource(source);
+      setExportModalKey((k) => k + 1);
+      setIsExportModalOpen(true);
+    },
+    []
+  );
 
-    petsStudent,
-    isPetsModalOpen,
-    handleViewStudentPets,
-    handleClosePetsModal,
+  const handleCloseExportModal = useCallback(() => {
+    setIsExportModalOpen(false);
+  }, []);
 
-    historyStudent,
-    isHistoryModalOpen,
-    handleViewHistory,
-    handleCloseHistoryModal,
+  return useMemo(
+    () => ({
+      rewardsStudent,
+      isRewardsModalOpen,
+      handleViewRedeemedRewards,
+      handleCloseRewardsModal,
 
-    missionsStudent,
-    isMissionsModalOpen,
-    handleViewMissions,
-    handleCloseMissionsModal,
+      petsStudent,
+      isPetsModalOpen,
+      handleViewStudentPets,
+      handleClosePetsModal,
 
-    awardStudent,
-    isAwardModalOpen,
-    handleQuickAward,
-    handleCloseAwardModal,
+      historyStudent,
+      isHistoryModalOpen,
+      handleViewHistory,
+      handleCloseHistoryModal,
 
-    resetPinStudent,
-    isResetPinModalOpen,
-    handleResetPin,
-    handleCloseResetPinModal,
+      missionsStudent,
+      isMissionsModalOpen,
+      handleViewMissions,
+      handleCloseMissionsModal,
 
-    toStudentItem,
-  };
+      awardStudent,
+      isAwardModalOpen,
+      handleQuickAward,
+      handleCloseAwardModal,
+
+      resetPinStudent,
+      isResetPinModalOpen,
+      handleResetPin,
+      handleCloseResetPinModal,
+
+      isExportModalOpen,
+      exportSource,
+      exportModalKey,
+      handleOpenExportModal,
+      handleCloseExportModal,
+
+      toStudentItem,
+    }),
+    [
+      rewardsStudent,
+      isRewardsModalOpen,
+      handleViewRedeemedRewards,
+      handleCloseRewardsModal,
+      petsStudent,
+      isPetsModalOpen,
+      handleViewStudentPets,
+      handleClosePetsModal,
+      historyStudent,
+      isHistoryModalOpen,
+      handleViewHistory,
+      handleCloseHistoryModal,
+      missionsStudent,
+      isMissionsModalOpen,
+      handleViewMissions,
+      handleCloseMissionsModal,
+      awardStudent,
+      isAwardModalOpen,
+      handleQuickAward,
+      handleCloseAwardModal,
+      resetPinStudent,
+      isResetPinModalOpen,
+      handleResetPin,
+      handleCloseResetPinModal,
+      isExportModalOpen,
+      exportSource,
+      exportModalKey,
+      handleOpenExportModal,
+      handleCloseExportModal,
+      toStudentItem,
+    ]
+  );
 }

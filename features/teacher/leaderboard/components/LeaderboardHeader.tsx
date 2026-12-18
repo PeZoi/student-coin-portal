@@ -1,16 +1,24 @@
 "use client";
 
-import { Calendar, CheckCircle2, HelpCircle, Lock } from "lucide-react";
+import { memo } from "react";
+import {
+  Calendar,
+  CheckCircle2,
+  HelpCircle,
+  Lock,
+  RefreshCw,
+} from "lucide-react";
 import { TeacherSelect } from "@/components/ui/TeacherSelect";
 import { Tooltip } from "@/components/ui/tooltip";
-import { formatDate } from "@/lib/date";
+import { formatDateTime } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import { useLeaderboardContext } from "../contexts/LeaderboardContext";
 
 /**
  * Header trang Bảng xếp hạng thi đua
- * - Đồng bộ 100% typography, spacing và control với các trang quản trị chuẩn
+ * - Tích hợp nút Làm mới, Cách tính hạng & Chốt sổ
  */
-export function LeaderboardHeader() {
+export const LeaderboardHeader = memo(function LeaderboardHeader() {
   const {
     selectedMonthKey,
     setSelectedMonthKey,
@@ -19,16 +27,16 @@ export function LeaderboardHeader() {
     canCloseLeaderboard,
     setIsCloseModalOpen,
     isBoardLoading,
+    isRefreshing,
+    handleRefresh,
     computed,
     isClosed,
     closedAt,
   } = useLeaderboardContext();
 
+  const hasStudents = computed.topCoinsBoard.length > 0;
   const showCloseButton =
-    canCloseLeaderboard &&
-    !isClosed &&
-    !isBoardLoading &&
-    computed.topCoinsBoard.length > 0;
+    canCloseLeaderboard && !isClosed && !isBoardLoading && hasStudents;
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -41,7 +49,7 @@ export function LeaderboardHeader() {
             <Tooltip
               content={
                 closedAt
-                  ? `Đã chốt sổ cố định lúc ${formatDate(closedAt, "HH:mm dd/MM/yyyy")}`
+                  ? `Đã chốt sổ cố định lúc ${formatDateTime(closedAt)}`
                   : "Bảng xếp hạng tháng này đã được chốt sổ cố định"
               }
               side="top"
@@ -54,12 +62,13 @@ export function LeaderboardHeader() {
           )}
         </div>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Vinh danh học sinh tích lũy xu xuất sắc và ghi nhận công bằng mức độ tiến bộ theo từng nhóm phong độ.
+          Vinh danh học sinh tích lũy xu xuất sắc và ghi nhận công bằng mức độ
+          tiến bộ theo từng nhóm phong độ.
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-        <div className="w-full sm:w-64">
+      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="w-full sm:w-56">
           <TeacherSelect
             icon={
               <Calendar
@@ -74,15 +83,27 @@ export function LeaderboardHeader() {
           />
         </div>
 
+        <Tooltip content="Làm mới bảng xếp hạng" side="top">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            aria-label="Làm mới bảng xếp hạng"
+            className="h-10 w-10 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            <RefreshCw
+              className={cn("w-4 h-4", isRefreshing && "animate-spin")}
+              aria-hidden="true"
+            />
+          </button>
+        </Tooltip>
+
         <button
           type="button"
           onClick={() => setIsFormulaModalOpen(true)}
-          className="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer shrink-0"
+          className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer shrink-0"
         >
-          <HelpCircle
-            className="w-4 h-4 text-[#0A62D6]"
-            aria-hidden="true"
-          />
+          <HelpCircle className="w-4 h-4 text-[#0A62D6]" aria-hidden="true" />
           <span>Cách tính hạng</span>
         </button>
 
@@ -99,4 +120,4 @@ export function LeaderboardHeader() {
       </div>
     </div>
   );
-}
+});

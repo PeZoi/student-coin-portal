@@ -25,6 +25,12 @@ export interface RawStudentMonthPerformance {
   prevMonthCoins: number;
   completedMissionsCount: number;
   totalMissionsCount: number;
+  /** Số bài tập hoàn thành ở tháng trước (phá thế hòa giữ đúng thứ hạng tháng trước) */
+  prevCompletedMissionsCount?: number;
+  /** Thời điểm gần nhất nhận xu học tập ở tháng trước (phá thế hòa thứ hạng tháng trước) */
+  prevLastAcademicCoinAt?: string | null;
+  /** Thứ hạng Top Xu đã chốt sổ của tháng trước (nếu có) */
+  prevSnapshotRank?: number | null;
   /** Thời điểm gần nhất nhận xu học tập trong tháng (phá thế hòa: ai đạt điểm trước xếp trên) */
   lastAcademicCoinAt?: string | null;
   /** Học sinh mới tạo tài khoản trong tháng đang xem (chưa có dữ liệu tháng trước) */
@@ -50,6 +56,8 @@ export interface TopCoinsRankEntry {
   deltaCoins: number | null;
   completedMissionsCount: number;
   totalMissionsCount: number;
+  /** Số xu thưởng thực nhận sau khi chốt sổ bảng Top Xu (nếu có) */
+  bonusCoins?: number;
   /** Thời điểm gần nhất nhận xu học tập trong tháng (phá thế hòa: ai đạt điểm trước xếp trên) */
   lastAcademicCoinAt?: string | null;
   /** Học sinh mới tạo tài khoản trong tháng đang xem (chưa có dữ liệu tháng trước) */
@@ -70,6 +78,8 @@ export interface ProgressRankEntry {
   completedMissionsCount: number;
   totalMissionsCount: number;
   isImproved: boolean;
+  /** Số xu thưởng thực nhận sau khi chốt sổ bảng Tiến bộ (nếu có) */
+  bonusCoins?: number;
   /** Học sinh mới vào trong tháng -> xếp cuối Nhóm Vươn Lên */
   isNewStudent?: boolean;
 }
@@ -92,11 +102,21 @@ export interface TeacherLeaderboardApiPayload {
   month: number;
   year: number;
   monthLabel: string;
-  previousMonthLabel: string | null;
   isClosed: boolean;
   closedAt: string | null;
   availableMonths: LeaderboardMonthOption[];
   computed: ComputedLeaderboardData;
+}
+
+/**
+ * Payload rút gọn trả về cho Client sau khi chốt sổ bảng xếp hạng
+ */
+export interface CloseLeaderboardClientResponse {
+  closedClassesCount: number;
+  skippedClassesCount: number;
+  totalRewardedStudents: number;
+  totalAwardedCoins: number;
+  closedAt: string;
 }
 
 /**

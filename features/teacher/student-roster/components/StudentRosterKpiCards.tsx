@@ -1,18 +1,20 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import { Users, CheckCircle2, ShieldAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { StudentRosterKpiSkeleton } from "./StudentRosterSkeleton";
 import { useStudentRosterContext } from "../contexts/StudentRosterContext";
 
 /**
- * Các thẻ thống kê KPI lớp học
- * - Thiết kế tối giản, sạch sẽ, đồng bộ 100% với hệ thống quản lý
- * - Tự động kết nối StudentRosterContext (Quy tắc 10 AGENTS.md)
+ * 4 Thẻ thống kê KPI lớp học
+ * - Cho phép click trực tiếp thẻ "Sĩ số lớp" và "Cần hỗ trợ PIN" để lọc nhanh danh sách
  */
-export function StudentRosterKpiCards() {
-  const { kpiData, isLoading } = useStudentRosterContext();
+export const StudentRosterKpiCards = memo(function StudentRosterKpiCards() {
+  const { kpiData, isLoading, statusFilter, setStatusFilter } =
+    useStudentRosterContext();
   const { totalStudents, totalCoins, completionRate, lockedPinCount } = kpiData;
 
   if (isLoading) {
@@ -21,8 +23,17 @@ export function StudentRosterKpiCards() {
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {/* 1. Sĩ số lớp */}
-      <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left transition-all hover:shadow-xs">
+      {/* 1. Sĩ số lớp (Click xem tất cả) */}
+      <button
+        type="button"
+        onClick={() => setStatusFilter("all")}
+        className={cn(
+          "bg-white p-5 rounded-2xl border shadow-2xs text-left transition-all hover:shadow-xs cursor-pointer",
+          statusFilter === "all"
+            ? "border-[#0A62D6]/50 ring-2 ring-[#0A62D6]/10"
+            : "border-[#E2E8F0] hover:border-slate-300"
+        )}
+      >
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
             Sĩ số lớp
@@ -37,13 +48,13 @@ export function StudentRosterKpiCards() {
           </span>
           <span className="text-sm font-semibold text-slate-500">học sinh</span>
         </div>
-      </div>
+      </button>
 
-      {/* 2. Tổng xu tích lũy */}
+      {/* 2. Tổng số dư xu lớp */}
       <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left transition-all hover:shadow-xs">
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
-            Tổng xu tích lũy
+            Tổng số dư xu lớp
           </span>
           <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] flex items-center justify-center shrink-0">
             <Image
@@ -83,8 +94,19 @@ export function StudentRosterKpiCards() {
         </div>
       </div>
 
-      {/* 4. Cần hỗ trợ mã PIN */}
-      <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left transition-all hover:shadow-xs">
+      {/* 4. Cần hỗ trợ mã PIN (Click lọc nhanh HS cần hỗ trợ PIN) */}
+      <button
+        type="button"
+        onClick={() =>
+          setStatusFilter(statusFilter === "locked" ? "all" : "locked")
+        }
+        className={cn(
+          "bg-white p-5 rounded-2xl border shadow-2xs text-left transition-all hover:shadow-xs cursor-pointer",
+          statusFilter === "locked"
+            ? "border-rose-400 ring-2 ring-rose-400/20"
+            : "border-[#E2E8F0] hover:border-rose-300"
+        )}
+      >
         <div className="flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-[#475569]">
             Cần hỗ trợ PIN
@@ -99,7 +121,7 @@ export function StudentRosterKpiCards() {
           </span>
           <span className="text-sm font-semibold text-slate-500">học sinh</span>
         </div>
-      </div>
+      </button>
     </div>
   );
-}
+});

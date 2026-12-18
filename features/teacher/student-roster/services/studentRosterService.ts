@@ -1,60 +1,54 @@
 import { http } from "@/lib/http/httpClient";
 import { ApiResponse } from "@/types/api";
 import { AppRoutes } from "@/constants/routes";
-import { StudentPetBagInitialData } from "@/features/student/pets/types";
+import {
+  LevelThresholdDto,
+  StudentBagFoodDto,
+  StudentOwnedPetDto,
+} from "@/features/student/pets/types";
 import {
   TeacherRosterStudent,
   MonthlyExchangeRequestItem,
   RosterAssignedMissionItem,
   RosterPetExpLogsPageResponse,
+  BatchAdjustCoinsPayload,
+  AdjustedStudentCoinItem,
 } from "../types";
 
-export interface StudentPetsBagResponse extends StudentPetBagInitialData {
-  student: {
-    id: string;
-    full_name: string;
-  };
+export interface StudentPetsBagResponse {
+  ownedPets: StudentOwnedPetDto[];
+  foods: StudentBagFoodDto[];
+  levelConfigs: LevelThresholdDto[];
 }
 
 export interface StudentAssignedMissionsResponse {
-  student: {
-    id: string;
-    full_name: string;
-    class_id?: string;
-    class_name?: string;
-  };
   summary: {
     total: number;
     completed: number;
     pending: number;
     unsubmitted: number;
+    exempt: number;
     total_earned_coins: number;
   };
   items: RosterAssignedMissionItem[];
   pagination: {
-    page: number;
-    limit: number;
     total: number;
     has_more: boolean;
   };
 }
 
 export interface StudentExchangeRequestsResponse {
-  student: {
-    id: string;
-    full_name: string;
-  };
   requests: MonthlyExchangeRequestItem[];
 }
 
 /**
- * Service gọi API danh sách học sinh theo lớp, tiến độ bài tập & đổi quà (Client)
+ * Service gọi API danh sách học sinh theo lớp, tiến độ bài tập, đổi quà & thú cưng (Client)
  */
 export const studentRosterService = {
-  /**
-   * Lấy danh sách học sinh theo lớp (dùng cho SWR revalidate)
-   */
-  async getRosterStudents(classId?: string, search?: string): Promise<TeacherRosterStudent[]> {
+  async getRosterStudents(
+    classId?: string,
+    search?: string
+  ): Promise<TeacherRosterStudent[]> {
     const params = new URLSearchParams();
     if (classId) params.append("classId", classId);
     if (search) params.append("search", search);
@@ -66,9 +60,25 @@ export const studentRosterService = {
     return res.data ?? [];
   },
 
-  /**
-   * Lấy danh sách bài tập đã giao phân trang của học sinh
-   */
+  async batchAdjustCoins(
+    payload: BatchAdjustCoinsPayload
+  ): Promise<{ items: AdjustedStudentCoinItem[]; message?: string }> {
+    const res = await http.post<ApiResponse<{ items: AdjustedStudentCoinItem[] }>>(
+      AppRoutes.API.TEACHER.STUDENT_BATCH_ADJUST_COINS,
+      payload
+    );
+    return {
+      items: res.data?.items ?? [],
+      message: res.message,
+    };
+  },
+
+  async unlockStudentPin(studentId: string): Promise<void> {
+    await http.post<ApiResponse<unknown>>(
+      AppRoutes.API.TEACHER.STUDENT_UNLOCK(studentId)
+    );
+  },
+
   async getStudentAssignedMissions(
     studentId: string,
     page: number = 1,
@@ -86,37 +96,27 @@ export const studentRosterService = {
     );
 
     if (!res.data) {
-      throw new Error(res.message || "Không thể tải danh sách bài tập của học sinh.");
+      throw new Error(
+        res.message || "Không thể tải danh sách bài tập của học sinh."
+      );
     }
     return res.data;
   },
 
-  /**
-   * Bật / tắt miễn làm một bài tập cho học sinh
-   */
   async toggleExemptMission(
     studentId: string,
     missionId: string,
     isExempt: boolean
-  ): Promise<{ student_id: string; mission_id: string; status: string }> {
-    const res = await http.patch<
-      ApiResponse<{ student_id: string; mission_id: string; status: string }>
-    >(
-      AppRoutes.API.TEACHER.STUDENT_ASSIGNED_MISSION_EXEMPT(studentId, missionId),
-      {
-        is_exempt: isExempt,
-      }
+  ): Promise<void> {
+    await http.patch<ApiResponse<unknown>>(
+      AppRoutes.API.TEACHER.STUDENT_ASSIGNED_MISSION_EXEMPT(
+        studentId,
+        missionId
+      ),
+      { is_exempt: isExempt }
     );
-
-    if (!res.data) {
-      throw new Error(res.message || "Không thể cập nhật trạng thái bài tập.");
-    }
-    return res.data;
   },
 
-  /**
-   * Lấy lịch sử yêu cầu đổi quà tháng của học sinh
-   */
   async getStudentExchangeRequests(
     studentId: string
   ): Promise<StudentExchangeRequestsResponse> {
@@ -125,28 +125,26 @@ export const studentRosterService = {
     );
 
     if (!res.data) {
-      throw new Error(res.message || "Không thể tải lịch sử đổi quà của học sinh.");
+      throw new Error(
+        res.message || "Không thể tải lịch sử đổi quà của học sinh."
+      );
     }
     return res.data;
   },
 
-  /**
-   * Lấy túi đồ thú cưng & thực phẩm của học sinh
-   */
   async getStudentPetsBag(studentId: string): Promise<StudentPetsBagResponse> {
     const res = await http.get<ApiResponse<StudentPetsBagResponse>>(
       AppRoutes.API.TEACHER.STUDENT_PETS(studentId)
     );
 
     if (!res.data) {
-      throw new Error(res.message || "Không thể tải túi đồ thú cưng của học sinh.");
+      throw new Error(
+        res.message || "Không thể tải túi đồ thú cưng của học sinh."
+      );
     }
     return res.data;
   },
 
-  /**
-   * Lấy nhật ký nhận EXP phân trang của một thú cưng thuộc học sinh
-   */
   async getStudentPetExpLogs(
     studentId: string,
     studentPetId: string,
@@ -163,7 +161,9 @@ export const studentRosterService = {
     );
 
     if (!res.data) {
-      throw new Error(res.message || "Không thể tải nhật ký nhận EXP của thú cưng.");
+      throw new Error(
+        res.message || "Không thể tải nhật ký nhận EXP của thú cưng."
+      );
     }
     return res.data;
   },

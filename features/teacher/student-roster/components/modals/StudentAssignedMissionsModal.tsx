@@ -44,7 +44,9 @@ import {
 } from "../../types";
 import {
   useRosterAssignedMissionsInfinite,
+  MissionFilterTab,
 } from "../../hooks/useRosterAssignedMissionsInfinite";
+import { WHEEL_ASSETS } from "@/constants/wheel";
 import { formatDate } from "@/lib/date";
 import { StudentMissionStatus } from "@/constants";
 import { useStudentRosterContext } from "../../contexts/StudentRosterContext";
@@ -81,6 +83,7 @@ function StudentAssignedMissionsDialogContent({
   onClose,
 }: DialogContentProps) {
   const [viewMode, setViewMode] = useState<MissionViewMode>("table");
+  const [activeTab, setActiveTab] = useState<MissionFilterTab>("all");
 
   // Sắp xếp cột trên bảng
   const [sortField, setSortField] = useState<MissionSortField | null>(null);
@@ -96,7 +99,7 @@ function StudentAssignedMissionsDialogContent({
     containerRef,
     sentinelRef,
     toggleExemptMission,
-  } = useRosterAssignedMissionsInfinite(student, "all", () => {});
+  } = useRosterAssignedMissionsInfinite(student, activeTab, setActiveTab);
 
   // Thao tác đổi thứ tự sắp xếp
   const handleSortToggle = useCallback((field: MissionSortField) => {
@@ -299,7 +302,7 @@ function StudentAssignedMissionsDialogContent({
               <span className="text-slate-500 font-medium">Xu đã nhận từ bài:</span>
               <span className="inline-flex items-center gap-1 font-heading font-black text-amber-950 text-sm mt-0.5">
                 <Image
-                  src="/wheel/coin.webp"
+                  src={WHEEL_ASSETS.COIN}
                   alt="Xu"
                   width={15}
                   height={15}
@@ -312,12 +315,56 @@ function StudentAssignedMissionsDialogContent({
             </div>
           </div>
 
-          {/* 2. Tiêu đề danh sách & Chuyển đổi chế độ xem (Bảng / Thẻ) */}
+          {/* 2. Bộ lọc Tab Trạng thái bài tập & Chuyển đổi chế độ xem (Bảng / Thẻ) */}
           <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
-                Danh sách bài tập ({stats.total} bài)
-              </span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(
+                [
+                  { id: "all" as const, label: "Tất cả", count: stats.total },
+                  {
+                    id: StudentMissionStatus.ASSIGNED,
+                    label: "Chưa nộp",
+                    count: stats.assigned,
+                  },
+                  {
+                    id: StudentMissionStatus.SUBMITTED,
+                    label: "Chờ chấm",
+                    count: stats.submitted,
+                  },
+                  {
+                    id: StudentMissionStatus.APPROVED,
+                    label: "Đã duyệt",
+                    count: stats.approved,
+                  },
+                  {
+                    id: StudentMissionStatus.EXEMPT,
+                    label: "Miễn làm",
+                    count: stats.exempt,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    activeTab === tab.id
+                      ? "bg-[#EAF2FF] text-[#0A62D6] border-[#0A62D6]/40 shadow-2xs"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                      activeTab === tab.id
+                        ? "bg-[#0A62D6] text-white"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              ))}
             </div>
 
             {/* Chuyển đổi chế độ xem: Bảng (Table) hoặc Thẻ (Card) */}

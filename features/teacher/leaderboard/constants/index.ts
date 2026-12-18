@@ -4,6 +4,9 @@ import {
   TeacherLeaderboardApiPayload,
 } from "../types";
 
+export const DEFAULT_LEADERBOARD_AVATAR = "/avatar-chibi/male-1.webp";
+export const LEADERBOARD_TABLE_PAGE_SIZE = 100;
+
 /**
  * Định dạng mã tháng chuẩn "YYYY-MM"
  */
@@ -26,31 +29,49 @@ export function parseMonthKey(
 }
 
 /**
- * Tạo danh sách 6 tháng gần nhất tính từ tháng hiện tại (theo giờ Việt Nam)
+ * Tạo danh sách các kỳ xếp hạng khả dụng:
+ * - Luôn có tháng hiện tại ở đầu danh sách (kể cả khi DB vừa reset sạch)
+ * - Gộp thêm các kỳ thực tế đã có snapshot chốt sổ trong DB (không giới hạn 12 tháng)
  */
-export function buildRecentMonthOptions(
+export function buildAvailableMonthOptions(
   currentMonth: number,
   currentYear: number,
-  count: number = 6
+  closedPeriods: Array<{ month: number; year: number }> = []
 ): LeaderboardMonthOption[] {
-  const options: LeaderboardMonthOption[] = [];
-  let m = currentMonth;
-  let y = currentYear;
+  const seen = new Set<string>();
+  const currentKey = formatMonthKey(currentMonth, currentYear);
+  seen.add(currentKey);
 
-  for (let i = 0; i < count; i++) {
-    const padded = String(m).padStart(2, "0");
+  const options: LeaderboardMonthOption[] = [
+    {
+      monthKey: currentKey,
+      month: currentMonth,
+      year: currentYear,
+      label: `Tháng ${String(currentMonth).padStart(2, "0")}/${currentYear} (Hiện tại)`,
+    },
+  ];
+
+  const sortedHistorical = [...closedPeriods]
+    .filter(
+      (p) =>
+        p.month >= 1 &&
+        p.month <= 12 &&
+        p.year >= 2020 &&
+        (p.year < currentYear ||
+          (p.year === currentYear && p.month < currentMonth))
+    )
+    .sort((a, b) => (b.year !== a.year ? b.year - a.year : b.month - a.month));
+
+  for (const period of sortedHistorical) {
+    const key = formatMonthKey(period.month, period.year);
+    if (seen.has(key)) continue;
+    seen.add(key);
     options.push({
-      monthKey: formatMonthKey(m, y),
-      month: m,
-      year: y,
-      label:
-        i === 0 ? `Tháng ${padded}/${y} (Hiện tại)` : `Tháng ${padded}/${y}`,
+      monthKey: key,
+      month: period.month,
+      year: period.year,
+      label: `Tháng ${String(period.month).padStart(2, "0")}/${period.year}`,
     });
-    m -= 1;
-    if (m === 0) {
-      m = 12;
-      y -= 1;
-    }
   }
 
   return options;
@@ -81,7 +102,6 @@ export function createEmptyLeaderboardPayload(
     month,
     year,
     monthLabel: `Tháng ${padded}/${year}`,
-    previousMonthLabel: null,
     isClosed: false,
     closedAt: null,
     availableMonths,

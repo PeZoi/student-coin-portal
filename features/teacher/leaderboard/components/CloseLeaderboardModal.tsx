@@ -32,7 +32,9 @@ export function CloseLeaderboardModal({
 
   const {
     activeClassId,
+    activeClassName,
     currentMonthLabel,
+    isCurrentMonth,
     computed,
     isClosingLeaderboard,
     handleCloseLeaderboard,
@@ -81,7 +83,7 @@ export function CloseLeaderboardModal({
               <p className="text-xs text-[#64748B] mt-0.5">
                 {isAllClasses
                   ? `Phạm vi: Toàn bộ các lớp đang hoạt động • ${currentMonthLabel}`
-                  : `Phạm vi: Lớp đang chọn • ${currentMonthLabel}`}
+                  : `Phạm vi: ${activeClassName} • ${currentMonthLabel}`}
               </p>
             </div>
           </div>
@@ -111,6 +113,11 @@ export function CloseLeaderboardModal({
               <p>
                 Hệ thống sẽ tự động cộng xu thưởng vào tài khoản Heo Đất và ghi lịch sử giao dịch cho học sinh đạt Top 1, 2, 3 của cả 3 bảng theo mức thưởng đã thiết lập.
               </p>
+              {isCurrentMonth && (
+                <p className="font-semibold text-rose-700 pt-0.5">
+                  Lưu ý: Kỳ tháng hiện tại vẫn chưa kết thúc. Nếu chốt sổ sớm, xu học tập các em kiếm thêm trong những ngày còn lại sẽ không làm thay đổi bảng xếp hạng kỳ này.
+                </p>
+              )}
             </div>
           </div>
 

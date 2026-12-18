@@ -1,30 +1,33 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useMemo } from "react";
 import { UserRole } from "@/constants/auth";
+import { normalizeText } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
-import { parseMonthKey } from "../constants";
-import { leaderboardService } from "../services/leaderboardService";
 import { TeacherLeaderboardApiPayload } from "../types";
 import { useLeaderboardFilters } from "./useLeaderboardFilters";
+import { useLeaderboardMutations } from "./useLeaderboardMutations";
 import { useLeaderboardQuery } from "./useLeaderboardQuery";
 
 interface UseTeacherLeaderboardProps {
   initialData?: TeacherLeaderboardApiPayload;
   initialClassId?: string;
+  initialUserRole?: string;
 }
 
 /**
- * Root Orchestrator Hook: Điều phối 2 Micro-Hooks (Filters + Query) cho trang Bảng xếp hạng
- * - Tự động cập nhật dữ liệu khi giáo viên đổi lớp trên Header Workspace hoặc đổi tháng
- * - Quản lý luồng Chốt sổ & Trao thưởng xu cho Admin / Super Teacher
+ * Root Orchestrator Hook: Điều phối 3 Micro-Hooks (Filters + Query + Mutations) cho trang Bảng xếp hạng
+ * - Tránh Hydration Flicker nhờ `initialUserRole` từ Server Component
+ * - Tìm kiếm tiếng Việt không dấu với `normalizeText` + `useDeferredValue`
+ * - Memoize toàn bộ Context Value để chống cascade re-render xuống các component con `React.memo`
  */
 export function useTeacherLeaderboard({
   initialData,
   initialClassId,
+  initialUserRole,
 }: UseTeacherLeaderboardProps = {}) {
-  const currentRole = useUserStore((state) => state.student?.role);
+  const storeRole = useUserStore((state) => state.student?.role);
+  const currentRole = storeRole ?? initialUserRole;
   const canCloseLeaderboard =
     currentRole === UserRole.ADMIN || currentRole === UserRole.SUPER_TEACHER;
 
@@ -37,36 +40,19 @@ export function useTeacherLeaderboard({
     selectedMonthKey: filters.selectedMonthKey,
   });
 
-  const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
-  const [isClosingLeaderboard, setIsClosingLeaderboard] = useState(false);
+  const { setIsCloseModalOpen } = filters;
+  const handleCloseModalSuccess = useCallback(() => {
+    setIsCloseModalOpen(false);
+  }, [setIsCloseModalOpen]);
 
-  const handleCloseLeaderboard = useCallback(async () => {
-    const parsedMonth = parseMonthKey(filters.selectedMonthKey);
-    const month = parsedMonth?.month ?? query.payload?.month;
-    const year = parsedMonth?.year ?? query.payload?.year;
-
-    if (!month || !year) {
-      toast.error("Không xác định được kỳ tháng cần chốt sổ.");
-      return;
-    }
-
-    setIsClosingLeaderboard(true);
-    try {
-      const { message } = await leaderboardService.closeLeaderboard({
-        classId: query.activeClassId || "all",
-        month,
-        year,
-      });
-      toast.success(message);
-      setIsCloseModalOpen(false);
-      await query.revalidateBoard();
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể chốt sổ bảng xếp hạng.");
-    } finally {
-      setIsClosingLeaderboard(false);
-    }
-  }, [filters.selectedMonthKey, query]);
+  const mutations = useLeaderboardMutations({
+    activeClassId: query.activeClassId,
+    selectedMonthKey: filters.selectedMonthKey,
+    payloadMonth: query.payload?.month,
+    payloadYear: query.payload?.year,
+    revalidateBoard: query.revalidateBoard,
+    onCloseModalSuccess: handleCloseModalSuccess,
+  });
 
   const monthOptions = useMemo(
     () =>
@@ -77,26 +63,35 @@ export function useTeacherLeaderboard({
     [query.availableMonths]
   );
 
-  const normalizedSearch = filters.searchQuery.trim().toLowerCase();
+  const normalizedSearch = useMemo(
+    () => normalizeText(filters.deferredSearchQuery),
+    [filters.deferredSearchQuery]
+  );
 
   const filteredTopCoinsBoard = useMemo(() => {
     if (!normalizedSearch) return query.computed.topCoinsBoard;
-    return query.computed.topCoinsBoard.filter((item) =>
-      item.fullName.toLowerCase().includes(normalizedSearch)
+    return query.computed.topCoinsBoard.filter(
+      (item) =>
+        normalizeText(item.fullName).includes(normalizedSearch) ||
+        normalizeText(item.className).includes(normalizedSearch)
     );
   }, [query.computed.topCoinsBoard, normalizedSearch]);
 
   const filteredProgressLeadersBoard = useMemo(() => {
     if (!normalizedSearch) return query.computed.progressLeadersBoard;
-    return query.computed.progressLeadersBoard.filter((item) =>
-      item.fullName.toLowerCase().includes(normalizedSearch)
+    return query.computed.progressLeadersBoard.filter(
+      (item) =>
+        normalizeText(item.fullName).includes(normalizedSearch) ||
+        normalizeText(item.className).includes(normalizedSearch)
     );
   }, [query.computed.progressLeadersBoard, normalizedSearch]);
 
   const filteredProgressRisersBoard = useMemo(() => {
     if (!normalizedSearch) return query.computed.progressRisersBoard;
-    return query.computed.progressRisersBoard.filter((item) =>
-      item.fullName.toLowerCase().includes(normalizedSearch)
+    return query.computed.progressRisersBoard.filter(
+      (item) =>
+        normalizeText(item.fullName).includes(normalizedSearch) ||
+        normalizeText(item.className).includes(normalizedSearch)
     );
   }, [query.computed.progressRisersBoard, normalizedSearch]);
 
@@ -105,20 +100,78 @@ export function useTeacherLeaderboard({
     !query.computed.hasPreviousMonthData &&
     filters.activeBoard !== "top_coins";
 
-  return {
-    ...filters,
-    ...query,
-    canCloseLeaderboard,
-    isCloseModalOpen,
-    setIsCloseModalOpen,
-    isClosingLeaderboard,
-    handleCloseLeaderboard,
-    monthOptions,
-    filteredTopCoinsBoard,
-    filteredProgressLeadersBoard,
-    filteredProgressRisersBoard,
-    isProgressBoardLocked,
-  };
+  return useMemo(
+    () => ({
+      selectedMonthKey: filters.selectedMonthKey,
+      setSelectedMonthKey: filters.setSelectedMonthKey,
+      activeBoard: filters.activeBoard,
+      setActiveBoard: filters.setActiveBoard,
+      searchQuery: filters.searchQuery,
+      setSearchQuery: filters.setSearchQuery,
+      deferredSearchQuery: filters.deferredSearchQuery,
+      isFormulaModalOpen: filters.isFormulaModalOpen,
+      setIsFormulaModalOpen: filters.setIsFormulaModalOpen,
+      isCloseModalOpen: filters.isCloseModalOpen,
+      setIsCloseModalOpen: filters.setIsCloseModalOpen,
+      activeClassId: query.activeClassId,
+      activeClassName: query.activeClassName,
+      payload: query.payload,
+      computed: query.computed,
+      availableMonths: query.availableMonths,
+      currentMonthLabel: query.currentMonthLabel,
+      isCurrentMonth: query.isCurrentMonth,
+      isClosed: query.isClosed,
+      closedAt: query.closedAt,
+      isBoardLoading: query.isBoardLoading,
+      isRefreshing: query.isRefreshing,
+      isError: query.isError,
+      handleRefresh: query.handleRefresh,
+      revalidateBoard: query.revalidateBoard,
+      canCloseLeaderboard,
+      isClosingLeaderboard: mutations.isClosingLeaderboard,
+      handleCloseLeaderboard: mutations.handleCloseLeaderboard,
+      monthOptions,
+      filteredTopCoinsBoard,
+      filteredProgressLeadersBoard,
+      filteredProgressRisersBoard,
+      isProgressBoardLocked,
+    }),
+    [
+      filters.selectedMonthKey,
+      filters.setSelectedMonthKey,
+      filters.activeBoard,
+      filters.setActiveBoard,
+      filters.searchQuery,
+      filters.setSearchQuery,
+      filters.deferredSearchQuery,
+      filters.isFormulaModalOpen,
+      filters.setIsFormulaModalOpen,
+      filters.isCloseModalOpen,
+      filters.setIsCloseModalOpen,
+      query.activeClassId,
+      query.activeClassName,
+      query.payload,
+      query.computed,
+      query.availableMonths,
+      query.currentMonthLabel,
+      query.isCurrentMonth,
+      query.isClosed,
+      query.closedAt,
+      query.isBoardLoading,
+      query.isRefreshing,
+      query.isError,
+      query.handleRefresh,
+      query.revalidateBoard,
+      canCloseLeaderboard,
+      mutations.isClosingLeaderboard,
+      mutations.handleCloseLeaderboard,
+      monthOptions,
+      filteredTopCoinsBoard,
+      filteredProgressLeadersBoard,
+      filteredProgressRisersBoard,
+      isProgressBoardLocked,
+    ]
+  );
 }
 
 export type UseTeacherLeaderboardReturn = ReturnType<

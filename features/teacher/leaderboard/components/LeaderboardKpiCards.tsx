@@ -1,12 +1,13 @@
 "use client";
 
+import { memo } from "react";
 import { Coins, Crown, TrendingUp, Users } from "lucide-react";
 import { useLeaderboardContext } from "../contexts/LeaderboardContext";
 
 /**
  * 4 Thẻ KPI tổng quan kỳ xếp hạng
  */
-export function LeaderboardKpiCards() {
+export const LeaderboardKpiCards = memo(function LeaderboardKpiCards() {
   const { computed } = useLeaderboardContext();
   const top1 = computed.topCoinsBoard[0];
 
@@ -99,4 +100,4 @@ export function LeaderboardKpiCards() {
       </div>
     </div>
   );
-}
+});

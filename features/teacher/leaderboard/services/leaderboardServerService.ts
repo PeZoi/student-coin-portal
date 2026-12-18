@@ -3,19 +3,17 @@ import { AuthTokenPayload } from "@/lib/auth/jwt";
 import { getCurrentVietnamMonthYear, getPreviousMonthYear } from "@/lib/date";
 import { logServerError } from "@/lib/utils";
 import { UserRole } from "@/constants/auth";
-import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
-import { computeLiveMonthlyLeaderboard } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import {
-  buildRecentMonthOptions,
+  computeLiveMonthlyLeaderboard,
+  getClosedMonthlyLeaderboard,
+} from "@/features/shared/leaderboard/services/leaderboardDataService";
+import { resolveAuthorizedClassIds } from "@/features/teacher/submission-management/services/submissionServerService";
+import {
+  buildAvailableMonthOptions,
   createEmptyLeaderboardPayload,
   formatMonthKey,
 } from "../constants";
-import {
-  ComputedLeaderboardData,
-  ProgressRankEntry,
-  TeacherLeaderboardApiPayload,
-  TopCoinsRankEntry,
-} from "../types";
+import { TeacherLeaderboardApiPayload } from "../types";
 
 export interface GetTeacherLeaderboardServerOptions {
   classId?: string | null;
@@ -23,175 +21,13 @@ export interface GetTeacherLeaderboardServerOptions {
   year?: number;
   /** Bỏ qua snapshot để tính lại real-time (chỉ dùng nội bộ khi bấm Chốt sổ) */
   forceLiveCompute?: boolean;
-}
-
-interface LeaderboardSnapshotRow {
-  student_id: string;
-  class_id: string;
-  monthly_earned_coins: number;
-  rank_coins: number | null;
-  delta_coins: number;
-  progress_group: "leaders" | "risers" | null;
-  rank_progress: number | null;
-  prev_month_coins: number;
-  prev_month_rank: number | null;
-  completed_missions_count: number;
-  total_missions_count: number;
-  closed_at: string | null;
-}
-
-/**
- * Dựng dữ liệu 3 bảng xếp hạng từ Snapshot đã chốt trong bảng `monthly_leaderboard`
- */
-async function buildPayloadFromSnapshot(
-  rows: LeaderboardSnapshotRow[],
-  requestedClassId: string,
-  targetMonth: number,
-  targetYear: number,
-  monthLabel: string,
-  previousMonthLabel: string,
-  availableMonths: TeacherLeaderboardApiPayload["availableMonths"]
-): Promise<TeacherLeaderboardApiPayload> {
-  const studentIds = Array.from(new Set(rows.map((r) => r.student_id)));
-  const classIds = Array.from(new Set(rows.map((r) => r.class_id)));
-
-  const [usersRes, classesRes] = await Promise.all([
-    studentIds.length > 0
-      ? supabase
-          .from("users")
-          .select("id, full_name, avatar_url")
-          .in("id", studentIds)
-      : Promise.resolve({
-          data: [] as { id: string; full_name: string; avatar_url: string | null }[],
-        }),
-    classIds.length > 0
-      ? supabase.from("classes").select("id, class_name").in("id", classIds)
-      : Promise.resolve({ data: [] as { id: string; class_name: string }[] }),
-  ]);
-
-  const userMap = new Map<
-    string,
-    { full_name: string; avatar_url: string | null }
-  >();
-  for (const u of (usersRes.data ?? []) as {
-    id: string;
-    full_name: string;
-    avatar_url: string | null;
-  }[]) {
-    userMap.set(u.id, { full_name: u.full_name, avatar_url: u.avatar_url });
-  }
-
-  const classMap = new Map<string, string>();
-  for (const c of (classesRes.data ?? []) as {
-    id: string;
-    class_name: string;
-  }[]) {
-    classMap.set(c.id, c.class_name);
-  }
-
-  const hasPreviousMonthData = rows.some((r) => r.progress_group !== null);
-
-  const sortedTopCoins = [...rows].sort((a, b) => {
-    const rankA = a.rank_coins ?? Number.MAX_SAFE_INTEGER;
-    const rankB = b.rank_coins ?? Number.MAX_SAFE_INTEGER;
-    if (rankA !== rankB) return rankA - rankB;
-    return b.monthly_earned_coins - a.monthly_earned_coins;
-  });
-
-  const topCoinsBoard: TopCoinsRankEntry[] = sortedTopCoins.map((r, idx) => {
-    const user = userMap.get(r.student_id);
-    return {
-      rank: r.rank_coins ?? idx + 1,
-      studentId: r.student_id,
-      fullName: user?.full_name || "Học sinh",
-      avatarUrl: user?.avatar_url || "/avatar-chibi/male-1.webp",
-      className: classMap.get(r.class_id) || "Lớp học",
-      currentMonthCoins: r.monthly_earned_coins,
-      prevMonthCoins: hasPreviousMonthData ? r.prev_month_coins : null,
-      deltaCoins: hasPreviousMonthData ? r.delta_coins : null,
-      completedMissionsCount: r.completed_missions_count,
-      totalMissionsCount: r.total_missions_count,
-    };
-  });
-
-  const toProgressEntry = (
-    r: LeaderboardSnapshotRow,
-    idx: number,
-    group: "leaders" | "risers"
-  ): ProgressRankEntry => {
-    const user = userMap.get(r.student_id);
-    return {
-      rank: r.rank_progress ?? idx + 1,
-      group,
-      studentId: r.student_id,
-      fullName: user?.full_name || "Học sinh",
-      avatarUrl: user?.avatar_url || "/avatar-chibi/male-1.webp",
-      className: classMap.get(r.class_id) || "Lớp học",
-      prevMonthRank: r.prev_month_rank ?? 0,
-      prevMonthCoins: r.prev_month_coins,
-      currentMonthCoins: r.monthly_earned_coins,
-      deltaCoins: r.delta_coins,
-      completedMissionsCount: r.completed_missions_count,
-      totalMissionsCount: r.total_missions_count,
-      isImproved: r.delta_coins > 0,
-    };
-  };
-
-  const progressLeadersBoard = rows
-    .filter((r) => r.progress_group === "leaders")
-    .sort((a, b) => (a.rank_progress ?? 999) - (b.rank_progress ?? 999))
-    .map((r, idx) => toProgressEntry(r, idx, "leaders"));
-
-  const progressRisersBoard = rows
-    .filter((r) => r.progress_group === "risers")
-    .sort((a, b) => (a.rank_progress ?? 999) - (b.rank_progress ?? 999))
-    .map((r, idx) => toProgressEntry(r, idx, "risers"));
-
-  const totalEarnedCoins = rows.reduce(
-    (sum, r) => sum + r.monthly_earned_coins,
-    0
-  );
-  const improvedStudentsCount = hasPreviousMonthData
-    ? rows.filter((r) => r.delta_coins > 0).length
-    : 0;
-
-  let latestClosedAt: string | null = null;
-  for (const r of rows) {
-    if (r.closed_at && (!latestClosedAt || r.closed_at > latestClosedAt)) {
-      latestClosedAt = r.closed_at;
-    }
-  }
-
-  const computed: ComputedLeaderboardData = {
-    hasPreviousMonthData,
-    totalStudents: rows.length,
-    totalEarnedCoins,
-    improvedStudentsCount,
-    leadersGroupCount: progressLeadersBoard.length,
-    risersGroupCount: progressRisersBoard.length,
-    topCoinsBoard,
-    progressLeadersBoard,
-    progressRisersBoard,
-  };
-
-  return {
-    classId: requestedClassId,
-    monthKey: formatMonthKey(targetMonth, targetYear),
-    month: targetMonth,
-    year: targetYear,
-    monthLabel,
-    previousMonthLabel: hasPreviousMonthData ? previousMonthLabel : null,
-    isClosed: true,
-    closedAt: latestClosedAt,
-    availableMonths,
-    computed,
-  };
+  throwOnError?: boolean;
 }
 
 /**
  * Server Service: Tính toán / đọc snapshot 3 Bảng xếp hạng trực tiếp trên Server
- * - Nếu tháng & lớp đã được chốt sổ trong `monthly_leaderboard`: đọc thẳng snapshot bất biến
- * - Nếu chưa chốt sổ: đọc real-time dùng chung qua `computeLiveMonthlyLeaderboard` (View `v_student_monthly_leaderboard`)
+ * - Tái sử dụng 100% logic đọc Snapshot (`getClosedMonthlyLeaderboard`) và Live RPC (`computeLiveMonthlyLeaderboard`)
+ *   dùng chung với Cổng Học Sinh
  */
 export async function getTeacherLeaderboardServer(
   session: AuthTokenPayload,
@@ -200,10 +36,9 @@ export async function getTeacherLeaderboardServer(
   const currentVN = getCurrentVietnamMonthYear();
   const targetMonth = options?.month ?? currentVN.month;
   const targetYear = options?.year ?? currentVN.year;
-  const availableMonths = buildRecentMonthOptions(
+  const defaultMonths = buildAvailableMonthOptions(
     currentVN.month,
-    currentVN.year,
-    6
+    currentVN.year
   );
   const requestedClassId =
     options?.classId && options.classId.trim() ? options.classId.trim() : "all";
@@ -228,74 +63,69 @@ export async function getTeacherLeaderboardServer(
         requestedClassId,
         targetMonth,
         targetYear,
-        availableMonths
+        defaultMonths
       );
     }
 
-    // 1. Xác định phạm vi lớp hợp lệ theo vai trò
-    const isHighPrivilege =
-      session.role === UserRole.ADMIN ||
-      session.role === UserRole.SUPER_TEACHER;
-
-    let allowedClassIds: string[] | null = null;
-    if (!isHighPrivilege) {
-      const assignedClasses = await getMyAssignedClassesServer(session);
-      allowedClassIds = assignedClasses.map((c) => c.id);
-      if (allowedClassIds.length === 0) {
-        return createEmptyLeaderboardPayload(
-          requestedClassId,
-          targetMonth,
-          targetYear,
-          availableMonths
-        );
-      }
-    }
-
-    if (
-      requestedClassId !== "all" &&
-      allowedClassIds !== null &&
-      !allowedClassIds.includes(requestedClassId)
-    ) {
+    // 1. Xác định phạm vi lớp hợp lệ theo vai trò (React.cache, chống IDOR)
+    const access = await resolveAuthorizedClassIds(session, requestedClassId);
+    if (!access.authorized) {
       return createEmptyLeaderboardPayload(
         requestedClassId,
         targetMonth,
         targetYear,
-        availableMonths
+        defaultMonths
       );
     }
 
-    // 2. Ưu tiên đọc Snapshot nếu lớp & tháng này đã được Chốt sổ trong `monthly_leaderboard`
-    if (!options?.forceLiveCompute && requestedClassId !== "all") {
-      const { data: snapshotRows, error: snapshotError } = await supabase
-        .from("monthly_leaderboard")
-        .select(
-          "student_id, class_id, monthly_earned_coins, rank_coins, delta_coins, progress_group, rank_progress, prev_month_coins, prev_month_rank, completed_missions_count, total_missions_count, closed_at"
-        )
-        .eq("month", targetMonth)
-        .eq("year", targetYear)
-        .eq("class_id", requestedClassId);
+    const periodClassFilter =
+      requestedClassId !== "all" ? [requestedClassId] : access.targetClassIds;
 
-      if (!snapshotError && snapshotRows && snapshotRows.length > 0) {
-        return buildPayloadFromSnapshot(
-          snapshotRows as LeaderboardSnapshotRow[],
-          requestedClassId,
-          targetMonth,
-          targetYear,
-          monthLabel,
-          previousMonthLabel,
-          availableMonths
-        );
-      }
+    // 2. Lấy danh sách các kỳ đã chốt song song với dữ liệu BXH
+    const [periodsRes, closedSnapshot] = await Promise.all([
+      supabase.rpc("get_available_leaderboard_periods", {
+        p_class_ids: periodClassFilter,
+      }),
+      !options?.forceLiveCompute && requestedClassId !== "all"
+        ? getClosedMonthlyLeaderboard({
+            classId: requestedClassId,
+            targetMonth,
+            targetYear,
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const closedPeriods = Array.isArray(periodsRes.data)
+      ? (periodsRes.data as Array<{ month: number; year: number }>)
+      : [];
+    const availableMonths = buildAvailableMonthOptions(
+      currentVN.month,
+      currentVN.year,
+      closedPeriods
+    );
+
+    if (closedSnapshot) {
+      return {
+        classId: requestedClassId,
+        monthKey: formatMonthKey(targetMonth, targetYear),
+        month: targetMonth,
+        year: targetYear,
+        monthLabel,
+        isClosed: true,
+        closedAt: closedSnapshot.closedAt,
+        availableMonths,
+        computed: closedSnapshot.computed,
+      };
     }
 
-    // 3. Nếu chưa chốt sổ: đọc tổng hợp real-time dùng chung qua shared leaderboardDataService
+    // 3. Nếu chưa chốt sổ: đọc tổng hợp real-time qua 1 RPC duy nhất (`get_live_monthly_leaderboard_raw`)
     const { isEmpty, dataset, computed } = await computeLiveMonthlyLeaderboard({
       targetMonth,
       targetYear,
       monthLabel,
       previousMonthLabel,
       classId: requestedClassId,
-      allowedClassIds,
+      allowedClassIds: access.targetClassIds,
     });
 
     if (isEmpty) {
@@ -313,7 +143,6 @@ export async function getTeacherLeaderboardServer(
       month: targetMonth,
       year: targetYear,
       monthLabel,
-      previousMonthLabel: dataset.previousMonthLabel,
       isClosed: false,
       closedAt: null,
       availableMonths,
@@ -324,12 +153,14 @@ export async function getTeacherLeaderboardServer(
       "[LeaderboardServer] Lỗi ngoại lệ getTeacherLeaderboardServer:",
       err
     );
+    if (options?.throwOnError) {
+      throw err;
+    }
     return createEmptyLeaderboardPayload(
       requestedClassId,
       targetMonth,
       targetYear,
-      availableMonths
+      defaultMonths
     );
   }
 }
-

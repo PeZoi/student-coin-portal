@@ -11,6 +11,8 @@ import { TeacherLeaderboardApiPayload } from "@/features/teacher/leaderboard/typ
 /**
  * GET /api/teacher/leaderboard?classId=...&month=...&year=...
  * Trả về dữ liệu 3 Bảng xếp hạng thi đua (Top Xu Tháng, Tiến Bộ Nhóm Dẫn Đầu, Tiến Bộ Nhóm Vươn Lên)
+ * - Kỳ đã chốt sổ (snapshot bất biến): cache private 5 phút (`max-age=300`)
+ * - Kỳ đang diễn ra (live): `private, no-store`
  */
 export async function GET(
   req: Request
@@ -44,16 +46,24 @@ export async function GET(
       classId: parsed.data.classId,
       month: parsed.data.month,
       year: parsed.data.year,
+      throwOnError: true,
     });
 
-    return apiSuccess<TeacherLeaderboardApiPayload>(
+    const response = apiSuccess<TeacherLeaderboardApiPayload>(
       payload,
       "Tải bảng xếp hạng thi đua thành công."
     );
+    response.headers.set(
+      "Cache-Control",
+      payload.isClosed ? "private, max-age=300" : "private, no-store"
+    );
+    return response;
   } catch (err: unknown) {
     unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi tại GET /api/teacher/leaderboard:", error.message);
-    return apiError("Đã xảy ra lỗi máy chủ khi tải bảng xếp hạng.", { cause: err });
+    return apiError("Đã xảy ra lỗi máy chủ khi tải bảng xếp hạng.", {
+      cause: err,
+    });
   }
 }

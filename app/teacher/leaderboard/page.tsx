@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { requireTeacher } from "@/lib/auth/guard";
 import { UserRole } from "@/constants/auth";
-import { getMyAssignedClassesServer } from "@/features/teacher/class-management/services/classServerService";
+import { resolveTeacherActiveClassIdFastServer } from "@/features/teacher/submission-management/services/submissionServerService";
 import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore";
 import { getTeacherLeaderboardServer } from "@/features/teacher/leaderboard/services/leaderboardServerService";
 import { TeacherLeaderboardView } from "@/features/teacher/leaderboard/components/TeacherLeaderboardView";
@@ -17,7 +17,9 @@ export const metadata: Metadata = {
 
 /**
  * Server Container nạp trực tiếp 3 bảng xếp hạng trên máy chủ theo lớp đang chọn ở Header Workspace
- * - Tối ưu 0ms độ trễ mạng client (Quy tắc 9 AGENTS.md)
+ * - Khớp 100% logic chọn lớp mặc định với `useTeacherWorkspaceStore` (tránh Admin bị gọi API trùng khi chưa có cookie)
+ * - Dùng `resolveTeacherActiveClassIdFastServer` siêu nhẹ (không chạm VIEW `class_statistics`)
+ * - Truyền `initialUserRole` từ SSR để không bị chớp nháy nút "Chốt sổ kỳ này" khi hydrate
  */
 async function LeaderboardDataContainer() {
   const session = await requireTeacher();
@@ -27,18 +29,12 @@ async function LeaderboardDataContainer() {
   const isHighPrivilege =
     session.role === UserRole.ADMIN || session.role === UserRole.SUPER_TEACHER;
 
-  const teacherClasses = await getMyAssignedClassesServer(session);
-
-  let activeClassId = "all";
+  let activeClassId: string;
   if (cookieClassId === "all" && isHighPrivilege) {
     activeClassId = "all";
-  } else if (
-    cookieClassId &&
-    teacherClasses.some((c) => c.id === cookieClassId)
-  ) {
-    activeClassId = cookieClassId;
-  } else if (!isHighPrivilege && teacherClasses.length > 0) {
-    activeClassId = teacherClasses[0].id;
+  } else {
+    const resolvedClassId = await resolveTeacherActiveClassIdFastServer(session);
+    activeClassId = resolvedClassId ?? "all";
   }
 
   const initialData = await getTeacherLeaderboardServer(session, {
@@ -49,6 +45,7 @@ async function LeaderboardDataContainer() {
     <TeacherLeaderboardView
       initialData={initialData}
       initialClassId={activeClassId}
+      initialUserRole={session.role}
     />
   );
 }

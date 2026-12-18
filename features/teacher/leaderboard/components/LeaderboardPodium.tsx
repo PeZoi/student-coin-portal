@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import Image from "next/image";
 import {
   ArrowDownRight,
@@ -8,6 +9,7 @@ import {
   Award,
   CheckCircle2,
   Crown,
+  Gift,
   Medal,
   TrendingUp,
 } from "lucide-react";
@@ -21,6 +23,7 @@ interface PodiumCardModel {
   studentId: string;
   fullName: string;
   avatarUrl: string;
+  className: string;
   primaryValue: string;
   primaryUnit?: string;
   subBadgeText: string;
@@ -28,6 +31,7 @@ interface PodiumCardModel {
   currentCoins: number;
   missionsText: string;
   isPositive: boolean;
+  bonusCoins?: number;
 }
 
 const RANK_VISUAL_STYLES: Record<
@@ -91,6 +95,7 @@ function toPodiumModels(
         studentId: item.studentId,
         fullName: item.fullName,
         avatarUrl: item.avatarUrl,
+        className: item.className,
         primaryValue: item.currentMonthCoins.toLocaleString("vi-VN"),
         primaryUnit: "xu",
         subBadgeText,
@@ -98,11 +103,11 @@ function toPodiumModels(
         currentCoins: item.currentMonthCoins,
         missionsText: `${item.completedMissionsCount} bài hoàn thành`,
         isPositive: item.deltaCoins === null || item.deltaCoins >= 0,
+        bonusCoins: item.bonusCoins,
       };
     });
   }
 
-  // Đồng bộ 100% thông tin hiển thị cho cả 2 bảng Tiến bộ (thuần theo số xu tăng thêm)
   return progressEntries.slice(0, 3).map((item, idx) => {
     const rank = (idx + 1) as 1 | 2 | 3;
     const deltaSign = item.deltaCoins > 0 ? "+" : "";
@@ -118,6 +123,7 @@ function toPodiumModels(
       studentId: item.studentId,
       fullName: item.fullName,
       avatarUrl: item.avatarUrl,
+      className: item.className,
       primaryValue: `${deltaSign}${item.deltaCoins.toLocaleString("vi-VN")}`,
       primaryUnit: "xu",
       subBadgeText,
@@ -125,24 +131,36 @@ function toPodiumModels(
       currentCoins: item.currentMonthCoins,
       missionsText: `${item.completedMissionsCount} bài hoàn thành`,
       isPositive: item.isImproved,
+      bonusCoins: item.bonusCoins,
     };
   });
 }
 
 /**
- * Bục vinh danh Top 3 chuyên nghiệp (chuẩn UI/UX Pro Max)
- * - Đồng bộ 100% cấu trúc dữ liệu giữa 2 bảng Tiến bộ (% tăng trưởng là chỉ số chính)
+ * Bục vinh danh Top 3 (memoized để không re-render khi gõ tìm kiếm trong bảng)
  */
-export function LeaderboardPodium() {
-  const { activeBoard, computed } = useLeaderboardContext();
+export const LeaderboardPodium = memo(function LeaderboardPodium() {
+  const { activeBoard, activeClassId, isClosed, computed } =
+    useLeaderboardContext();
 
   const isTopCoins = activeBoard === "top_coins";
-  const models = toPodiumModels(
-    activeBoard,
-    computed.topCoinsBoard,
-    activeBoard === "progress_leaders"
-      ? computed.progressLeadersBoard
-      : computed.progressRisersBoard
+  const showClassBadge = !activeClassId || activeClassId === "all";
+
+  const models = useMemo(
+    () =>
+      toPodiumModels(
+        activeBoard,
+        computed.topCoinsBoard,
+        activeBoard === "progress_leaders"
+          ? computed.progressLeadersBoard
+          : computed.progressRisersBoard
+      ),
+    [
+      activeBoard,
+      computed.topCoinsBoard,
+      computed.progressLeadersBoard,
+      computed.progressRisersBoard,
+    ]
   );
 
   if (models.length === 0) return null;
@@ -205,6 +223,13 @@ export function LeaderboardPodium() {
                 {item.fullName}
               </h3>
 
+              {/* Tên lớp (khi Admin xem toàn trường) */}
+              {showClassBadge && item.className && (
+                <span className="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                  {item.className}
+                </span>
+              )}
+
               {/* Chỉ số bài tập nhỏ gọn */}
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] mt-1 tabular-nums">
                 <CheckCircle2
@@ -213,6 +238,16 @@ export function LeaderboardPodium() {
                 />
                 <span>{item.missionsText}</span>
               </span>
+
+              {/* Badge xu thưởng đã phát sau khi chốt sổ */}
+              {isClosed && item.bonusCoins && item.bonusCoins > 0 ? (
+                <span className="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF3] text-[#15803D] border border-[#ABEFC6] tabular-nums">
+                  <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>
+                    Đã thưởng +{item.bonusCoins.toLocaleString("vi-VN")} xu
+                  </span>
+                </span>
+              ) : null}
 
               {/* Khối chỉ số chính nổi bật */}
               <div
@@ -291,7 +326,10 @@ export function LeaderboardPodium() {
                     (item.isPositive ? (
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (
-                      <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      <ArrowDownRight
+                        className="w-3.5 h-3.5"
+                        aria-hidden="true"
+                      />
                     ))}
                   <span>{item.subBadgeText}</span>
                 </span>
@@ -318,4 +356,4 @@ export function LeaderboardPodium() {
       })}
     </div>
   );
-}
+});

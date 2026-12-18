@@ -1,8 +1,10 @@
 import { http } from "@/lib/http/httpClient";
 import { AppRoutes } from "@/constants/routes";
 import { ApiResponse } from "@/types/api";
-import { CloseLeaderboardSummary } from "@/features/shared/leaderboard/services/leaderboardCloseService";
-import { TeacherLeaderboardApiPayload } from "../types";
+import {
+  CloseLeaderboardClientResponse,
+  TeacherLeaderboardApiPayload,
+} from "../types";
 
 export interface FetchLeaderboardParams {
   classId?: string | null;
@@ -47,8 +49,8 @@ export const leaderboardService = {
 
   async closeLeaderboard(
     params: CloseLeaderboardParams
-  ): Promise<{ summary: CloseLeaderboardSummary; message: string }> {
-    const res = await http.post<ApiResponse<CloseLeaderboardSummary>>(
+  ): Promise<{ summary: CloseLeaderboardClientResponse; message: string }> {
+    const res = await http.post<ApiResponse<CloseLeaderboardClientResponse>>(
       AppRoutes.API.TEACHER.LEADERBOARD_CLOSE,
       params
     );

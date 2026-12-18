@@ -1,5 +1,4 @@
 import { supabase } from "@/lib/supabase/db";
-import { CoinReferenceType, CoinTxType } from "@/constants/coins";
 import { notifyTeachersLeaderboardClosed } from "@/lib/notifications/teacherNotificationDispatcher";
 import { asRecord } from "@/lib/utils";
 import {
@@ -19,7 +18,7 @@ const LOCK_TIMEOUT_MS = 90000; // 90 giây timeout cho khoá phân tán chống 
 const BATCH_CONCURRENCY = 5; // Số lớp xử lý song song mỗi lô để tối ưu thời gian và tránh nghẽn DB
 
 /**
- * Thử giành quyền giữ khoá phân tán trước khi bắt đầu chốt sổ
+ * Thử giành quyền giữ khoá phân tán trước khi bắt đầu chốt sổ theo lô
  */
 async function acquireCloseLock(actor: string | null): Promise<boolean> {
   const now = Date.now();
@@ -33,7 +32,7 @@ async function acquireCloseLock(actor: string | null): Promise<boolean> {
     const rec = asRecord(data?.value);
     const lockedAt = Number(rec.locked_at) || 0;
     if (lockedAt > 0 && now - lockedAt < LOCK_TIMEOUT_MS) {
-      return false; // Đang có một tiến trình khác đang thực thi chốt sổ
+      return false;
     }
 
     const { error } = await supabase.from("system_settings").upsert(
@@ -51,7 +50,7 @@ async function acquireCloseLock(actor: string | null): Promise<boolean> {
     return !error;
   } catch (err: unknown) {
     console.error("[LeaderboardLock] Lỗi acquireCloseLock:", err);
-    return true; // Fallback nếu bảng system_settings tạm thời lỗi mạng
+    return true;
   }
 }
 
@@ -106,12 +105,12 @@ export interface ScheduledCloseResult {
   summary: CloseLeaderboardSummary | null;
 }
 
-interface UpsertedLeaderboardRow {
-  id: string;
-  student_id: string;
-  bonus_rank_coins: number;
-  bonus_progress_coins: number;
-  is_rewarded: boolean | null;
+interface CloseClassRpcResponse {
+  ok?: boolean;
+  status?: "closed" | "skipped" | "empty";
+  rewarded_students?: number;
+  awarded_coins?: number;
+  closed_at?: string;
 }
 
 function resolveTierCoins(
@@ -157,161 +156,10 @@ export function isCurrentMonthCutoffReached(
 }
 
 /**
- * Trao thưởng xu tự động cho các học sinh đạt giải trong một lớp vừa chốt sổ
- * - Chống cộng trùng bằng cờ `is_rewarded` trên bảng `monthly_leaderboard`
- * - Ghi 1 giao dịch gộp chung vào `coin_transactions` cho tổng số xu thưởng của học sinh trong kỳ
- */
-async function awardLeaderboardCoinsForRows(params: {
-  rows: UpsertedLeaderboardRow[];
-  month: number;
-  year: number;
-  actorUserId: string | null;
-  nowIso: string;
-}): Promise<{ rewardedStudents: number; awardedCoins: number }> {
-  const { rows, month, year, actorUserId, nowIso } = params;
-  const paddedMonth = String(month).padStart(2, "0");
-
-  const pendingRewardRows = rows.filter(
-    (row) =>
-      !row.is_rewarded &&
-      (row.bonus_rank_coins > 0 || row.bonus_progress_coins > 0)
-  );
-
-  if (pendingRewardRows.length === 0) {
-    return { rewardedStudents: 0, awardedCoins: 0 };
-  }
-
-  const studentIds = pendingRewardRows.map((row) => row.student_id);
-  const { data: usersData, error: usersErr } = await supabase
-    .from("users")
-    .select("id, current_coins, total_earned_coins")
-    .in("id", studentIds);
-
-  if (usersErr) {
-    throw new Error(`Không thể đọc số dư học sinh để trao thưởng: ${usersErr.message}`);
-  }
-
-  const userBalanceMap = new Map<
-    string,
-    { currentCoins: number; totalEarnedCoins: number }
-  >();
-  for (const u of (usersData ?? []) as {
-    id: string;
-    current_coins: number | null;
-    total_earned_coins: number | null;
-  }[]) {
-    const current = u.current_coins ?? 0;
-    userBalanceMap.set(u.id, {
-      currentCoins: current,
-      totalEarnedCoins: u.total_earned_coins ?? current,
-    });
-  }
-
-  let rewardedStudents = 0;
-  let awardedCoins = 0;
-
-  for (const row of pendingRewardRows) {
-    const balance = userBalanceMap.get(row.student_id);
-    if (!balance) continue;
-
-    const totalBonus = row.bonus_rank_coins + row.bonus_progress_coins;
-    if (totalBonus <= 0) continue;
-
-    const newCurrentCoins = balance.currentCoins + totalBonus;
-    const newTotalEarned = balance.totalEarnedCoins + totalBonus;
-
-    // 1. Atomic claim: Cập nhật is_rewarded = true TRƯỚC (chỉ khi is_rewarded đang là false)
-    // Dựa trên DB row-lock của PostgreSQL: chỉ 1 tiến trình duy nhất claim thành công dòng này
-    const { data: claimedRow, error: claimErr } = await supabase
-      .from("monthly_leaderboard")
-      .update({
-        is_rewarded: true,
-        updated_at: nowIso,
-      })
-      .eq("id", row.id)
-      .eq("is_rewarded", false)
-      .select("id")
-      .maybeSingle();
-
-    if (claimErr || !claimedRow) {
-      // Đã có tiến trình khác vừa claim trước đó -> bỏ qua ngay để chống cộng trùng
-      continue;
-    }
-
-    // 2. Cập nhật số dư trong bảng users
-    const { error: updateUserErr } = await supabase
-      .from("users")
-      .update({
-        current_coins: newCurrentCoins,
-        total_earned_coins: newTotalEarned,
-        updated_at: nowIso,
-        updated_by: actorUserId,
-      })
-      .eq("id", row.student_id);
-
-    if (updateUserErr) {
-      console.error(
-        `[LeaderboardClose] Lỗi cộng xu cho học sinh ${row.student_id}:`,
-        updateUserErr.message
-      );
-      // Rollback claim nếu ghi nhận users thất bại
-      await supabase
-        .from("monthly_leaderboard")
-        .update({ is_rewarded: false })
-        .eq("id", row.id);
-      continue;
-    }
-
-    // 3. Ghi 1 giao dịch chung vào sổ cái coin_transactions cho tổng xu thưởng kỳ này
-    const { error: txErr } = await supabase.from("coin_transactions").insert({
-      user_id: row.student_id,
-      amount: totalBonus,
-      balance_before: balance.currentCoins,
-      balance_after: newCurrentCoins,
-      tx_type: CoinTxType.TOP_RANK_BONUS,
-      reference_type: CoinReferenceType.MONTHLY_LEADERBOARD,
-      reference_id: row.id,
-      description: `Thưởng Bảng xếp hạng tháng ${paddedMonth}/${year}`,
-      created_by: actorUserId,
-    });
-
-    if (txErr) {
-      console.error(
-        `[LeaderboardClose] Lỗi ghi lịch sử coin_transactions cho ${row.student_id}:`,
-        txErr.message
-      );
-    }
-
-    const { error: notifErr } = await supabase.from("notifications").insert({
-      user_id: row.student_id,
-      title: `Vinh danh Bảng xếp hạng tháng ${paddedMonth}/${year}!`,
-      content: `Chúc mừng bạn đã lọt Top Bảng vàng và nhận thưởng +${totalBonus.toLocaleString("vi-VN")} xu vào Heo Đất!`,
-      type: "leaderboard_rewarded",
-      icon_type: "trophy",
-      reference_type: "monthly_leaderboard",
-      reference_id: row.id,
-      created_by: actorUserId,
-    });
-
-    if (notifErr) {
-      console.error(
-        `[LeaderboardClose] Lỗi tạo thông báo vinh danh cho ${row.student_id}:`,
-        notifErr.message
-      );
-    }
-
-    rewardedStudents += 1;
-    awardedCoins += totalBonus;
-  }
-
-  return { rewardedStudents, awardedCoins };
-}
-
-/**
- * Chốt sổ bảng xếp hạng tháng cho MỘT lớp cụ thể:
- * - Bỏ qua nếu lớp & kỳ này đã chốt trước đó (idempotent)
- * - Lưu snapshot vào `monthly_leaderboard` kèm mức xu thưởng theo cấu hình
- * - Tự động cộng xu vào tài khoản học sinh đạt giải Top 1/2/3 của cả 3 bảng
+ * Chốt sổ bảng xếp hạng tháng cho MỘT lớp cụ thể bằng Postgres RPC nguyên tử (`close_monthly_leaderboard_class`):
+ * - Khóa transaction bằng `pg_advisory_xact_lock` + kiểm tra idempotency bên trong DB
+ * - Khóa dòng `users` bằng `SELECT ... FOR UPDATE` chống Lost Update khi cộng xu thưởng
+ * - Không bao giờ ghi đè `is_rewarded` từ true về false (triệt tiêu Double-Bonus)
  */
 export async function closeSingleClassMonthlyLeaderboard(params: {
   classId: string;
@@ -333,7 +181,7 @@ export async function closeSingleClassMonthlyLeaderboard(params: {
     className = (cls?.class_name as string) || "Lớp học";
   }
 
-  // 1. Kiểm tra đã chốt sổ trước đó chưa (Idempotency guard)
+  // 1. Pre-check nhanh để bỏ qua bước tính BXH live nếu lớp đã chốt trước đó
   const { data: existingClosed } = await supabase
     .from("monthly_leaderboard")
     .select("id")
@@ -356,7 +204,7 @@ export async function closeSingleClassMonthlyLeaderboard(params: {
   // 2. Lấy cấu hình thưởng xu mới nhất
   const config = params.config ?? (await getLeaderboardConfigServer()).config;
 
-  // 3. Tính toán bảng xếp hạng real-time cho lớp này
+  // 3. Tính toán bảng xếp hạng real-time cho lớp này (1 RPC duy nhất)
   const prev = getPreviousMonthYear(month, year);
   const monthLabel = `Tháng ${String(month).padStart(2, "0")}/${year}`;
   const previousMonthLabel = `Tháng ${String(prev.month).padStart(2, "0")}/${prev.year}`;
@@ -387,18 +235,14 @@ export async function closeSingleClassMonthlyLeaderboard(params: {
     progressMap.set(item.studentId, item);
   }
 
-  const nowIso = new Date().toISOString();
-
-  const rowsToUpsert = computed.topCoinsBoard.map((topEntry) => {
+  const rowsPayload = computed.topCoinsBoard.map((topEntry) => {
     const prog = progressMap.get(topEntry.studentId);
 
-    // Chỉ thưởng Top Xu khi học sinh có ít nhất 1 xu học tập trong tháng
     const bonusRankCoins =
       topEntry.currentMonthCoins > 0
         ? resolveTierCoins(topEntry.rank, config.boards.top_coins)
         : 0;
 
-    // Chỉ thưởng Tiến Bộ khi có cải thiện thực sự và không phải học sinh mới
     let bonusProgressCoins = 0;
     if (prog && prog.isImproved && !prog.isNewStudent) {
       const groupTier =
@@ -408,12 +252,7 @@ export async function closeSingleClassMonthlyLeaderboard(params: {
       bonusProgressCoins = resolveTierCoins(prog.rank, groupTier);
     }
 
-    const hasAnyReward = bonusRankCoins > 0 || bonusProgressCoins > 0;
-
     return {
-      month,
-      year,
-      class_id: classId,
       student_id: topEntry.studentId,
       monthly_earned_coins: topEntry.currentMonthCoins,
       rank_coins: topEntry.rank,
@@ -426,50 +265,46 @@ export async function closeSingleClassMonthlyLeaderboard(params: {
       prev_month_rank: prog ? prog.prevMonthRank : null,
       completed_missions_count: topEntry.completedMissionsCount,
       total_missions_count: topEntry.totalMissionsCount,
-      is_rewarded: !hasAnyReward,
-      closed_at: nowIso,
-      updated_by: actorUserId,
-      updated_at: nowIso,
     };
   });
 
-  const { data: upsertedRows, error: upsertError } = await supabase
-    .from("monthly_leaderboard")
-    .upsert(rowsToUpsert, {
-      onConflict: "month,year,class_id,student_id",
-    })
-    .select(
-      "id, student_id, bonus_rank_coins, bonus_progress_coins, is_rewarded"
-    );
+  // 4. Thực thi chốt sổ + cộng xu + ghi sổ cái + tạo thông báo trong 1 transaction nguyên tử
+  const { data: rpcData, error: rpcError } = await supabase.rpc(
+    "close_monthly_leaderboard_class",
+    {
+      p_class_id: classId,
+      p_month: month,
+      p_year: year,
+      p_actor_id: actorUserId,
+      p_rows: rowsPayload,
+    }
+  );
 
-  if (upsertError) {
+  if (rpcError) {
     throw new Error(
-      `Không thể lưu snapshot bảng xếp hạng lớp ${className}: ${upsertError.message}`
+      `Không thể chốt sổ bảng xếp hạng lớp ${className}: ${rpcError.message}`
     );
   }
 
-  // 4. Trao thưởng xu tự động cho các học sinh đạt giải
-  const { rewardedStudents, awardedCoins } = await awardLeaderboardCoinsForRows({
-    rows: (upsertedRows ?? []) as UpsertedLeaderboardRow[],
-    month,
-    year,
-    actorUserId,
-    nowIso,
-  });
+  const parsed = (rpcData ?? {}) as CloseClassRpcResponse;
+  const status: "closed" | "skipped" | "empty" =
+    parsed.status === "skipped" || parsed.status === "empty"
+      ? parsed.status
+      : "closed";
 
   return {
     classId,
     className,
-    status: "closed",
-    rewardedStudents,
-    awardedCoins,
+    status,
+    rewardedStudents: Number(parsed.rewarded_students) || 0,
+    awardedCoins: Number(parsed.awarded_coins) || 0,
   };
 }
 
 /**
  * Chốt sổ bảng xếp hạng tháng cho TOÀN BỘ các lớp đang hoạt động hoặc 1 lớp cụ thể
- * - Bảo vệ bằng Distributed Lock chống chạy trùng khi nhiều Cron/Admin gọi đồng thời
- * - Xử lý song song theo từng lô (Batch Concurrency) để tối ưu tốc độ và tránh timeout Vercel
+ * - Bảo vệ bằng Distributed Lock + Postgres Advisory Lock chống chạy trùng
+ * - Xử lý song song theo từng lô (Batch Concurrency)
  */
 export async function closeMonthlyLeaderboardBatch(params: {
   classId?: string | null;
@@ -546,7 +381,6 @@ export async function closeMonthlyLeaderboardBatch(params: {
     }[];
     const details: CloseLeaderboardClassDetail[] = [];
 
-    // Xử lý song song theo từng lô BATCH_CONCURRENCY để giảm thời gian xử lý 5-10 lần
     for (let i = 0; i < classesList.length; i += BATCH_CONCURRENCY) {
       const chunk = classesList.slice(i, i + BATCH_CONCURRENCY);
       const chunkResults = await Promise.all(
@@ -564,9 +398,15 @@ export async function closeMonthlyLeaderboardBatch(params: {
       details.push(...chunkResults);
     }
 
-    const closedClassesCount = details.filter((d) => d.status === "closed").length;
-    const skippedClassesCount = details.filter((d) => d.status === "skipped").length;
-    const emptyClassesCount = details.filter((d) => d.status === "empty").length;
+    const closedClassesCount = details.filter(
+      (d) => d.status === "closed"
+    ).length;
+    const skippedClassesCount = details.filter(
+      (d) => d.status === "skipped"
+    ).length;
+    const emptyClassesCount = details.filter(
+      (d) => d.status === "empty"
+    ).length;
     const totalRewardedStudents = details.reduce(
       (sum, d) => sum + d.rewardedStudents,
       0
@@ -606,38 +446,26 @@ export async function closeMonthlyLeaderboardBatch(params: {
 
 /**
  * Kiểm tra xem kỳ (month, year) có còn lớp hoạt động nào chưa được chốt sổ hay không
+ * - Dùng Postgres RPC `get_unclosed_active_class_ids` -> không bao giờ bị cắt trần 1.000 dòng PostgREST
  */
 async function hasUnclosedActiveClasses(
   month: number,
   year: number
 ): Promise<boolean> {
-  const [classesRes, closedRes] = await Promise.all([
-    supabase
-      .from("classes")
-      .select("id")
-      .eq("is_active", true)
-      .eq("is_deleted", false),
-    supabase
-      .from("monthly_leaderboard")
-      .select("class_id")
-      .eq("month", month)
-      .eq("year", year)
-      .not("closed_at", "is", null),
-  ]);
+  const { data, error } = await supabase.rpc("get_unclosed_active_class_ids", {
+    p_month: month,
+    p_year: year,
+  });
 
-  const activeIds = new Set(
-    ((classesRes.data ?? []) as { id: string }[]).map((c) => c.id)
-  );
-  if (activeIds.size === 0) return false;
-
-  const closedIds = new Set(
-    ((closedRes.data ?? []) as { class_id: string }[]).map((r) => r.class_id)
-  );
-
-  for (const id of activeIds) {
-    if (!closedIds.has(id)) return true;
+  if (error) {
+    console.error(
+      "[LeaderboardClose] Lỗi RPC get_unclosed_active_class_ids:",
+      error.message
+    );
+    return false;
   }
-  return false;
+
+  return Array.isArray(data) && data.length > 0;
 }
 
 /**

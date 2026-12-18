@@ -20,6 +20,8 @@ import { useOptionalManageStudentsContext } from "../../contexts/ManageStudentsC
 import { useOptionalStudentRosterContext } from "@/features/teacher/student-roster/contexts/StudentRosterContext";
 import { useStudentCoinTransactionsInfinite } from "../../hooks/useStudentCoinTransactionsInfinite";
 import { getCoinSourceConfig } from "@/constants/coins";
+import { UserRole } from "@/constants/auth";
+import { WHEEL_ASSETS } from "@/constants/wheel";
 import { formatDate } from "@/lib/date";
 
 /** Bảng ánh xạ icon component từ Lucide */
@@ -267,7 +269,7 @@ function CompactTransactionRow({ tx }: { tx: StudentCoinTransactionItem }) {
               : tx.amount.toLocaleString("vi-VN")}
           </span>
           <Image
-            src="/wheel/coin.webp"
+            src={WHEEL_ASSETS.COIN}
             alt="Xu"
             width={14}
             height={14}
@@ -291,8 +293,8 @@ function CompactTransactionRow({ tx }: { tx: StudentCoinTransactionItem }) {
 
 function formatRoleShort(role?: string | null): string {
   if (!role) return "";
-  if (role === "admin") return "Admin";
-  if (role === "super_teacher") return "Tổ trưởng";
-  if (role === "teacher") return "GV";
+  if (role === UserRole.ADMIN) return "Admin";
+  if (role === UserRole.SUPER_TEACHER) return "Tổ trưởng";
+  if (role === UserRole.TEACHER) return "GV";
   return role;
 }

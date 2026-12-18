@@ -94,16 +94,16 @@ function AdjustStudentCoinsDialogContent({
 	// Tab chính: Thưởng/Trừ xu HOẶC Thưởng/Trừ lượt quay
 	const [activeTab, setActiveTab] = useState<TabType>("coins");
 
-	// State cho Tab Thưởng / Trừ xu
+	// State cho Tab Thưởng / Trừ xu (dùng string cho phép xóa trắng khi gõ mượt mà)
 	const [coinType, setCoinType] = useState<"add" | "deduct">("add");
-	const [amount, setAmount] = useState<number>(50);
+	const [amountInput, setAmountInput] = useState<string>("50");
 	const [coinReason, setCoinReason] = useState(
 		"Thưởng phát biểu",
 	);
 
 	// State cho Tab Thưởng / Trừ lượt quay
 	const [spinsType, setSpinsType] = useState<"add" | "deduct">("add");
-	const [spinsAmount, setSpinsAmount] = useState<number>(1);
+	const [spinsAmountInput, setSpinsAmountInput] = useState<string>("1");
 	const [spinsReason, setSpinsReason] = useState(
 		"Thưởng lượt quay may mắn vì thành tích tốt",
 	);
@@ -112,6 +112,8 @@ function AdjustStudentCoinsDialogContent({
 
 	const currentCoins = studentItem.current_coins;
 	const currentSpins = studentItem.free_spins ?? 0;
+	const amount = Number.parseInt(amountInput, 10) || 0;
+	const spinsAmount = Number.parseInt(spinsAmountInput, 10) || 0;
 
 	const calculatedBalance =
 		coinType === "add"
@@ -343,25 +345,45 @@ function AdjustStudentCoinsDialogContent({
 								</div>
 							</div>
 
-							{/* Nhập số lượng xu */}
-							<div>
-								<label className='block text-xs font-semibold text-[#0F172A] mb-1.5'>
+							{/* Nhập số lượng xu + chọn nhanh */}
+							<div className='space-y-2'>
+								<label className='block text-xs font-semibold text-[#0F172A]'>
 									Số lượng xu {coinType === "add" ? "thưởng" : "trừ"}{" "}
 									<span className='text-rose-500'>*</span>
 								</label>
 								<div className='relative'>
 									<Coins className='w-4 h-4 text-amber-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
 									<input
-										type='number'
-										min={0}
-										value={amount}
+										type='text'
+										inputMode='numeric'
+										value={amountInput}
 										onChange={(e) => {
-											setAmount(Math.max(1, Number(e.target.value)));
+											const digits = e.target.value.replace(/[^\d]/g, "");
+											setAmountInput(digits);
 											if (errorMessage) setErrorMessage("");
 										}}
 										placeholder='Nhập số xu...'
 										className='w-full h-10 pl-10 pr-4 rounded-xl bg-white border border-slate-300 text-sm font-bold text-[#0F172A] transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
 									/>
+								</div>
+								<div className='flex items-center gap-1.5 flex-wrap'>
+									{[10, 20, 50, 100].map((preset) => (
+										<button
+											key={preset}
+											type='button'
+											onClick={() => {
+												setAmountInput(String(preset));
+												if (errorMessage) setErrorMessage("");
+											}}
+											className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+												amount === preset
+													? "bg-amber-50 border-amber-400 text-amber-900"
+													: "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+											}`}
+										>
+											{coinType === "add" ? `+${preset}` : `-${preset}`} xu
+										</button>
+									))}
 								</div>
 							</div>
 
@@ -461,13 +483,12 @@ function AdjustStudentCoinsDialogContent({
 										className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600`}
 									/>
 									<input
-										type='number'
-										min={0}
-										value={spinsAmount}
+										type='text'
+										inputMode='numeric'
+										value={spinsAmountInput}
 										onChange={(e) => {
-											setSpinsAmount(
-												Math.max(1, Number(e.target.value)),
-											);
+											const digits = e.target.value.replace(/[^\d]/g, "");
+											setSpinsAmountInput(digits);
 											if (errorMessage) setErrorMessage("");
 										}}
 										placeholder='Nhập số lượt quay...'

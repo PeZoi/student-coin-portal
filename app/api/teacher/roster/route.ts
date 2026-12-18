@@ -25,15 +25,20 @@ export async function GET(req: Request) {
     const students = await getTeacherStudentRosterServer(session, {
       classId,
       search,
+      throwOnError: true,
     });
 
-    return apiSuccess(students);
+    const response = apiSuccess(students);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/roster:", error.message);
     return apiError(
       "Đã xảy ra lỗi máy chủ khi tải danh sách học sinh.",
-      HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: err }
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      undefined,
+      { cause: err }
     );
   }
 }

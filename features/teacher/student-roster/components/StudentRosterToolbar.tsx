@@ -1,59 +1,62 @@
 "use client";
 
-import { useMemo } from "react";
-import { Search, X, RotateCw, Filter, FileSpreadsheet } from "lucide-react";
+import { memo, useMemo } from "react";
+import {
+  Search,
+  X,
+  RotateCw,
+  Filter,
+  FileSpreadsheet,
+  Loader2,
+} from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { StudentRosterStatusFilter } from "../types";
-import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
+import {
+  TeacherSelect,
+  TeacherSelectOption,
+} from "@/components/ui/TeacherSelect";
 import { useStudentRosterContext } from "../contexts/StudentRosterContext";
 
-/**
- * Toolbar tìm kiếm, lọc trạng thái và xuất Excel danh sách học sinh
- * - Đồng bộ 100% bố cục với các trang quản lý (ClassesToolbar, TeachersToolbar, StudentsToolbar)
- * - Tự động kết nối StudentRosterContext (Quy tắc 10 AGENTS.md)
- */
-export function StudentRosterToolbar() {
+export const StudentRosterToolbar = memo(function StudentRosterToolbar() {
   const {
     searchQuery,
     setSearchQuery,
     statusFilter,
     setStatusFilter,
-    students,
+    kpiData,
     handleResetFilters,
     hasActiveFilters,
     handleRefresh,
     isRefreshing,
-    handleExportExcel,
+    handleOpenExportModal,
+    isExportingExcel,
+    isLoading,
   } = useStudentRosterContext();
 
-  const totalStudents = students.length;
-  const activeCount = useMemo(
-    () => students.filter((s) => s.pin_status === "ok").length,
-    [students]
-  );
-  const lockedCount = useMemo(
-    () =>
-      students.filter(
-        (s) => s.pin_status === "locked" || s.pin_status === "failed_attempts"
-      ).length,
-    [students]
-  );
-
-  // Tùy chọn lọc trạng thái (kèm badge số lượng học sinh)
   const statusOptions: TeacherSelectOption[] = useMemo(
     () => [
-      { label: "Tất cả trạng thái", value: "all", badge: `${totalStudents}` },
-      { label: "Đang học", value: "active", badge: `${activeCount}` },
-      { label: "Khóa PIN", value: "locked", badge: `${lockedCount}` },
+      {
+        label: "Tất cả trạng thái",
+        value: "all",
+        badge: `${kpiData.totalStudents}`,
+      },
+      {
+        label: "Đang học",
+        value: "active",
+        badge: `${kpiData.activePinCount}`,
+      },
+      {
+        label: "Khóa PIN",
+        value: "locked",
+        badge: `${kpiData.lockedPinCount}`,
+      },
     ],
-    [totalStudents, activeCount, lockedCount]
+    [kpiData.totalStudents, kpiData.activePinCount, kpiData.lockedPinCount]
   );
 
   return (
     <div className="p-3 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-      {/* 1. Bên trái: Dropdown Lọc trạng thái + Nút Đặt lại */}
       <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-        {/* Dropdown Lọc Trạng thái (độ rộng chuẩn 224px, không bị cụt text) */}
         <div className="w-full sm:w-56 shrink-0">
           <TeacherSelect
             icon={<Filter className="w-3.5 h-3.5 text-slate-500" />}
@@ -64,7 +67,6 @@ export function StudentRosterToolbar() {
           />
         </div>
 
-        {/* Nút Đặt lại bộ lọc */}
         {hasActiveFilters && (
           <Tooltip content="Khôi phục bộ lọc mặc định" side="top">
             <button
@@ -79,9 +81,7 @@ export function StudentRosterToolbar() {
         )}
       </div>
 
-      {/* 2. Bên phải: Ô Tìm kiếm + Nút Xuất Excel + Nút Làm mới */}
       <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-        {/* Ô tìm kiếm chuẩn form quản trị */}
         <div className="relative flex-1 sm:w-64 md:w-72">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -104,22 +104,22 @@ export function StudentRosterToolbar() {
           )}
         </div>
 
-        {/* Nút Xuất Excel */}
-        <Tooltip
-          content="Xuất danh sách học sinh ra file Excel (.xlsx)"
-          side="top"
-        >
+        <Tooltip content="Tùy chọn & Xuất danh sách Excel (.xlsx)" side="top">
           <button
             type="button"
-            onClick={handleExportExcel}
-            className="h-10 px-3.5 rounded-xl bg-white hover:bg-emerald-50/80 border border-slate-300 hover:border-emerald-400 text-slate-700 hover:text-emerald-700 transition-all shadow-2xs flex items-center gap-2 cursor-pointer shrink-0 text-xs sm:text-sm font-semibold active:scale-98"
+            onClick={() => handleOpenExportModal("table")}
+            disabled={isLoading || isExportingExcel}
+            className="h-10 px-3.5 rounded-xl bg-white hover:bg-emerald-50/80 border border-slate-300 hover:border-emerald-400 text-slate-700 hover:text-emerald-700 transition-all shadow-2xs flex items-center gap-2 cursor-pointer shrink-0 text-xs sm:text-sm font-semibold active:scale-98 disabled:opacity-60"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            {isExportingExcel ? (
+              <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+            ) : (
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            )}
             <span className="hidden sm:inline">Xuất Excel</span>
           </button>
         </Tooltip>
 
-        {/* Nút Làm mới danh sách */}
         <Tooltip
           content={isRefreshing ? "Đang đồng bộ..." : "Làm mới danh sách học sinh"}
           side="top"
@@ -140,4 +140,4 @@ export function StudentRosterToolbar() {
       </div>
     </div>
   );
-}
+});

@@ -17,7 +17,6 @@ import { StudentRosterTable } from "./StudentRosterTable";
 import { StudentRosterBatchBar } from "./StudentRosterBatchBar";
 import { StudentRosterTableSkeleton } from "./StudentRosterSkeleton";
 
-// Tách nhỏ Bundle Size qua dynamic imports (Tối ưu tốc độ tải trang ban đầu)
 const StudentExchangeGiftsModal = dynamic(
   () =>
     import("./modals/StudentExchangeGiftsModal").then(
@@ -30,8 +29,6 @@ const StudentPetsBagModal = dynamic(
     import("./modals/StudentPetsBagModal").then((m) => m.StudentPetsBagModal),
   { ssr: false }
 );
-
-// Tái sử dụng modal giao dịch xu Heo Đất từ features/student-management (Quy tắc 1 DRY)
 const StudentCoinTransactionsModal = dynamic(
   () =>
     import(
@@ -39,7 +36,6 @@ const StudentCoinTransactionsModal = dynamic(
     ).then((m) => m.StudentCoinTransactionsModal),
   { ssr: false }
 );
-
 const StudentAssignedMissionsModal = dynamic(
   () =>
     import("./modals/StudentAssignedMissionsModal").then(
@@ -47,7 +43,6 @@ const StudentAssignedMissionsModal = dynamic(
     ),
   { ssr: false }
 );
-
 const AdjustStudentCoinsModal = dynamic(
   () =>
     import(
@@ -55,12 +50,18 @@ const AdjustStudentCoinsModal = dynamic(
     ).then((m) => m.AdjustStudentCoinsModal),
   { ssr: false }
 );
-
 const ResetStudentPinModal = dynamic(
   () =>
     import(
       "@/features/teacher/student-management/components/modals/ResetStudentPinModal"
     ).then((m) => m.ResetStudentPinModal),
+  { ssr: false }
+);
+const StudentRosterExportModal = dynamic(
+  () =>
+    import("./modals/StudentRosterExportModal").then(
+      (m) => m.StudentRosterExportModal
+    ),
   { ssr: false }
 );
 
@@ -77,12 +78,6 @@ interface StudentRosterViewProps {
   authSecurity?: AuthSecurityConfig;
 }
 
-/**
- * Giao diện Hồ sơ & Danh sách học sinh theo lớp học (Góc giáo viên)
- * - Tuân thủ 100% 12 Quy tắc kiến trúc cốt lõi trong AGENTS.md
- * - Áp dụng Feature Context Pattern (Quy tắc 10) loại bỏ hoàn toàn Prop Drilling
- * - Áp dụng Kiến trúc Micro-Hooks (Quy tắc 12) tách bạch Filters, Modals, Mutations
- */
 export function StudentRosterView({
   initialStudents = [],
   initialClasses = [],
@@ -90,7 +85,6 @@ export function StudentRosterView({
   userRole,
   authSecurity,
 }: StudentRosterViewProps) {
-  // Lấy lớp đang chọn từ Header Workspace (tự động chuyển đổi khi giáo viên chọn lớp khác trên Header)
   const selectedWorkspaceClassId = useTeacherWorkspaceStore(
     (state) => state.selectedClassId
   );
@@ -120,17 +114,28 @@ function StudentRosterContent() {
     pageSize,
     setPageSize,
     totalPages,
+    isRewardsModalOpen,
+    rewardsStudent,
+    isPetsModalOpen,
+    petsStudent,
+    isHistoryModalOpen,
+    historyStudent,
+    isMissionsModalOpen,
+    missionsStudent,
+    isAwardModalOpen,
+    awardStudent,
+    isResetPinModalOpen,
+    resetPinStudent,
+    isExportModalOpen,
+    exportModalKey,
   } = useStudentRosterContext();
 
   return (
     <div className="space-y-5">
-      {/* 1. Header Trang */}
       <StudentRosterHeader />
 
-      {/* 2. Thẻ Thống kê KPI */}
       <StudentRosterKpiCards />
 
-      {/* 3. Toolbar và Table cùng nằm trong Card đồng bộ */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <StudentRosterToolbar />
 
@@ -147,14 +152,11 @@ function StudentRosterContent() {
             </p>
           </div>
         ) : isLoading ? (
-          /* Skeleton nạp dữ liệu khi đang chuyển lớp trên Header (đồng bộ 100% với trang Giao bài tập) */
           <StudentRosterTableSkeleton rows={6} />
         ) : (
           <>
-            {/* Bảng danh sách học sinh */}
             <StudentRosterTable />
 
-            {/* Phân trang Pagination */}
             <div className="border-t border-slate-200">
               <Pagination
                 currentPage={currentPage}
@@ -162,10 +164,7 @@ function StudentRosterContent() {
                 pageSize={pageSize}
                 totalItems={filteredStudents.length}
                 onPageChange={setCurrentPage}
-                onPageSizeChange={(newSize) => {
-                  setPageSize(newSize);
-                  setCurrentPage(1);
-                }}
+                onPageSizeChange={setPageSize}
                 itemLabel="học sinh"
               />
             </div>
@@ -173,27 +172,36 @@ function StudentRosterContent() {
         )}
       </div>
 
-      {/* 4. Thanh tác vụ hàng loạt khi tick chọn checkbox */}
       <StudentRosterBatchBar />
 
-      {/* 5. Toàn bộ các Hộp thoại (Modals) quản lý học sinh */}
-      {/* Modal 1: Chi tiết các phần quà Heo Đất đã đổi */}
-      <StudentExchangeGiftsModal />
+      {/* Render có điều kiện -> trình duyệt chỉ tải JS chunk của từng Modal khi thực sự bấm mở */}
+      {isRewardsModalOpen && rewardsStudent && (
+        <StudentExchangeGiftsModal key={`rewards-${rewardsStudent.id}`} />
+      )}
 
-      {/* Modal 1b: Túi đồ thú cưng, thực phẩm & nhật ký EXP */}
-      <StudentPetsBagModal />
+      {isPetsModalOpen && petsStudent && (
+        <StudentPetsBagModal key={`pets-${petsStudent.id}`} />
+      )}
 
-      {/* Modal 2: Lịch sử sao kê giao dịch ví xu Heo Đất (Tái sử dụng modal dùng chung) */}
-      <StudentCoinTransactionsModal />
+      {isHistoryModalOpen && historyStudent && (
+        <StudentCoinTransactionsModal key={`history-${historyStudent.id}`} />
+      )}
 
-      {/* Modal 3: Danh sách bài tập đã giao và duyệt bài ngoại lệ */}
-      <StudentAssignedMissionsModal />
+      {isMissionsModalOpen && missionsStudent && (
+        <StudentAssignedMissionsModal key={`missions-${missionsStudent.id}`} />
+      )}
 
-      {/* Modal 4: Thưởng nóng xu / Trừ xu */}
-      <AdjustStudentCoinsModal />
+      {isAwardModalOpen && (
+        <AdjustStudentCoinsModal key={`award-${awardStudent?.id ?? "batch"}`} />
+      )}
 
-      {/* Modal 5: Đặt lại mã PIN */}
-      <ResetStudentPinModal />
+      {isResetPinModalOpen && resetPinStudent && (
+        <ResetStudentPinModal key={`pin-${resetPinStudent.id}`} />
+      )}
+
+      {isExportModalOpen && (
+        <StudentRosterExportModal key={`export-${exportModalKey}`} />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { ArrowLeft, CalendarClock, Sparkles, Trophy } from "lucide-react";
 import { useLeaderboardContext } from "../contexts/LeaderboardContext";
 
@@ -7,7 +8,7 @@ import { useLeaderboardContext } from "../contexts/LeaderboardContext";
  * Màn hình thông báo khi hệ thống mới khởi động / tháng trước chưa có dữ liệu
  * để chia nhóm và đối chiếu mức độ tiến bộ
  */
-export function ProgressBoardLockedState() {
+export const ProgressBoardLockedState = memo(function ProgressBoardLockedState() {
   const { activeBoard, currentMonthLabel, setActiveBoard } =
     useLeaderboardContext();
 
@@ -64,4 +65,4 @@ export function ProgressBoardLockedState() {
       </button>
     </div>
   );
-}
+});

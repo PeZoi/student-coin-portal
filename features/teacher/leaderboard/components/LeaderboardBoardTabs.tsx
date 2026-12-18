@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Flame, Lock, TrendingUp, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLeaderboardContext } from "../contexts/LeaderboardContext";
@@ -49,7 +50,7 @@ const BOARD_TABS: readonly BoardTabDefinition[] = [
  * Thanh chọn 3 Bảng xếp hạng dạng thẻ tương tác nổi bật
  * - Hiển thị trực quan số học sinh từng nhóm hoặc trạng thái "Chưa mở" ở tháng khởi đầu
  */
-export function LeaderboardBoardTabs() {
+export const LeaderboardBoardTabs = memo(function LeaderboardBoardTabs() {
   const { activeBoard, setActiveBoard, computed } = useLeaderboardContext();
 
   const renderIcon = (id: LeaderboardBoardId) => {
@@ -139,4 +140,4 @@ export function LeaderboardBoardTabs() {
       })}
     </div>
   );
-}
+});

@@ -1,7 +1,9 @@
 import { z } from "zod";
 
+const classIdScopeSchema = z.string().trim().min(1, "Mã lớp học không hợp lệ.");
+
 export const leaderboardQuerySchema = z.object({
-  classId: z.string().trim().optional(),
+  classId: classIdScopeSchema.optional(),
   month: z.coerce.number().int().min(1).max(12).optional(),
   year: z.coerce.number().int().min(2020).max(2100).optional(),
 });
@@ -9,7 +11,7 @@ export const leaderboardQuerySchema = z.object({
 export type ValidatedLeaderboardQuery = z.infer<typeof leaderboardQuerySchema>;
 
 export const closeLeaderboardBodySchema = z.object({
-  classId: z.string().trim().min(1, "Vui lòng chọn lớp học hoặc chế độ toàn trường."),
+  classId: classIdScopeSchema,
   month: z.coerce.number().int().min(1).max(12),
   year: z.coerce.number().int().min(2020).max(2100),
 });

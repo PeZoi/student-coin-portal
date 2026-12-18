@@ -1,8 +1,11 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
+import { getCurrentVietnamMonthYear } from "@/lib/date";
 import { HttpStatus, UserRole } from "@/constants";
 import { closeLeaderboardBodySchema } from "@/features/teacher/leaderboard/schemas/leaderboardSchema";
+import { CloseLeaderboardClientResponse } from "@/features/teacher/leaderboard/types";
 import { closeMonthlyLeaderboardBatch } from "@/features/shared/leaderboard/services/leaderboardCloseService";
 
 const ALLOWED_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
@@ -12,6 +15,9 @@ const FORBIDDEN_MSG =
 /**
  * POST /api/teacher/leaderboard/close
  * Chốt sổ bảng xếp hạng tháng (1 lớp hoặc toàn trường) và tự động trao thưởng xu Top 1/2/3 cho cả 3 bảng
+ * - Chặn chốt sổ cho tháng tương lai
+ * - Chốt sổ & trao thưởng nguyên tử trong Postgres RPC (`close_monthly_leaderboard_class`)
+ * - Rút gọn payload trả về cho Client (không truyền mảng `details` thừa)
  */
 export async function POST(req: Request) {
   try {
@@ -20,31 +26,50 @@ export async function POST(req: Request) {
       return auth.response;
     }
 
-    const rawBody: unknown = await req.json();
-    const parsed = closeLeaderboardBodySchema.safeParse(rawBody);
+    const validation = await validateRequestBody(
+      req,
+      closeLeaderboardBodySchema
+    );
+    if (!validation.success) {
+      return validation.response;
+    }
 
-    if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0];
+    const { classId, month, year } = validation.data;
+
+    // Không cho phép chốt sổ trước cho tháng tương lai
+    const currentVN = getCurrentVietnamMonthYear();
+    if (
+      year > currentVN.year ||
+      (year === currentVN.year && month > currentVN.month)
+    ) {
       return apiError(
-        firstIssue?.message || "Thông tin chốt sổ bảng xếp hạng không hợp lệ.",
+        "Không thể chốt sổ bảng xếp hạng cho kỳ tháng trong tương lai.",
         HttpStatus.BAD_REQUEST
       );
     }
 
     const summary = await closeMonthlyLeaderboardBatch({
-      classId: parsed.data.classId,
-      month: parsed.data.month,
-      year: parsed.data.year,
+      classId,
+      month,
+      year,
       actorUserId: auth.session.userId,
     });
+
+    const clientPayload: CloseLeaderboardClientResponse = {
+      closedClassesCount: summary.closedClassesCount,
+      skippedClassesCount: summary.skippedClassesCount,
+      totalRewardedStudents: summary.totalRewardedStudents,
+      totalAwardedCoins: summary.totalAwardedCoins,
+      closedAt: summary.closedAt,
+    };
 
     if (
       summary.closedClassesCount === 0 &&
       summary.skippedClassesCount > 0 &&
       summary.emptyClassesCount === 0
     ) {
-      return apiSuccess(
-        summary,
+      return apiSuccess<CloseLeaderboardClientResponse>(
+        clientPayload,
         `Bảng xếp hạng ${summary.monthLabel} đã được chốt sổ trước đó.`
       );
     }
@@ -71,8 +96,8 @@ export async function POST(req: Request) {
       req,
     });
 
-    return apiSuccess(
-      summary,
+    return apiSuccess<CloseLeaderboardClientResponse>(
+      clientPayload,
       `Đã chốt sổ ${summary.closedClassesCount} lớp (${summary.monthLabel}) và trao thưởng ${summary.totalAwardedCoins.toLocaleString("vi-VN")} xu cho ${summary.totalRewardedStudents} học sinh.`
     );
   } catch (err: unknown) {
@@ -82,7 +107,8 @@ export async function POST(req: Request) {
       error.message
     );
     return apiError(
-      error.message || "Đã xảy ra lỗi máy chủ khi chốt sổ bảng xếp hạng.", { cause: err }
+      error.message || "Đã xảy ra lỗi máy chủ khi chốt sổ bảng xếp hạng.",
+      { cause: err }
     );
   }
 }

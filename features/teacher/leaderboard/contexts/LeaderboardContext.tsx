@@ -15,14 +15,20 @@ interface LeaderboardProviderProps {
   children: ReactNode;
   initialData?: TeacherLeaderboardApiPayload;
   initialClassId?: string;
+  initialUserRole?: string;
 }
 
 export function LeaderboardProvider({
   children,
   initialData,
   initialClassId,
+  initialUserRole,
 }: LeaderboardProviderProps) {
-  const value = useTeacherLeaderboard({ initialData, initialClassId });
+  const value = useTeacherLeaderboard({
+    initialData,
+    initialClassId,
+    initialUserRole,
+  });
   return (
     <LeaderboardContext.Provider value={value}>
       {children}

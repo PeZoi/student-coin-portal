@@ -3,7 +3,7 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
-import { UserRole } from "@/constants/auth";
+import { assertTeacherCanAccessStudentServer } from "@/features/teacher/student-roster/services/studentAccessServerService";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -11,14 +11,11 @@ interface RouteParams {
 
 /**
  * POST /api/teacher/students/[id]/unlock
- * Mở khóa tức thì tài khoản học sinh bị tạm khóa do nhập sai mã PIN quá 5 lần
+ * Mở khóa tức thì tài khoản học sinh bị tạm khóa mã PIN (có kiểm tra phân quyền lớp)
  */
 export async function POST(req: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    if (!id) {
-      return apiError("Mã học sinh không hợp lệ.", HttpStatus.BAD_REQUEST);
-    }
 
     const auth = await authorizeTeacherRequest(
       req,
@@ -29,23 +26,19 @@ export async function POST(req: Request, { params }: RouteParams) {
     }
     const { session } = auth;
 
-    // 1. Kiểm tra tài khoản học sinh tồn tại
-    const { data: studentRecord, error: findError } = await supabase
-      .from("users")
-      .select("id, full_name, failed_login_attempts, locked_until, is_deleted")
-      .eq("id", id)
-      .eq("role", UserRole.STUDENT)
-      .maybeSingle();
-
-    if (findError || !studentRecord) {
-      return apiError("Không tìm thấy hồ sơ học sinh yêu cầu.", HttpStatus.NOT_FOUND);
+    const access = await assertTeacherCanAccessStudentServer(session, id);
+    if (!access.ok) {
+      return access.response;
     }
+    const studentRecord = access.student;
 
     if (studentRecord.is_deleted) {
-      return apiError("Học sinh này đang ở trong thùng rác, không thể mở khóa.", HttpStatus.BAD_REQUEST);
+      return apiError(
+        "Học sinh này đang ở trong thùng rác, không thể mở khóa.",
+        HttpStatus.BAD_REQUEST
+      );
     }
 
-    // 2. Mở khóa tức thì: reset số lần sai về 0 và xóa locked_until
     const { error: unlockError } = await supabase
       .from("users")
       .update({
@@ -54,11 +47,14 @@ export async function POST(req: Request, { params }: RouteParams) {
         updated_at: new Date().toISOString(),
         updated_by: session.userId,
       })
-      .eq("id", id);
+      .eq("id", studentRecord.id);
 
     if (unlockError) {
       console.error("Lỗi khi mở khóa học sinh:", unlockError.message);
-      return apiError("Không thể mở khóa tài khoản học sinh. Vui lòng thử lại.", { cause: unlockError });
+      return apiError(
+        "Không thể mở khóa tài khoản học sinh. Vui lòng thử lại.",
+        { cause: unlockError }
+      );
     }
 
     scheduleAuditLog({
@@ -66,7 +62,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       role: session.role,
       action: "Mở khóa học sinh",
       entityType: "users",
-      entityId: id,
+      entityId: studentRecord.id,
       description: `Mở khóa tài khoản bị khóa mã PIN cho học sinh "${studentRecord.full_name}".`,
       oldValues: {
         failed_login_attempts: studentRecord.failed_login_attempts,
@@ -77,12 +73,17 @@ export async function POST(req: Request, { params }: RouteParams) {
     });
 
     return apiSuccess(
-      { student_id: id, unlocked: true },
+      { student_id: studentRecord.id, unlocked: true },
       `Đã mở khóa tài khoản thành công cho bé "${studentRecord.full_name}"!`
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi máy chủ tại POST /api/teacher/students/[id]/unlock:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi mở khóa tài khoản.", { cause: err });
+    console.error(
+      "Lỗi máy chủ tại POST /api/teacher/students/[id]/unlock:",
+      error.message
+    );
+    return apiError("Đã xảy ra lỗi hệ thống khi mở khóa tài khoản.", {
+      cause: err,
+    });
   }
 }
