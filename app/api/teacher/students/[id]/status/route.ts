@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
-import { authorizeTeacherRequest } from "@/lib/auth/guard";
+import { authorizeRequest } from "@/lib/auth/guard";
 import { HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { updateStudentStatusSchema } from "@/features/teacher/student-management/schemas/studentSchemas";
@@ -10,6 +10,8 @@ import { updateStudentStatusSchema } from "@/features/teacher/student-management
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
+
+const ALLOWED_MANAGE_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
 
 /**
  * PATCH /api/teacher/students/[id]/status
@@ -22,23 +24,26 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return apiError("Mã học sinh không hợp lệ.", HttpStatus.BAD_REQUEST);
     }
 
-    const auth = await authorizeTeacherRequest(
+    const auth = await authorizeRequest(
       req,
-      "Bạn không có quyền thay đổi trạng thái tài khoản học sinh."
+      ALLOWED_MANAGE_ROLES,
+      "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền đổi trạng thái học sinh."
     );
     if (!auth.success) {
       return auth.response;
     }
     const { session } = auth;
 
-    const validation = await validateRequestBody(req, updateStudentStatusSchema);
+    const validation = await validateRequestBody(
+      req,
+      updateStudentStatusSchema
+    );
     if (!validation.success) {
       return validation.response;
     }
 
     const { is_active } = validation.data;
 
-    // 1. Kiểm tra tài khoản học sinh tồn tại
     const { data: studentRecord, error: findError } = await supabase
       .from("users")
       .select("id, full_name, is_active, is_deleted")
@@ -47,14 +52,19 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       .maybeSingle();
 
     if (findError || !studentRecord) {
-      return apiError("Không tìm thấy hồ sơ học sinh yêu cầu.", HttpStatus.NOT_FOUND);
+      return apiError(
+        "Không tìm thấy hồ sơ học sinh yêu cầu.",
+        HttpStatus.NOT_FOUND
+      );
     }
 
     if (studentRecord.is_deleted) {
-      return apiError("Học sinh này đang ở trong thùng rác, không thể đổi trạng thái.", HttpStatus.BAD_REQUEST);
+      return apiError(
+        "Học sinh này đang ở trong thùng rác, không thể đổi trạng thái.",
+        HttpStatus.BAD_REQUEST
+      );
     }
 
-    // 2. Cập nhật trạng thái
     const { error: updateError } = await supabase
       .from("users")
       .update({
@@ -65,8 +75,14 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       .eq("id", id);
 
     if (updateError) {
-      console.error("Lỗi khi cập nhật trạng thái học sinh:", updateError.message);
-      return apiError("Không thể cập nhật trạng thái học sinh. Vui lòng thử lại.", { cause: updateError });
+      console.error(
+        "Lỗi khi cập nhật trạng thái học sinh:",
+        updateError.message
+      );
+      return apiError(
+        "Không thể cập nhật trạng thái học sinh. Vui lòng thử lại.",
+        { cause: updateError }
+      );
     }
 
     scheduleAuditLog({
@@ -84,14 +100,19 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     });
 
     return apiSuccess(
-      { id, is_active },
+      null,
       is_active
         ? `Đã kích hoạt lại tài khoản cho bé "${studentRecord.full_name}"!`
         : `Đã tạm ngưng tài khoản của bé "${studentRecord.full_name}".`
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi máy chủ tại PATCH /api/teacher/students/[id]/status:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật trạng thái.", { cause: err });
+    console.error(
+      "Lỗi máy chủ tại PATCH /api/teacher/students/[id]/status:",
+      error.message
+    );
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật trạng thái.", {
+      cause: err,
+    });
   }
 }

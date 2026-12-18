@@ -148,3 +148,25 @@ export const updateStudentStatusSchema = z.object({
 });
 
 export type UpdateStudentStatusInput = z.infer<typeof updateStudentStatusSchema>;
+
+/**
+ * Schema thực thi thao tác hàng loạt trên nhiều học sinh
+ */
+export const batchManageStudentsSchema = z.object({
+  student_ids: z
+    .array(z.string().trim().min(1, "Mã học sinh không hợp lệ."))
+    .min(1, "Vui lòng chọn ít nhất 1 học sinh.")
+    .max(200, "Mỗi lượt chỉ thực hiện tối đa 200 học sinh."),
+  action: z.enum([
+    "activate",
+    "deactivate",
+    "soft_delete",
+    "restore",
+    "permanent_delete",
+    "unlock_pin",
+  ]),
+});
+
+export type BatchManageStudentsInput = z.infer<
+  typeof batchManageStudentsSchema
+>;

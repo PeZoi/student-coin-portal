@@ -5,6 +5,7 @@ import { ArrowRightLeft, School, Info, AlertTriangle } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import { StudentItem } from "@/features/teacher/student-management/types";
+import { DEFAULT_CLASS_LABEL } from "@/features/teacher/student-management/constants";
 import { useManageStudentsContext } from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 
 export function ChangeStudentClassModal() {
@@ -59,7 +60,7 @@ function ChangeStudentClassDialogContent({
 
   const classOptions: TeacherSelectOption[] = useMemo(
     () => [
-      { label: "Chưa phân lớp", value: "" },
+      { label: DEFAULT_CLASS_LABEL, value: "" },
       ...activeClasses.map((c) => ({
         label: c.class_name,
         value: c.id,
@@ -70,6 +71,9 @@ function ChangeStudentClassDialogContent({
     [activeClasses]
   );
 
+  const isSameClassWithoutReset =
+    (selectedClassId || "") === (studentItem.class_id || "") && !resetProgress;
+
   const handleClose = useCallback(() => {
     if (!isSubmitting) {
       onClose();
@@ -78,8 +82,9 @@ function ChangeStudentClassDialogContent({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSameClassWithoutReset) return;
     const matchedClass = availableClasses.find((c) => c.id === selectedClassId);
-    const targetClassName = matchedClass?.class_name || "Chưa phân lớp";
+    const targetClassName = matchedClass?.class_name || DEFAULT_CLASS_LABEL;
 
     await onSubmit(
       studentItem.id,
@@ -210,6 +215,7 @@ function ChangeStudentClassDialogContent({
           }
           submittingLabel="Đang chuyển..."
           isSubmitting={isSubmitting}
+          submitDisabled={isSameClassWithoutReset}
           submitVariant={resetProgress ? "warning" : "primary"}
         />
       </form>

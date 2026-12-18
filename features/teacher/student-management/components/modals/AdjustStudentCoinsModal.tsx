@@ -23,26 +23,47 @@ export function AdjustStudentCoinsModal() {
 	const onClose = manageCtx
 		? manageCtx.handleCloseAdjustCoins
 		: (rosterCtx?.handleCloseAwardModal ?? (() => {}));
-	const selectedRosterStudents =
+	const isBatchManage = Boolean(
+		manageCtx &&
+			manageCtx.isBatchAdjustCoinsMode &&
+			manageCtx.selectedIds.length > 0
+	);
+	const isBatchRoster = Boolean(
 		rosterCtx && !rosterCtx.awardStudent && rosterCtx.selectedIds.length > 0
-			? rosterCtx.students.filter((s) => rosterCtx.selectedIds.includes(s.id))
+	);
+
+	const selectedBatchItems: StudentItem[] = isBatchManage
+		? (() => {
+				const selectedSet = new Set(manageCtx!.selectedIds);
+				return manageCtx!.studentsList.filter((s) => selectedSet.has(s.id));
+			})()
+		: isBatchRoster
+			? (() => {
+					const selectedSet = new Set(rosterCtx!.selectedIds);
+					return rosterCtx!.students
+						.filter((s) => selectedSet.has(s.id))
+						.map((s) => rosterCtx!.toStudentItem(s))
+						.filter((s): s is StudentItem => Boolean(s));
+				})()
 			: [];
 
 	const batchStudentItem: StudentItem | null =
-		selectedRosterStudents.length > 0
+		selectedBatchItems.length > 0
 			? {
 					id: "batch",
-					full_name: `${selectedRosterStudents.length} học sinh đã chọn`,
+					full_name: `${selectedBatchItems.length} học sinh đã chọn`,
 					phone_zalo: "",
 					avatar_url: null,
 					class_id: null,
-					class_name: selectedRosterStudents[0]?.class_name || "Lớp học",
+					class_name:
+						selectedBatchItems[0]?.class_name || "Lớp học",
 					current_coins: Math.min(
-						...selectedRosterStudents.map((s) => s.current_coins ?? 0),
+						...selectedBatchItems.map((s) => s.current_coins ?? 0),
 					),
-					free_spins: 0,
+					free_spins: Math.min(
+						...selectedBatchItems.map((s) => s.free_spins ?? 0),
+					),
 					total_earned_coins: 0,
-					pin_number: null,
 					is_active: true,
 					is_deleted: false,
 					failed_login_attempts: 0,
@@ -52,7 +73,7 @@ export function AdjustStudentCoinsModal() {
 			: null;
 
 	const studentItem = manageCtx
-		? manageCtx.adjustingCoinsStudent
+		? (manageCtx.adjustingCoinsStudent ?? batchStudentItem)
 		: (rosterCtx?.toStudentItem(rosterCtx.awardStudent) ?? batchStudentItem);
 	const onSubmit = manageCtx
 		? manageCtx.handleAdjustCoinsSubmit
@@ -97,15 +118,15 @@ function AdjustStudentCoinsDialogContent({
 	// State cho Tab Thưởng / Trừ xu (dùng string cho phép xóa trắng khi gõ mượt mà)
 	const [coinType, setCoinType] = useState<"add" | "deduct">("add");
 	const [amountInput, setAmountInput] = useState<string>("50");
-	const [coinReason, setCoinReason] = useState(
-		"Thưởng phát biểu",
+	const [coinReason, setCoinReason] = useState<string>(
+		COIN_TX_DESCRIPTIONS.SPEAKING_REWARD,
 	);
 
 	// State cho Tab Thưởng / Trừ lượt quay
 	const [spinsType, setSpinsType] = useState<"add" | "deduct">("add");
 	const [spinsAmountInput, setSpinsAmountInput] = useState<string>("1");
-	const [spinsReason, setSpinsReason] = useState(
-		"Thưởng lượt quay may mắn vì thành tích tốt",
+	const [spinsReason, setSpinsReason] = useState<string>(
+		COIN_TX_DESCRIPTIONS.DEFAULT_SPIN_ADD,
 	);
 
 	const [errorMessage, setErrorMessage] = useState("");
@@ -283,9 +304,7 @@ function AdjustStudentCoinsDialogContent({
 									type='button'
 									onClick={() => {
 										setCoinType("add");
-										setCoinReason(
-											"Thưởng phát biểu",
-										);
+										setCoinReason(COIN_TX_DESCRIPTIONS.SPEAKING_REWARD);
 										if (errorMessage) setErrorMessage("");
 									}}
 									className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
@@ -302,9 +321,7 @@ function AdjustStudentCoinsDialogContent({
 									type='button'
 									onClick={() => {
 										setCoinType("deduct");
-										setCoinReason(
-											"Khấu trừ xu đổi quà hoặc điều chỉnh sai lệch",
-										);
+										setCoinReason(COIN_TX_DESCRIPTIONS.DEFAULT_DEDUCT);
 										if (errorMessage) setErrorMessage("");
 									}}
 									className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
@@ -410,9 +427,7 @@ function AdjustStudentCoinsDialogContent({
 									type='button'
 									onClick={() => {
 										setSpinsType("add");
-										setSpinsReason(
-											"Thưởng lượt quay may mắn vì thành tích tốt",
-										);
+										setSpinsReason(COIN_TX_DESCRIPTIONS.DEFAULT_SPIN_ADD);
 										if (errorMessage) setErrorMessage("");
 									}}
 									className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
@@ -429,7 +444,7 @@ function AdjustStudentCoinsDialogContent({
 									type='button'
 									onClick={() => {
 										setSpinsType("deduct");
-										setSpinsReason("Khấu trừ lượt quay may mắn");
+										setSpinsReason(COIN_TX_DESCRIPTIONS.DEFAULT_SPIN_DEDUCT);
 										if (errorMessage) setErrorMessage("");
 									}}
 									className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${

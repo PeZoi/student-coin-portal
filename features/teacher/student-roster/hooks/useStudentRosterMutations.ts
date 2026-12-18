@@ -210,7 +210,7 @@ export function useStudentRosterMutations({
       if (unlockingId === student.id) return;
       setUnlockingId(student.id);
       try {
-        await studentRosterService.unlockStudentPin(student.id);
+        await teacherStudentService.unlockStudent(student.id);
 
         void mutate(
           (prev) => {

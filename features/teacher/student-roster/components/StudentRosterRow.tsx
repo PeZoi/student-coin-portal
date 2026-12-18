@@ -6,12 +6,9 @@ import {
   Phone,
   KeyRound,
   History,
-  CheckCircle2,
-  ShieldAlert,
   Award,
   Unlock,
   Loader2,
-  Ban,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { TableRow, TableCell } from "@/components/ui/table";
@@ -19,6 +16,7 @@ import {
   StudentCoinsBadge,
   StudentRewardsPetsBadges,
   StudentMonthlyLeaderboardBadge,
+  StudentStatusBadge,
 } from "@/features/teacher/student-management/components/StudentBadges";
 import { TeacherRosterStudent } from "../types";
 import { calculateStudentMissionProgress } from "../utils/missionProgress";
@@ -210,43 +208,14 @@ export const StudentRosterRow = memo(function StudentRosterRow({
         </button>
       </TableCell>
 
-      {/* 7. Trạng thái tài khoản & mã PIN */}
+      {/* 7. Trạng thái tài khoản & mã PIN (tái sử dụng StudentStatusBadge) */}
       <TableCell className="py-3.5 px-4">
-        {!st.is_active ? (
-          <Tooltip content="Tài khoản đang bị Quản trị viên tạm ngưng" side="top">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap cursor-default">
-              <Ban className="w-3.5 h-3.5 text-slate-500" />
-              <span>Tạm ngưng</span>
-            </span>
-          </Tooltip>
-        ) : st.pin_status === "ok" ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Hoạt động</span>
-          </span>
-        ) : st.pin_status === "locked" ? (
-          <Tooltip
-            content={`Tài khoản tạm khóa do nhập sai PIN quá ${maxFailedAttempts} lần. Bấm Mở khóa hoặc Đặt lại PIN.`}
-            side="top"
-          >
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap cursor-default">
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
-              <span>Tạm khóa</span>
-            </span>
-          </Tooltip>
-        ) : (
-          <Tooltip
-            content={`Đã nhập sai ${st.failed_login_attempts || 1}/${maxFailedAttempts} lần`}
-            side="top"
-          >
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap cursor-default">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-              <span>
-                Sai {st.failed_login_attempts || 1}/{maxFailedAttempts} lần
-              </span>
-            </span>
-          </Tooltip>
-        )}
+        <StudentStatusBadge
+          isActive={st.is_active}
+          failedAttempts={st.failed_login_attempts ?? 0}
+          maxFailedAttempts={maxFailedAttempts}
+          lockedUntil={st.locked_until}
+        />
       </TableCell>
 
       {/* 8. Thao tác */}

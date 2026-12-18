@@ -3,19 +3,20 @@
 import dynamic from "next/dynamic";
 import { Search, Loader2, AlertCircle } from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
+import { AuthSecurityConfig } from "@/types/systemConfig";
+import { AvailableClassItem } from "@/features/teacher/teacher-management/types";
+import { StudentItem } from "@/features/teacher/student-management/types";
+import {
+  ManageStudentsProvider,
+  useManageStudentsContext,
+} from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 import { StudentsHeader } from "./StudentsHeader";
 import { StudentsKpiCards } from "./StudentsKpiCards";
 import { StudentsToolbar } from "./StudentsToolbar";
 import { StudentsTable } from "./StudentsTable";
 import { StudentsMobileList } from "./StudentsMobileList";
 import { StudentsBatchBar } from "./StudentsBatchBar";
-import { StudentItem } from "@/features/teacher/student-management/types";
-import {
-  ManageStudentsProvider,
-  useManageStudentsContext,
-} from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 
-// Tách nhỏ Bundle Size qua dynamic imports (Điểm tối ưu 3)
 const StudentFormModal = dynamic(
   () => import("./modals/StudentFormModal").then((m) => m.StudentFormModal),
   { ssr: false }
@@ -64,6 +65,20 @@ const PermanentDeleteStudentModal = dynamic(
     ),
   { ssr: false }
 );
+const ManageStudentsExportModal = dynamic(
+  () =>
+    import("./modals/ManageStudentsExportModal").then(
+      (m) => m.ManageStudentsExportModal
+    ),
+  { ssr: false }
+);
+const ConfirmBatchActionModal = dynamic(
+  () =>
+    import("./modals/ConfirmBatchActionModal").then(
+      (m) => m.ConfirmBatchActionModal
+    ),
+  { ssr: false }
+);
 const StudentExchangeGiftsDialog = dynamic(
   () =>
     import(
@@ -79,27 +94,27 @@ const StudentPetsBagDialog = dynamic(
   { ssr: false }
 );
 
-import { AuthSecurityConfig } from "@/types/systemConfig";
-
 interface TeacherManageStudentsViewProps {
   initialStudents?: StudentItem[];
+  initialClasses?: AvailableClassItem[];
   userRole?: string;
   authSecurity?: AuthSecurityConfig;
 }
 
 /**
- * Component View chính của trang Quản lý học sinh
- * - Áp dụng Feature Context Pattern (Quy tắc 10): Tách biệt Provider và Content
- * - Đồng bộ 100% kiến trúc, bảng màu và trải nghiệm với Quản lý lớp học và Quản lý giáo viên
+ * Component View chính của trang Quản lý học sinh toàn trường
+ * - Kết hợp SSR `initialStudents` + `initialClasses` + SWR Cache + Conditional Dynamic Modals
  */
 export function TeacherManageStudentsView({
   initialStudents,
+  initialClasses,
   userRole,
   authSecurity,
 }: TeacherManageStudentsViewProps) {
   return (
     <ManageStudentsProvider
       initialStudents={initialStudents}
+      initialClasses={initialClasses}
       userRole={userRole}
       authSecurity={authSecurity}
     >
@@ -122,6 +137,19 @@ function ManageStudentsContent() {
     totalItems,
     handleResetFilter,
     handleRefresh,
+
+    // Cờ kiểm soát lazy-load có điều kiện cho toàn bộ Modals
+    isStudentFormOpen,
+    isChangeClassOpen,
+    isBatchChangeClassOpen,
+    isResetPinOpen,
+    isAdjustCoinsOpen,
+    isTransactionsOpen,
+    isDeleteModalOpen,
+    isPermanentModalOpen,
+    isBatchPermanentModalOpen,
+    isExportModalOpen,
+    confirmBatchAction,
     isRewardsModalOpen,
     rewardsStudent,
     handleCloseRewardsModal,
@@ -138,12 +166,11 @@ function ManageStudentsContent() {
       {/* 2. Thẻ Thống kê KPI */}
       <StudentsKpiCards />
 
-      {/* 3. Toolbar và Danh sách học sinh trong cùng một Card */}
+      {/* 3. Toolbar và Danh sách học sinh */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <StudentsToolbar />
         <div className="border-b border-slate-200" />
 
-        {/* Hiển thị nội dung: Loading / Lỗi kết nối / Trạng thái rỗng / Danh sách học sinh */}
         {isLoading ? (
           <div className="py-20 px-4 flex flex-col items-center justify-center text-center">
             <Loader2 className="w-8 h-8 text-[#0A62D6] animate-spin mb-3" />
@@ -191,15 +218,12 @@ function ManageStudentsContent() {
           </div>
         ) : (
           <>
-            {/* Desktop: Bảng dữ liệu */}
             <div className="hidden md:block">
               <StudentsTable />
             </div>
 
-            {/* Mobile: Danh sách thẻ */}
             <StudentsMobileList />
 
-            {/* Phân trang: Click từng trang 1 */}
             <div className="border-t border-slate-200">
               <Pagination
                 currentPage={currentPage}
@@ -215,43 +239,37 @@ function ManageStudentsContent() {
         )}
       </div>
 
-      {/* 4. Modal Thêm / Chỉnh sửa hồ sơ học sinh */}
-      <StudentFormModal />
+      {/* Modals lazy-load có điều kiện (chỉ tải JS chunk & mount khi người dùng mở) */}
+      {isStudentFormOpen && <StudentFormModal />}
+      {isChangeClassOpen && <ChangeStudentClassModal />}
+      {isBatchChangeClassOpen && <BatchChangeClassModal />}
+      {isResetPinOpen && <ResetStudentPinModal />}
+      {isAdjustCoinsOpen && <AdjustStudentCoinsModal />}
+      {isTransactionsOpen && <StudentCoinTransactionsModal />}
+      {isDeleteModalOpen && <DeleteStudentModal />}
+      {(isPermanentModalOpen || isBatchPermanentModalOpen) && (
+        <PermanentDeleteStudentModal />
+      )}
+      {isExportModalOpen && <ManageStudentsExportModal />}
+      {Boolean(confirmBatchAction) && <ConfirmBatchActionModal />}
+      {isRewardsModalOpen && rewardsStudent && (
+        <StudentExchangeGiftsDialog
+          key={rewardsStudent.id}
+          student={rewardsStudent}
+          isOpen={isRewardsModalOpen}
+          onClose={handleCloseRewardsModal}
+        />
+      )}
+      {isPetsModalOpen && petsStudent && (
+        <StudentPetsBagDialog
+          key={petsStudent.id}
+          student={petsStudent}
+          isOpen={isPetsModalOpen}
+          onClose={handleClosePetsModal}
+        />
+      )}
 
-      {/* 5. Modal Chuyển lớp học */}
-      <ChangeStudentClassModal />
-
-      {/* 5.1 Modal Chuyển lớp học hàng loạt */}
-      <BatchChangeClassModal />
-
-      {/* 6. Modal Đặt lại mã PIN & Mở khóa tài khoản */}
-      <ResetStudentPinModal />
-
-      {/* 7. Modal Thưởng / Trừ Heo Đất xu */}
-      <AdjustStudentCoinsModal />
-
-      {/* 7.1 Modal Xem lịch sử biến động ví xu */}
-      <StudentCoinTransactionsModal />
-
-      {/* 8. Modal Xác nhận chuyển học sinh vào thùng rác */}
-      <DeleteStudentModal />
-
-      {/* 9. Modal Xác nhận xóa vĩnh viễn (Admin) */}
-      <PermanentDeleteStudentModal />
-
-      {/* 9.1 Modal Quà đã đổi & Túi đồ thú cưng */}
-      <StudentExchangeGiftsDialog
-        student={rewardsStudent}
-        isOpen={isRewardsModalOpen}
-        onClose={handleCloseRewardsModal}
-      />
-      <StudentPetsBagDialog
-        student={petsStudent}
-        isOpen={isPetsModalOpen}
-        onClose={handleClosePetsModal}
-      />
-
-      {/* 10. Floating Batch Action Bar */}
+      {/* Floating Batch Action Bar */}
       <StudentsBatchBar />
     </div>
   );

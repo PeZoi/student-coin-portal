@@ -108,7 +108,7 @@ function StudentCoinTransactionsDialogContent({
             <span className="text-[11px] font-medium text-amber-800 block">Số dư hiện tại</span>
             <div className="inline-flex items-center gap-1 mt-0.5">
               <Image
-                src="/wheel/coin.webp"
+                src={WHEEL_ASSETS.COIN}
                 alt="Xu ví"
                 width={14}
                 height={14}

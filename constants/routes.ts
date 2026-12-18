@@ -111,6 +111,7 @@ export const AppRoutes = {
       STAFF_AVAILABLE_CLASSES: "/api/teacher/teachers/available-classes",
       // Quản lý Học sinh
       STUDENTS: "/api/teacher/students",
+      STUDENT_BATCH: "/api/teacher/students/batch",
       STUDENT_DETAIL: (id: string) => `/api/teacher/students/${id}`,
       STUDENT_RESTORE: (id: string) => `/api/teacher/students/${id}/restore`,
       STUDENT_CHANGE_CLASS: (id: string) => `/api/teacher/students/${id}/change-class`,

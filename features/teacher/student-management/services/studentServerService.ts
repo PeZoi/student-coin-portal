@@ -1,33 +1,59 @@
 import { supabase } from "@/lib/supabase/db";
 import { getAuthSession, AuthTokenPayload } from "@/lib/auth/jwt";
-import { UserRole, ExchangeRequestStatus } from "@/constants";
+import { UserRole } from "@/constants";
 import { StudentItem } from "@/features/teacher/student-management/types";
 import { getStudentMonthlyLeaderboardMapServer } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import { formatDate } from "@/lib/date";
-import { logServerError } from "@/lib/utils";
+import { logServerError, normalizeText } from "@/lib/utils";
+import { DEFAULT_CLASS_LABEL } from "../constants";
 
 export interface GetManageStudentsOptions {
-  page?: number;
-  limit?: number;
   search?: string;
   status?: string;
   classId?: string;
+  throwOnError?: boolean;
 }
 
-export interface PaginatedStudentsResult {
-  data: StudentItem[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
+interface ManageStudentRpcRow {
+  id: string;
+  full_name: string;
+  phone_zalo: string;
+  avatar_url: string | null;
+  class_id: string | null;
+  class_name: string;
+  current_coins: number;
+  total_earned_coins: number;
+  redeemed_rewards_count: number;
+  pets_count: number;
+  free_spins: number;
+  is_active: boolean;
+  is_deleted: boolean;
+  failed_login_attempts: number;
+  locked_until: string | null;
+  last_login_at_iso: string | null;
+  created_at_iso: string | null;
+}
+
+export function formatPinLockRemainingText(
+  lockedUntil: string | null | undefined,
+  nowMs: number = Date.now()
+): string | null {
+  if (!lockedUntil) return null;
+  const lockTargetMs = new Date(lockedUntil).getTime();
+  if (!Number.isFinite(lockTargetMs) || lockTargetMs <= nowMs) return null;
+
+  const diffMinutes = Math.ceil((lockTargetMs - nowMs) / 60000);
+  if (diffMinutes <= 1) return "còn < 1 phút";
+  if (diffMinutes < 60) return `còn ${diffMinutes} phút`;
+  const hours = Math.floor(diffMinutes / 60);
+  const mins = diffMinutes % 60;
+  return mins > 0 ? `còn ${hours}h ${mins}p` : `còn ${hours} giờ`;
 }
 
 /**
- * Service tải danh sách học sinh trực tiếp trên máy chủ (Server Component / Route Handler)
- * - Tối ưu 0ms độ trễ mạng client (Quy tắc 9 AGENTS.md)
- * - Bảo mật: chỉ cho phép TEACHER, SUPER_TEACHER và ADMIN truy xuất dữ liệu
- * - Phân quyền xem thùng rác: Chỉ duy nhất Admin tối cao mới thấy học sinh đã xóa
- * - Hỗ trợ cả Full-list và Server-side Pagination
+ * Service tải danh sách học sinh toàn trường trực tiếp trên máy chủ
+ * - Bảo mật RBAC: Chỉ cho phép ADMIN và SUPER_TEACHER truy xuất danh sách toàn trường
+ * - Tối ưu O(1): Dùng 1 Postgres RPC `get_manage_students_list` (SQL GROUP BY, không trần 1.000 dòng, không HTTP 414)
  */
 export async function getManageStudentsServer(
   customSession?: AuthTokenPayload | null,
@@ -39,8 +65,7 @@ export async function getManageStudentsServer(
 
     if (
       !session ||
-      (session.role !== UserRole.TEACHER &&
-        session.role !== UserRole.SUPER_TEACHER &&
+      (session.role !== UserRole.SUPER_TEACHER &&
         session.role !== UserRole.ADMIN)
     ) {
       return [];
@@ -48,271 +73,109 @@ export async function getManageStudentsServer(
 
     const isAdmin = session.role === UserRole.ADMIN;
 
-    // 1. Truy vấn danh sách học sinh trong bảng users (tận dụng index idx_users_role_deleted)
-    let studentsQuery = supabase
-      .from("users")
-      .select(
-        `
-        id,
-        full_name,
-        phone_zalo,
-        avatar_url,
-        class_id,
-        current_coins,
-        total_earned_coins,
-        free_spins,
-        is_active,
-        is_deleted,
-        failed_login_attempts,
-        locked_until,
-        last_login_at,
-        created_at
-      `
-      )
-      .eq("role", UserRole.STUDENT)
-      .order("is_active", { ascending: false })
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.rpc("get_manage_students_list", {
+      p_include_deleted: isAdmin,
+    });
 
-    // Lọc theo trạng thái xóa
-    if (options?.status === "deleted" && isAdmin) {
-      studentsQuery = studentsQuery.eq("is_deleted", true);
-    } else if (!isAdmin) {
-      studentsQuery = studentsQuery.eq("is_deleted", false);
-    }
-
-    // Lọc theo lớp học
-    if (options?.classId && options.classId !== "all") {
-      if (options.classId === "unassigned") {
-        studentsQuery = studentsQuery.is("class_id", null);
-      } else {
-        studentsQuery = studentsQuery.eq("class_id", options.classId);
-      }
-    }
-
-    // Lọc theo trạng thái hoạt động / khóa PIN
-    if (options?.status && options.status !== "all" && options.status !== "deleted") {
-      if (options.status === "active") {
-        studentsQuery = studentsQuery.eq("is_active", true);
-      } else if (options.status === "inactive") {
-        studentsQuery = studentsQuery.eq("is_active", false);
-      } else if (options.status === "locked") {
-        studentsQuery = studentsQuery.gt("locked_until", new Date().toISOString());
-      }
-    }
-
-    // Tìm kiếm nhanh theo tên hoặc số điện thoại
-    if (options?.search && options.search.trim()) {
-      const q = options.search.trim();
-      studentsQuery = studentsQuery.or(
-        `full_name.ilike.%${q}%,phone_zalo.ilike.%${q}%`
-      );
-    }
-
-    // Phân trang ở cấp cơ sở dữ liệu nếu có truyền page & limit
-    if (options?.page && options?.limit) {
-      const page = Math.max(1, options.page);
-      const limit = Math.max(1, Math.min(100, options.limit));
-      const from = (page - 1) * limit;
-      const to = from + limit - 1;
-      studentsQuery = studentsQuery.range(from, to);
-    }
-
-    const { data: studentsData, error: studentsError } = await studentsQuery;
-
-    if (studentsError || !studentsData) {
-      if (studentsError) {
-        logServerError("Lỗi khi tải danh sách học sinh trên server:", studentsError);
+    if (error) {
+      logServerError("Lỗi RPC get_manage_students_list:", error);
+      if (options?.throwOnError) {
+        throw error;
       }
       return [];
     }
 
-    // 2. Lấy tên lớp học, thống kê đổi quà, thú cưng sở hữu & BXH tháng hiện tại song song
-    const studentIds = studentsData.map((s) => s.id);
+    const rawRows = Array.isArray(data) ? (data as ManageStudentRpcRow[]) : [];
+    if (rawRows.length === 0) {
+      return [];
+    }
+
+    const nowMs = Date.now();
+    let filteredRows = rawRows;
+
+    if (options?.status && options.status !== "all") {
+      if (options.status === "deleted" && isAdmin) {
+        filteredRows = filteredRows.filter((r) => r.is_deleted);
+      } else if (options.status === "active") {
+        filteredRows = filteredRows.filter((r) => !r.is_deleted && r.is_active);
+      } else if (options.status === "inactive") {
+        filteredRows = filteredRows.filter((r) => !r.is_deleted && !r.is_active);
+      } else if (options.status === "locked") {
+        filteredRows = filteredRows.filter(
+          (r) =>
+            !r.is_deleted &&
+            r.locked_until !== null &&
+            new Date(r.locked_until).getTime() > nowMs
+        );
+      }
+    }
+
+    if (options?.classId && options.classId !== "all") {
+      if (options.classId === "unassigned") {
+        filteredRows = filteredRows.filter((r) => !r.class_id);
+      } else {
+        filteredRows = filteredRows.filter(
+          (r) => r.class_id === options.classId
+        );
+      }
+    }
+
+    if (options?.search && options.search.trim()) {
+      const q = normalizeText(options.search);
+      const qDigits = q.replace(/\s+/g, "");
+      filteredRows = filteredRows.filter((r) => {
+        const nameMatch = normalizeText(r.full_name).includes(q);
+        const phoneMatch = r.phone_zalo
+          .replace(/\s+/g, "")
+          .toLowerCase()
+          .includes(qDigits);
+        return nameMatch || phoneMatch;
+      });
+    }
+
     const uniqueClassIds = Array.from(
       new Set(
-        studentsData
-          .map((s) => s.class_id)
-          .filter((cid): cid is string => Boolean(cid))
+        filteredRows
+          .filter((r) => !r.is_deleted && r.class_id)
+          .map((r) => r.class_id as string)
       )
     );
-    const [
-      { data: classesData },
-      { data: exchangeAggData },
-      { data: petsAggData },
-      monthlyLeaderboardMap,
-    ] = await Promise.all([
-      supabase.from("classes").select("id, class_name"),
-      studentIds.length > 0
-        ? supabase
-            .from("monthly_exchange_requests")
-            .select("student_id")
-            .in("student_id", studentIds)
-            .eq("status", ExchangeRequestStatus.COMPLETED)
-        : Promise.resolve({ data: [] as { student_id: string }[] }),
-      studentIds.length > 0
-        ? supabase
-            .from("student_pets")
-            .select("student_id")
-            .in("student_id", studentIds)
-        : Promise.resolve({ data: [] as { student_id: string }[] }),
-      getStudentMonthlyLeaderboardMapServer(uniqueClassIds),
-    ]);
 
-    const classNameMap = new Map<string, string>();
-    if (classesData) {
-      for (const cls of classesData) {
-        classNameMap.set(cls.id, cls.class_name);
-      }
-    }
+    const monthlyLeaderboardMap =
+      await getStudentMonthlyLeaderboardMapServer(uniqueClassIds);
 
-    const redeemedCountsMap = new Map<string, number>();
-    for (const req of exchangeAggData || []) {
-      redeemedCountsMap.set(
-        req.student_id,
-        (redeemedCountsMap.get(req.student_id) || 0) + 1
-      );
-    }
-
-    const petsCountsMap = new Map<string, number>();
-    for (const pet of petsAggData || []) {
-      petsCountsMap.set(
-        pet.student_id,
-        (petsCountsMap.get(pet.student_id) || 0) + 1
-      );
-    }
-
-    // 3. Chuẩn hóa dữ liệu sang StudentItem
-    const now = new Date();
-
-    return studentsData.map((s) => {
-      let lockRemainingText: string | null = null;
-      if (s.locked_until) {
-        const lockTarget = new Date(s.locked_until);
-        if (lockTarget > now) {
-          const diffMinutes = Math.ceil(
-            (lockTarget.getTime() - now.getTime()) / 60000
-          );
-          if (diffMinutes <= 1) {
-            lockRemainingText = "còn < 1 phút";
-          } else if (diffMinutes < 60) {
-            lockRemainingText = `còn ${diffMinutes} phút`;
-          } else {
-            const hours = Math.floor(diffMinutes / 60);
-            const mins = diffMinutes % 60;
-            lockRemainingText =
-              mins > 0 ? `còn ${hours}h ${mins}p` : `còn ${hours} giờ`;
-          }
-        }
-      }
-
-      return {
-        id: s.id,
-        full_name: s.full_name,
-        phone_zalo: s.phone_zalo || "",
-        avatar_url: s.avatar_url || null,
-        class_id: s.class_id,
-        class_name: s.class_id
-          ? classNameMap.get(s.class_id) || "Chưa phân lớp"
-          : "Chưa phân lớp",
-        current_coins: s.current_coins ?? 0,
-        total_earned_coins: s.total_earned_coins ?? s.current_coins ?? 0,
-        redeemed_rewards_count: redeemedCountsMap.get(s.id) || 0,
-        pets_count: petsCountsMap.get(s.id) || 0,
-        free_spins: s.free_spins ?? 0,
-        is_active: s.is_active ?? true,
-        is_deleted: s.is_deleted ?? false,
-        failed_login_attempts: s.failed_login_attempts ?? 0,
-        locked_until: s.locked_until ?? null,
-        lock_remaining_text: lockRemainingText,
-        last_login_at: s.last_login_at
-          ? formatDate(s.last_login_at, "HH:mm dd/MM/yyyy", "")
-          : null,
-        created_at: formatDate(s.created_at, "dd/MM/yyyy", ""),
-        monthly_leaderboard: monthlyLeaderboardMap.get(s.id) ?? null,
-      };
-    });
+    return filteredRows.map((s) => ({
+      id: s.id,
+      full_name: s.full_name,
+      phone_zalo: s.phone_zalo || "",
+      avatar_url: s.avatar_url || null,
+      class_id: s.class_id,
+      class_name: s.class_name || DEFAULT_CLASS_LABEL,
+      current_coins: Number(s.current_coins) || 0,
+      total_earned_coins:
+        Number(s.total_earned_coins) || Number(s.current_coins) || 0,
+      redeemed_rewards_count: Number(s.redeemed_rewards_count) || 0,
+      pets_count: Number(s.pets_count) || 0,
+      free_spins: Number(s.free_spins) || 0,
+      is_active: s.is_active ?? true,
+      is_deleted: s.is_deleted ?? false,
+      failed_login_attempts: Number(s.failed_login_attempts) || 0,
+      locked_until: s.locked_until ?? null,
+      lock_remaining_text: formatPinLockRemainingText(s.locked_until, nowMs),
+      last_login_at: s.last_login_at_iso
+        ? formatDate(s.last_login_at_iso, "HH:mm dd/MM/yyyy", "")
+        : null,
+      last_login_at_iso: s.last_login_at_iso ?? null,
+      created_at: s.created_at_iso
+        ? formatDate(s.created_at_iso, "dd/MM/yyyy", "")
+        : "",
+      monthly_leaderboard: monthlyLeaderboardMap.get(s.id) ?? null,
+    }));
   } catch (err: unknown) {
     logServerError("Lỗi ngoại lệ tại getManageStudentsServer:", err);
+    if (options?.throwOnError) {
+      throw err;
+    }
     return [];
-  }
-}
-
-/**
- * Service tải danh sách học sinh có phân trang và đếm tổng số (Server-side Pagination - Điểm tối ưu 1)
- */
-export async function getPaginatedManageStudentsServer(
-  customSession?: AuthTokenPayload | null,
-  options?: GetManageStudentsOptions
-): Promise<PaginatedStudentsResult> {
-  const page = Math.max(1, options?.page ?? 1);
-  const pageSize = Math.max(1, Math.min(100, options?.limit ?? 10));
-
-  try {
-    const session =
-      customSession !== undefined ? customSession : await getAuthSession();
-
-    if (
-      !session ||
-      (session.role !== UserRole.TEACHER &&
-        session.role !== UserRole.SUPER_TEACHER &&
-        session.role !== UserRole.ADMIN)
-    ) {
-      return { data: [], total: 0, page, pageSize, totalPages: 0 };
-    }
-
-    const isAdmin = session.role === UserRole.ADMIN;
-
-    let countQuery = supabase
-      .from("users")
-      .select("id", { count: "exact", head: true })
-      .eq("role", UserRole.STUDENT);
-
-    if (options?.status === "deleted" && isAdmin) {
-      countQuery = countQuery.eq("is_deleted", true);
-    } else if (!isAdmin) {
-      countQuery = countQuery.eq("is_deleted", false);
-    }
-
-    if (options?.classId && options.classId !== "all") {
-      if (options.classId === "unassigned") {
-        countQuery = countQuery.is("class_id", null);
-      } else {
-        countQuery = countQuery.eq("class_id", options.classId);
-      }
-    }
-
-    if (options?.status && options.status !== "all" && options.status !== "deleted") {
-      if (options.status === "active") {
-        countQuery = countQuery.eq("is_active", true);
-      } else if (options.status === "inactive") {
-        countQuery = countQuery.eq("is_active", false);
-      } else if (options.status === "locked") {
-        countQuery = countQuery.gt("locked_until", new Date().toISOString());
-      }
-    }
-
-    if (options?.search && options.search.trim()) {
-      const q = options.search.trim();
-      countQuery = countQuery.or(`full_name.ilike.%${q}%,phone_zalo.ilike.%${q}%`);
-    }
-
-    const [{ count }, studentsData] = await Promise.all([
-      countQuery,
-      getManageStudentsServer(session, { ...options, page, limit: pageSize }),
-    ]);
-
-    const total = count ?? studentsData.length;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-    return {
-      data: studentsData,
-      total,
-      page,
-      pageSize,
-      totalPages,
-    };
-  } catch (err: unknown) {
-    logServerError("Lỗi ngoại lệ tại getPaginatedManageStudentsServer:", err);
-    return { data: [], total: 0, page, pageSize, totalPages: 0 };
   }
 }

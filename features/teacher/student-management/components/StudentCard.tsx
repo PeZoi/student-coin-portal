@@ -1,3 +1,6 @@
+"use client";
+
+import { memo } from "react";
 import Image from "next/image";
 import { Phone, Calendar, Clock } from "lucide-react";
 import { StudentItem } from "@/features/teacher/student-management/types";
@@ -5,6 +8,8 @@ import {
   StudentStatusBadge,
   StudentClassBadge,
   StudentCoinsBadge,
+  StudentRewardsPetsBadges,
+  StudentMonthlyLeaderboardBadge,
 } from "@/features/teacher/student-management/components/StudentBadges";
 import { StudentRowActions } from "./StudentRowActions";
 import { getStudentInitial } from "@/features/teacher/student-management/constants";
@@ -15,14 +20,19 @@ interface StudentCardProps {
   item: StudentItem;
 }
 
-export function StudentCard({ item }: StudentCardProps) {
+export const StudentCard = memo(function StudentCard({
+  item,
+}: StudentCardProps) {
   const {
     isSelected: checkSelected,
     handleToggleSelect: onToggleSelect,
     handleOpenEditStudent: onEdit,
     handleOpenTransactions: onOpenTransactions,
+    handleOpenRewardsModal: onOpenRewards,
+    handleOpenPetsModal: onOpenPets,
     maxFailedAttempts,
   } = useManageStudentsContext();
+
   const isSelected = checkSelected(item.id);
   const avatarLetter = getStudentInitial(item.full_name);
 
@@ -39,19 +49,20 @@ export function StudentCard({ item }: StudentCardProps) {
         <div className="flex items-center gap-3 min-w-0">
           <input
             type="checkbox"
+            aria-label={`Chọn học sinh ${item.full_name}`}
             checked={isSelected}
-            onChange={() => onToggleSelect?.(item.id)}
+            onChange={() => onToggleSelect(item.id)}
             className="w-4 h-4 rounded border-slate-300 text-[#0A62D6] focus:ring-[#0A62D6] cursor-pointer shrink-0"
           />
 
           {item.avatar_url ? (
-            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-2xs border border-slate-200 bg-slate-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-2xs border border-slate-200 bg-slate-100 relative">
               <Image
                 src={item.avatar_url}
                 alt={item.full_name}
-                width={40}
-                height={40}
-                className="w-full h-full object-cover"
+                fill
+                sizes="40px"
+                className="object-cover"
                 unoptimized
               />
             </div>
@@ -62,16 +73,22 @@ export function StudentCard({ item }: StudentCardProps) {
           )}
 
           <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => onEdit?.(item)}
-              className="text-left font-bold text-sm text-[#0F172A] hover:text-[#0A62D6] hover:underline transition-colors block truncate cursor-pointer"
-            >
-              {item.full_name}
-            </button>
+            {item.is_deleted ? (
+              <span className="font-bold text-sm text-slate-400 line-through block truncate">
+                {item.full_name}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onEdit(item)}
+                className="text-left font-bold text-sm text-[#0F172A] hover:text-[#0A62D6] hover:underline transition-colors block truncate cursor-pointer"
+              >
+                {item.full_name}
+              </button>
+            )}
             <div className="flex items-center gap-1.5 text-xs text-[#64748B] font-mono mt-0.5">
               <Phone className="w-3 h-3 text-slate-400" />
-              <span>{item.phone_zalo}</span>
+              <span>{item.phone_zalo || "-"}</span>
             </div>
           </div>
         </div>
@@ -104,8 +121,19 @@ export function StudentCard({ item }: StudentCardProps) {
         <StudentCoinsBadge
           currentCoins={item.current_coins}
           totalEarnedCoins={item.total_earned_coins}
-          onClick={onOpenTransactions ? () => onOpenTransactions(item) : undefined}
+          onClick={() => onOpenTransactions(item)}
         />
+      </div>
+
+      {/* Hàng 2.5: Quà đã đổi, Thú cưng & BXH tháng (đồng bộ Desktop) */}
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap">
+        <StudentRewardsPetsBadges
+          redeemedCount={item.redeemed_rewards_count ?? 0}
+          petsCount={item.pets_count ?? 0}
+          onViewRewards={() => onOpenRewards(item)}
+          onViewPets={() => onOpenPets(item)}
+        />
+        <StudentMonthlyLeaderboardBadge summary={item.monthly_leaderboard} />
       </div>
 
       {/* Hàng 3: Các nút thao tác */}
@@ -114,5 +142,4 @@ export function StudentCard({ item }: StudentCardProps) {
       </div>
     </div>
   );
-}
-
+});

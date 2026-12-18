@@ -12,7 +12,6 @@ export interface StudentItem {
   id: string;
   full_name: string;
   phone_zalo: string;
-  pin_number?: string | null;
   class_id: string | null;
   class_name: string;
   avatar_url?: string | null;
@@ -27,27 +26,25 @@ export interface StudentItem {
   locked_until: string | null;
   lock_remaining_text?: string | null;
   last_login_at?: string | null;
+  last_login_at_iso?: string | null;
   created_at: string;
   monthly_leaderboard?: StudentMonthlyLeaderboardSummary | null;
 }
 
-export interface StudentClassOption {
-  id: string;
-  class_name: string;
-  is_active: boolean;
-  student_count?: number;
-}
-
-export type StudentStatusFilter = "all" | "active" | "locked" | "inactive" | "deleted";
+export type StudentStatusFilter =
+  | "all"
+  | "active"
+  | "locked"
+  | "inactive"
+  | "deleted";
 
 export type StudentBatchAction =
-  | "change_class"
-  | "adjust_coins"
   | "activate"
   | "deactivate"
-  | "delete_soft"
+  | "soft_delete"
   | "restore"
-  | "delete_permanent";
+  | "permanent_delete"
+  | "unlock_pin";
 
 export type StudentSortField =
   | "full_name"
@@ -67,7 +64,6 @@ export interface StudentFormValues {
   pin_number?: string;
   class_id?: string;
   initial_coins?: number;
-  is_active: boolean;
 }
 
 export interface AdjustCoinsValues {
@@ -99,5 +95,3 @@ export interface StudentCoinTransactionsData {
     has_more: boolean;
   };
 }
-
-

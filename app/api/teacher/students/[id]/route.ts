@@ -2,20 +2,26 @@ import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
-import { authorizeTeacherRequest } from "@/lib/auth/guard";
+import { authorizeRequest } from "@/lib/auth/guard";
 import { HttpStatus, StudentMissionStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { updateStudentSchema } from "@/features/teacher/student-management/schemas/studentSchemas";
 import { StudentItem } from "@/features/teacher/student-management/types";
+import { DEFAULT_CLASS_LABEL } from "@/features/teacher/student-management/constants";
+import { formatPinLockRemainingText } from "@/features/teacher/student-management/services/studentServerService";
 import { formatDate } from "@/lib/date";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+const ALLOWED_MANAGE_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
+
 /**
  * PATCH /api/teacher/students/[id]
- * Cập nhật họ và tên hoặc số điện thoại Zalo của học sinh
+ * Cập nhật họ tên hoặc SĐT Zalo của học sinh (Admin / Super Teacher)
+ * - Giữ nguyên `last_login_at`, `last_login_at_iso`, `lock_remaining_text`
+ * - Chỉ validate & cập nhật `class_id` khi thực sự có thay đổi lớp (tránh lỗi 400 nếu HS thuộc lớp tạm ngưng)
  */
 export async function PATCH(req: Request, { params }: RouteParams) {
   try {
@@ -24,9 +30,10 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return apiError("Mã học sinh không hợp lệ.", HttpStatus.BAD_REQUEST);
     }
 
-    const auth = await authorizeTeacherRequest(
+    const auth = await authorizeRequest(
       req,
-      "Bạn không có quyền chỉnh sửa hồ sơ học sinh."
+      ALLOWED_MANAGE_ROLES,
+      "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền chỉnh sửa hồ sơ học sinh."
     );
     if (!auth.success) {
       return auth.response;
@@ -40,19 +47,20 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     const { full_name, phone_zalo, class_id } = validation.data;
 
-    // 1. Kiểm tra tài khoản học sinh có tồn tại
     const { data: existingStudent, error: findError } = await supabase
       .from("users")
-      .select("id, full_name, phone_zalo, class_id, current_coins, total_earned_coins, free_spins, is_active, is_deleted, created_at")
+      .select("id, full_name, phone_zalo, class_id")
       .eq("id", id)
       .eq("role", UserRole.STUDENT)
       .maybeSingle();
 
     if (findError || !existingStudent) {
-      return apiError("Không tìm thấy hồ sơ học sinh yêu cầu.", HttpStatus.NOT_FOUND);
+      return apiError(
+        "Không tìm thấy hồ sơ học sinh yêu cầu.",
+        HttpStatus.NOT_FOUND
+      );
     }
 
-    // 2. Kiểm tra trùng số điện thoại Zalo nếu có thay đổi
     if (
       phone_zalo !== undefined &&
       phone_zalo.trim() !== "" &&
@@ -73,7 +81,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       }
     }
 
-    // 3. Chuẩn bị payload cập nhật
     const updatePayload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
       updated_by: session.userId,
@@ -85,33 +92,36 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     if (phone_zalo !== undefined && phone_zalo.trim() !== "") {
       updatePayload.phone_zalo = phone_zalo.trim();
     }
+
     if (class_id !== undefined) {
-      if (class_id && class_id.trim() !== "") {
-        const { data: classRecord } = await supabase
-          .from("classes")
-          .select("id, class_name, is_deleted, is_active")
-          .eq("id", class_id)
-          .maybeSingle();
+      const normalizedNewClassId =
+        class_id && class_id.trim() !== "" ? class_id.trim() : null;
 
-        if (!classRecord || classRecord.is_deleted || !classRecord.is_active) {
-          return apiError(
-            "Lớp học được chọn không tồn tại hoặc đang tạm ngưng hoạt động.",
-            HttpStatus.BAD_REQUEST
-          );
+      if (normalizedNewClassId !== (existingStudent.class_id ?? null)) {
+        if (normalizedNewClassId) {
+          const { data: classRecord } = await supabase
+            .from("classes")
+            .select("id, is_deleted, is_active")
+            .eq("id", normalizedNewClassId)
+            .maybeSingle();
+
+          if (!classRecord || classRecord.is_deleted || !classRecord.is_active) {
+            return apiError(
+              "Lớp học được chọn không tồn tại hoặc đang tạm ngưng hoạt động.",
+              HttpStatus.BAD_REQUEST
+            );
+          }
         }
-        updatePayload.class_id = class_id;
-      } else {
-        updatePayload.class_id = null;
-      }
+        updatePayload.class_id = normalizedNewClassId;
 
-      // Nếu chuyển lớp khác: dọn dẹp các bài tập chưa nộp ở lớp cũ
-      if (existingStudent.class_id && existingStudent.class_id !== class_id) {
-        await supabase
-          .from("student_missions")
-          .delete()
-          .eq("student_id", id)
-          .eq("class_id", existingStudent.class_id)
-          .eq("status", StudentMissionStatus.ASSIGNED);
+        if (existingStudent.class_id) {
+          await supabase
+            .from("student_missions")
+            .delete()
+            .eq("student_id", id)
+            .eq("class_id", existingStudent.class_id)
+            .eq("status", StudentMissionStatus.ASSIGNED);
+        }
       }
     }
 
@@ -119,16 +129,20 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       .from("users")
       .update(updatePayload)
       .eq("id", id)
-      .select("id, full_name, phone_zalo, avatar_url, class_id, current_coins, total_earned_coins, free_spins, is_active, is_deleted, failed_login_attempts, locked_until, created_at")
+      .select(
+        "id, full_name, phone_zalo, avatar_url, class_id, current_coins, total_earned_coins, free_spins, is_active, is_deleted, failed_login_attempts, locked_until, last_login_at, created_at"
+      )
       .single();
 
     if (updateError || !updatedStudent) {
       console.error("Lỗi khi cập nhật học sinh:", updateError?.message);
-      return apiError("Không thể cập nhật hồ sơ học sinh. Vui lòng thử lại.", { cause: updateError });
+      return apiError(
+        "Không thể cập nhật hồ sơ học sinh. Vui lòng thử lại.",
+        { cause: updateError }
+      );
     }
 
-    // Lấy tên lớp
-    let className = "Chưa phân lớp";
+    let className = DEFAULT_CLASS_LABEL;
     if (updatedStudent.class_id) {
       const { data: classRecord } = await supabase
         .from("classes")
@@ -152,8 +166,13 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       is_deleted: updatedStudent.is_deleted ?? false,
       failed_login_attempts: updatedStudent.failed_login_attempts ?? 0,
       locked_until: updatedStudent.locked_until ?? null,
-      lock_remaining_text: null,
-      last_login_at: null,
+      lock_remaining_text: formatPinLockRemainingText(
+        updatedStudent.locked_until
+      ),
+      last_login_at: updatedStudent.last_login_at
+        ? formatDate(updatedStudent.last_login_at, "HH:mm dd/MM/yyyy", "")
+        : null,
+      last_login_at_iso: updatedStudent.last_login_at ?? null,
       created_at: formatDate(updatedStudent.created_at, "dd/MM/yyyy", ""),
     };
 
@@ -183,16 +202,20 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi máy chủ tại PATCH /api/teacher/students/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật hồ sơ học sinh.", { cause: err });
+    console.error(
+      "Lỗi máy chủ tại PATCH /api/teacher/students/[id]:",
+      error.message
+    );
+    return apiError("Đã xảy ra lỗi hệ thống khi cập nhật hồ sơ học sinh.", {
+      cause: err,
+    });
   }
 }
 
 /**
  * DELETE /api/teacher/students/[id]
- * - permanent = false: Xóa mềm (chuyển vào thùng rác)
- * - permanent = true: Xóa vĩnh viễn (Hard delete)
- * QUY TẮC BẮT BUỘC: CHỈ QUẢN TRỊ VIÊN TỐI CAO (ADMIN) MỚI CÓ QUYỀN XÓA (KỂ CẢ XÓA MỀM VÀ XÓA VĨNH VIỄN)
+ * - permanent = false: Xóa mềm (chuyển vào thùng rác) — Admin / Super Teacher
+ * - permanent = true: Xóa vĩnh viễn — Chỉ Admin tối cao (tận dụng ON DELETE CASCADE từ DB)
  */
 export async function DELETE(req: Request, { params }: RouteParams) {
   try {
@@ -201,9 +224,10 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       return apiError("Mã học sinh không hợp lệ.", HttpStatus.BAD_REQUEST);
     }
 
-    const auth = await authorizeTeacherRequest(
+    const auth = await authorizeRequest(
       req,
-      "Bạn không có quyền thực hiện thao tác này."
+      ALLOWED_MANAGE_ROLES,
+      "Bạn không có quyền thực hiện thao tác xóa học sinh."
     );
     if (!auth.success) {
       return auth.response;
@@ -213,28 +237,28 @@ export async function DELETE(req: Request, { params }: RouteParams) {
     const { searchParams } = new URL(req.url);
     const permanent = searchParams.get("permanent") === "true";
 
-    // 1. Kiểm tra học sinh có tồn tại không
     const { data: targetStudent, error: findError } = await supabase
       .from("users")
-      .select("id, full_name, role, is_deleted")
+      .select("id, full_name, is_deleted")
       .eq("id", id)
       .eq("role", UserRole.STUDENT)
       .maybeSingle();
 
     if (findError || !targetStudent) {
-      return apiError("Không tìm thấy hồ sơ học sinh yêu cầu.", HttpStatus.NOT_FOUND);
+      return apiError(
+        "Không tìm thấy hồ sơ học sinh yêu cầu.",
+        HttpStatus.NOT_FOUND
+      );
     }
 
-    // 2. XÓA VĨNH VIỄN (Hard Delete): CHỈ DUY NHẤT Quản trị viên tối cao (Admin) mới có quyền
     if (permanent) {
       if (session.role !== UserRole.ADMIN) {
         return apiError(
-          "Chỉ Quản trị viên tối cao (Admin) mới có quyền xóa vĩnh viễn hồ sơ học sinh. Giáo viên và Tổ trưởng chỉ có quyền chuyển vào thùng rác.",
+          "Chỉ Quản trị viên tối cao (Admin) mới có quyền xóa vĩnh viễn hồ sơ học sinh. Tổ trưởng chỉ có quyền chuyển vào thùng rác.",
           HttpStatus.FORBIDDEN
         );
       }
 
-      // Chỉ cho phép xóa vĩnh viễn học sinh đã nằm trong thùng rác
       if (!targetStudent.is_deleted) {
         return apiError(
           "Chỉ có thể xóa vĩnh viễn các hồ sơ học sinh đã nằm trong thùng rác.",
@@ -242,24 +266,22 @@ export async function DELETE(req: Request, { params }: RouteParams) {
         );
       }
 
-      // Xóa các bảng liên kết trước khi xóa users để đảm bảo toàn vẹn dữ liệu
-      await Promise.all([
-        supabase.from("coin_transactions").delete().eq("user_id", id),
-        supabase.from("student_missions").delete().eq("student_id", id),
-        supabase.from("homework_submissions").delete().eq("student_id", id),
-        supabase.from("wheel_spins").delete().eq("student_id", id),
-        supabase.from("auth_logs").delete().eq("user_id", id),
-        supabase.from("notifications").delete().eq("user_id", id),
-      ]);
-
+      // Toàn bộ 11 bảng con đều đã có ON DELETE CASCADE; auth_logs/audit_logs có ON DELETE SET NULL
       const { error: hardDeleteError } = await supabase
         .from("users")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("is_deleted", true);
 
       if (hardDeleteError) {
-        console.error("Lỗi khi xóa vĩnh viễn học sinh:", hardDeleteError.message);
-        return apiError("Không thể xóa vĩnh viễn hồ sơ học sinh. Vui lòng thử lại.", { cause: hardDeleteError });
+        console.error(
+          "Lỗi khi xóa vĩnh viễn học sinh:",
+          hardDeleteError.message
+        );
+        return apiError(
+          "Không thể xóa vĩnh viễn hồ sơ học sinh. Vui lòng thử lại.",
+          { cause: hardDeleteError }
+        );
       }
 
       scheduleAuditLog({
@@ -274,19 +296,8 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       });
 
       return apiSuccess(
-        { id, permanent: true },
+        null,
         `Đã xóa vĩnh viễn hồ sơ học sinh "${targetStudent.full_name}" khỏi hệ thống!`
-      );
-    }
-
-    // 3. XÓA MỀM (Soft Delete - Chuyển thùng rác): CHỈ SUPER_TEACHER và ADMIN mới có quyền
-    if (
-      session.role !== UserRole.SUPER_TEACHER &&
-      session.role !== UserRole.ADMIN
-    ) {
-      return apiError(
-        "Chỉ Tổ trưởng chuyên môn (Super Teacher) hoặc Quản trị viên (Admin) mới có quyền chuyển học sinh vào thùng rác. Giáo viên thường không có quyền này.",
-        HttpStatus.FORBIDDEN
       );
     }
 
@@ -304,7 +315,10 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     if (softDeleteError) {
       console.error("Lỗi khi xóa mềm học sinh:", softDeleteError.message);
-      return apiError("Không thể chuyển học sinh vào thùng rác. Vui lòng thử lại.", { cause: softDeleteError });
+      return apiError(
+        "Không thể chuyển học sinh vào thùng rác. Vui lòng thử lại.",
+        { cause: softDeleteError }
+      );
     }
 
     scheduleAuditLog({
@@ -320,12 +334,17 @@ export async function DELETE(req: Request, { params }: RouteParams) {
     });
 
     return apiSuccess(
-      { id, permanent: false },
+      null,
       `Đã chuyển học sinh "${targetStudent.full_name}" vào thùng rác thành công!`
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi máy chủ tại DELETE /api/teacher/students/[id]:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi xóa học sinh.", { cause: err });
+    console.error(
+      "Lỗi máy chủ tại DELETE /api/teacher/students/[id]:",
+      error.message
+    );
+    return apiError("Đã xảy ra lỗi hệ thống khi xóa học sinh.", {
+      cause: err,
+    });
   }
 }

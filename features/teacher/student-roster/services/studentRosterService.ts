@@ -73,12 +73,6 @@ export const studentRosterService = {
     };
   },
 
-  async unlockStudentPin(studentId: string): Promise<void> {
-    await http.post<ApiResponse<unknown>>(
-      AppRoutes.API.TEACHER.STUDENT_UNLOCK(studentId)
-    );
-  },
-
   async getStudentAssignedMissions(
     studentId: string,
     page: number = 1,

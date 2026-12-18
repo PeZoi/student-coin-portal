@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import { ArrowRightLeft, School, Users, Info, AlertTriangle } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
 import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelect";
+import { DEFAULT_CLASS_LABEL } from "@/features/teacher/student-management/constants";
 import { useManageStudentsContext } from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 
 export function BatchChangeClassModal() {
@@ -54,15 +55,16 @@ function BatchChangeClassDialogContent({
     activeClasses[0]?.id ?? ""
   );
   const [resetProgress, setResetProgress] = useState(false);
+  const [showAllPreview, setShowAllPreview] = useState(false);
 
-  const selectedStudents = useMemo(
-    () => studentsList.filter((s) => selectedIds.includes(s.id)),
-    [studentsList, selectedIds]
-  );
+  const selectedStudents = useMemo(() => {
+    const selectedSet = new Set(selectedIds);
+    return studentsList.filter((s) => selectedSet.has(s.id));
+  }, [studentsList, selectedIds]);
 
   const classOptions: TeacherSelectOption[] = useMemo(
     () => [
-      { label: "Chưa phân lớp", value: "" },
+      { label: DEFAULT_CLASS_LABEL, value: "" },
       ...activeClasses.map((c) => ({
         label: c.class_name,
         value: c.id,
@@ -82,14 +84,16 @@ function BatchChangeClassDialogContent({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const matchedClass = availableClasses.find((c) => c.id === selectedClassId);
-    const targetClassName = matchedClass?.class_name || "Chưa phân lớp";
+    const targetClassName = matchedClass?.class_name || DEFAULT_CLASS_LABEL;
 
     await onSubmit(selectedClassId, targetClassName, resetProgress);
   };
 
   const previewCount = 4;
-  const visibleStudents = selectedStudents.slice(0, previewCount);
-  const remainingCount = selectedStudents.length - previewCount;
+  const visibleStudents = showAllPreview
+    ? selectedStudents
+    : selectedStudents.slice(0, previewCount);
+  const remainingCount = Math.max(0, selectedStudents.length - visibleStudents.length);
 
   return (
     <Modal maxWidth="md" onClose={handleClose} disabled={isSubmitting}>
@@ -173,9 +177,13 @@ function BatchChangeClassDialogContent({
                   </span>
                 ))}
                 {remainingCount > 0 && (
-                  <span className="inline-flex items-center text-xs px-2 py-1 rounded-lg bg-slate-200/80 text-slate-600 font-semibold">
-                    +{remainingCount} học sinh khác
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPreview(true)}
+                    className="inline-flex items-center text-xs px-2 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 font-semibold transition-colors cursor-pointer"
+                  >
+                    +{remainingCount} học sinh khác (xem tất cả)
+                  </button>
                 )}
               </div>
             </div>

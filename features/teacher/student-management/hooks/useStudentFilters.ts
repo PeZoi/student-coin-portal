@@ -7,8 +7,6 @@ import {
   StudentSortField,
   SortDirection,
 } from "@/features/teacher/student-management/types";
-import { calculateLockRemainingText } from "@/features/teacher/student-management/components/StudentBadges";
-import { useMinuteTicker } from "./useMinuteTicker";
 import { normalizeText } from "@/lib/utils";
 import { parseDateTime } from "@/lib/date";
 import {
@@ -23,13 +21,30 @@ interface UseStudentFiltersProps {
 }
 
 /**
- * Micro-hook chuyên trách: Bộ lọc, Tìm kiếm, Sắp xếp và Tính toán KPIs Học sinh
+ * Kiểm tra học sinh có đang bị khóa PIN ở thời điểm hiện tại hay không
+ */
+export function isStudentPinLocked(
+  student: Pick<StudentItem, "locked_until" | "failed_login_attempts">,
+  maxFailedAttempts: number,
+  nowMs: number = Date.now()
+): boolean {
+  const isTimeLocked = Boolean(
+    student.locked_until && new Date(student.locked_until).getTime() > nowMs
+  );
+  return isTimeLocked || (student.failed_login_attempts ?? 0) >= maxFailedAttempts;
+}
+
+/**
+ * Micro-hook chuyên trách: Bộ lọc, Tìm kiếm không dấu, Sắp xếp và Tính toán KPIs Học sinh
+ * - Không phụ thuộc `useMinuteTicker` để tránh re-render toàn bộ trang mỗi phút
+ * - Đổi trang phân trang KHÔNG làm mất các checkbox học sinh đã tick chọn
  */
 export function useStudentFilters({
   studentsList,
   maxFailedAttempts = DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts,
   onFilterChange,
 }: UseStudentFiltersProps) {
+  const [referenceNowMs, setReferenceNowMs] = useState<number>(() => Date.now());
   const [statusFilter, setStatusFilterState] =
     useState<StudentStatusFilter>("all");
   const [selectedClassId, setSelectedClassIdState] = useState<string>("all");
@@ -38,7 +53,6 @@ export function useStudentFilters({
   const [sortField, setSortField] = useState<StudentSortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("none");
 
-  // State phân trang (Pagination)
   const [currentPage, setCurrentPageState] = useState<number>(
     TABLE_PAGINATION_DEFAULTS.PAGE
   );
@@ -46,10 +60,12 @@ export function useStudentFilters({
     TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
   );
 
-  // Đổi bộ lọc và tự động xóa checkbox chọn hàng loạt & reset về trang 1
   const setStatusFilter = useCallback(
     (filter: StudentStatusFilter) => {
-      setStatusFilterState(filter);
+      setReferenceNowMs(Date.now());
+      setStatusFilterState((prev) =>
+        filter === "deleted" && prev === "deleted" ? "all" : filter
+      );
       setCurrentPageState(1);
       onFilterChange?.();
     },
@@ -58,6 +74,7 @@ export function useStudentFilters({
 
   const setSelectedClassId = useCallback(
     (classId: string) => {
+      setReferenceNowMs(Date.now());
       setSelectedClassIdState(classId);
       setCurrentPageState(1);
       onFilterChange?.();
@@ -69,15 +86,11 @@ export function useStudentFilters({
     (query: string) => {
       setSearchQueryState(query);
       setCurrentPageState(1);
-      onFilterChange?.();
     },
-    [onFilterChange]
+    []
   );
 
-  // Minute ticker store: Tự động cập nhật nhãn đếm ngược khóa PIN mỗi phút
-  const currentMinute = useMinuteTicker();
-
-  // 1. Tính toán KPIs tổng quan
+  // 1. Tính toán KPIs tổng quan trong 1 vòng lặp duy nhất
   const {
     totalStudents,
     activeStudents,
@@ -103,10 +116,7 @@ export function useStudentFilters({
         } else {
           inactive++;
         }
-        const isLocked =
-          Boolean(st.locked_until) ||
-          (st.failed_login_attempts ?? 0) >= maxFailedAttempts;
-        if (isLocked) {
+        if (isStudentPinLocked(st, maxFailedAttempts, referenceNowMs)) {
           locked++;
         }
         coins += st.current_coins;
@@ -121,14 +131,14 @@ export function useStudentFilters({
       deletedStudents: deleted,
       totalCoins: coins,
     };
-  }, [studentsList, maxFailedAttempts]);
+  }, [studentsList, maxFailedAttempts, referenceNowMs]);
 
   // 2. Lọc và Sắp xếp danh sách học sinh
   const filteredStudents = useMemo(() => {
     const q = normalizeText(deferredSearchQuery);
+    const qCompact = q.replace(/\s+/g, "");
 
     const result = studentsList.filter((item) => {
-      // a. Lọc theo trạng thái
       if (statusFilter === "deleted") {
         if (!item.is_deleted) return false;
       } else {
@@ -136,15 +146,14 @@ export function useStudentFilters({
 
         if (statusFilter === "active" && !item.is_active) return false;
         if (statusFilter === "inactive" && item.is_active) return false;
-        if (statusFilter === "locked") {
-          const isLocked =
-            Boolean(item.locked_until) ||
-            (item.failed_login_attempts ?? 0) >= maxFailedAttempts;
-          if (!isLocked) return false;
+        if (
+          statusFilter === "locked" &&
+          !isStudentPinLocked(item, maxFailedAttempts, referenceNowMs)
+        ) {
+          return false;
         }
       }
 
-      // b. Lọc theo lớp học
       if (selectedClassId !== "all") {
         if (selectedClassId === "unassigned") {
           if (item.class_id) return false;
@@ -153,10 +162,12 @@ export function useStudentFilters({
         }
       }
 
-      // c. Tìm kiếm từ khóa (hỗ trợ tiếng Việt không dấu)
       if (q) {
         const nameMatch = normalizeText(item.full_name).includes(q);
-        const phoneMatch = normalizeText(item.phone_zalo).includes(q);
+        const phoneMatch = item.phone_zalo
+          .replace(/\s+/g, "")
+          .toLowerCase()
+          .includes(qCompact);
         const classMatch = normalizeText(item.class_name).includes(q);
         if (!nameMatch && !phoneMatch && !classMatch) return false;
       }
@@ -164,24 +175,19 @@ export function useStudentFilters({
       return true;
     });
 
-    // d. Cập nhật nhãn đếm ngược khóa PIN thời gian thực
-    const listWithRemaining = result.map((item) => {
-      const dynamicRemaining = calculateLockRemainingText(
-        item.locked_until,
-        currentMinute
-      );
-      return {
-        ...item,
-        lock_remaining_text: dynamicRemaining,
-      };
-    });
-
-    // e. Sắp xếp
     if (!sortField || sortDirection === "none") {
-      return listWithRemaining;
+      return result;
     }
 
-    return [...listWithRemaining].sort((a, b) => {
+    const getStatusPriority = (s: StudentItem): number => {
+      if (s.is_deleted) return 4;
+      if (!s.is_active) return 3;
+      if (isStudentPinLocked(s, maxFailedAttempts, referenceNowMs)) return 2;
+      if ((s.failed_login_attempts ?? 0) > 0) return 1;
+      return 0;
+    };
+
+    return [...result].sort((a, b) => {
       let cmp = 0;
       switch (sortField) {
         case "full_name":
@@ -191,7 +197,8 @@ export function useStudentFilters({
           cmp = a.class_name.localeCompare(b.class_name, "vi");
           break;
         case "redeemed_rewards_count":
-          cmp = (a.redeemed_rewards_count ?? 0) - (b.redeemed_rewards_count ?? 0);
+          cmp =
+            (a.redeemed_rewards_count ?? 0) - (b.redeemed_rewards_count ?? 0);
           break;
         case "current_coins":
           cmp = a.current_coins - b.current_coins;
@@ -202,9 +209,14 @@ export function useStudentFilters({
           cmp = coinsA - coinsB;
           break;
         }
-        case "pin_status":
-          cmp = (a.failed_login_attempts ?? 0) - (b.failed_login_attempts ?? 0);
+        case "pin_status": {
+          const statusDiff = getStatusPriority(a) - getStatusPriority(b);
+          cmp =
+            statusDiff !== 0
+              ? statusDiff
+              : (a.failed_login_attempts ?? 0) - (b.failed_login_attempts ?? 0);
           break;
+        }
         case "created_at": {
           const timeA = parseDateTime(a.created_at);
           const timeB = parseDateTime(b.created_at);
@@ -212,8 +224,12 @@ export function useStudentFilters({
           break;
         }
         case "last_login_at": {
-          const timeA = parseDateTime(a.last_login_at);
-          const timeB = parseDateTime(b.last_login_at);
+          const timeA = a.last_login_at_iso
+            ? Date.parse(a.last_login_at_iso) || 0
+            : parseDateTime(a.last_login_at);
+          const timeB = b.last_login_at_iso
+            ? Date.parse(b.last_login_at_iso) || 0
+            : parseDateTime(b.last_login_at);
           cmp = timeA - timeB;
           break;
         }
@@ -227,11 +243,11 @@ export function useStudentFilters({
     deferredSearchQuery,
     sortField,
     sortDirection,
-    currentMinute,
     maxFailedAttempts,
+    referenceNowMs,
   ]);
 
-  // 3. Phân trang dữ liệu
+  // 3. Phân trang dữ liệu (chuyển trang vẫn giữ checkbox đang chọn)
   const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
@@ -240,26 +256,19 @@ export function useStudentFilters({
     return filteredStudents.slice(startIndex, startIndex + pageSize);
   }, [filteredStudents, safePage, pageSize]);
 
-  const setCurrentPage = useCallback(
-    (page: number) => {
-      setCurrentPageState(Math.max(1, page));
-      onFilterChange?.();
-    },
-    [onFilterChange]
-  );
+  const setCurrentPage = useCallback((page: number) => {
+    setCurrentPageState(Math.max(1, page));
+  }, []);
 
-  const setPageSize = useCallback(
-    (size: number) => {
-      setPageSizeState(size);
-      setCurrentPageState(1);
-      onFilterChange?.();
-    },
-    [onFilterChange]
-  );
+  const setPageSize = useCallback((size: number) => {
+    setPageSizeState(size);
+    setCurrentPageState(1);
+  }, []);
 
-  // 4. Handlers
+  // 4. Handlers sắp xếp & đặt lại
   const handleSortToggle = useCallback(
     (field: StudentSortField) => {
+      setReferenceNowMs(Date.now());
       if (sortField !== field) {
         setSortField(field);
         setSortDirection("asc");
@@ -277,6 +286,7 @@ export function useStudentFilters({
   );
 
   const handleResetFilter = useCallback(() => {
+    setReferenceNowMs(Date.now());
     setStatusFilterState("all");
     setSelectedClassIdState("all");
     setSearchQueryState("");
@@ -286,36 +296,67 @@ export function useStudentFilters({
     onFilterChange?.();
   }, [onFilterChange]);
 
-  return {
-    statusFilter,
-    setStatusFilter,
-    selectedClassId,
-    setSelectedClassId,
-    searchQuery,
-    setSearchQuery,
-    sortField,
-    sortDirection,
-    handleSortToggle,
-    handleResetFilter,
-    filteredStudents,
+  const hasActiveFilter =
+    statusFilter !== "all" ||
+    selectedClassId !== "all" ||
+    searchQuery.trim().length > 0 ||
+    sortField !== null;
 
-    // Phân trang
-    paginatedStudents,
-    currentPage: safePage,
-    setCurrentPage,
-    pageSize,
-    setPageSize,
-    totalPages,
-    totalItems: filteredStudents.length,
-
-    // KPIs
-    totalStudents,
-    activeStudents,
-    lockedPinStudents,
-    inactiveStudents,
-    deletedStudents,
-    totalCoins,
-  };
+  return useMemo(
+    () => ({
+      statusFilter,
+      setStatusFilter,
+      selectedClassId,
+      setSelectedClassId,
+      searchQuery,
+      setSearchQuery,
+      sortField,
+      sortDirection,
+      handleSortToggle,
+      handleResetFilter,
+      hasActiveFilter,
+      filteredStudents,
+      paginatedStudents,
+      currentPage: safePage,
+      setCurrentPage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      totalItems: filteredStudents.length,
+      totalStudents,
+      activeStudents,
+      lockedPinStudents,
+      inactiveStudents,
+      deletedStudents,
+      totalCoins,
+    }),
+    [
+      statusFilter,
+      setStatusFilter,
+      selectedClassId,
+      setSelectedClassId,
+      searchQuery,
+      setSearchQuery,
+      sortField,
+      sortDirection,
+      handleSortToggle,
+      handleResetFilter,
+      hasActiveFilter,
+      filteredStudents,
+      paginatedStudents,
+      safePage,
+      setCurrentPage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      totalStudents,
+      activeStudents,
+      lockedPinStudents,
+      inactiveStudents,
+      deletedStudents,
+      totalCoins,
+    ]
+  );
 }
 
 export type UseStudentFiltersReturn = ReturnType<typeof useStudentFilters>;

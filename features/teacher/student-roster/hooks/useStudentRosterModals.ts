@@ -83,7 +83,6 @@ export function useStudentRosterModals({
         current_coins: student.current_coins,
         free_spins: student.free_spins ?? 0,
         total_earned_coins: student.total_earned_coins,
-        pin_number: null,
         is_active: student.is_active,
         is_deleted: false,
         failed_login_attempts: student.failed_login_attempts ?? 0,

@@ -2,32 +2,41 @@
 
 import { createContext, useContext, ReactNode } from "react";
 import { AuthSecurityConfig } from "@/types/systemConfig";
-import { useManageStudents } from "../hooks/useManageStudents";
+import { AvailableClassItem } from "@/features/teacher/teacher-management/types";
 import { StudentItem } from "@/features/teacher/student-management/types";
+import { useManageStudents } from "../hooks/useManageStudents";
 
 export type ManageStudentsContextType = ReturnType<typeof useManageStudents>;
 
-const ManageStudentsContext = createContext<ManageStudentsContextType | null>(null);
+const ManageStudentsContext = createContext<ManageStudentsContextType | null>(
+  null
+);
 
 interface ManageStudentsProviderProps {
   children: ReactNode;
   initialStudents?: StudentItem[];
+  initialClasses?: AvailableClassItem[];
   userRole?: string;
   authSecurity?: AuthSecurityConfig;
 }
 
 /**
- * Feature Provider cho module Quản lý học sinh
- * - Quản lý tập trung State UI, Filter, Sorting, Selection và các Modals của trang
- * - Loại bỏ hoàn toàn Prop Drilling qua nhiều tầng component con (Quy tắc 10)
+ * Feature Provider cho module Quản lý học sinh toàn trường
+ * - Kết hợp SSR `initialStudents` + `initialClasses` + Memoized Context Value
  */
 export function ManageStudentsProvider({
   children,
   initialStudents,
+  initialClasses,
   userRole,
   authSecurity,
 }: ManageStudentsProviderProps) {
-  const value = useManageStudents(initialStudents, userRole, authSecurity);
+  const value = useManageStudents(
+    initialStudents,
+    initialClasses,
+    userRole,
+    authSecurity
+  );
 
   return (
     <ManageStudentsContext.Provider value={value}>
@@ -36,18 +45,10 @@ export function ManageStudentsProvider({
   );
 }
 
-/**
- * Hook truy xuất context quản lý học sinh (an toàn, trả về null nếu nằm ngoài Provider)
- * - Dùng cho các Modal có hỗ trợ tái sử dụng độc lập (standalone) bằng props
- */
 export function useOptionalManageStudentsContext(): ManageStudentsContextType | null {
   return useContext(ManageStudentsContext);
 }
 
-/**
- * Hook truy xuất context quản lý học sinh
- * - Bắt buộc phải sử dụng bên trong <ManageStudentsProvider>
- */
 export function useManageStudentsContext(): ManageStudentsContextType {
   const context = useContext(ManageStudentsContext);
   if (!context) {
@@ -57,4 +58,3 @@ export function useManageStudentsContext(): ManageStudentsContextType {
   }
   return context;
 }
-

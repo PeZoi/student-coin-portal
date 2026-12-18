@@ -5,6 +5,7 @@ import { KeyRound, ShieldAlert } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
 import { DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants/system";
 import { StudentItem } from "@/features/teacher/student-management/types";
+import { DEFAULT_STUDENT_PIN } from "@/features/teacher/student-management/constants";
 import { useOptionalManageStudentsContext } from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 import { useOptionalStudentRosterContext } from "@/features/teacher/student-roster/contexts/StudentRosterContext";
 
@@ -64,7 +65,7 @@ function ResetStudentPinDialogContent({
   onSubmit,
   isSubmitting,
 }: ResetStudentPinDialogContentProps) {
-  const [newPin, setNewPin] = useState("0000");
+  const [newPin, setNewPin] = useState(DEFAULT_STUDENT_PIN);
   const [errorMessage, setErrorMessage] = useState("");
 
   const [isLocked] = useState(() =>

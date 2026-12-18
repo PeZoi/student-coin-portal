@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
-import { authorizeTeacherRequest } from "@/lib/auth/guard";
+import { authorizeRequest } from "@/lib/auth/guard";
 import {
   HttpStatus,
   CoinTxType,
@@ -10,77 +10,70 @@ import {
   COIN_TX_DESCRIPTIONS,
 } from "@/constants";
 import { UserRole } from "@/constants/auth";
-import {
-  getManageStudentsServer,
-  getPaginatedManageStudentsServer,
-  PaginatedStudentsResult,
-} from "@/features/teacher/student-management/services/studentServerService";
+import { getManageStudentsServer } from "@/features/teacher/student-management/services/studentServerService";
 import { createStudentSchema } from "@/features/teacher/student-management/schemas/studentSchemas";
 import { StudentItem } from "@/features/teacher/student-management/types";
+import {
+  DEFAULT_CLASS_LABEL,
+  DEFAULT_STUDENT_PIN,
+} from "@/features/teacher/student-management/constants";
 import { formatDate } from "@/lib/date";
+
+const ALLOWED_MANAGE_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
+const FORBIDDEN_READ_MSG =
+  "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền quản lý danh sách học sinh toàn trường.";
+const FORBIDDEN_CREATE_MSG =
+  "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền tạo hồ sơ học sinh mới.";
 
 /**
  * GET /api/teacher/students
- * Lấy danh sách học sinh phục vụ trang Quản lý học sinh (Hỗ trợ cả Full-list và Server-side Pagination)
+ * Lấy danh sách học sinh phục vụ trang Quản lý học sinh toàn trường (Admin / Super Teacher)
  */
 export async function GET(req: Request) {
   try {
-    const auth = await authorizeTeacherRequest(
+    const auth = await authorizeRequest(
       req,
-      "Bạn không có quyền truy cập danh sách học sinh."
+      ALLOWED_MANAGE_ROLES,
+      FORBIDDEN_READ_MSG
     );
     if (!auth.success) {
       return auth.response;
     }
 
     const { searchParams } = new URL(req.url);
-    const pageParam = searchParams.get("page");
-    const limitParam = searchParams.get("limit");
     const search = searchParams.get("search") || undefined;
     const status = searchParams.get("status") || undefined;
     const classId = searchParams.get("classId") || undefined;
 
-    // Nếu client yêu cầu phân trang máy chủ (Server-side Pagination)
-    if (pageParam !== null || limitParam !== null) {
-      const page = pageParam ? Math.max(1, Number(pageParam)) : 1;
-      const limit = limitParam ? Math.max(1, Number(limitParam)) : 10;
-
-      const paginatedResult = await getPaginatedManageStudentsServer(
-        auth.session,
-        {
-          page,
-          limit,
-          search,
-          status,
-          classId,
-        }
-      );
-      return apiSuccess<PaginatedStudentsResult>(paginatedResult);
-    }
-
-    // Mặc định trả về toàn bộ danh sách để duy trì tương thích ngược 100%
     const manageStudents = await getManageStudentsServer(auth.session, {
       search,
       status,
       classId,
+      throwOnError: true,
     });
-    return apiSuccess<StudentItem[]>(manageStudents);
+
+    const response = apiSuccess<StudentItem[]>(manageStudents);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại GET /api/teacher/students:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách học sinh.", { cause: err });
+    return apiError("Đã xảy ra lỗi hệ thống khi tải danh sách học sinh.", {
+      cause: err,
+    });
   }
 }
 
 /**
  * POST /api/teacher/students
- * Tạo hồ sơ học sinh mới trong hệ thống
+ * Tạo hồ sơ học sinh mới trong hệ thống (Admin / Super Teacher)
  */
 export async function POST(req: Request) {
   try {
-    const auth = await authorizeTeacherRequest(
+    const auth = await authorizeRequest(
       req,
-      "Bạn không có quyền tạo hồ sơ học sinh mới."
+      ALLOWED_MANAGE_ROLES,
+      FORBIDDEN_CREATE_MSG
     );
     if (!auth.success) {
       return auth.response;
@@ -92,7 +85,13 @@ export async function POST(req: Request) {
       return validation.response;
     }
 
-    const { full_name, phone_zalo, class_id, pin_number, initial_coins = 0 } = validation.data;
+    const {
+      full_name,
+      phone_zalo,
+      class_id,
+      pin_number,
+      initial_coins = 0,
+    } = validation.data;
 
     // 1. Kiểm tra số điện thoại Zalo đã tồn tại trong hệ thống chưa
     const { data: existingUser } = await supabase
@@ -109,7 +108,7 @@ export async function POST(req: Request) {
     }
 
     // 2. Kiểm tra lớp học có tồn tại và đang hoạt động (nếu có chọn lớp)
-    let className = "Chưa phân lớp";
+    let className = DEFAULT_CLASS_LABEL;
     if (class_id && class_id.trim() !== "") {
       const { data: classRecord } = await supabase
         .from("classes")
@@ -126,7 +125,7 @@ export async function POST(req: Request) {
       className = classRecord.class_name;
     }
 
-    // 3. Thêm học sinh mới vào bảng users
+    // 3. Thêm học sinh mới vào bảng users (Trigger sẽ tự giao các bài tập còn hạn của lớp)
     const nowIso = new Date().toISOString();
     const startingCoins = Math.max(0, initial_coins);
     const { data: newStudent, error: insertError } = await supabase
@@ -134,7 +133,7 @@ export async function POST(req: Request) {
       .insert({
         full_name: full_name.trim(),
         phone_zalo: phone_zalo.trim(),
-        pin_number: pin_number || "0000",
+        pin_number: pin_number || DEFAULT_STUDENT_PIN,
         class_id: class_id && class_id.trim() !== "" ? class_id : null,
         role: UserRole.STUDENT,
         current_coins: startingCoins,
@@ -155,7 +154,9 @@ export async function POST(req: Request) {
 
     if (insertError || !newStudent) {
       console.error("Lỗi khi thêm học sinh vào users:", insertError?.message);
-      return apiError("Không thể tạo hồ sơ học sinh. Vui lòng thử lại.", { cause: insertError });
+      return apiError("Không thể tạo hồ sơ học sinh. Vui lòng thử lại.", {
+        cause: insertError,
+      });
     }
 
     // 4. Nếu có tặng xu khởi tạo ban đầu, ghi vào sổ cái coin_transactions
@@ -187,6 +188,8 @@ export async function POST(req: Request) {
       class_name: className,
       current_coins: newStudent.current_coins ?? 0,
       total_earned_coins: newStudent.total_earned_coins ?? 0,
+      redeemed_rewards_count: 0,
+      pets_count: 0,
       free_spins: newStudent.free_spins ?? 0,
       is_active: newStudent.is_active ?? true,
       is_deleted: false,
@@ -194,7 +197,9 @@ export async function POST(req: Request) {
       locked_until: null,
       lock_remaining_text: null,
       last_login_at: null,
+      last_login_at_iso: null,
       created_at: formatDate(newStudent.created_at, "dd/MM/yyyy", ""),
+      monthly_leaderboard: null,
     };
 
     scheduleAuditLog({
@@ -220,6 +225,8 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi máy chủ tại POST /api/teacher/students:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi tạo hồ sơ học sinh.", { cause: err });
+    return apiError("Đã xảy ra lỗi hệ thống khi tạo hồ sơ học sinh.", {
+      cause: err,
+    });
   }
 }

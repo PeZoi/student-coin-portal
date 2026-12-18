@@ -3,331 +3,340 @@
 import { useState, useCallback, useMemo } from "react";
 import { User, Phone, School, Coins, KeyRound } from "lucide-react";
 import {
-	Modal,
-	ModalHeader,
-	ModalBody,
-	ModalFooter,
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
 } from "@/components/ui/modal";
 import {
-	TeacherSelect,
-	TeacherSelectOption,
+  TeacherSelect,
+  TeacherSelectOption,
 } from "@/components/ui/TeacherSelect";
 import { StudentItem, StudentFormValues } from "@/features/teacher/student-management/types";
+import {
+  createStudentSchema,
+  updateStudentSchema,
+} from "@/features/teacher/student-management/schemas/studentSchemas";
+import {
+  DEFAULT_CLASS_LABEL,
+  DEFAULT_STUDENT_PIN,
+} from "@/features/teacher/student-management/constants";
 import { useManageStudentsContext } from "@/features/teacher/student-management/contexts/ManageStudentsContext";
 
 export function StudentFormModal() {
-	const {
-		isStudentFormOpen: isOpen,
-		handleCloseStudentForm: onClose,
-		editingStudent: initialData,
-		handleStudentFormSubmit: onSubmit,
-		isSubmitting,
-		formKey,
-	} = useManageStudentsContext();
+  const {
+    isStudentFormOpen: isOpen,
+    handleCloseStudentForm: onClose,
+    editingStudent: initialData,
+    handleStudentFormSubmit: onSubmit,
+    isSubmitting,
+    formKey,
+  } = useManageStudentsContext();
 
-	if (!isOpen) return null;
+  if (!isOpen) return null;
 
-	return (
-		<StudentFormDialogContent
-			key={initialData ? `edit-${initialData.id}` : `create-${formKey}`}
-			initialData={initialData}
-			onClose={onClose}
-			onSubmit={onSubmit}
-			isSubmitting={isSubmitting}
-		/>
-	);
+  return (
+    <StudentFormDialogContent
+      key={initialData ? `edit-${initialData.id}` : `create-${formKey}`}
+      initialData={initialData}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      isSubmitting={isSubmitting}
+    />
+  );
 }
 
 interface StudentFormDialogContentProps {
-	initialData?: StudentItem | null;
-	onClose: () => void;
-	onSubmit: (
-		data: StudentFormValues,
-	) => Promise<boolean | void> | boolean | void;
-	isSubmitting: boolean;
+  initialData?: StudentItem | null;
+  onClose: () => void;
+  onSubmit: (
+    data: StudentFormValues
+  ) => Promise<boolean | void> | boolean | void;
+  isSubmitting: boolean;
 }
 
 function StudentFormDialogContent({
-	initialData,
-	onClose,
-	onSubmit,
-	isSubmitting,
+  initialData,
+  onClose,
+  onSubmit,
+  isSubmitting,
 }: StudentFormDialogContentProps) {
-	const isEdit = Boolean(initialData);
-	const { availableClasses } = useManageStudentsContext();
+  const isEdit = Boolean(initialData);
+  const { availableClasses } = useManageStudentsContext();
 
-	// Khởi tạo trực tiếp từ props kết hợp thuộc tính key (Quy tắc 8)
-	const [fullName, setFullName] = useState(initialData?.full_name || "");
-	const [phoneZalo, setPhoneZalo] = useState(initialData?.phone_zalo || "");
-	const [pinNumber, setPinNumber] = useState(
-		initialData?.pin_number || "0000",
-	);
-	const [classId, setClassId] = useState(
-		initialData?.class_id ||
-			(availableClasses.find((c) => c.is_active)?.id ?? ""),
-	);
-	const [initialCoins, setInitialCoins] = useState<number>(0);
-	const [errorMessage, setErrorMessage] = useState("");
+  const [fullName, setFullName] = useState(initialData?.full_name || "");
+  const [phoneZalo, setPhoneZalo] = useState(initialData?.phone_zalo || "");
+  const [pinNumber, setPinNumber] = useState(DEFAULT_STUDENT_PIN);
+  const [classId, setClassId] = useState(
+    initialData?.class_id ||
+      (availableClasses.find((c) => c.is_active)?.id ?? "")
+  );
+  const [initialCoins, setInitialCoins] = useState<number>(0);
+  const [errorMessage, setErrorMessage] = useState("");
 
-	const classOptions: TeacherSelectOption[] = useMemo(
-		() => [
-			{ label: "Chưa phân lớp", value: "" },
-			...availableClasses
-				.filter((c) => c.is_active)
-				.map((c) => ({
-					label: c.class_name,
-					value: c.id,
-					badge:
-						c.student_count !== undefined
-							? `${c.student_count} em`
-							: undefined,
-				})),
-		],
-		[availableClasses],
-	);
+  const classOptions: TeacherSelectOption[] = useMemo(
+    () => [
+      { label: DEFAULT_CLASS_LABEL, value: "" },
+      ...availableClasses
+        .filter((c) => c.is_active)
+        .map((c) => ({
+          label: c.class_name,
+          value: c.id,
+          badge:
+            c.student_count !== undefined
+              ? `${c.student_count} em`
+              : undefined,
+        })),
+    ],
+    [availableClasses]
+  );
 
-	const handleClose = useCallback(() => {
-		if (!isSubmitting) {
-			onClose();
-		}
-	}, [isSubmitting, onClose]);
+  const handleClose = useCallback(() => {
+    if (!isSubmitting) {
+      onClose();
+    }
+  }, [isSubmitting, onClose]);
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		const trimmedName = fullName.trim();
-		const trimmedPhone = phoneZalo.trim();
-		const trimmedPin = pinNumber.trim();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedPhone = phoneZalo.replace(/\s+/g, "").trim();
 
-		if (!trimmedName) {
-			setErrorMessage("Vui lòng nhập họ và tên học sinh.");
-			return;
-		}
+    if (isEdit) {
+      const parsed = updateStudentSchema.safeParse({
+        full_name: fullName.trim(),
+        phone_zalo: cleanedPhone,
+      });
 
-		if (!trimmedPhone) {
-			setErrorMessage("Vui lòng nhập số điện thoại Zalo của phụ huynh.");
-			return;
-		}
+      if (!parsed.success) {
+        setErrorMessage(
+          parsed.error.issues[0]?.message || "Thông tin học sinh không hợp lệ."
+        );
+        return;
+      }
 
-		if (
-			!isEdit &&
-			(!trimmedPin || trimmedPin.length !== 4 || !/^\d{4}$/.test(trimmedPin))
-		) {
-			setErrorMessage(
-				"Mã PIN đăng nhập phải gồm đúng 4 chữ số (ví dụ: 0000).",
-			);
-			return;
-		}
+      setErrorMessage("");
+      await onSubmit({
+        full_name: parsed.data.full_name ?? fullName.trim(),
+        phone_zalo: parsed.data.phone_zalo ?? cleanedPhone,
+      });
+      return;
+    }
 
-		setErrorMessage("");
-		const isSuccess = await onSubmit({
-			full_name: trimmedName,
-			phone_zalo: trimmedPhone,
-			pin_number: isEdit ? undefined : trimmedPin,
-			class_id: isEdit ? initialData?.class_id || "" : classId,
-			initial_coins: isEdit ? undefined : Number(initialCoins) || 0,
-			is_active: isEdit ? (initialData?.is_active ?? true) : true,
-		});
+    const parsed = createStudentSchema.safeParse({
+      full_name: fullName.trim(),
+      phone_zalo: cleanedPhone,
+      pin_number: pinNumber.trim() || DEFAULT_STUDENT_PIN,
+      class_id: classId || null,
+      initial_coins: Number(initialCoins) || 0,
+    });
 
-		if (isSuccess !== false) {
-			setFullName("");
-			setPhoneZalo("");
-			setPinNumber("0000");
-			setErrorMessage("");
-		}
-	};
+    if (!parsed.success) {
+      setErrorMessage(
+        parsed.error.issues[0]?.message || "Thông tin học sinh không hợp lệ."
+      );
+      return;
+    }
 
-	return (
-		<Modal
-			maxWidth={isEdit ? "md" : "lg"}
-			onClose={handleClose}
-			disabled={isSubmitting}
-		>
-			<ModalHeader
-				icon={<User className='w-5 h-5 text-[#0A62D6]' />}
-				title={isEdit ? "Chỉnh sửa hồ sơ học sinh" : "Thêm học sinh mới"}
-				description={
-					isEdit ? (
-						<>
-							Học sinh:{" "}
-							<span className='font-bold text-[#0F172A]'>
-								{initialData?.full_name}
-							</span>{" "}
-							• Lớp:{" "}
-							<span className='font-bold text-[#0A62D6]'>
-								{initialData?.class_name || "Chưa phân lớp"}
-							</span>
-						</>
-					) : (
-						"Tạo hồ sơ học sinh mới, cấp mã PIN và cấp lớp học ban đầu"
-					)
-				}
-				onClose={handleClose}
-				disabled={isSubmitting}
-			/>
+    setErrorMessage("");
+    const isSuccess = await onSubmit({
+      full_name: parsed.data.full_name,
+      phone_zalo: parsed.data.phone_zalo,
+      pin_number: parsed.data.pin_number,
+      class_id: parsed.data.class_id ?? "",
+      initial_coins: parsed.data.initial_coins,
+    });
 
-			<form onSubmit={handleSubmit} className='flex flex-col flex-1 min-h-0'>
-				<ModalBody>
-					{errorMessage && (
-						<div className='p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600'>
-							{errorMessage}
-						</div>
-					)}
+    if (isSuccess !== false) {
+      setFullName("");
+      setPhoneZalo("");
+      setPinNumber(DEFAULT_STUDENT_PIN);
+      setErrorMessage("");
+    }
+  };
 
-					{/* 1. Họ và tên học sinh */}
-					<div>
-						<label className='block text-sm font-semibold text-[#0F172A] mb-1.5'>
-							Họ và tên học sinh <span className='text-rose-500'>*</span>
-						</label>
-						<div className='relative'>
-							<User className='w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-							<input
-								type='text'
-								value={fullName}
-								onChange={(e) => {
-									setFullName(e.target.value);
-									if (errorMessage) setErrorMessage("");
-								}}
-								placeholder='Ví dụ: Nguyễn Minh An'
-								className='w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
-							/>
-						</div>
-					</div>
+  return (
+    <Modal
+      maxWidth={isEdit ? "md" : "lg"}
+      onClose={handleClose}
+      disabled={isSubmitting}
+    >
+      <ModalHeader
+        icon={<User className="w-5 h-5 text-[#0A62D6]" />}
+        title={isEdit ? "Chỉnh sửa hồ sơ học sinh" : "Thêm học sinh mới"}
+        description={
+          isEdit ? (
+            <>
+              Học sinh:{" "}
+              <span className="font-bold text-[#0F172A]">
+                {initialData?.full_name}
+              </span>{" "}
+              • Lớp:{" "}
+              <span className="font-bold text-[#0A62D6]">
+                {initialData?.class_name || DEFAULT_CLASS_LABEL}
+              </span>
+            </>
+          ) : (
+            "Tạo hồ sơ học sinh mới, cấp mã PIN và cấp lớp học ban đầu"
+          )
+        }
+        onClose={handleClose}
+        disabled={isSubmitting}
+      />
 
-					{/* 2. SĐT Zalo Phụ huynh & Lớp học */}
-					{isEdit ? (
-						/* Khi chỉnh sửa: Chỉ sửa SĐT Zalo, việc đổi lớp đã có chức năng Chuyển lớp riêng */
-						<div>
-							<label className='block text-sm font-semibold text-[#0F172A] mb-1.5'>
-								SĐT Zalo Phụ huynh{" "}
-								<span className='text-rose-500'>*</span>
-							</label>
-							<div className='relative'>
-								<Phone className='w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-								<input
-									type='text'
-									value={phoneZalo}
-									onChange={(e) => {
-										setPhoneZalo(e.target.value);
-										if (errorMessage) setErrorMessage("");
-									}}
-									placeholder='Ví dụ: 0912 345 678'
-									className='w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
-								/>
-							</div>
-							<p className='text-[11px] text-slate-500 mt-1'>
-								Dùng làm tên đăng nhập chính của học sinh
-							</p>
-						</div>
-					) : (
-						/* Khi tạo mới: Cần chọn lớp học ban đầu */
-						<div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-							<div>
-								<label className='block text-sm font-semibold text-[#0F172A] mb-1.5'>
-									SĐT Zalo Phụ huynh{" "}
-									<span className='text-rose-500'>*</span>
-								</label>
-								<div className='relative'>
-									<Phone className='w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-									<input
-										type='text'
-										value={phoneZalo}
-										onChange={(e) => {
-											setPhoneZalo(e.target.value);
-											if (errorMessage) setErrorMessage("");
-										}}
-										placeholder='Ví dụ: 0912 345 678'
-										className='w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
-									/>
-								</div>
-								<p className='text-[11px] text-slate-500 mt-1'>
-									Dùng làm tên đăng nhập chính của học sinh
-								</p>
-							</div>
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+        <ModalBody>
+          {errorMessage && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600">
+              {errorMessage}
+            </div>
+          )}
 
-							<div>
-								<TeacherSelect
-									label='Lớp học'
-									required
-									icon={<School className='w-4 h-4 text-slate-400' />}
-									options={classOptions}
-									value={classId}
-									onChange={setClassId}
-									placeholder='Chọn lớp học...'
-									searchable={true}
-									searchPlaceholder='Tìm kiếm tên lớp...'
-									disabled={isSubmitting}
-								/>
-							</div>
-						</div>
-					)}
+          <div>
+            <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
+              Họ và tên học sinh <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative">
+              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (errorMessage) setErrorMessage("");
+                }}
+                placeholder="Ví dụ: Nguyễn Minh An"
+                className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
+              />
+            </div>
+          </div>
 
-					{/* 3. Mã PIN khởi tạo & Số dư xu Heo Đất (Chỉ khi thêm mới) */}
-					{!isEdit && (
-						<div className='grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1'>
-							<div>
-								<label className='block text-sm font-semibold text-[#0F172A] mb-1.5'>
-									Mã PIN đăng nhập (4 số){" "}
-									<span className='text-rose-500'>*</span>
-								</label>
-								<div className='relative'>
-									<KeyRound className='w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-									<input
-										type='text'
-										maxLength={4}
-										value={pinNumber}
-										onChange={(e) => {
-											const val = e.target.value.replace(/\D/g, "");
-											setPinNumber(val);
-											if (errorMessage) setErrorMessage("");
-										}}
-										placeholder='Mặc định: 0000'
-										className='w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono tracking-widest text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
-									/>
-								</div>
-								<p className='text-[11px] text-slate-500 mt-1'>
-									Bé dùng 4 số này để đăng nhập vào hệ thống
-								</p>
-							</div>
+          {isEdit ? (
+            <div>
+              <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
+                SĐT Zalo Phụ huynh <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={phoneZalo}
+                  onChange={(e) => {
+                    setPhoneZalo(e.target.value);
+                    if (errorMessage) setErrorMessage("");
+                  }}
+                  placeholder="Ví dụ: 0912345678"
+                  className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Dùng làm tên đăng nhập chính của học sinh
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
+                  SĐT Zalo Phụ huynh <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={phoneZalo}
+                    onChange={(e) => {
+                      setPhoneZalo(e.target.value);
+                      if (errorMessage) setErrorMessage("");
+                    }}
+                    placeholder="Ví dụ: 0912345678"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Dùng làm tên đăng nhập chính của học sinh
+                </p>
+              </div>
 
-							<div>
-								<label className='block text-sm font-semibold text-[#0F172A] mb-1.5'>
-									Tặng xu khởi tạo (tùy chọn)
-								</label>
-								<div className='relative'>
-									<Coins className='w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-									<input
-										type='number'
-										min={0}
-										value={initialCoins}
-										onChange={(e) =>
-											setInitialCoins(
-												Math.max(0, Number(e.target.value)),
-											)
-										}
-										placeholder='0'
-										className='w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20'
-									/>
-								</div>
-								<p className='text-[11px] text-slate-500 mt-1'>
-									Xu chào mừng vào ví của bé
-								</p>
-							</div>
-						</div>
-					)}
-				</ModalBody>
+              <div>
+                <TeacherSelect
+                  label="Lớp học"
+                  required
+                  icon={<School className="w-4 h-4 text-slate-400" />}
+                  options={classOptions}
+                  value={classId}
+                  onChange={setClassId}
+                  placeholder="Chọn lớp học..."
+                  searchable={true}
+                  searchPlaceholder="Tìm kiếm tên lớp..."
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+          )}
 
-				<ModalFooter
-					showCancel
-					cancelLabel='Hủy'
-					onCancel={handleClose}
-					cancelDisabled={isSubmitting}
-					showSubmit
-					submitType='submit'
-					submitLabel={isEdit ? "Lưu thay đổi" : "Tạo học sinh"}
-					submittingLabel='Đang lưu...'
-					isSubmitting={isSubmitting}
-				/>
-			</form>
-		</Modal>
-	);
+          {!isEdit && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
+                  Mã PIN đăng nhập (4 số){" "}
+                  <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    maxLength={4}
+                    value={pinNumber}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "");
+                      setPinNumber(val);
+                      if (errorMessage) setErrorMessage("");
+                    }}
+                    placeholder={`Mặc định: ${DEFAULT_STUDENT_PIN}`}
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-mono tracking-widest text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Bé dùng 4 số này để đăng nhập vào hệ thống
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
+                  Tặng xu khởi tạo (tùy chọn)
+                </label>
+                <div className="relative">
+                  <Coins className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="number"
+                    min={0}
+                    value={initialCoins}
+                    onChange={(e) =>
+                      setInitialCoins(Math.max(0, Number(e.target.value)))
+                    }
+                    placeholder="0"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Xu chào mừng vào ví của bé
+                </p>
+              </div>
+            </div>
+          )}
+        </ModalBody>
+
+        <ModalFooter
+          showCancel
+          cancelLabel="Hủy"
+          onCancel={handleClose}
+          cancelDisabled={isSubmitting}
+          showSubmit
+          submitType="submit"
+          submitLabel={isEdit ? "Lưu thay đổi" : "Tạo học sinh"}
+          submittingLabel="Đang lưu..."
+          isSubmitting={isSubmitting}
+        />
+      </form>
+    </Modal>
+  );
 }
