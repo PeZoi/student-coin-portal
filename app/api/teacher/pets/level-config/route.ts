@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { AppRoutes } from "@/constants";
 import { UserRole } from "@/constants/auth";
-import { updateLevelConfigSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
-import { getPetLevelConfigServer } from "@/features/teacher/pet-management/services/petManagementServerService";
+import { updateLevelConfigSchema } from "@/features/teacher/manage-pets/schemas/petManagementSchemas";
+import { getPetLevelConfigServer } from "@/features/teacher/manage-pets/services/petManagementServerService";
 import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";

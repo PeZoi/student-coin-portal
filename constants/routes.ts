@@ -40,11 +40,11 @@ export const AppRoutes = {
     CLASSES: "/teacher/manage-classes",
     MANAGE_STUDENTS: "/teacher/manage-students",
     MANAGE_TEACHERS: "/teacher/manage-teachers",
-    // Quản trị Hệ thống Tối cao (Độc quyền Admin)
     SYSTEM_SETTINGS: "/teacher/system-settings",
     WHEEL_CONFIG: "/teacher/wheel-config",
     LEADERBOARD_CONFIG: "/teacher/leaderboard-config",
-    PET_MANAGEMENT: "/teacher/pet-management",
+    PET_MANAGEMENT: "/teacher/manage-pets",
+    // Quản trị Hệ thống Tối cao (Độc quyền Admin)
     REPORT_CONFIG: "/teacher/report-config",
     NOTIFICATIONS: "/teacher/notifications",
     AI_LOGS: "/teacher/ai-logs",

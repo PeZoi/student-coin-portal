@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { AppRoutes, HttpStatus } from "@/constants";
 import { UserRole } from "@/constants/auth";
-import { patchFoodSchema } from "@/features/teacher/pet-management/schemas/petManagementSchemas";
-import { mapDbFoodToManagedItem } from "@/features/teacher/pet-management/services/petManagementServerService";
+import { patchFoodSchema } from "@/features/teacher/manage-pets/schemas/petManagementSchemas";
+import { mapDbFoodToManagedItem } from "@/features/teacher/manage-pets/services/petManagementServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeRequest } from "@/lib/auth/guard";

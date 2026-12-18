@@ -1,6 +1,6 @@
 import { PetOrderItemTypeEnum } from "@/constants";
-import { getPetPurchaseOrdersServer } from "@/features/teacher/pet-management/services/petManagementServerService";
-import { PetPurchaseItemType } from "@/features/teacher/pet-management/types";
+import { getPetPurchaseOrdersServer } from "@/features/teacher/manage-pets/services/petManagementServerService";
+import { PetPurchaseItemType } from "@/features/teacher/manage-pets/types";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const rawType = searchParams.get("itemType") ?? "all";
     const itemType: "all" | PetPurchaseItemType =
       rawType === PetOrderItemTypeEnum.PET ||
-      rawType === PetOrderItemTypeEnum.FOOD
+        rawType === PetOrderItemTypeEnum.FOOD
         ? rawType
         : "all";
     const classId = searchParams.get("classId") ?? "all";

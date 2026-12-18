@@ -1,4 +1,4 @@
-import { getPetManagementStatsServer } from "@/features/teacher/pet-management/services/petManagementServerService";
+import { getPetManagementStatsServer } from "@/features/teacher/manage-pets/services/petManagementServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { authorizeTeacherRequest } from "@/lib/auth/guard";
 
