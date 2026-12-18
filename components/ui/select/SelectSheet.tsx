@@ -109,15 +109,13 @@ export function SelectSheet({
 
       if (isReduced) {
         onSelect(option);
-        onClose();
       } else {
         setTimeout(() => {
           onSelect(option);
-          onClose();
         }, 120);
       }
     },
-    [onSelect, onClose]
+    [onSelect]
   );
 
   // Khóa cuộn trang nền khi sheet mở

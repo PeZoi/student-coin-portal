@@ -67,6 +67,8 @@ export interface SelectProps
   wrapperClassName?: string;
   /** Callback khi thay đổi giá trị */
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  /** Callback trả về trực tiếp giá trị mới khi chọn */
+  onValueChange?: (value: string) => void;
 
   // =========================================================================
   // CÁC PROP TÙY CHỌN BỔ SUNG CHO BOTTOM SHEET TRÊN MOBILE & TÌM KIẾM
@@ -106,6 +108,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       value: controlledValue,
       defaultValue,
       onChange,
+      onValueChange,
       onBlur,
       sheetTitle,
       sheetTone = "orange",
@@ -251,24 +254,27 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const handleSelectOption = (option: SelectOption) => {
       if (option.disabled || disabled) return;
 
+      const nextValue = String(option.value);
       setSelectedValue(option.value);
       handleCloseDropdown();
       setIsSheetOpen(false);
       triggerRef.current?.focus();
 
-      // Cập nhật giá trị vào hidden native select & dispatch change event cho react-hook-form
-      if (hiddenSelectRef.current) {
-        hiddenSelectRef.current.value = String(option.value);
-        const event = new Event("change", { bubbles: true });
-        hiddenSelectRef.current.dispatchEvent(event);
+      onValueChange?.(nextValue);
 
-        if (onChange) {
-          const syntheticEvent = {
-            target: hiddenSelectRef.current,
-            currentTarget: hiddenSelectRef.current,
-          } as unknown as React.ChangeEvent<HTMLSelectElement>;
-          onChange(syntheticEvent);
-        }
+      if (onChange) {
+        const targetPayload = {
+          name: name ?? hiddenSelectRef.current?.name ?? "",
+          id: hiddenSelectRef.current?.id ?? id ?? "",
+          value: nextValue,
+          type: "select-one",
+        };
+        const syntheticEvent = {
+          type: "change",
+          target: targetPayload,
+          currentTarget: targetPayload,
+        } as unknown as React.ChangeEvent<HTMLSelectElement>;
+        onChange(syntheticEvent);
       }
     };
 

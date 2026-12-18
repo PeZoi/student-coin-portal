@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import Image from "next/image";
-import { UseFormReturn } from "react-hook-form";
+import { Controller, UseFormReturn } from "react-hook-form";
 import { Eye, EyeOff, Loader2, Pencil } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Input } from "@/components/ui/Input";
@@ -32,6 +32,7 @@ export function StudentRegisterForm({
 }: StudentRegisterFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     watch,
@@ -47,7 +48,6 @@ export function StudentRegisterForm({
   const currentAvatarUrl = watch("avatar_url") || DEFAULT_CHIBI_AVATAR;
   const currentPin = watch("pin_number");
   const currentConfirmPin = watch("confirm_pin_number");
-  const selectedClass = watch("class_id");
 
   const pinRegisterProps = register("pin_number");
   const confirmPinRegisterProps = register("confirm_pin_number");
@@ -128,22 +128,33 @@ export function StudentRegisterForm({
       />
 
       {/* Trường 3: Lớp học của con */}
-      <Select
-        id="class_id"
-        label="Lớp học của con"
-        icon="🎓"
-        placeholder={isLoadingClasses ? "Đang tải lớp học..." : "Chọn lớp của con"}
-        sheetTitle="Chọn lớp học của con"
-        sheetTone="orange"
-        searchable={true}
-        searchPlaceholder="Tìm lớp (vd: 1A, 2B)..."
-        optionLayout="grid"
-        gridCols={3}
-        options={classOptions}
-        value={selectedClass}
-        disabled={isSubmitting || isLoadingClasses}
-        error={errors.class_id?.message}
-        {...register("class_id")}
+      <Controller
+        name="class_id"
+        control={control}
+        render={({ field }) => (
+          <Select
+            id="class_id"
+            name={field.name}
+            label="Lớp học của con"
+            icon="🎓"
+            placeholder={isLoadingClasses ? "Đang tải lớp học..." : "Chọn lớp của con"}
+            sheetTitle="Chọn lớp học của con"
+            sheetTone="orange"
+            searchable={true}
+            searchPlaceholder="Tìm lớp (vd: 1A, 2B)..."
+            optionLayout="grid"
+            gridCols={3}
+            options={classOptions}
+            value={field.value ?? ""}
+            disabled={isSubmitting || isLoadingClasses}
+            error={errors.class_id?.message}
+            onBlur={field.onBlur}
+            onValueChange={field.onChange}
+            onChange={(e) => {
+              field.onChange(e.target.value);
+            }}
+          />
+        )}
       />
 
       {/* ========================================================================= */}
