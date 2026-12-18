@@ -95,7 +95,9 @@ export function useTeacherMutations({
           toast.success("Cập nhật thông tin giáo viên thành công!");
         } else {
           const created = await teacherStaffService.createTeacher(data);
-          await mutatePrimary((prev = []) => [created, ...prev], false);
+          await mutatePrimary((prev = []) => [created, ...prev], {
+            revalidate: true,
+          });
           toast.success(
             `Tạo tài khoản giáo viên "${created.full_name}" thành công!`
           );

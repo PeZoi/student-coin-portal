@@ -6,14 +6,6 @@ import {
   VN_PHONE_REGEX,
 } from "../constants";
 
-const normalizedPhoneRequiredSchema = z
-  .string()
-  .transform((val) => val.replace(/\s+/g, "").trim())
-  .refine(
-    (val) => VN_PHONE_REGEX.test(val),
-    "Số điện thoại Zalo không hợp lệ (VD: 0912345678)."
-  );
-
 const normalizedPhoneOptionalSchema = z
   .string()
   .transform((val) => val.replace(/\s+/g, "").trim())
@@ -21,6 +13,11 @@ const normalizedPhoneOptionalSchema = z
     (val) => val === "" || VN_PHONE_REGEX.test(val),
     "Số điện thoại Zalo không hợp lệ (VD: 0912345678)."
   )
+  .optional();
+
+const freePhoneOptionalSchema = z
+  .string()
+  .transform((val) => val.replace(/\s+/g, "").trim())
   .optional();
 
 /**
@@ -53,7 +50,7 @@ export const createTeacherSchema = z.object({
       STAFF_PASSWORD_MAX_LENGTH,
       `Mật khẩu không được vượt quá ${STAFF_PASSWORD_MAX_LENGTH} ký tự.`
     ),
-  phone_zalo: normalizedPhoneRequiredSchema,
+  phone_zalo: freePhoneOptionalSchema,
   email: z
     .string()
     .trim()

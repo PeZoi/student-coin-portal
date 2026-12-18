@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     }
 
     const trimmedUsername = username.trim();
-    const trimmedPhone = phone_zalo.trim();
+    const trimmedPhone = phone_zalo?.trim() || "";
     const trimmedEmail = email?.trim() || "";
 
     // Kiểm tra trùng username, SĐT, email song song (1 round-trip thay vì 3 tuần tự)

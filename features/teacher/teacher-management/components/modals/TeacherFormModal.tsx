@@ -105,7 +105,7 @@ function TeacherFormDialogContent({
         ? initialData!.username
         : values.username.trim().toLowerCase(),
       password: isEdit ? undefined : values.password?.trim() || undefined,
-      phone_zalo: values.phone_zalo.replace(/\s+/g, "").trim(),
+      phone_zalo: (values.phone_zalo ?? "").replace(/\s+/g, "").trim(),
       email: values.email.trim(),
       role: isAdmin ? selectedRole : undefined,
     });
@@ -222,8 +222,7 @@ function TeacherFormDialogContent({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
-                Số điện thoại / Zalo{" "}
-                {!isEdit && <span className="text-rose-500">*</span>}
+                Số điện thoại / Zalo
               </label>
               <input
                 type="tel"
