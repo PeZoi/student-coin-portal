@@ -96,12 +96,14 @@ export function PermanentDeleteModal() {
 						<ul className='list-disc list-inside space-y-0.5 text-rose-700'>
 							<li>
 								Toàn bộ học sinh thuộc lớp sẽ chuyển về trạng thái
-								&quot;Chưa phân lớp&quot;.
+								&quot;Chưa phân lớp&quot; (vẫn giữ nguyên tài khoản và số dư xu).
 							</li>
 							<li>
-								Gỡ bỏ toàn bộ phân công giáo viên và liên kết bài tập.
+								Gỡ bỏ toàn bộ phân công giáo viên và liên kết bài tập của lớp.
 							</li>
-							<li>Xóa sạch hoàn toàn bản ghi lớp học khỏi hệ thống.</li>
+							<li>
+								Xóa toàn bộ tiến độ bài tập gắn với lớp học này và lịch sử Bảng xếp hạng tháng của lớp.
+							</li>
 						</ul>
 					</div>
 				</div>

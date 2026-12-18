@@ -1,9 +1,14 @@
+import { memo } from "react";
+
 interface StatusBadgeProps {
   isActive: boolean;
   isDeleted?: boolean;
 }
 
-export function StatusBadge({ isActive, isDeleted }: StatusBadgeProps) {
+export const StatusBadge = memo(function StatusBadge({
+  isActive,
+  isDeleted,
+}: StatusBadgeProps) {
   if (isDeleted) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200 whitespace-nowrap">
@@ -28,4 +33,4 @@ export function StatusBadge({ isActive, isDeleted }: StatusBadgeProps) {
       <span>Tạm ẩn</span>
     </span>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { FOOD_SIZE_LABELS } from "@/constants";
 import { FoodColorTheme, FoodSize, PetElement } from "../types";
 
 /**
@@ -44,19 +45,19 @@ export const FOOD_SIZE_META: Record<
   }
 > = {
   small: {
-    label: "Nhỏ",
+    label: FOOD_SIZE_LABELS.small,
     badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   medium: {
-    label: "Vừa",
+    label: FOOD_SIZE_LABELS.medium,
     badgeClass: "bg-[#EAF2FF] text-[#0A62D6] border-[#CFE1FB]",
   },
   large: {
-    label: "Lớn",
+    label: FOOD_SIZE_LABELS.large,
     badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
   },
   special: {
-    label: "Đặc biệt",
+    label: FOOD_SIZE_LABELS.special,
     badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
   },
 };

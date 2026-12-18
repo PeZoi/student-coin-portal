@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import useSWR from "swr";
 import {
   TeacherStaffItem,
@@ -9,28 +10,45 @@ import { teacherStaffService } from "@/features/teacher/teacher-management/servi
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { DEFAULT_AUTH_SECURITY_CONFIG } from "@/constants/system";
+import type { AuthSecurityConfig } from "@/types/systemConfig";
 import { useTableSelection } from "@/hooks/useTableSelection";
-
 import { useTeacherFilters } from "./useTeacherFilters";
 import { useTeacherModals } from "./useTeacherModals";
 import { useTeacherMutations } from "./useTeacherMutations";
 
+interface UseManageTeachersParams {
+  initialTeachers?: TeacherStaffItem[];
+  initialClasses?: AvailableClassItem[];
+  userRole?: string;
+  currentUserId?: string;
+  authSecurity?: AuthSecurityConfig;
+}
+
 /**
  * Root Orchestrator Hook: Quản lý toàn bộ tính năng Nhân sự Giáo viên
- * - Đóng vai trò "Nhạc trưởng" điều phối: useTeacherFilters, useTableSelection, useTeacherModals, useTeacherMutations
- * - Tuân thủ Quy tắc 9 (Data Fetching 2 tầng SWR + Server Component) & Quy tắc 10 (Feature Context)
+ * - Nhận SSR prefetch `initialTeachers`, `initialClasses`, `authSecurity` (0ms độ trễ)
+ * - Memoize giá trị Context để hạn chế re-render
  */
-export function useManageTeachers(
-  initialTeachers?: TeacherStaffItem[],
-  userRole?: string
-) {
-  const { student } = useUserStore();
-  const currentRole = userRole || student?.role || UserRole.TEACHER;
+export function useManageTeachers({
+  initialTeachers,
+  initialClasses,
+  userRole,
+  currentUserId,
+  authSecurity,
+}: UseManageTeachersParams) {
+  const storeRole = useUserStore((s) => s.student?.role);
+  const storeUserId = useUserStore((s) => s.student?.id);
+  const currentRole = userRole || storeRole || UserRole.TEACHER;
+  const effectiveUserId = currentUserId || storeUserId || "";
   const isAdmin = currentRole === UserRole.ADMIN;
   const canSoftDelete =
     currentRole === UserRole.SUPER_TEACHER || currentRole === UserRole.ADMIN;
+  const maxFailedAttempts =
+    authSecurity?.max_failed_attempts ??
+    DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts;
 
-  // 1. Quản lý danh sách giáo viên qua SWR (Quy tắc 9): Tự động cache, 0 dòng useEffect
+  // 1. SWR danh sách giáo viên
   const {
     data: teachersList = initialTeachers ?? [],
     isLoading,
@@ -49,57 +67,80 @@ export function useManageTeachers(
     }
   );
 
-  // 2. Hook chọn checkbox hàng loạt (Batch Selection) dùng chung
+  // 2. Batch Selection (Set O(1))
   const selection = useTableSelection<string>();
 
-  // 3. Micro-hook: Bộ lọc, Tìm kiếm, Sắp xếp và KPIs
+  // 3. Micro-hook: Filters & KPIs
   const filters = useTeacherFilters({
     teachersList,
+    maxFailedAttempts,
     onFilterChange: selection.handleClearSelection,
   });
 
-  // 4. Micro-hook: Quản lý đóng/mở & state của 5 Modals
-  const modals = useTeacherModals();
+  // 4. Micro-hook: Modals
+  const modals = useTeacherModals(teachersList);
 
-  // 5. Lazy-load danh sách lớp học khả dụng qua SWR: chỉ gọi API khi modal gán lớp được mở
-  const {
-    data: availableClasses = [],
-    isLoading: isLoadingClasses,
-    mutate: mutateClasses,
-  } = useSWR<AvailableClassItem[]>(
-    modals.isAssignModalOpen ? CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES : null,
-    () => teacherStaffService.getAvailableClasses(),
-    {
-      revalidateOnFocus: false,
-      dedupingInterval: 60000,
-    }
-  );
+  // 5. SWR danh sách lớp khả dụng (dùng SSR fallbackData nếu có -> không spinner!)
+  const { data: availableClasses = initialClasses ?? [], isLoading: isLoadingClasses } =
+    useSWR<AvailableClassItem[]>(
+      modals.isAssignModalOpen || initialClasses
+        ? CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES
+        : null,
+      () => teacherStaffService.getAvailableClasses(),
+      {
+        fallbackData: initialClasses,
+        revalidateOnMount: initialClasses ? false : true,
+        revalidateIfStale: !initialClasses,
+        revalidateOnFocus: false,
+        dedupingInterval: 60000,
+      }
+    );
 
-  // 6. Micro-hook: Tương tác API, Cập nhật Cache & Optimistic UI
+  // 6. Micro-hook: Mutations
   const mutations = useTeacherMutations({
     teachersList,
     mutate,
-    onMutateClasses: () => mutateClasses(),
     selectedIds: selection.selectedIds,
     setSelectedIds: selection.setSelectedIds,
     modals,
   });
 
-  return {
-    isAdmin,
-    canSoftDelete,
-    userRole: currentRole,
-    teachersList,
-    availableClasses,
-    isLoading,
-    isRefreshing,
-    isError: Boolean(error),
-    isLoadingClasses,
+  const isError = Boolean(error);
 
-    // Gộp trực tiếp kết quả từ các Micro-Hooks
-    ...filters,
-    ...selection,
-    ...modals,
-    ...mutations,
-  };
+  return useMemo(
+    () => ({
+      isAdmin,
+      canSoftDelete,
+      userRole: currentRole,
+      currentUserId: effectiveUserId,
+      maxFailedAttempts,
+      teachersList,
+      availableClasses,
+      isLoading,
+      isRefreshing,
+      isError,
+      isLoadingClasses,
+      ...filters,
+      ...selection,
+      ...modals,
+      ...mutations,
+    }),
+    [
+      isAdmin,
+      canSoftDelete,
+      currentRole,
+      effectiveUserId,
+      maxFailedAttempts,
+      teachersList,
+      availableClasses,
+      isLoading,
+      isRefreshing,
+      isError,
+      isLoadingClasses,
+      filters,
+      selection,
+      modals,
+      mutations,
+    ]
+  );
 }

@@ -1,12 +1,10 @@
+"use client";
+
+import { memo } from "react";
 import { Plus } from "lucide-react";
 import { useTeacherClassesContext } from "@/features/teacher/class-management/contexts/TeacherClassesContext";
 
-/**
- * Header của trang Quản lý lớp học
- * - Tiêu đề trang và nút Tạo lớp học mới
- * - Tự động gọi handleOpenCreateClass từ Context mà không cần nhận props
- */
-export function ClassesHeader() {
+export const ClassesHeader = memo(function ClassesHeader() {
   const { handleOpenCreateClass } = useTeacherClassesContext();
 
   return (
@@ -30,4 +28,4 @@ export function ClassesHeader() {
       </button>
     </div>
   );
-}
+});

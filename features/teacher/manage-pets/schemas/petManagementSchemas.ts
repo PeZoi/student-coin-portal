@@ -48,14 +48,25 @@ export const createOrUpdatePetSchema = z
     message: "Số lượng bậc tiến hóa phải khớp với hệ cấp độ đã chọn.",
   });
 
-export const patchPetSchema = z.object({
-  name: z.string().trim().min(1).max(80).optional(),
-  element: z.enum(petElementValues).optional(),
-  priceCoins: z.number().int().min(0).max(1_000_000).optional(),
-  evolutionStages: z.union([z.literal(2), z.literal(3)]).optional(),
-  evolutions: z.array(evolutionStageSchema).min(2).max(3).optional(),
-  isActive: z.boolean().optional(),
-});
+export const patchPetSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    element: z.enum(petElementValues).optional(),
+    priceCoins: z.number().int().min(0).max(1_000_000).optional(),
+    evolutionStages: z.union([z.literal(2), z.literal(3)]).optional(),
+    evolutions: z.array(evolutionStageSchema).min(2).max(3).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (data) =>
+      data.evolutionStages === undefined ||
+      (Array.isArray(data.evolutions) &&
+        data.evolutions.length >= data.evolutionStages),
+    {
+      message:
+        "Khi thay đổi số bậc tiến hóa, vui lòng cung cấp đầy đủ danh sách các bậc tiến hóa tương ứng.",
+    }
+  );
 
 export const createOrUpdateFoodSchema = z.object({
   name: z.string().trim().min(1, "Vui lòng nhập tên thực phẩm.").max(80),
@@ -84,10 +95,8 @@ export const patchFoodSchema = createOrUpdateFoodSchema.partial();
 
 const levelStageInputSchema = z.object({
   level: z.number().int().min(1).max(3),
-  title: z.string().trim().min(1).max(60),
   requiredExp: z.number().int().min(0).max(10_000_000),
   requiredCoins: z.number().int().min(0).max(10_000_000).default(0),
-  note: z.string().trim().max(200).default(""),
 });
 
 export const updateLevelConfigSchema = z
@@ -106,6 +115,19 @@ export const updateLevelConfigSchema = z
       enable_starter_pet_gacha: z.boolean(),
     }),
   })
+  .refine(
+    (val) =>
+      val.twoLevel.stages[0]?.level === 1 &&
+      val.twoLevel.stages[1]?.level === 2,
+    { message: "Thứ tự cấp độ của hệ 2 Level phải là Cấp 1 và Cấp 2." }
+  )
+  .refine(
+    (val) =>
+      val.threeLevel.stages[0]?.level === 1 &&
+      val.threeLevel.stages[1]?.level === 2 &&
+      val.threeLevel.stages[2]?.level === 3,
+    { message: "Thứ tự cấp độ của hệ 3 Level phải là Cấp 1, Cấp 2 và Cấp 3." }
+  )
   .refine((val) => (val.twoLevel.stages[1]?.requiredExp ?? 0) > 0, {
     message: "Mốc EXP lên Cấp 2 của hệ 2 Level phải lớn hơn 0.",
   })

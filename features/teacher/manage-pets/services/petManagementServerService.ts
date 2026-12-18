@@ -1,8 +1,12 @@
-import { DEFAULT_PET_SETTING, FoodSizeEnum } from "@/constants";
+import {
+  DEFAULT_PET_SETTING,
+  DEFAULT_PET_SPRITE_ID,
+  FoodSizeEnum,
+  TABLE_PAGINATION_DEFAULTS,
+} from "@/constants";
 import { supabase } from "@/lib/supabase/db";
 import { logServerError } from "@/lib/utils";
 import { PetSettingConfig } from "@/types/systemConfig";
-import { FOOD_SIZE_META } from "../constants/petUiMeta";
 import {
   FoodColorTheme,
   FoodSize,
@@ -17,7 +21,6 @@ import {
   PetManagementInitialData,
   PetManagementStats,
   PetOrdersPaginatedResponse,
-  PetPurchaseHistoryItem,
   PetPurchaseItemType,
 } from "../types";
 
@@ -29,20 +32,17 @@ interface DbPetEvolutionRow {
 
 interface DbPetRow {
   id: string;
-  code: string;
   name: string;
   element: string;
   price_coins: number;
   evolution_stages: number;
   is_active: boolean;
   owners_count: number;
-  total_revenue_coins: number;
   pet_evolutions: DbPetEvolutionRow[] | null;
 }
 
 interface DbFoodRow {
   id: string;
-  code: string;
   name: string;
   filename: string;
   size: string;
@@ -52,48 +52,13 @@ interface DbFoodRow {
   color_theme: string;
   is_active: boolean;
   sales_count: number;
-  total_revenue_coins: number;
 }
 
 interface DbLevelConfigRow {
   evolution_stages: number;
   level: number;
-  title: string;
   required_exp: number;
   required_coins: number;
-  note: string;
-}
-
-interface DbPetOrderRow {
-  id: string;
-  student_id: string;
-  item_type: string;
-  pet_id: string | null;
-  food_id: string | null;
-  item_name_snapshot: string;
-  unit_price_coins: number;
-  quantity: number;
-  total_coins: number;
-  purchased_at: string;
-  users:
-    | {
-        full_name: string;
-        phone_zalo: string | null;
-        avatar_url: string | null;
-        classes: { class_name: string } | { class_name: string }[] | null;
-      }
-    | {
-        full_name: string;
-        phone_zalo: string | null;
-        avatar_url: string | null;
-        classes: { class_name: string } | { class_name: string }[] | null;
-      }[]
-    | null;
-  pets:
-    | { pet_evolutions: { sprite_id: number; stage: number }[] | null }
-    | { pet_evolutions: { sprite_id: number; stage: number }[] | null }[]
-    | null;
-  pet_foods: { filename: string } | { filename: string }[] | null;
 }
 
 interface DbStatsRpcRow {
@@ -107,13 +72,7 @@ interface DbStatsRpcRow {
   total_food_revenue_coins?: number;
   two_level_pets?: number;
   three_level_pets?: number;
-  avg_pet_price?: number;
-  avg_food_exp?: number;
-}
-
-function unwrapSingle<T>(val: T | T[] | null | undefined): T | null {
-  if (!val) return null;
-  return Array.isArray(val) ? (val[0] ?? null) : val;
+  total_orders?: number;
 }
 
 export function mapDbPetToManagedItem(row: DbPetRow): ManagedPetItem {
@@ -125,11 +84,10 @@ export function mapDbPetToManagedItem(row: DbPetRow): ManagedPetItem {
       spriteId: evo.sprite_id,
     }));
 
-  const primarySpriteId = evolutions[0]?.spriteId ?? 25;
+  const primarySpriteId = evolutions[0]?.spriteId ?? DEFAULT_PET_SPRITE_ID;
 
   return {
     id: row.id,
-    code: row.code,
     spriteId: primarySpriteId,
     name: row.name,
     element: row.element as PetElement,
@@ -138,7 +96,6 @@ export function mapDbPetToManagedItem(row: DbPetRow): ManagedPetItem {
     evolutions,
     isActive: row.is_active,
     ownersCount: row.owners_count ?? 0,
-    totalRevenueCoins: Number(row.total_revenue_coins ?? 0),
   };
 }
 
@@ -151,18 +108,15 @@ export function mapDbFoodToManagedItem(row: DbFoodRow): ManagedFoodItem {
 
   return {
     id: row.id,
-    code: row.code,
     name: row.name,
     filename: row.filename,
     size: safeSize,
-    sizeLabel: FOOD_SIZE_META[safeSize].label,
     expGain: row.exp_gain,
     priceCoins: row.price_coins,
     description: row.description ?? "",
     colorTheme: row.color_theme as FoodColorTheme,
     isActive: row.is_active,
     salesCount: row.sales_count ?? 0,
-    totalRevenueCoins: Number(row.total_revenue_coins ?? 0),
   };
 }
 
@@ -170,8 +124,9 @@ export async function getManagedPetsServer(): Promise<ManagedPetItem[]> {
   const { data, error } = await supabase
     .from("pets")
     .select(
-      "id, code, name, element, price_coins, evolution_stages, is_active, owners_count, total_revenue_coins, pet_evolutions(stage, name, sprite_id)"
+      "id, name, element, price_coins, evolution_stages, is_active, owners_count, pet_evolutions(stage, name, sprite_id)"
     )
+    .eq("is_deleted", false)
     .order("sort_order", { ascending: true })
     .order("price_coins", { ascending: true });
 
@@ -187,8 +142,9 @@ export async function getManagedFoodsServer(): Promise<ManagedFoodItem[]> {
   const { data, error } = await supabase
     .from("pet_foods")
     .select(
-      "id, code, name, filename, size, exp_gain, price_coins, description, color_theme, is_active, sales_count, total_revenue_coins"
+      "id, name, filename, size, exp_gain, price_coins, description, color_theme, is_active, sales_count"
     )
+    .eq("is_deleted", false)
     .order("sort_order", { ascending: true })
     .order("price_coins", { ascending: true });
 
@@ -204,7 +160,7 @@ export async function getPetLevelConfigServer(): Promise<PetLevelConfigPayload> 
   const [levelsRes, settingRes] = await Promise.all([
     supabase
       .from("pet_level_configs")
-      .select("evolution_stages, level, title, required_exp, required_coins, note")
+      .select("evolution_stages, level, required_exp, required_coins")
       .order("evolution_stages", { ascending: true })
       .order("level", { ascending: true }),
     supabase
@@ -217,10 +173,8 @@ export async function getPetLevelConfigServer(): Promise<PetLevelConfigPayload> 
   const rows = (levelsRes.data ?? []) as DbLevelConfigRow[];
   const mapStage = (row: DbLevelConfigRow): LevelStageConfig => ({
     level: row.level,
-    title: row.title,
     requiredExp: row.required_exp,
     requiredCoins: row.required_coins,
-    note: row.note,
   });
 
   const twoLevelStages = rows
@@ -233,57 +187,23 @@ export async function getPetLevelConfigServer(): Promise<PetLevelConfigPayload> 
   const levelConfig: PetLevelSystemConfig = {
     twoLevel: {
       label: "Thú cưng 2 Level",
-      description:
-        "Cấu hình lượng EXP và số xu cần thiết để thú cưng 2 cấp thăng tiến.",
       stages:
         twoLevelStages.length === 2
           ? twoLevelStages
           : [
-              {
-                level: 1,
-                title: "Cấp 1",
-                requiredExp: 0,
-                requiredCoins: 0,
-                note: "Mặc định khi nhận nuôi",
-              },
-              {
-                level: 2,
-                title: "Cấp 2 (Max)",
-                requiredExp: 1000,
-                requiredCoins: 750,
-                note: "Tiến hóa hoàn chỉnh",
-              },
+              { level: 1, requiredExp: 0, requiredCoins: 0 },
+              { level: 2, requiredExp: 1000, requiredCoins: 750 },
             ],
     },
     threeLevel: {
       label: "Thú cưng 3 Level",
-      description:
-        "Cấu hình lượng EXP và số xu cần thiết cho từng mốc tiến hóa của thú cưng 3 cấp.",
       stages:
         threeLevelStages.length === 3
           ? threeLevelStages
           : [
-              {
-                level: 1,
-                title: "Cấp 1",
-                requiredExp: 0,
-                requiredCoins: 0,
-                note: "Mặc định khi nhận nuôi",
-              },
-              {
-                level: 2,
-                title: "Cấp 2",
-                requiredExp: 1000,
-                requiredCoins: 750,
-                note: "Tiến hóa bậc 1",
-              },
-              {
-                level: 3,
-                title: "Cấp 3 (Max)",
-                requiredExp: 3500,
-                requiredCoins: 2400,
-                note: "Tiến hóa tối thượng",
-              },
+              { level: 1, requiredExp: 0, requiredCoins: 0 },
+              { level: 2, requiredExp: 1000, requiredCoins: 750 },
+              { level: 3, requiredExp: 3500, requiredCoins: 2400 },
             ],
     },
   };
@@ -291,8 +211,7 @@ export async function getPetLevelConfigServer(): Promise<PetLevelConfigPayload> 
   const rawSetting = (settingRes.data?.value ?? {}) as Record<string, unknown>;
   const petSetting: PetSettingConfig = {
     coin_to_exp_ratio:
-      typeof rawSetting.coin_to_exp_ratio === "number" &&
-      Number.isFinite(rawSetting.coin_to_exp_ratio)
+      typeof rawSetting.coin_to_exp_ratio === "number"
         ? rawSetting.coin_to_exp_ratio
         : DEFAULT_PET_SETTING.coin_to_exp_ratio,
     enable_starter_pet_gacha:
@@ -309,7 +228,7 @@ export async function getPetManagementStatsServer(): Promise<PetManagementStats>
 
   if (error || !data) {
     if (error) {
-      logServerError("Lỗi lấy thống kê Pet KPI:", error);
+      logServerError("Lỗi gọi RPC get_pet_management_stats:", error);
     }
     return {
       totalPets: 0,
@@ -322,181 +241,102 @@ export async function getPetManagementStatsServer(): Promise<PetManagementStats>
       totalFoodRevenueCoins: 0,
       twoLevelPets: 0,
       threeLevelPets: 0,
-      avgPetPrice: 0,
-      avgFoodExp: 0,
+      totalOrders: 0,
     };
   }
 
-  const raw = data as DbStatsRpcRow;
+  const row = data as unknown as DbStatsRpcRow;
   return {
-    totalPets: Number(raw.total_pets ?? 0),
-    activePets: Number(raw.active_pets ?? 0),
-    totalPetPurchases: Number(raw.total_pet_purchases ?? 0),
-    totalPetRevenueCoins: Number(raw.total_pet_revenue_coins ?? 0),
-    totalFoods: Number(raw.total_foods ?? 0),
-    activeFoods: Number(raw.active_foods ?? 0),
-    totalFoodPurchases: Number(raw.total_food_purchases ?? 0),
-    totalFoodRevenueCoins: Number(raw.total_food_revenue_coins ?? 0),
-    twoLevelPets: Number(raw.two_level_pets ?? 0),
-    threeLevelPets: Number(raw.three_level_pets ?? 0),
-    avgPetPrice: Number(raw.avg_pet_price ?? 0),
-    avgFoodExp: Number(raw.avg_food_exp ?? 0),
+    totalPets: Number(row.total_pets ?? 0),
+    activePets: Number(row.active_pets ?? 0),
+    totalPetPurchases: Number(row.total_pet_purchases ?? 0),
+    totalPetRevenueCoins: Number(row.total_pet_revenue_coins ?? 0),
+    totalFoods: Number(row.total_foods ?? 0),
+    activeFoods: Number(row.active_foods ?? 0),
+    totalFoodPurchases: Number(row.total_food_purchases ?? 0),
+    totalFoodRevenueCoins: Number(row.total_food_revenue_coins ?? 0),
+    twoLevelPets: Number(row.two_level_pets ?? 0),
+    threeLevelPets: Number(row.three_level_pets ?? 0),
+    totalOrders: Number(row.total_orders ?? 0),
   };
 }
 
-export async function getPetPurchaseOrdersServer(params: {
+/**
+ * Tải lịch sử mua sắm có phân trang qua 1 round-trip RPC `get_pet_shop_orders_paginated`
+ * - Tránh lỗi HTTP 414 URI Too Long khi lớp đông
+ * - Trả về chính xác `totalCoinsSpent` trên toàn bộ tập kết quả khớp bộ lọc
+ */
+export async function getPetPurchaseOrdersServer(params?: {
   page?: number;
   pageSize?: number;
   itemType?: "all" | PetPurchaseItemType;
   classId?: string;
   search?: string;
 }): Promise<PetOrdersPaginatedResponse> {
-  const page = Math.max(1, params.page ?? 1);
-  const pageSize = Math.min(50, Math.max(5, params.pageSize ?? 10));
-  const itemType = params.itemType ?? "all";
-  const classId = (params.classId ?? "all").trim();
-  const search = (params.search ?? "").trim();
+  const page = Math.max(1, Number(params?.page ?? 1));
+  const pageSize = Math.min(
+    50,
+    Math.max(1, Number(params?.pageSize ?? TABLE_PAGINATION_DEFAULTS.PAGE_SIZE))
+  );
+  const itemType = params?.itemType ?? "all";
+  const classId =
+    params?.classId && params.classId !== "all" ? params.classId : null;
+  const search = params?.search?.trim() || null;
 
-  let classStudentIds: string[] | null = null;
-  if (classId && classId !== "all") {
-    const { data: classStudents } = await supabase
-      .from("users")
-      .select("id")
-      .eq("class_id", classId)
-      .limit(500);
-    classStudentIds = (classStudents ?? []).map((u) => u.id);
-    if (classStudentIds.length === 0) {
-      return { items: [], totalItems: 0, totalPages: 1, page, pageSize };
-    }
-  }
-
-  let matchedStudentIds: string[] = [];
-  if (search) {
-    const safePattern = `%${search.replace(/[%_]/g, "\\$&")}%`;
-    const [studentsRes, classesRes] = await Promise.all([
-      supabase
-        .from("users")
-        .select("id")
-        .or(`full_name.ilike.${safePattern},phone_zalo.ilike.${safePattern}`)
-        .limit(100),
-      supabase
-        .from("classes")
-        .select("id")
-        .ilike("class_name", safePattern)
-        .limit(50),
-    ]);
-
-    const classIds = (classesRes.data ?? []).map((c) => c.id);
-    const studentIdSet = new Set((studentsRes.data ?? []).map((u) => u.id));
-
-    if (classIds.length > 0) {
-      const { data: classStudents } = await supabase
-        .from("users")
-        .select("id")
-        .in("class_id", classIds)
-        .limit(200);
-      for (const s of classStudents ?? []) {
-        studentIdSet.add(s.id);
-      }
-    }
-    matchedStudentIds = Array.from(studentIdSet);
-  }
-
-  let query = supabase
-    .from("pet_shop_orders")
-    .select(
-      "id, student_id, item_type, pet_id, food_id, item_name_snapshot, unit_price_coins, quantity, total_coins, purchased_at, users!pet_shop_orders_student_id_fkey(full_name, phone_zalo, avatar_url, classes!users_class_id_fkey(class_name)), pets(pet_evolutions(sprite_id, stage)), pet_foods(filename)",
-      { count: "exact" }
-    );
-
-  if (itemType !== "all") {
-    query = query.eq("item_type", itemType);
-  }
-
-  if (classStudentIds) {
-    query = query.in("student_id", classStudentIds);
-  }
-
-  if (search) {
-    const safePattern = `%${search.replace(/[%_,()]/g, "")}%`;
-    if (matchedStudentIds.length > 0) {
-      query = query.or(
-        `item_name_snapshot.ilike.${safePattern},student_id.in.(${matchedStudentIds.join(",")})`
-      );
-    } else {
-      query = query.ilike("item_name_snapshot", safePattern);
-    }
-  }
-
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
-
-  const { data, count, error } = await query
-    .order("purchased_at", { ascending: false })
-    .range(from, to);
-
-  if (error) {
-    logServerError("Lỗi lấy lịch sử mua hàng Pet Shop:", error);
-    return { items: [], totalItems: 0, totalPages: 1, page, pageSize };
-  }
-
-  const rows = (data ?? []) as unknown as DbPetOrderRow[];
-  const items: PetPurchaseHistoryItem[] = rows.map((row) => {
-    const userObj = unwrapSingle(row.users);
-    const classObj = unwrapSingle(userObj?.classes);
-    const petObj = unwrapSingle(row.pets);
-    const foodObj = unwrapSingle(row.pet_foods);
-    const stage1Evo = petObj?.pet_evolutions?.find((e) => e.stage === 1);
-
-    return {
-      id: row.id,
-      studentId: row.student_id,
-      studentName: userObj?.full_name ?? "Học sinh",
-      studentPhone: userObj?.phone_zalo ?? "",
-      studentAvatar: userObj?.avatar_url ?? undefined,
-      className: classObj?.class_name ?? "—",
-      itemType: row.item_type === "food" ? "food" : "pet",
-      itemId: (row.item_type === "food" ? row.food_id : row.pet_id) ?? row.id,
-      itemName: row.item_name_snapshot,
-      itemFilename: foodObj?.filename,
-      itemSpriteId: stage1Evo?.sprite_id,
-      quantity: row.quantity,
-      totalCoins: row.total_coins,
-      purchasedAt: row.purchased_at,
-    };
+  const { data, error } = await supabase.rpc("get_pet_shop_orders_paginated", {
+    p_page: page,
+    p_page_size: pageSize,
+    p_item_type: itemType,
+    p_class_id: classId,
+    p_search: search,
   });
 
-  const totalItems = count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (error || !data) {
+    if (error) {
+      logServerError("Lỗi gọi RPC get_pet_shop_orders_paginated:", error);
+    }
+    return {
+      items: [],
+      totalItems: 0,
+      totalCoinsSpent: 0,
+      totalPages: 1,
+      page,
+      pageSize,
+    };
+  }
 
+  const parsed = data as unknown as PetOrdersPaginatedResponse;
   return {
-    items,
-    totalItems,
-    totalPages,
-    page,
-    pageSize,
+    items: Array.isArray(parsed.items) ? parsed.items : [],
+    totalItems: Number(parsed.totalItems ?? 0),
+    totalCoinsSpent: Number(parsed.totalCoinsSpent ?? 0),
+    totalPages: Math.max(1, Number(parsed.totalPages ?? 1)),
+    page: Number(parsed.page ?? page),
+    pageSize: Number(parsed.pageSize ?? pageSize),
   };
 }
 
+/**
+ * Prefetch SSR cho /teacher/manage-pets:
+ * - Bỏ prefetch bảng `pet_shop_orders` lúc vào trang (tab mặc định là "pets" -> giảm TTFB & xóa duplicate fetch!)
+ */
 export async function getPetManagementInitialDataServer(): Promise<PetManagementInitialData> {
-  const [pets, foods, stats, levelConfigData, initialOrders, classesRes] =
-    await Promise.all([
-      getManagedPetsServer(),
-      getManagedFoodsServer(),
-      getPetManagementStatsServer(),
-      getPetLevelConfigServer(),
-      getPetPurchaseOrdersServer({ page: 1, pageSize: 10, itemType: "all" }),
-      supabase
-        .from("classes")
-        .select("id, class_name")
-        .eq("is_deleted", false)
-        .eq("is_active", true)
-        .order("class_name", { ascending: true }),
-    ]);
+  const [pets, foods, stats, levelConfigData, classesRes] = await Promise.all([
+    getManagedPetsServer(),
+    getManagedFoodsServer(),
+    getPetManagementStatsServer(),
+    getPetLevelConfigServer(),
+    supabase
+      .from("classes")
+      .select("id, class_name")
+      .eq("is_deleted", false)
+      .eq("is_active", true)
+      .order("class_name", { ascending: true }),
+  ]);
 
   const classes = (classesRes.data ?? []).map((c) => ({
-    id: c.id as string,
-    className: c.class_name as string,
+    id: c.id,
+    className: c.class_name,
   }));
 
   return {
@@ -504,7 +344,6 @@ export async function getPetManagementInitialDataServer(): Promise<PetManagement
     foods,
     stats,
     levelConfigData,
-    initialOrders,
     classes,
   };
 }

@@ -4,16 +4,41 @@ import { UserRole } from "@/constants";
 import {
   TeacherStaffItem,
   AvailableClassItem,
-  StaffRole,
+  ManageableStaffRole,
+  TeacherAssignedClassMeta,
 } from "@/features/teacher/teacher-management/types";
 import { formatDate } from "@/lib/date";
+import { formatLockRemainingText } from "@/lib/auth/lockout";
 import { logServerError } from "@/lib/utils";
 import { unstable_rethrow } from "next/navigation";
 
+interface RawManageTeacherRow {
+  id: string;
+  username: string | null;
+  full_name: string;
+  email: string | null;
+  phone_zalo: string | null;
+  role: string;
+  is_active: boolean;
+  is_deleted: boolean;
+  failed_login_attempts: number;
+  locked_until: string | null;
+  assigned_classes: string[];
+  assigned_class_ids: string[];
+  assigned_class_items: TeacherAssignedClassMeta[];
+  last_login_at: string | null;
+  created_at: string | null;
+}
+
+interface RawAvailableClassRow {
+  id: string;
+  class_name: string;
+  student_count: number;
+}
+
 /**
- * Service tải danh sách nhân sự giáo viên trực tiếp trên máy chủ (Server Component / Route Handler)
- * - Tối ưu 0ms độ trễ mạng client
- * - Bảo mật: chỉ cho phép TEACHER, SUPER_TEACHER và ADMIN truy xuất dữ liệu
+ * Service tải danh sách nhân sự giáo viên trực tiếp trên Server (1 round-trip RPC)
+ * - Bảo mật: CHỈ cho phép SUPER_TEACHER và ADMIN
  */
 export async function getManageTeachersServer(
   customSession?: AuthTokenPayload | null
@@ -24,131 +49,57 @@ export async function getManageTeachersServer(
 
     if (
       !session ||
-      (session.role !== UserRole.TEACHER &&
-        session.role !== UserRole.SUPER_TEACHER &&
+      (session.role !== UserRole.SUPER_TEACHER &&
         session.role !== UserRole.ADMIN)
     ) {
       return [];
     }
 
-    // Chỉ duy nhất Quản trị viên tối cao (Admin) mới có quyền xem cả danh sách thùng rác
-    const isAdmin = session.role === UserRole.ADMIN;
+    const includeDeleted = session.role === UserRole.ADMIN;
+    const { data, error } = await supabase.rpc("get_manage_teachers_list", {
+      p_include_deleted: includeDeleted,
+    });
 
-    // 1. Lấy danh sách giáo viên và nhân sự quản trị trong bảng users (tận dụng index idx_users_role_deleted)
-    let teachersQuery = supabase
-      .from("users")
-      .select(
-        `
-        id,
-        username,
-        full_name,
-        email,
-        phone_zalo,
-        avatar_url,
-        role,
-        is_active,
-        is_deleted,
-        failed_login_attempts,
-        locked_until,
-        last_login_at,
-        created_at
-      `
-      )
-      .in("role", [UserRole.TEACHER, UserRole.SUPER_TEACHER])
-      .neq("role", UserRole.ADMIN)
-      .order("is_active", { ascending: false })
-      .order("created_at", { ascending: false });
-
-    // Chỉ Admin và Super-Teacher mới có quyền xem cả danh sách thùng rác
-    if (!isAdmin) {
-      teachersQuery = teachersQuery.eq("is_deleted", false);
-    }
-
-    const { data: teachersData, error: teachersError } = await teachersQuery;
-
-    if (teachersError || !teachersData) {
-      if (teachersError) {
-        logServerError("Lỗi khi tải danh sách giáo viên trên server:", teachersError);
-      }
+    if (error) {
+      logServerError("Lỗi khi gọi RPC get_manage_teachers_list:", error);
       return [];
     }
 
-    // 2. Lấy phân công lớp và danh sách lớp học (bỏ query auth_logs nhờ tối ưu cột last_login_at)
-    const [assignmentsRes, classesRes] = await Promise.all([
-      supabase.from("teacher_classes").select("teacher_id, class_id"),
-      supabase.from("classes").select("id, class_name").eq("is_deleted", false),
-    ]);
+    const rows = Array.isArray(data)
+      ? (data as unknown as RawManageTeacherRow[])
+      : [];
+    const nowMs = Date.now();
 
-    const classNameMap = new Map<string, string>();
-    if (classesRes.data) {
-      for (const cls of classesRes.data) {
-        classNameMap.set(cls.id, cls.class_name);
-      }
-    }
-
-    // Map các lớp phụ trách cho từng giáo viên
-    const teacherClassesMap = new Map<
-      string,
-      { names: string[]; ids: string[] }
-    >();
-    if (assignmentsRes.data) {
-      for (const a of assignmentsRes.data) {
-        const className = classNameMap.get(a.class_id);
-        if (className) {
-          if (!teacherClassesMap.has(a.teacher_id)) {
-            teacherClassesMap.set(a.teacher_id, { names: [], ids: [] });
-          }
-          const record = teacherClassesMap.get(a.teacher_id)!;
-          record.ids.push(a.class_id);
-          record.names.push(className);
-        }
-      }
-    }
-
-    // 3. Sắp xếp: Đang hoạt động (is_active: true) lên đầu, Tạm khóa (is_active: false) xuống dưới
-    teachersData.sort((a, b) => {
-      if (a.is_active !== b.is_active) {
-        return a.is_active ? -1 : 1;
-      }
-      return 0;
-    });
-
-    // 4. Lọc bỏ tuyệt đối tài khoản Admin và tổng hợp dữ liệu TeacherStaffItem trả về
-    return teachersData
-      .filter((t) => t.role === UserRole.TEACHER || t.role === UserRole.SUPER_TEACHER)
-      .map((t) => {
-      const classInfo = teacherClassesMap.get(t.id) || {
-        names: [],
-        ids: [],
-      };
-
-      const formattedCreatedAt = formatDate(t.created_at, "dd/MM/yyyy", "");
-
-      const formattedLastLogin = t.last_login_at
+    return rows.map((t) => ({
+      id: t.id,
+      username: t.username || "",
+      full_name: t.full_name,
+      email: t.email || null,
+      phone_zalo: t.phone_zalo || null,
+      role: (t.role === UserRole.SUPER_TEACHER
+        ? UserRole.SUPER_TEACHER
+        : UserRole.TEACHER) as ManageableStaffRole,
+      is_active: Boolean(t.is_active),
+      is_deleted: Boolean(t.is_deleted),
+      failed_login_attempts: Number(t.failed_login_attempts) || 0,
+      locked_until: t.locked_until || null,
+      lock_remaining_text: formatLockRemainingText(t.locked_until, nowMs),
+      assigned_classes: Array.isArray(t.assigned_classes)
+        ? t.assigned_classes
+        : [],
+      assigned_class_ids: Array.isArray(t.assigned_class_ids)
+        ? t.assigned_class_ids
+        : [],
+      assigned_class_items: Array.isArray(t.assigned_class_items)
+        ? t.assigned_class_items
+        : [],
+      last_login_at: t.last_login_at
         ? formatDate(t.last_login_at, "HH:mm dd/MM/yyyy", "")
-        : null;
-
-      return {
-        id: t.id,
-        username: t.username || "",
-        full_name: t.full_name,
-        email: t.email || null,
-        phone_zalo: t.phone_zalo || null,
-        avatar_url: t.avatar_url || null,
-        role: (t.role as StaffRole) || "teacher",
-        is_active: Boolean(t.is_active),
-        is_deleted: Boolean(t.is_deleted),
-        failed_login_attempts: t.failed_login_attempts || 0,
-        locked_until: t.locked_until || null,
-        is_locked: Boolean(
-          t.locked_until && new Date(t.locked_until).getTime() > Date.now()
-        ),
-        assigned_classes: classInfo.names,
-        assigned_class_ids: classInfo.ids,
-        last_login_at: formattedLastLogin,
-        created_at: formattedCreatedAt,
-      };
-    });
+        : null,
+      last_login_at_iso: t.last_login_at || null,
+      created_at: formatDate(t.created_at, "dd/MM/yyyy", ""),
+      created_at_iso: t.created_at || null,
+    }));
   } catch (error) {
     unstable_rethrow(error);
     logServerError(
@@ -160,7 +111,9 @@ export async function getManageTeachersServer(
 }
 
 /**
- * Service tải danh sách lớp học sẵn có phục vụ Modal phân công lớp cho giáo viên
+ * Service tải danh sách lớp học đang hoạt động kèm sĩ số (1 round-trip RPC)
+ * - Dùng chung cho cả /teacher/manage-teachers và /teacher/manage-students
+ * - Bảo mật: CHỈ cho phép SUPER_TEACHER và ADMIN
  */
 export async function getAvailableClassesForTeachersServer(
   customSession?: AuthTokenPayload | null
@@ -171,53 +124,33 @@ export async function getAvailableClassesForTeachersServer(
 
     if (
       !session ||
-      (session.role !== UserRole.TEACHER &&
-        session.role !== UserRole.SUPER_TEACHER &&
+      (session.role !== UserRole.SUPER_TEACHER &&
         session.role !== UserRole.ADMIN)
     ) {
       return [];
     }
 
-    const [classesRes, studentsRes] = await Promise.all([
-      supabase
-        .from("classes")
-        .select("id, class_name, is_active")
-        .eq("is_deleted", false)
-        .eq("is_active", true)
-        .order("class_name", { ascending: true }),
-      supabase
-        .from("users")
-        .select("class_id")
-        .eq("role", UserRole.STUDENT)
-        .eq("is_deleted", false)
-        .not("class_id", "is", null),
-    ]);
+    const { data, error } = await supabase.rpc(
+      "get_available_classes_with_counts"
+    );
 
-    if (classesRes.error) {
+    if (error) {
       logServerError(
-        "Lỗi khi tải danh sách lớp học tại getAvailableClassesForTeachersServer:",
-        classesRes.error
+        "Lỗi khi gọi RPC get_available_classes_with_counts:",
+        error
       );
       return [];
     }
 
-    const studentCountMap = new Map<string, number>();
-    if (studentsRes.data) {
-      for (const s of studentsRes.data) {
-        if (s.class_id) {
-          studentCountMap.set(
-            s.class_id,
-            (studentCountMap.get(s.class_id) || 0) + 1
-          );
-        }
-      }
-    }
+    const rows = Array.isArray(data)
+      ? (data as unknown as RawAvailableClassRow[])
+      : [];
 
-    return (classesRes.data || []).map((c) => ({
+    return rows.map((c) => ({
       id: c.id,
       class_name: c.class_name,
-      is_active: Boolean(c.is_active),
-      student_count: studentCountMap.get(c.id) || 0,
+      student_count: Number(c.student_count) || 0,
+      is_active: true,
     }));
   } catch (error) {
     unstable_rethrow(error);

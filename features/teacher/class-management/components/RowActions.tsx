@@ -1,14 +1,23 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { memo, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { UserPlus, MoreHorizontal, Pencil, EyeOff, Eye, Trash2, RotateCcw, Loader2 } from "lucide-react";
+import {
+  UserPlus,
+  MoreHorizontal,
+  Pencil,
+  EyeOff,
+  Eye,
+  Trash2,
+  RotateCcw,
+  Loader2,
+} from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useTeacherClassesContext } from "@/features/teacher/class-management/contexts/TeacherClassesContext";
-import { MockClassItem } from "@/features/teacher/class-management/types";
+import { TeacherClassItem } from "@/features/teacher/class-management/types";
 
 interface RowActionsProps {
-  item: MockClassItem;
+  item: TeacherClassItem;
   fullWidth?: boolean;
 }
 
@@ -22,7 +31,7 @@ interface MenuPosition {
 const ESTIMATED_MENU_HEIGHT = 150;
 const VIEWPORT_PADDING = 12;
 
-export function RowActions({
+export const RowActions = memo(function RowActions({
   item,
   fullWidth = false,
 }: RowActionsProps) {
@@ -39,15 +48,14 @@ export function RowActions({
     restoringId,
     isAdmin,
     canSoftDelete,
-    handleOpenAssignTeacher: onAssignTeacher,
-    handleOpenEditClass: onEdit,
-    handleToggleClassStatus: onToggleStatus,
-    handleOpenDeleteModal: onDelete,
-    handleRestoreClass: onRestore,
-    handleOpenPermanentModal: onPermanentDelete,
+    handleOpenAssignTeacher,
+    handleOpenEditClass,
+    handleToggleClassStatus,
+    handleOpenDeleteModal,
+    handleRestoreClass,
+    handleOpenPermanentModal,
   } = useTeacherClassesContext();
 
-  // Mở/đóng menu và tự động tính toán hướng bung (lên trên hoặc xuống dưới) để không bị che khuất ở mép màn hình
   const handleToggleMenu = () => {
     if (!isOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -81,7 +89,6 @@ export function RowActions({
     }
   };
 
-  // Đóng popover khi nhấn phím Escape, click ra ngoài, cuộn trang hoặc đổi kích thước cửa sổ
   useEffect(() => {
     if (!isOpen) return;
 
@@ -120,55 +127,17 @@ export function RowActions({
     };
   }, [isOpen]);
 
-  const handleAssignClick = () => {
-    if (onAssignTeacher) {
-      onAssignTeacher(item);
-    }
-  };
-
-  const handleEditClick = () => {
-    setIsOpen(false);
-    if (onEdit) {
-      onEdit(item);
-    }
-  };
-
-  const handleToggleStatusClick = () => {
-    setIsOpen(false);
-    if (onToggleStatus) {
-      onToggleStatus(item);
-    }
-  };
-
-  const handleDeleteClick = () => {
-    setIsOpen(false);
-    if (onDelete) {
-      onDelete(item);
-    }
-  };
-
-  const handleRestoreClick = () => {
-    setIsOpen(false);
-    if (onRestore) {
-      onRestore(item);
-    }
-  };
-
-  const handlePermanentDeleteClick = () => {
-    setIsOpen(false);
-    if (onPermanentDelete) {
-      onPermanentDelete(item);
-    }
-  };
-
   return (
-    <div className={`inline-flex items-center gap-1.5 ${fullWidth ? "w-full" : "justify-end"}`}>
-      {/* Nút Gán GV (chỉ hiện khi chưa xóa) */}
+    <div
+      className={`inline-flex items-center gap-1.5 ${
+        fullWidth ? "w-full" : "justify-end"
+      }`}
+    >
       {!item.is_deleted && (
         <Tooltip content="Phân công giáo viên phụ trách lớp" side="top">
           <button
             type="button"
-            onClick={handleAssignClick}
+            onClick={() => handleOpenAssignTeacher(item)}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#EAF2FF] hover:bg-[#D8E7FD] text-[#0A62D6] text-[13px] font-semibold transition-colors cursor-pointer ${
               fullWidth ? "flex-1 h-10 px-4" : "h-9 px-3"
             }`}
@@ -179,15 +148,22 @@ export function RowActions({
         </Tooltip>
       )}
 
-      {/* Nút 3 chấm mở popover */}
-      <Tooltip content={item.is_deleted ? "Thao tác khôi phục hoặc xóa" : "Thao tác khác"} side="top" disabled={isOpen}>
+      <Tooltip
+        content={
+          item.is_deleted ? "Thao tác khôi phục hoặc xóa" : "Thao tác khác"
+        }
+        side="top"
+        disabled={isOpen}
+      >
         <button
           ref={buttonRef}
           type="button"
           onClick={handleToggleMenu}
           disabled={restoringId === item.id}
           className={`rounded-xl flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 ${
-            fullWidth ? "w-full h-10 gap-2 px-3 text-xs font-semibold" : "w-9 h-9"
+            fullWidth
+              ? "w-full h-10 gap-2 px-3 text-xs font-semibold"
+              : "w-9 h-9"
           } ${
             item.is_deleted
               ? "border-rose-200 text-rose-600 hover:bg-rose-50/50"
@@ -199,11 +175,14 @@ export function RowActions({
           ) : (
             <MoreHorizontal className="w-4 h-4" />
           )}
-          {fullWidth && <span>{item.is_deleted ? "Thao tác xóa/khôi phục" : "Thao tác"}</span>}
+          {fullWidth && (
+            <span>
+              {item.is_deleted ? "Thao tác xóa/khôi phục" : "Thao tác"}
+            </span>
+          )}
         </button>
       </Tooltip>
 
-      {/* Popover menu render qua Portal và tự động đảo chiều lên trên nếu sát đáy màn hình */}
       {isOpen &&
         typeof document !== "undefined" &&
         createPortal(
@@ -212,7 +191,9 @@ export function RowActions({
             style={{
               top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
               bottom:
-                menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+                menuPos.bottom !== undefined
+                  ? `${menuPos.bottom}px`
+                  : undefined,
               right: `${menuPos.right}px`,
             }}
             className={`fixed z-50 w-44 rounded-xl bg-white border border-slate-200 shadow-xl p-1 text-[13px] animate-in fade-in zoom-in-95 duration-150 ${
@@ -220,40 +201,45 @@ export function RowActions({
             }`}
           >
             {item.is_deleted ? (
-              /* Menu dành cho lớp học trong thùng rác */
-              <>
-                <button
-                  type="button"
-                  onClick={handleRestoreClick}
-                  disabled={restoringId === item.id}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
-                >
-                  <RotateCcw className="w-4 h-4 text-emerald-600" />
-                  <span>Khôi phục lớp</span>
-                </button>
+              isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleRestoreClass(item);
+                    }}
+                    disabled={restoringId === item.id}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-4 h-4 text-emerald-600" />
+                    <span>Khôi phục lớp</span>
+                  </button>
 
-                {isAdmin && (
-                  <>
-                    <div className="my-1 border-t border-slate-100" />
+                  <div className="my-1 border-t border-slate-100" />
 
-                    <button
-                      type="button"
-                      onClick={handlePermanentDeleteClick}
-                      disabled={restoringId === item.id}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
-                    >
-                      <Trash2 className="w-4 h-4 text-rose-500" />
-                      <span>Xóa vĩnh viễn</span>
-                    </button>
-                  </>
-                )}
-              </>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleOpenPermanentModal(item);
+                    }}
+                    disabled={restoringId === item.id}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-4 h-4 text-rose-500" />
+                    <span>Xóa vĩnh viễn</span>
+                  </button>
+                </>
+              )
             ) : (
-              /* Menu bình thường */
               <>
                 <button
                   type="button"
-                  onClick={handleEditClick}
+                  onClick={() => {
+                    setIsOpen(false);
+                    handleOpenEditClass(item);
+                  }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
                 >
                   <Pencil className="w-4 h-4 text-slate-500" />
@@ -262,7 +248,10 @@ export function RowActions({
 
                 <button
                   type="button"
-                  onClick={handleToggleStatusClick}
+                  onClick={() => {
+                    setIsOpen(false);
+                    handleToggleClassStatus(item);
+                  }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
                 >
                   {item.is_active ? (
@@ -281,10 +270,12 @@ export function RowActions({
                 {canSoftDelete && (
                   <>
                     <div className="my-1 border-t border-slate-100" />
-
                     <button
                       type="button"
-                      onClick={handleDeleteClick}
+                      onClick={() => {
+                        setIsOpen(false);
+                        handleOpenDeleteModal(item);
+                      }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4 text-rose-500" />
@@ -299,4 +290,4 @@ export function RowActions({
         )}
     </div>
   );
-}
+});

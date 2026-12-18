@@ -2,9 +2,17 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { X, School, Search, Check, Users, Loader2 } from "lucide-react";
-import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
-import { TeacherStaffItem, AvailableClassItem } from "@/features/teacher/teacher-management/types";
-import { normalizeText } from "@/features/teacher/class-management/utils";
+import {
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+} from "@/components/ui/modal";
+import {
+  TeacherStaffItem,
+  AvailableClassItem,
+} from "@/features/teacher/teacher-management/types";
+import { normalizeText } from "@/lib/utils";
 import { useManageTeachersContext } from "@/features/teacher/teacher-management/contexts/ManageTeachersContext";
 
 export function AssignClassesModal() {
@@ -53,52 +61,69 @@ function AssignClassesDialogContent({
   isSubmitting,
   isLoadingClasses,
 }: AssignClassesDialogContentProps) {
-  // Khởi tạo trực tiếp từ props kết hợp thuộc tính key ở component cha (Quy tắc 8)
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>(() => {
-    if (teacherItem.assigned_class_ids && teacherItem.assigned_class_ids.length > 0) {
+    if (
+      teacherItem.assigned_class_ids &&
+      teacherItem.assigned_class_ids.length > 0
+    ) {
       return teacherItem.assigned_class_ids;
     }
+    const assignedNameSet = new Set(teacherItem.assigned_classes);
     return availableClasses
-      .filter((c) => teacherItem.assigned_classes.includes(c.class_name))
+      .filter((c) => assignedNameSet.has(c.class_name))
       .map((c) => c.id);
   });
 
   const [searchQuery, setSearchQuery] = useState("");
+  const selectedSet = useMemo(() => new Set(selectedClassIds), [selectedClassIds]);
 
   const handleClose = useCallback(() => {
-    setSearchQuery("");
-    onClose();
-  }, [onClose]);
-
-  const activeAvailableClasses = useMemo(
-    () => availableClasses.filter((c) => c.is_active),
-    [availableClasses]
-  );
-
-  const classMap = useMemo(() => {
-    const map = new Map<string, AvailableClassItem>();
-    for (const cls of activeAvailableClasses) {
-      map.set(cls.id, cls);
+    if (!isSubmitting) {
+      setSearchQuery("");
+      onClose();
     }
+  }, [isSubmitting, onClose]);
+
+  // Map kết hợp lớp đang hoạt động + lớp đang gán cho GV (bao gồm cả lớp tạm ẩn để không hiện chữ "Lớp học")
+  const classMetaMap = useMemo(() => {
+    const map = new Map<string, { class_name: string; is_active: boolean }>();
+    for (const cls of availableClasses) {
+      map.set(cls.id, { class_name: cls.class_name, is_active: true });
+    }
+    for (const item of teacherItem.assigned_class_items ?? []) {
+      if (!map.has(item.id)) {
+        map.set(item.id, {
+          class_name: item.class_name,
+          is_active: item.is_active,
+        });
+      }
+    }
+    teacherItem.assigned_class_ids.forEach((id, idx) => {
+      if (!map.has(id) && teacherItem.assigned_classes[idx]) {
+        map.set(id, {
+          class_name: teacherItem.assigned_classes[idx],
+          is_active: false,
+        });
+      }
+    });
     return map;
-  }, [activeAvailableClasses]);
+  }, [availableClasses, teacherItem]);
 
   const filteredClasses = useMemo(() => {
     const q = normalizeText(searchQuery);
-    if (!q) return activeAvailableClasses;
-    return activeAvailableClasses.filter((cls) =>
+    if (!q) return availableClasses;
+    return availableClasses.filter((cls) =>
       normalizeText(cls.class_name).includes(q)
     );
-  }, [activeAvailableClasses, searchQuery]);
+  }, [availableClasses, searchQuery]);
 
   const handleToggleClass = (classId: string) => {
     if (isSubmitting) return;
-    setSelectedClassIds((prev) => {
-      if (prev.includes(classId)) {
-        return prev.filter((id) => id !== classId);
-      }
-      return [...prev, classId];
-    });
+    setSelectedClassIds((prev) =>
+      prev.includes(classId)
+        ? prev.filter((id) => id !== classId)
+        : [...prev, classId]
+    );
   };
 
   const handleRemoveClass = (classId: string) => {
@@ -135,7 +160,6 @@ function AssignClassesDialogContent({
       />
 
       <ModalBody>
-        {/* 1. Thanh tìm kiếm lớp học */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -158,7 +182,6 @@ function AssignClassesDialogContent({
           )}
         </div>
 
-        {/* 2. Chip lớp học đã chọn */}
         <div>
           <div className="flex items-center justify-between text-xs font-semibold text-[#475569] mb-2">
             <span>Đã chọn ({selectedClassIds.length} lớp học)</span>
@@ -177,16 +200,30 @@ function AssignClassesDialogContent({
           {selectedClassIds.length > 0 ? (
             <div className="flex items-center gap-2 flex-wrap">
               {selectedClassIds.map((classId) => {
-                const cls = classMap.get(classId);
-                const className = cls ? cls.class_name : "Lớp học";
+                const meta = classMetaMap.get(classId);
+                const className = meta ? meta.class_name : "Lớp học";
+                const isInactive = meta ? !meta.is_active : false;
 
                 return (
                   <span
                     key={classId}
-                    className="inline-flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-full bg-[#F0F6FE] border border-[#CFE1FB] text-xs font-semibold text-slate-800 shadow-2xs transition-all"
+                    className={`inline-flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-full border text-xs font-semibold shadow-2xs transition-all ${
+                      isInactive
+                        ? "bg-slate-100 border-slate-300 text-slate-600"
+                        : "bg-[#F0F6FE] border-[#CFE1FB] text-slate-800"
+                    }`}
                   >
-                    <School className="w-3.5 h-3.5 text-[#0A62D6] shrink-0" />
+                    <School
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isInactive ? "text-slate-400" : "text-[#0A62D6]"
+                      }`}
+                    />
                     <span>{className}</span>
+                    {isInactive && (
+                      <span className="text-[10px] font-medium text-slate-500">
+                        (Tạm ẩn)
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleRemoveClass(classId)}
@@ -206,18 +243,16 @@ function AssignClassesDialogContent({
           )}
         </div>
 
-        {/* 3. Danh sách lớp học có thể chọn */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Danh sách lớp học {!isLoadingClasses ? `(${filteredClasses.length})` : ""}
+            Danh sách lớp đang hoạt động{" "}
+            {!isLoadingClasses ? `(${filteredClasses.length})` : ""}
           </label>
 
           {isLoadingClasses ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center">
-              <Loader2 className="w-6 h-6 text-[#0A62D6] animate-spin mb-2" />
-              <p className="text-xs text-slate-500 font-medium">
-                Đang tải danh sách lớp học...
-              </p>
+            <div className="py-8 flex flex-col items-center justify-center text-slate-400 gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-[#0A62D6]" />
+              <span className="text-xs">Đang tải danh sách lớp học...</span>
             </div>
           ) : filteredClasses.length === 0 ? (
             <div className="py-8 text-center text-slate-400 text-xs">
@@ -226,8 +261,7 @@ function AssignClassesDialogContent({
           ) : (
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {filteredClasses.map((cls) => {
-                const isSelected = selectedClassIds.includes(cls.id);
-
+                const isSelected = selectedSet.has(cls.id);
                 return (
                   <div
                     key={cls.id}
@@ -239,15 +273,15 @@ function AssignClassesDialogContent({
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                      <span
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? "bg-[#EAF2FF] text-[#0A62D6] border-[#CFE1FB]"
-                            : "bg-[#F1F5F9] text-[#64748B] border-slate-200/60"
+                            ? "bg-[#0A62D6] text-white"
+                            : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
                         }`}
                       >
                         <School className="w-4 h-4" />
-                      </div>
+                      </span>
                       <div className="min-w-0">
                         <p
                           className={`text-sm font-semibold truncate transition-colors ${
@@ -256,20 +290,21 @@ function AssignClassesDialogContent({
                         >
                           {cls.class_name}
                         </p>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Sĩ số hiện tại: {cls.student_count} học sinh
+                        <p className="text-xs text-slate-500 mt-0.5 inline-flex items-center gap-1 tabular-nums">
+                          <Users className="w-3 h-3 text-slate-400" />
+                          <span>{cls.student_count} học sinh</span>
                         </p>
                       </div>
                     </div>
 
                     <div
-                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all ${
                         isSelected
-                          ? "bg-[#0A62D6] text-white shadow-2xs scale-105"
+                          ? "bg-[#0A62D6] text-white shadow-2xs"
                           : "border-2 border-slate-300 bg-white group-hover:border-slate-400"
                       }`}
                     >
-                      {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                     </div>
                   </div>
                 );
@@ -280,14 +315,8 @@ function AssignClassesDialogContent({
       </ModalBody>
 
       <ModalFooter
-        leftNode={
-          <div className="hidden sm:flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
-            <span>1 giáo viên có thể phụ trách nhiều lớp học</span>
-          </div>
-        }
         showCancel
-        cancelLabel="Hủy"
+        cancelLabel="Hủy bỏ"
         onCancel={handleClose}
         cancelDisabled={isSubmitting}
         showSubmit
@@ -295,6 +324,7 @@ function AssignClassesDialogContent({
         submittingLabel="Đang lưu..."
         onSubmit={handleSave}
         isSubmitting={isSubmitting}
+        submitDisabled={isLoadingClasses}
       />
     </Modal>
   );

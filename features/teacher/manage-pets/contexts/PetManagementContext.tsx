@@ -4,13 +4,13 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useState,
 } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
 import { UserRole } from "@/constants/auth";
-import { useUserStore } from "@/stores/useUserStore";
 import { petManagementService } from "../services/petManagementService";
 import {
   ManagedFoodItem,
@@ -30,16 +30,18 @@ export interface FoodModalState {
   editingFood: ManagedFoodItem | null;
 }
 
-const ADMIN_ONLY_MESSAGE =
-  "Chỉ Quản trị viên (Admin) mới có quyền thêm, chỉnh sửa hoặc thay đổi cấu hình.";
+const MANAGE_ONLY_MESSAGE =
+  "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn (Super Teacher) mới có quyền thêm, chỉnh sửa hoặc xóa.";
 
 interface PetManagementContextValue {
   initialData: PetManagementInitialData;
-  isAdmin: boolean;
+  canManage: boolean;
   activeTab: PetManagementTab;
   setActiveTab: (tab: PetManagementTab) => void;
   stats: PetManagementStats;
   mutateStats: () => Promise<PetManagementStats | undefined>;
+  isLevelConfigDirty: boolean;
+  setIsLevelConfigDirty: (dirty: boolean) => void;
   petModalState: PetModalState;
   openCreatePetModal: () => void;
   openEditPetModal: (pet: ManagedPetItem) => void;
@@ -56,17 +58,18 @@ const PetManagementContext = createContext<PetManagementContextValue | null>(
 
 export function PetManagementProvider({
   initialData,
+  userRole,
   children,
 }: {
   initialData: PetManagementInitialData;
+  userRole: string;
   children: React.ReactNode;
 }) {
-  const currentRole = useUserStore((state) => state.student?.role);
-  const isAdmin =
-    currentRole === UserRole.ADMIN ||
-    currentRole === UserRole.SUPER_TEACHER;
+  const canManage =
+    userRole === UserRole.ADMIN || userRole === UserRole.SUPER_TEACHER;
 
   const [activeTab, setActiveTab] = useState<PetManagementTab>("pets");
+  const [isLevelConfigDirty, setIsLevelConfigDirty] = useState(false);
 
   const [petModalState, setPetModalState] = useState<PetModalState>({
     isOpen: false,
@@ -89,22 +92,22 @@ export function PetManagementProvider({
   );
 
   const openCreatePetModal = useCallback(() => {
-    if (!isAdmin) {
-      toast.error(ADMIN_ONLY_MESSAGE);
+    if (!canManage) {
+      toast.error(MANAGE_ONLY_MESSAGE);
       return;
     }
     setPetModalState({ isOpen: true, editingPet: null });
-  }, [isAdmin]);
+  }, [canManage]);
 
   const openEditPetModal = useCallback(
     (pet: ManagedPetItem) => {
-      if (!isAdmin) {
-        toast.error(ADMIN_ONLY_MESSAGE);
+      if (!canManage) {
+        toast.error(MANAGE_ONLY_MESSAGE);
         return;
       }
       setPetModalState({ isOpen: true, editingPet: pet });
     },
-    [isAdmin]
+    [canManage]
   );
 
   const closePetModal = useCallback(() => {
@@ -112,47 +115,67 @@ export function PetManagementProvider({
   }, []);
 
   const openCreateFoodModal = useCallback(() => {
-    if (!isAdmin) {
-      toast.error(ADMIN_ONLY_MESSAGE);
+    if (!canManage) {
+      toast.error(MANAGE_ONLY_MESSAGE);
       return;
     }
     setFoodModalState({ isOpen: true, editingFood: null });
-  }, [isAdmin]);
+  }, [canManage]);
 
   const openEditFoodModal = useCallback(
     (food: ManagedFoodItem) => {
-      if (!isAdmin) {
-        toast.error(ADMIN_ONLY_MESSAGE);
+      if (!canManage) {
+        toast.error(MANAGE_ONLY_MESSAGE);
         return;
       }
       setFoodModalState({ isOpen: true, editingFood: food });
     },
-    [isAdmin]
+    [canManage]
   );
 
   const closeFoodModal = useCallback(() => {
     setFoodModalState({ isOpen: false, editingFood: null });
   }, []);
 
+  const contextValue = useMemo<PetManagementContextValue>(
+    () => ({
+      initialData,
+      canManage,
+      activeTab,
+      setActiveTab,
+      stats,
+      mutateStats,
+      isLevelConfigDirty,
+      setIsLevelConfigDirty,
+      petModalState,
+      openCreatePetModal,
+      openEditPetModal,
+      closePetModal,
+      foodModalState,
+      openCreateFoodModal,
+      openEditFoodModal,
+      closeFoodModal,
+    }),
+    [
+      initialData,
+      canManage,
+      activeTab,
+      stats,
+      mutateStats,
+      isLevelConfigDirty,
+      petModalState,
+      openCreatePetModal,
+      openEditPetModal,
+      closePetModal,
+      foodModalState,
+      openCreateFoodModal,
+      openEditFoodModal,
+      closeFoodModal,
+    ]
+  );
+
   return (
-    <PetManagementContext.Provider
-      value={{
-        initialData,
-        isAdmin,
-        activeTab,
-        setActiveTab,
-        stats,
-        mutateStats,
-        petModalState,
-        openCreatePetModal,
-        openEditPetModal,
-        closePetModal,
-        foodModalState,
-        openCreateFoodModal,
-        openEditFoodModal,
-        closeFoodModal,
-      }}
-    >
+    <PetManagementContext.Provider value={contextValue}>
       {children}
     </PetManagementContext.Provider>
   );

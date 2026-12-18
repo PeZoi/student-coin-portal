@@ -1,10 +1,23 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { X, UserPlus, Search, Check, Users } from "lucide-react";
-import { Modal, ModalHeader, ModalBody, ModalFooter, ModalLoading } from "@/components/ui/modal";
-import { MockClassItem, AvailableTeacherItem } from "@/features/teacher/class-management/types";
-import { getTeacherColor, getTeacherInitial, normalizeText } from "@/features/teacher/class-management/utils";
+import { X, UserPlus, Search, Check } from "lucide-react";
+import {
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+  ModalLoading,
+} from "@/components/ui/modal";
+import {
+  TeacherClassItem,
+  AvailableTeacherItem,
+} from "@/features/teacher/class-management/types";
+import {
+  getTeacherColor,
+  getTeacherInitial,
+} from "@/lib/teacher/teacherAvatar";
+import { normalizeText } from "@/lib/utils";
 import { useTeacherClassesContext } from "@/features/teacher/class-management/contexts/TeacherClassesContext";
 
 export function AssignTeachersModal() {
@@ -34,7 +47,7 @@ export function AssignTeachersModal() {
 }
 
 interface AssignTeachersDialogContentProps {
-  classItem: MockClassItem;
+  classItem: TeacherClassItem;
   availableTeachers: AvailableTeacherItem[];
   onSubmit: (
     classId: string,
@@ -53,23 +66,29 @@ function AssignTeachersDialogContent({
   isSubmitting,
   isLoadingTeachers,
 }: AssignTeachersDialogContentProps) {
-  // Khởi tạo trực tiếp từ props kết hợp thuộc tính key ở component cha (Quy tắc 8)
   const [selectedTeacherIds, setSelectedTeacherIds] = useState<string[]>(() => {
-    if (!classItem) return [];
     if (classItem.teacher_ids && classItem.teacher_ids.length > 0) {
       return classItem.teacher_ids;
     }
+    const nameSet = new Set(classItem.teachers);
     return availableTeachers
-      .filter((t) => classItem.teachers.includes(t.full_name))
+      .filter((t) => nameSet.has(t.full_name))
       .map((t) => t.id);
   });
 
   const [searchQuery, setSearchQuery] = useState("");
 
+  const selectedSet = useMemo(
+    () => new Set(selectedTeacherIds),
+    [selectedTeacherIds]
+  );
+
   const handleClose = useCallback(() => {
-    setSearchQuery("");
-    onClose();
-  }, [onClose]);
+    if (!isSubmitting) {
+      setSearchQuery("");
+      onClose();
+    }
+  }, [isSubmitting, onClose]);
 
   const teacherMap = useMemo(() => {
     const map = new Map<string, AvailableTeacherItem>();
@@ -89,12 +108,11 @@ function AssignTeachersDialogContent({
 
   const handleToggleTeacher = (teacherId: string) => {
     if (isSubmitting) return;
-    setSelectedTeacherIds((prev) => {
-      if (prev.includes(teacherId)) {
-        return prev.filter((id) => id !== teacherId);
-      }
-      return [...prev, teacherId];
-    });
+    setSelectedTeacherIds((prev) =>
+      prev.includes(teacherId)
+        ? prev.filter((id) => id !== teacherId)
+        : [...prev, teacherId]
+    );
   };
 
   const handleRemoveTeacher = (teacherId: string) => {
@@ -128,7 +146,6 @@ function AssignTeachersDialogContent({
       />
 
       <ModalBody>
-        {/* 1. Thanh tìm kiếm giáo viên */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -151,7 +168,6 @@ function AssignTeachersDialogContent({
           )}
         </div>
 
-        {/* 2. Chip giáo viên đã chọn */}
         <div>
           <div className="flex items-center justify-between text-xs font-semibold text-[#475569] mb-2">
             <span>Đã chọn ({selectedTeacherIds.length} giáo viên)</span>
@@ -169,9 +185,10 @@ function AssignTeachersDialogContent({
 
           {selectedTeacherIds.length > 0 ? (
             <div className="flex items-center gap-2 flex-wrap">
-              {selectedTeacherIds.map((teacherId) => {
+              {selectedTeacherIds.map((teacherId, idx) => {
                 const teacher = teacherMap.get(teacherId);
-                const teacherName = teacher ? teacher.full_name : "Giáo viên";
+                const teacherName =
+                  teacher?.full_name ?? classItem.teachers[idx] ?? "Giáo viên";
                 const color = getTeacherColor(teacherName);
                 const initial = getTeacherInitial(teacherName);
 
@@ -206,7 +223,6 @@ function AssignTeachersDialogContent({
           )}
         </div>
 
-        {/* 3. Danh sách giáo viên có thể chọn */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
             Danh sách giáo viên{" "}
@@ -214,7 +230,10 @@ function AssignTeachersDialogContent({
           </label>
 
           {isLoadingTeachers ? (
-            <ModalLoading text="Đang tải danh sách giáo viên..." className="py-8 sm:py-10" />
+            <ModalLoading
+              text="Đang tải danh sách giáo viên..."
+              className="py-8 sm:py-10"
+            />
           ) : filteredTeachers.length === 0 ? (
             <div className="py-8 text-center text-slate-400 text-xs">
               Không tìm thấy giáo viên nào phù hợp với từ khóa.
@@ -222,7 +241,7 @@ function AssignTeachersDialogContent({
           ) : (
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {filteredTeachers.map((teacher) => {
-                const isSelected = selectedTeacherIds.includes(teacher.id);
+                const isSelected = selectedSet.has(teacher.id);
                 const color = getTeacherColor(teacher.full_name);
                 const initial = getTeacherInitial(teacher.full_name);
                 const classCount = teacher.assigned_class_count || 0;
@@ -258,20 +277,20 @@ function AssignTeachersDialogContent({
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">
                           {classCount > 0
-                            ? `Đang dạy ${classCount} lớp`
+                            ? `Đang phụ trách ${classCount} lớp`
                             : "Chưa phụ trách lớp nào"}
                         </p>
                       </div>
                     </div>
 
                     <div
-                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all ${
                         isSelected
-                          ? "bg-[#0A62D6] text-white shadow-2xs scale-105"
+                          ? "bg-[#0A62D6] text-white shadow-2xs"
                           : "border-2 border-slate-300 bg-white group-hover:border-slate-400"
                       }`}
                     >
-                      {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                     </div>
                   </div>
                 );
@@ -282,14 +301,8 @@ function AssignTeachersDialogContent({
       </ModalBody>
 
       <ModalFooter
-        leftNode={
-          <div className="hidden sm:flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
-            <span>1 lớp có thể có nhiều giáo viên phụ trách</span>
-          </div>
-        }
         showCancel
-        cancelLabel="Hủy"
+        cancelLabel="Hủy bỏ"
         onCancel={handleClose}
         cancelDisabled={isSubmitting}
         showSubmit
@@ -297,6 +310,7 @@ function AssignTeachersDialogContent({
         submittingLabel="Đang lưu..."
         onSubmit={handleSave}
         isSubmitting={isSubmitting}
+        submitDisabled={isLoadingTeachers}
       />
     </Modal>
   );

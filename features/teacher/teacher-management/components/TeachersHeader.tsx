@@ -1,12 +1,10 @@
+"use client";
+
+import { memo } from "react";
 import { Plus } from "lucide-react";
 import { useManageTeachersContext } from "@/features/teacher/teacher-management/contexts/ManageTeachersContext";
 
-/**
- * Header của trang Quản lý giáo viên
- * - Tiêu đề trang và nút Thêm giáo viên mới
- * - Tự động gọi handleOpenCreateTeacher từ Context mà không cần nhận props
- */
-export function TeachersHeader() {
+export const TeachersHeader = memo(function TeachersHeader() {
   const { handleOpenCreateTeacher } = useManageTeachersContext();
 
   return (
@@ -16,7 +14,8 @@ export function TeachersHeader() {
           Quản lý giáo viên
         </h1>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Danh sách tài khoản nhân sự, phân quyền vai trò và phân công lớp phụ trách.
+          Danh sách tài khoản nhân sự, phân quyền vai trò và phân công lớp phụ
+          trách.
         </p>
       </div>
 
@@ -30,5 +29,4 @@ export function TeachersHeader() {
       </button>
     </div>
   );
-}
-
+});

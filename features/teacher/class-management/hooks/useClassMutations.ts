@@ -1,101 +1,111 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { KeyedMutator, useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
 import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
-import { TeacherClassItem } from "@/features/teacher/class-management/types";
+import {
+  ClassBatchAction,
+  TeacherClassItem,
+} from "@/features/teacher/class-management/types";
 import { teacherClassService } from "@/features/teacher/class-management/services/classService";
+import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
+import { UseClassModalsReturn } from "./useClassModals";
+
+export type BatchActionType = ClassBatchAction;
 
 interface UseClassMutationsProps {
   classesList: TeacherClassItem[];
   mutate: KeyedMutator<TeacherClassItem[]>;
-  onMutateTeachers?: () => Promise<unknown> | void;
   selectedIds: string[];
   setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>;
-  modals: {
-    editingClass: TeacherClassItem | null;
-    setFormKey: React.Dispatch<React.SetStateAction<number>>;
-    setIsClassFormOpen: (open: boolean) => void;
-    setEditingClass: (item: TeacherClassItem | null) => void;
-    setIsAssignModalOpen: (open: boolean) => void;
-    setAssigningClass: (item: TeacherClassItem | null) => void;
-    deletingClass: TeacherClassItem | null;
-    handleCloseDeleteModal: () => void;
-    permanentTargetClass: TeacherClassItem | null;
-    handleClosePermanentModal: () => void;
-    handleCloseBatchPermanentModal: () => void;
-  };
+  modals: UseClassModalsReturn;
 }
 
-export type BatchActionType =
-  | "activate"
-  | "deactivate"
-  | "delete_soft"
-  | "restore"
-  | "delete_permanent";
-
 /**
- * Micro-hook chuyên trách: Tương tác API, Cập nhật Cache và Thông báo người dùng (Mutations & Optimistic UI)
+ * Micro-hook chuyên trách: Tương tác API, Cập nhật Cache và Đồng bộ Workspace Store
+ * - Dùng `ref` + functional updater để giữ tham chiếu callback ổn định (không phá React.memo)
+ * - Gộp toàn bộ 5 thao tác batch vào 1 helper chung `runBatchAction` dùng `Set` O(1)
+ * - Đồng bộ `useTeacherWorkspaceStore.getState().fetchMyClasses()` để Header cập nhật tức thì
  */
 export function useClassMutations({
   classesList,
   mutate: mutatePrimary,
-  onMutateTeachers,
   selectedIds,
   setSelectedIds,
   modals,
 }: UseClassMutationsProps) {
   const { mutate: globalMutate } = useSWRConfig();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [batchActionLoading, setBatchActionLoading] = useState<BatchActionType | null>(null);
+  const [batchActionLoading, setBatchActionLoading] =
+    useState<BatchActionType | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
 
-  const syncRelatedCaches = useCallback(() => {
-    void invalidateSwrKeys(globalMutate, [
-      CACHE_KEYS.CLASSES.ACTIVE,
-      CACHE_KEYS.CLASSES.MY_CLASSES,
-      CACHE_KEYS.TEACHERS.MANAGE_ALL,
-      CACHE_KEYS.TEACHERS.AVAILABLE,
-      CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES,
-      matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
-      matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
-      CACHE_KEYS.STUDENTS.MANAGE_ALL,
-    ]);
-  }, [globalMutate]);
+  const latestClassesRef = useRef(classesList);
+  const latestSelectedIdsRef = useRef(selectedIds);
+  const latestModalsRef = useRef(modals);
 
-  const mutate = useCallback(
-    async (data?: TeacherClassItem[], shouldRevalidate = false) => {
-      const res = await mutatePrimary(data, shouldRevalidate);
-      syncRelatedCaches();
-      return res;
+  useEffect(() => {
+    latestClassesRef.current = classesList;
+    latestSelectedIdsRef.current = selectedIds;
+    latestModalsRef.current = modals;
+  }, [classesList, selectedIds, modals]);
+
+  const syncRelatedCaches = useCallback(
+    (shouldRefreshWorkspace = true) => {
+      void invalidateSwrKeys(globalMutate, [
+        CACHE_KEYS.CLASSES.ACTIVE,
+        CACHE_KEYS.TEACHERS.MANAGE_ALL,
+        CACHE_KEYS.TEACHERS.AVAILABLE,
+        CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES,
+        matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
+        matchKeyPrefix(CACHE_KEYS.ROSTER.STUDENTS_PREFIX),
+        CACHE_KEYS.STUDENTS.MANAGE_ALL,
+      ]);
+
+      if (shouldRefreshWorkspace) {
+        void useTeacherWorkspaceStore.getState().fetchMyClasses();
+      }
     },
-    [mutatePrimary, syncRelatedCaches]
+    [globalMutate]
   );
 
-  // 1. Tạo mới hoặc cập nhật lớp học qua API
+  // 1. Tạo mới hoặc cập nhật lớp học
   const handleClassFormSubmit = useCallback(
-    async (data: { class_name: string; is_active: boolean }): Promise<boolean> => {
+    async (data: {
+      class_name: string;
+      is_active: boolean;
+    }): Promise<boolean> => {
+      const editingClass = latestModalsRef.current.editingClass;
       try {
         setIsSubmitting(true);
-        if (modals.editingClass) {
-          const updated = await teacherClassService.updateClass(modals.editingClass.id, data);
-          const nextList = classesList.map((c) =>
-            c.id === modals.editingClass!.id
-              ? { ...c, class_name: updated.class_name, is_active: updated.is_active }
-              : c
+        if (editingClass) {
+          const updated = await teacherClassService.updateClass(
+            editingClass.id,
+            data
           );
-          await mutate(nextList, false);
+          await mutatePrimary(
+            (prev = []) =>
+              prev.map((c) =>
+                c.id === editingClass.id
+                  ? {
+                      ...c,
+                      class_name: updated.class_name,
+                      is_active: updated.is_active,
+                    }
+                  : c
+              ),
+            false
+          );
           toast.success("Cập nhật thông tin lớp học thành công!");
         } else {
           const newClass = await teacherClassService.createClass(data);
-          await mutate([newClass, ...classesList], false);
+          await mutatePrimary((prev = []) => [newClass, ...prev], false);
           toast.success("Tạo lớp học mới thành công!");
         }
-        modals.setFormKey((k) => k + 1);
-        modals.setIsClassFormOpen(false);
-        modals.setEditingClass(null);
+        syncRelatedCaches(true);
+        latestModalsRef.current.handleCloseClassForm();
         return true;
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
@@ -105,7 +115,7 @@ export function useClassMutations({
         setIsSubmitting(false);
       }
     },
-    [classesList, modals, mutate]
+    [mutatePrimary, syncRelatedCaches]
   );
 
   // 2. Cập nhật phân công giáo viên
@@ -113,18 +123,22 @@ export function useClassMutations({
     async (classId: string, assignedTeacherIds: string[]): Promise<boolean> => {
       try {
         setIsSubmitting(true);
-        const res = await teacherClassService.assignTeachers(classId, assignedTeacherIds);
-        const nextList = classesList.map((c) =>
-          c.id === classId
-            ? { ...c, teachers: res.teachers, teacher_ids: res.teacher_ids }
-            : c
+        const res = await teacherClassService.assignTeachers(
+          classId,
+          assignedTeacherIds
         );
-        await mutate(nextList, false);
-        void onMutateTeachers?.();
-
+        await mutatePrimary(
+          (prev = []) =>
+            prev.map((c) =>
+              c.id === classId
+                ? { ...c, teachers: res.teachers, teacher_ids: res.teacher_ids }
+                : c
+            ),
+          false
+        );
+        syncRelatedCaches(false);
         toast.success("Phân công giáo viên thành công!");
-        modals.setIsAssignModalOpen(false);
-        modals.setAssigningClass(null);
+        latestModalsRef.current.handleCloseAssignModal();
         return true;
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
@@ -134,58 +148,64 @@ export function useClassMutations({
         setIsSubmitting(false);
       }
     },
-    [classesList, modals, mutate, onMutateTeachers]
+    [mutatePrimary, syncRelatedCaches]
   );
 
-  // 3. Bật/tắt trạng thái kích hoạt lớp học (Cập nhật lạc quan - Optimistic)
+  // 3. Bật/tắt trạng thái kích hoạt lớp học (Optimistic UI)
   const handleToggleClassStatus = useCallback(
     async (item: TeacherClassItem) => {
       const nextStatus = !item.is_active;
-      const optimisticList = classesList.map((c) =>
-        c.id === item.id ? { ...c, is_active: nextStatus } : c
-      );
+      const snapshot = latestClassesRef.current;
 
       try {
-        await mutatePrimary(optimisticList, false);
-        await teacherClassService.updateClass(item.id, { is_active: nextStatus });
-        syncRelatedCaches();
+        await mutatePrimary(
+          (prev = []) =>
+            prev.map((c) =>
+              c.id === item.id ? { ...c, is_active: nextStatus } : c
+            ),
+          false
+        );
+        await teacherClassService.updateClass(item.id, {
+          is_active: nextStatus,
+        });
+        syncRelatedCaches(true);
         toast.success(
-          nextStatus ? "Đã hiện lại lớp học!" : "Đã chuyển lớp học sang trạng thái tạm ẩn!"
+          nextStatus
+            ? "Đã hiện lại lớp học!"
+            : "Đã chuyển lớp học sang trạng thái tạm ẩn!"
         );
       } catch (err: unknown) {
-        await mutatePrimary(classesList, false);
+        await mutatePrimary(snapshot, false);
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message || "Không thể cập nhật trạng thái lớp học.");
       }
     },
-    [classesList, mutatePrimary, syncRelatedCaches]
+    [mutatePrimary, syncRelatedCaches]
   );
 
-  const handleViewClassDetails = useCallback((item: TeacherClassItem) => {
-    toast.info(`Xem chi tiết lớp: ${item.class_name}`);
-  }, []);
-
-  // 4. Xóa lớp học (Nếu lớp chưa có học sinh: xóa vĩnh viễn; nếu đã có học sinh: chuyển vào thùng rác)
+  // 4. Xóa mềm lớp học (Chuyển vào thùng rác)
   const handleConfirmDelete = useCallback(async (): Promise<boolean> => {
-    if (!modals.deletingClass) return false;
+    const deletingClass = latestModalsRef.current.deletingClass;
+    if (!deletingClass) return false;
 
     try {
       setIsSubmitting(true);
-      const res = await teacherClassService.deleteClass(modals.deletingClass.id, false);
-      const isPermanentDeleted = res.permanent === true;
-
-      const nextList = isPermanentDeleted
-        ? classesList.filter((c) => c.id !== modals.deletingClass!.id)
-        : classesList.map((c) =>
-            c.id === modals.deletingClass!.id ? { ...c, is_deleted: true, is_active: false } : c
-          );
-
-      await mutate(nextList, false);
-      setSelectedIds((prev) => prev.filter((id) => id !== modals.deletingClass!.id));
-
-      toast.success(`Đã xóa lớp "${modals.deletingClass.class_name}" thành công!`);
-
-      modals.handleCloseDeleteModal();
+      await teacherClassService.deleteClass(deletingClass.id, false);
+      await mutatePrimary(
+        (prev = []) =>
+          prev.map((c) =>
+            c.id === deletingClass.id
+              ? { ...c, is_deleted: true, is_active: false }
+              : c
+          ),
+        false
+      );
+      setSelectedIds((prev) => prev.filter((id) => id !== deletingClass.id));
+      syncRelatedCaches(true);
+      toast.success(
+        `Đã chuyển lớp "${deletingClass.class_name}" vào thùng rác!`
+      );
+      latestModalsRef.current.handleCloseDeleteModal();
       return true;
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
@@ -194,200 +214,192 @@ export function useClassMutations({
     } finally {
       setIsSubmitting(false);
     }
-  }, [classesList, modals, mutate, setSelectedIds]);
+  }, [mutatePrimary, setSelectedIds, syncRelatedCaches]);
 
   // 5. Khôi phục lớp học đơn lẻ từ thùng rác
   const handleRestoreClass = useCallback(
-    async (item: TeacherClassItem): Promise<boolean> => {
+    async (item: TeacherClassItem) => {
       try {
-        setIsSubmitting(true);
         setRestoringId(item.id);
         await teacherClassService.restoreClass(item.id);
-        const nextList = classesList.map((c) =>
-          c.id === item.id ? { ...c, is_deleted: false, is_active: true } : c
+        await mutatePrimary(
+          (prev = []) =>
+            prev.map((c) =>
+              c.id === item.id
+                ? { ...c, is_deleted: false, is_active: true }
+                : c
+            ),
+          false
         );
-        await mutate(nextList, false);
         setSelectedIds((prev) => prev.filter((id) => id !== item.id));
-        toast.success(`Đã khôi phục lớp "${item.class_name}" thành công!`);
-        return true;
+        syncRelatedCaches(true);
+        toast.success(
+          `Đã khôi phục lớp "${item.class_name}" thành công!`
+        );
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
         toast.error(error.message || "Không thể khôi phục lớp học.");
-        return false;
       } finally {
-        setIsSubmitting(false);
         setRestoringId(null);
       }
     },
-    [classesList, mutate, setSelectedIds]
+    [mutatePrimary, setSelectedIds, syncRelatedCaches]
   );
 
-  // 6. Xóa vĩnh viễn đơn lẻ (Tầng 2 - Admin)
-  const handleConfirmPermanentDelete = useCallback(async (): Promise<boolean> => {
-    if (!modals.permanentTargetClass) return false;
+  // 6. Xóa vĩnh viễn đơn lẻ (Admin từ tab Đã xóa)
+  const handleConfirmPermanentDelete =
+    useCallback(async (): Promise<boolean> => {
+      const target = latestModalsRef.current.permanentTargetClass;
+      if (!target) return false;
 
-    try {
-      setIsSubmitting(true);
-      await teacherClassService.deleteClass(modals.permanentTargetClass.id, true);
-      const nextList = classesList.filter((c) => c.id !== modals.permanentTargetClass!.id);
-      await mutate(nextList, false);
-      setSelectedIds((prev) => prev.filter((id) => id !== modals.permanentTargetClass!.id));
-      toast.success(`Đã xóa vĩnh viễn lớp "${modals.permanentTargetClass.class_name}"!`);
-      modals.handleClosePermanentModal();
-      return true;
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể xóa vĩnh viễn lớp học.");
-      return false;
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [classesList, modals, mutate, setSelectedIds]);
+      try {
+        setIsSubmitting(true);
+        await teacherClassService.deleteClass(target.id, true);
+        await mutatePrimary(
+          (prev = []) => prev.filter((c) => c.id !== target.id),
+          false
+        );
+        setSelectedIds((prev) => prev.filter((id) => id !== target.id));
+        syncRelatedCaches(true);
+        toast.success(
+          `Đã xóa vĩnh viễn lớp "${target.class_name}" khỏi hệ thống!`
+        );
+        latestModalsRef.current.handleClosePermanentModal();
+        return true;
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(error.message || "Không thể xóa vĩnh viễn lớp học.");
+        return false;
+      } finally {
+        setIsSubmitting(false);
+      }
+    }, [mutatePrimary, setSelectedIds, syncRelatedCaches]);
 
-  // 7. Khôi phục hàng loạt
-  const handleBatchRestore = useCallback(async (): Promise<boolean> => {
-    if (selectedIds.length === 0) return false;
+  // 7. Helper thống nhất toàn bộ 5 thao tác hàng loạt (Set O(1) + hiển thị đúng res.count)
+  const runBatchAction = useCallback(
+    async (action: ClassBatchAction): Promise<boolean> => {
+      const ids = latestSelectedIdsRef.current;
+      if (ids.length === 0) return false;
+      const idSet = new Set(ids);
 
-    try {
-      setIsSubmitting(true);
-      setBatchActionLoading("restore");
-      const count = selectedIds.length;
-      await teacherClassService.batchAction(selectedIds, "restore");
-      const nextList = classesList.map((c) =>
-        selectedIds.includes(c.id) ? { ...c, is_deleted: false, is_active: true } : c
-      );
-      await mutate(nextList, false);
-      setSelectedIds([]);
-      toast.success(`Đã khôi phục thành công ${count} lớp học!`);
-      return true;
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể khôi phục các lớp học.");
-      return false;
-    } finally {
-      setIsSubmitting(false);
-      setBatchActionLoading(null);
-    }
-  }, [classesList, mutate, selectedIds, setSelectedIds]);
+      try {
+        setBatchActionLoading(action);
+        if (action === "delete_permanent") {
+          setIsSubmitting(true);
+        }
 
-  // 8. Kích hoạt / Hiện lại hàng loạt
-  const handleBatchActivate = useCallback(async (): Promise<boolean> => {
-    if (selectedIds.length === 0) return false;
+        const res = await teacherClassService.batchAction(ids, action);
+        const affectedCount = res.count;
 
-    try {
-      setIsSubmitting(true);
-      setBatchActionLoading("activate");
-      const count = selectedIds.length;
-      await teacherClassService.batchAction(selectedIds, "activate");
-      const nextList = classesList.map((c) =>
-        selectedIds.includes(c.id) ? { ...c, is_active: true } : c
-      );
-      await mutate(nextList, false);
-      setSelectedIds([]);
-      toast.success(`Đã hiện lại thành công ${count} lớp học!`);
-      return true;
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể kích hoạt các lớp học.");
-      return false;
-    } finally {
-      setIsSubmitting(false);
-      setBatchActionLoading(null);
-    }
-  }, [classesList, mutate, selectedIds, setSelectedIds]);
+        await mutatePrimary((prev = []) => {
+          if (action === "delete_permanent") {
+            return prev.filter((c) => !idSet.has(c.id));
+          }
+          if (action === "restore") {
+            return prev.map((c) =>
+              idSet.has(c.id)
+                ? { ...c, is_deleted: false, is_active: true }
+                : c
+            );
+          }
+          if (action === "delete_soft") {
+            return prev.map((c) =>
+              idSet.has(c.id)
+                ? { ...c, is_deleted: true, is_active: false }
+                : c
+            );
+          }
+          const nextActive = action === "activate";
+          return prev.map((c) =>
+            idSet.has(c.id) ? { ...c, is_active: nextActive } : c
+          );
+        }, false);
 
-  // 9. Tạm ẩn hàng loạt
-  const handleBatchDeactivate = useCallback(async (): Promise<boolean> => {
-    if (selectedIds.length === 0) return false;
+        setSelectedIds([]);
+        syncRelatedCaches(true);
 
-    try {
-      setIsSubmitting(true);
-      setBatchActionLoading("deactivate");
-      const count = selectedIds.length;
-      await teacherClassService.batchAction(selectedIds, "deactivate");
-      const nextList = classesList.map((c) =>
-        selectedIds.includes(c.id) ? { ...c, is_active: false } : c
-      );
-      await mutate(nextList, false);
-      setSelectedIds([]);
-      toast.success(`Đã chuyển ${count} lớp học sang trạng thái tạm ẩn!`);
-      return true;
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể tạm ẩn các lớp học.");
-      return false;
-    } finally {
-      setIsSubmitting(false);
-      setBatchActionLoading(null);
-    }
-  }, [classesList, mutate, selectedIds, setSelectedIds]);
+        if (action === "delete_permanent") {
+          latestModalsRef.current.handleCloseBatchPermanentModal();
+        } else if (action === "deactivate" || action === "delete_soft") {
+          latestModalsRef.current.setConfirmBatchAction(null);
+        }
 
-  // 10. Chuyển vào thùng rác hàng loạt (Xóa mềm)
-  const handleBatchSoftDelete = useCallback(async (): Promise<boolean> => {
-    if (selectedIds.length === 0) return false;
+        const toastMap: Record<ClassBatchAction, string> = {
+          activate: `Đã kích hoạt hiển thị lại ${affectedCount} lớp học!`,
+          deactivate: `Đã tạm ẩn ${affectedCount} lớp học!`,
+          delete_soft: `Đã chuyển ${affectedCount} lớp học vào thùng rác!`,
+          restore: `Đã khôi phục thành công ${affectedCount} lớp học!`,
+          delete_permanent: `Đã xóa vĩnh viễn ${affectedCount} lớp học khỏi hệ thống!`,
+        };
+        toast.success(toastMap[action]);
+        return true;
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        toast.error(error.message || "Không thể thực hiện thao tác hàng loạt.");
+        return false;
+      } finally {
+        setBatchActionLoading(null);
+        if (action === "delete_permanent") {
+          setIsSubmitting(false);
+        }
+      }
+    },
+    [mutatePrimary, setSelectedIds, syncRelatedCaches]
+  );
 
-    try {
-      setIsSubmitting(true);
-      setBatchActionLoading("delete_soft");
-      const count = selectedIds.length;
-      await teacherClassService.batchAction(selectedIds, "delete_soft");
-      const nextList = classesList.map((c) =>
-        selectedIds.includes(c.id) ? { ...c, is_deleted: true, is_active: false } : c
-      );
-      await mutate(nextList, false);
-      setSelectedIds([]);
-      toast.success(`Đã chuyển thành công ${count} lớp học vào thùng rác!`);
-      return true;
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể chuyển các lớp học vào thùng rác.");
-      return false;
-    } finally {
-      setIsSubmitting(false);
-      setBatchActionLoading(null);
-    }
-  }, [classesList, mutate, selectedIds, setSelectedIds]);
+  const handleBatchActivate = useCallback(
+    () => runBatchAction("activate"),
+    [runBatchAction]
+  );
+  const handleBatchDeactivate = useCallback(
+    () => runBatchAction("deactivate"),
+    [runBatchAction]
+  );
+  const handleBatchSoftDelete = useCallback(
+    () => runBatchAction("delete_soft"),
+    [runBatchAction]
+  );
+  const handleBatchRestore = useCallback(
+    () => runBatchAction("restore"),
+    [runBatchAction]
+  );
+  const handleConfirmBatchPermanentDelete = useCallback(
+    () => runBatchAction("delete_permanent"),
+    [runBatchAction]
+  );
 
-  // 11. Xóa vĩnh viễn hàng loạt (Admin)
-  const handleConfirmBatchPermanentDelete = useCallback(async (): Promise<boolean> => {
-    if (selectedIds.length === 0) return false;
-
-    try {
-      setIsSubmitting(true);
-      setBatchActionLoading("delete_permanent");
-      const count = selectedIds.length;
-      await teacherClassService.batchAction(selectedIds, "delete_permanent");
-      const nextList = classesList.filter((c) => !selectedIds.includes(c.id));
-      await mutate(nextList, false);
-      setSelectedIds([]);
-      toast.success(`Đã xóa vĩnh viễn thành công ${count} lớp học!`);
-      modals.handleCloseBatchPermanentModal();
-      return true;
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể xóa các lớp học.");
-      return false;
-    } finally {
-      setIsSubmitting(false);
-      setBatchActionLoading(null);
-    }
-  }, [classesList, modals, mutate, selectedIds, setSelectedIds]);
-
-  return {
-    isSubmitting,
-    batchActionLoading,
-    restoringId,
-    handleClassFormSubmit,
-    handleAssignTeacherSubmit,
-    handleToggleClassStatus,
-    handleViewClassDetails,
-    handleConfirmDelete,
-    handleRestoreClass,
-    handleConfirmPermanentDelete,
-    handleBatchRestore,
-    handleBatchActivate,
-    handleBatchDeactivate,
-    handleBatchSoftDelete,
-    handleConfirmBatchPermanentDelete,
-  };
+  return useMemo(
+    () => ({
+      isSubmitting,
+      batchActionLoading,
+      restoringId,
+      handleClassFormSubmit,
+      handleAssignTeacherSubmit,
+      handleToggleClassStatus,
+      handleConfirmDelete,
+      handleRestoreClass,
+      handleConfirmPermanentDelete,
+      handleBatchActivate,
+      handleBatchDeactivate,
+      handleBatchSoftDelete,
+      handleBatchRestore,
+      handleConfirmBatchPermanentDelete,
+    }),
+    [
+      isSubmitting,
+      batchActionLoading,
+      restoringId,
+      handleClassFormSubmit,
+      handleAssignTeacherSubmit,
+      handleToggleClassStatus,
+      handleConfirmDelete,
+      handleRestoreClass,
+      handleConfirmPermanentDelete,
+      handleBatchActivate,
+      handleBatchDeactivate,
+      handleBatchSoftDelete,
+      handleBatchRestore,
+      handleConfirmBatchPermanentDelete,
+    ]
+  );
 }

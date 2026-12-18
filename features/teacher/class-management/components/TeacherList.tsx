@@ -1,18 +1,26 @@
+import { memo } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
-import { getTeacherColor, getTeacherInitial } from "@/features/teacher/class-management/utils";
+import {
+  getTeacherColor,
+  getTeacherInitial,
+} from "@/lib/teacher/teacherAvatar";
+import { MAX_VISIBLE_CLASS_TEACHERS } from "../constants";
 
 interface TeacherListProps {
   teachers: string[];
 }
 
-export function TeacherList({ teachers }: TeacherListProps) {
+export const TeacherList = memo(function TeacherList({
+  teachers,
+}: TeacherListProps) {
   if (!teachers || teachers.length === 0) {
-    return <span className="text-slate-400 text-[13px] italic">Chưa phân công</span>;
+    return (
+      <span className="text-slate-400 text-[13px] italic">Chưa phân công</span>
+    );
   }
 
-  const maxVisible = 2;
-  const visibleTeachers = teachers.slice(0, maxVisible);
-  const remainingCount = teachers.length - maxVisible;
+  const visibleTeachers = teachers.slice(0, MAX_VISIBLE_CLASS_TEACHERS);
+  const remainingCount = teachers.length - MAX_VISIBLE_CLASS_TEACHERS;
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
@@ -44,21 +52,31 @@ export function TeacherList({ teachers }: TeacherListProps) {
                 Giáo viên khác ({remainingCount})
               </div>
               <div className="space-y-1.5 pt-0.5">
-                {teachers.slice(maxVisible).map((otherTeacher) => {
-                  const otherColor = getTeacherColor(otherTeacher);
-                  const otherInitial = getTeacherInitial(otherTeacher);
-                  return (
-                    <div key={otherTeacher} className="flex items-center gap-2">
-                      <span
-                        style={{ backgroundColor: otherColor.bg, color: otherColor.text }}
-                        className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+                {teachers
+                  .slice(MAX_VISIBLE_CLASS_TEACHERS)
+                  .map((otherTeacher) => {
+                    const otherColor = getTeacherColor(otherTeacher);
+                    const otherInitial = getTeacherInitial(otherTeacher);
+                    return (
+                      <div
+                        key={otherTeacher}
+                        className="flex items-center gap-2"
                       >
-                        {otherInitial}
-                      </span>
-                      <span className="truncate text-slate-200 font-medium">{otherTeacher}</span>
-                    </div>
-                  );
-                })}
+                        <span
+                          style={{
+                            backgroundColor: otherColor.bg,
+                            color: otherColor.text,
+                          }}
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+                        >
+                          {otherInitial}
+                        </span>
+                        <span className="truncate text-slate-200 font-medium">
+                          {otherTeacher}
+                        </span>
+                      </div>
+                    );
+                  })}
               </div>
             </div>
           }
@@ -70,4 +88,4 @@ export function TeacherList({ teachers }: TeacherListProps) {
       )}
     </div>
   );
-}
+});

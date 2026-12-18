@@ -106,6 +106,7 @@ export const AppRoutes = {
       STAFF_DETAIL: (id: string) => `/api/teacher/teachers/${id}`,
       STAFF_CLASSES: (id: string) => `/api/teacher/teachers/${id}/classes`,
       STAFF_RESET_PASSWORD: (id: string) => `/api/teacher/teachers/${id}/reset-password`,
+      STAFF_UNLOCK: (id: string) => `/api/teacher/teachers/${id}/unlock`,
       STAFF_RESTORE: (id: string) => `/api/teacher/teachers/${id}/restore`,
       STAFF_BATCH: "/api/teacher/teachers/batch",
       STAFF_AVAILABLE_CLASSES: "/api/teacher/teachers/available-classes",

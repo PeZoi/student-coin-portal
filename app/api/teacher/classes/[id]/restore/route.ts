@@ -1,9 +1,8 @@
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
-import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import { HttpStatus, PostgresErrorCode } from "@/constants";
-import { UserRole } from "@/constants/auth";
+import { authorizeRequest } from "@/lib/auth/guard";
+import { HttpStatus, PostgresErrorCode, UserRole } from "@/constants";
 import { escapeSqlWildcards } from "@/lib/utils";
 
 interface RouteParams {
@@ -12,11 +11,7 @@ interface RouteParams {
 
 /**
  * POST /api/teacher/classes/[id]/restore
- * Khôi phục lớp học từ thùng rác về trạng thái hoạt động:
- * - Chỉ Quản trị viên tối cao (Admin) mới có quyền khôi phục
- * - Kiểm tra lớp học có tồn tại và đang nằm trong thùng rác (is_deleted = true)
- * - Kiểm tra tên lớp có bị trùng với một lớp khác đang hoạt động hay không
- * - Cập nhật có kiểm tra số dòng ảnh hưởng thực tế
+ * Khôi phục lớp học từ thùng rác về trạng thái hoạt động (CHỈ ADMIN)
  */
 export async function POST(req: Request, { params }: RouteParams) {
   try {
@@ -25,24 +20,16 @@ export async function POST(req: Request, { params }: RouteParams) {
       return apiError("Mã lớp học không hợp lệ.", HttpStatus.BAD_REQUEST);
     }
 
-    const auth = await authorizeTeacherRequest(
+    const auth = await authorizeRequest(
       req,
-      "Bạn không có quyền khôi phục lớp học."
+      [UserRole.ADMIN],
+      "Chỉ Quản trị viên tối cao (Admin) mới có quyền khôi phục lớp học."
     );
     if (!auth.success) {
       return auth.response;
     }
     const { session } = auth;
 
-    // Chỉ Quản trị viên tối cao (Admin) mới có quyền khôi phục lớp học
-    if (session.role !== UserRole.ADMIN) {
-      return apiError(
-        "Chỉ Quản trị viên tối cao (Admin) mới có quyền khôi phục lớp học.",
-        HttpStatus.FORBIDDEN
-      );
-    }
-
-    // 1. Kiểm tra lớp học có tồn tại và đang ở trong thùng rác không
     const { data: targetClass, error: findError } = await supabase
       .from("classes")
       .select("id, class_name, is_deleted")
@@ -54,10 +41,12 @@ export async function POST(req: Request, { params }: RouteParams) {
     }
 
     if (!targetClass.is_deleted) {
-      return apiError("Lớp học này hiện không nằm trong thùng rác.", HttpStatus.BAD_REQUEST);
+      return apiError(
+        "Lớp học này hiện không nằm trong thùng rác.",
+        HttpStatus.BAD_REQUEST
+      );
     }
 
-    // 2. Kiểm tra trùng tên với bất kỳ lớp học nào đang hoạt động
     const { data: duplicateClass } = await supabase
       .from("classes")
       .select("id, class_name")
@@ -72,7 +61,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       );
     }
 
-    // 3. Tiến hành khôi phục và kiểm tra kết quả trả về
     const { data: restoredClass, error: restoreError } = await supabase
       .from("classes")
       .update({
@@ -89,12 +77,16 @@ export async function POST(req: Request, { params }: RouteParams) {
       .maybeSingle();
 
     if (restoreError || !restoredClass) {
-      // Bắt lỗi vi phạm ràng buộc UNIQUE của PostgreSQL (Unique Index uq_classes_active_name chặn trùng tên)
       if (restoreError?.code === PostgresErrorCode.UNIQUE_VIOLATION) {
-        return apiError("Tên lớp học này bị trùng lặp với một lớp học khác đang hoạt động.", HttpStatus.CONFLICT);
+        return apiError(
+          "Tên lớp học này bị trùng lặp với một lớp học khác đang hoạt động.",
+          HttpStatus.CONFLICT
+        );
       }
       console.error("Lỗi khi khôi phục lớp học:", restoreError?.message);
-      return apiError("Không thể khôi phục lớp học. Vui lòng thử lại sau.", { cause: restoreError });
+      return apiError("Không thể khôi phục lớp học. Vui lòng thử lại sau.", {
+        cause: restoreError,
+      });
     }
 
     scheduleAuditLog({
@@ -110,12 +102,17 @@ export async function POST(req: Request, { params }: RouteParams) {
     });
 
     return apiSuccess(
-      { id: restoredClass.id, class_name: restoredClass.class_name },
+      null,
       `Đã khôi phục lớp học "${restoredClass.class_name}" thành công!`
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi máy chủ tại POST /api/teacher/classes/[id]/restore:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục lớp học.", { cause: err });
+    console.error(
+      "Lỗi máy chủ tại POST /api/teacher/classes/[id]/restore:",
+      error.message
+    );
+    return apiError("Đã xảy ra lỗi hệ thống khi khôi phục lớp học.", {
+      cause: err,
+    });
   }
 }

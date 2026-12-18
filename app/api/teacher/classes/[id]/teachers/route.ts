@@ -1,20 +1,31 @@
+import { after } from "next/server";
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
-import { authorizeTeacherRequest } from "@/lib/auth/guard";
-import { HttpStatus } from "@/constants";
+import { authorizeRequest } from "@/lib/auth/guard";
+import { HttpStatus, UserRole } from "@/constants";
 import { assignTeachersSchema } from "@/features/teacher/class-management/schemas/classSchemas";
+import { notifyTeacherClassAssigned } from "@/lib/notifications/teacherNotificationDispatcher";
+
+const MANAGE_CLASS_ROLES = [UserRole.SUPER_TEACHER, UserRole.ADMIN];
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+interface AssignClassTeachersRpcResult {
+  class_id: string;
+  class_name: string;
+  teachers: string[];
+  teacher_ids: string[];
+  added_ids: string[];
+  removed_ids: string[];
+}
+
 /**
  * PUT /api/teacher/classes/[id]/teachers
- * Cập nhật danh sách giáo viên phụ trách cho một lớp học
- * - Validate danh sách teacher_ids: loại trùng, kiểm tra role và trạng thái hoạt động
- * - Áp dụng Diff-based update: Thêm mới trước, xóa sau để tránh mất dữ liệu nếu xảy ra lỗi giữa chừng
+ * Cập nhật danh sách giáo viên phụ trách cho một lớp học (Atomic RPC + thông báo cho GV mới)
  */
 export async function PUT(req: Request, { params }: RouteParams) {
   try {
@@ -23,7 +34,11 @@ export async function PUT(req: Request, { params }: RouteParams) {
       return apiError("Mã lớp học không hợp lệ.", HttpStatus.BAD_REQUEST);
     }
 
-    const auth = await authorizeTeacherRequest(req, "Bạn không có quyền phân công giáo viên.");
+    const auth = await authorizeRequest(
+      req,
+      MANAGE_CLASS_ROLES,
+      "Bạn không có quyền phân công giáo viên."
+    );
     if (!auth.success) {
       return auth.response;
     }
@@ -34,96 +49,149 @@ export async function PUT(req: Request, { params }: RouteParams) {
       return validation.response;
     }
 
-    const { teacher_ids } = validation.data;
+    const uniqueTeacherIds = Array.from(new Set(validation.data.teacher_ids));
 
-    // 1. Kiểm tra lớp học có tồn tại và chưa bị xóa
-    const { data: classRecord, error: classFindError } = await supabase
-      .from("classes")
-      .select("id, class_name")
-      .eq("id", classId)
-      .eq("is_deleted", false)
-      .maybeSingle();
-
-    if (classFindError || !classRecord) {
-      return apiError("Lớp học không tồn tại hoặc đã bị xóa.", HttpStatus.NOT_FOUND);
-    }
-
-    // 2. Loại trùng danh sách teacher_ids
-    const uniqueTeacherIds = Array.from(new Set(teacher_ids));
-
-    // 3. Validate kiểm tra toàn bộ teacher_ids có thật sự là giáo viên hợp lệ
-    let teachersData: { id: string; full_name: string }[] = [];
-    if (uniqueTeacherIds.length > 0) {
-      const { data: validTeachers, error: teacherCheckError } = await supabase
-        .from("users")
-        .select("id, full_name")
-        .in("id", uniqueTeacherIds)
-        .in("role", ["teacher", "super_teacher"])
-        .eq("is_deleted", false);
-
-      if (teacherCheckError) {
-        console.error("Lỗi khi kiểm tra danh sách giáo viên:", teacherCheckError.message);
-        return apiError("Không thể kiểm tra thông tin giáo viên. Vui lòng thử lại.", { cause: teacherCheckError });
+    // Ưu tiên gọi RPC atomic
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      "assign_class_teachers_atomic",
+      {
+        p_class_id: classId,
+        p_teacher_ids: uniqueTeacherIds,
+        p_actor_id: session.userId,
       }
+    );
 
-      if (!validTeachers || validTeachers.length !== uniqueTeacherIds.length) {
+    let className = "";
+    let assignedTeacherNames: string[] = [];
+    let finalTeacherIds: string[] = [];
+    let addedIds: string[] = [];
+
+    if (!rpcError && rpcData) {
+      const parsed = rpcData as unknown as AssignClassTeachersRpcResult;
+      className = parsed.class_name;
+      assignedTeacherNames = Array.isArray(parsed.teachers)
+        ? parsed.teachers
+        : [];
+      finalTeacherIds = Array.isArray(parsed.teacher_ids)
+        ? parsed.teacher_ids
+        : [];
+      addedIds = Array.isArray(parsed.added_ids) ? parsed.added_ids : [];
+    } else if (rpcError && rpcError.code !== "PGRST202") {
+      if (rpcError.message.includes("CLASS_NOT_FOUND")) {
+        return apiError(
+          "Lớp học không tồn tại hoặc đã bị xóa.",
+          HttpStatus.NOT_FOUND
+        );
+      }
+      if (rpcError.message.includes("INVALID_TEACHER_IDS")) {
         return apiError(
           "Một hoặc nhiều giáo viên được chọn không tồn tại, sai vai trò hoặc đã bị khóa/xóa.",
           HttpStatus.BAD_REQUEST
         );
       }
+      console.error("Lỗi RPC assign_class_teachers_atomic:", rpcError.message);
+      return apiError("Không thể cập nhật phân công giáo viên.", {
+        cause: rpcError,
+      });
+    } else {
+      // Fallback PostgREST khi chưa chạy migration Part 2
+      const { data: classRecord, error: classFindError } = await supabase
+        .from("classes")
+        .select("id, class_name")
+        .eq("id", classId)
+        .eq("is_deleted", false)
+        .maybeSingle();
 
-      teachersData = validTeachers;
-    }
-
-    // 4. Lấy danh sách phân công hiện tại để áp dụng Diff-based Update (Bảo vệ dữ liệu)
-    const { data: currentAssignments, error: currentFetchError } = await supabase
-      .from("teacher_classes")
-      .select("teacher_id")
-      .eq("class_id", classId);
-
-    if (currentFetchError) {
-      console.error("Lỗi khi đọc phân công hiện tại:", currentFetchError.message);
-      return apiError("Không thể kiểm tra phân công hiện tại của lớp học.", { cause: currentFetchError });
-    }
-
-    const currentTeacherIds = (currentAssignments || []).map((r) => r.teacher_id);
-    const idsToAdd = uniqueTeacherIds.filter((tId) => !currentTeacherIds.includes(tId));
-    const idsToRemove = currentTeacherIds.filter((tId) => !uniqueTeacherIds.includes(tId));
-
-    // 5. Thêm mới các phân công chưa có trước (Nếu thêm lỗi -> Dừng lại ngay, không xóa phân công cũ)
-    if (idsToAdd.length > 0) {
-      const rowsToInsert = idsToAdd.map((teacher_id) => ({
-        class_id: classId,
-        teacher_id,
-        created_by: session.userId,
-      }));
-
-      const { error: insertError } = await supabase
-        .from("teacher_classes")
-        .insert(rowsToInsert);
-
-      if (insertError) {
-        console.error("Lỗi khi thêm phân công mới:", insertError.message);
-        return apiError("Không thể lưu phân công giáo viên mới. Dữ liệu phân công cũ vẫn được giữ nguyên.", { cause: insertError });
+      if (classFindError || !classRecord) {
+        return apiError(
+          "Lớp học không tồn tại hoặc đã bị xóa.",
+          HttpStatus.NOT_FOUND
+        );
       }
-    }
+      className = classRecord.class_name;
 
-    // 6. Xóa các phân công không còn được chọn sau
-    if (idsToRemove.length > 0) {
-      const { error: removeError } = await supabase
-        .from("teacher_classes")
-        .delete()
-        .eq("class_id", classId)
-        .in("teacher_id", idsToRemove);
+      let teachersData: { id: string; full_name: string }[] = [];
+      if (uniqueTeacherIds.length > 0) {
+        const { data: validTeachers, error: teacherCheckError } = await supabase
+          .from("users")
+          .select("id, full_name")
+          .in("id", uniqueTeacherIds)
+          .in("role", [UserRole.TEACHER, UserRole.SUPER_TEACHER])
+          .eq("is_active", true)
+          .eq("is_deleted", false)
+          .order("full_name", { ascending: true });
 
-      if (removeError) {
-        console.error("Lỗi khi gỡ phân công cũ:", removeError.message);
-        return apiError("Đã thêm giáo viên mới nhưng chưa thể gỡ giáo viên cũ. Vui lòng thử lại.", { cause: removeError });
+        if (teacherCheckError) {
+          return apiError("Không thể kiểm tra thông tin giáo viên.", {
+            cause: teacherCheckError,
+          });
+        }
+
+        if (!validTeachers || validTeachers.length !== uniqueTeacherIds.length) {
+          return apiError(
+            "Một hoặc nhiều giáo viên được chọn không tồn tại, sai vai trò hoặc đã bị khóa/xóa.",
+            HttpStatus.BAD_REQUEST
+          );
+        }
+
+        teachersData = validTeachers;
       }
-    }
 
-    const assignedTeacherNames = teachersData.map((t) => t.full_name);
+      const { data: currentAssignments, error: currentFetchError } =
+        await supabase
+          .from("teacher_classes")
+          .select("teacher_id")
+          .eq("class_id", classId);
+
+      if (currentFetchError) {
+        return apiError("Không thể kiểm tra phân công hiện tại của lớp học.", {
+          cause: currentFetchError,
+        });
+      }
+
+      const currentSet = new Set(
+        (currentAssignments ?? []).map((r) => r.teacher_id)
+      );
+      const nextSet = new Set(uniqueTeacherIds);
+      const idsToAdd = uniqueTeacherIds.filter((tId) => !currentSet.has(tId));
+      const idsToRemove = Array.from(currentSet).filter(
+        (tId) => !nextSet.has(tId)
+      );
+
+      if (idsToAdd.length > 0) {
+        const { error: insertError } = await supabase
+          .from("teacher_classes")
+          .insert(
+            idsToAdd.map((teacher_id) => ({
+              class_id: classId,
+              teacher_id,
+              created_by: session.userId,
+            }))
+          );
+        if (insertError) {
+          return apiError("Không thể lưu phân công giáo viên mới.", {
+            cause: insertError,
+          });
+        }
+      }
+
+      if (idsToRemove.length > 0) {
+        const { error: removeError } = await supabase
+          .from("teacher_classes")
+          .delete()
+          .eq("class_id", classId)
+          .in("teacher_id", idsToRemove);
+        if (removeError) {
+          return apiError("Đã thêm giáo viên mới nhưng chưa thể gỡ giáo viên cũ.", {
+            cause: removeError,
+          });
+        }
+      }
+
+      assignedTeacherNames = teachersData.map((t) => t.full_name);
+      finalTeacherIds = teachersData.map((t) => t.id);
+      addedIds = idsToAdd;
+    }
 
     scheduleAuditLog({
       userId: session.userId,
@@ -131,23 +199,41 @@ export async function PUT(req: Request, { params }: RouteParams) {
       action: "Phân công giáo viên cho lớp",
       entityType: "teacher_classes",
       entityId: classId,
-      description: `Cập nhật giáo viên phụ trách lớp "${classRecord.class_name}": ${assignedTeacherNames.length > 0 ? assignedTeacherNames.join(", ") : "Không có giáo viên"}.`,
-      oldValues: { teacher_ids: currentTeacherIds },
-      newValues: { teacher_ids: uniqueTeacherIds },
+      description: `Cập nhật giáo viên phụ trách lớp "${className}": ${assignedTeacherNames.length > 0 ? assignedTeacherNames.join(", ") : "Không có giáo viên"}.`,
+      newValues: { teacher_ids: finalTeacherIds },
       req,
     });
 
+    if (addedIds.length > 0) {
+      after(async () => {
+        await Promise.all(
+          addedIds.map((teacherId) =>
+            notifyTeacherClassAssigned({
+              teacherId,
+              addedClassIds: [classId],
+              addedClassNames: [className],
+              assignedByUserId: session.userId,
+            })
+          )
+        );
+      });
+    }
+
     return apiSuccess(
       {
-        class_id: classId,
         teachers: assignedTeacherNames,
-        teacher_ids: uniqueTeacherIds,
+        teacher_ids: finalTeacherIds,
       },
       "Phân công giáo viên thành công!"
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
-    console.error("Lỗi máy chủ tại PUT /api/teacher/classes/[id]/teachers:", error.message);
-    return apiError("Đã xảy ra lỗi hệ thống khi phân công giáo viên.", { cause: err });
+    console.error(
+      "Lỗi máy chủ tại PUT /api/teacher/classes/[id]/teachers:",
+      error.message
+    );
+    return apiError("Đã xảy ra lỗi hệ thống khi phân công giáo viên.", {
+      cause: err,
+    });
   }
 }

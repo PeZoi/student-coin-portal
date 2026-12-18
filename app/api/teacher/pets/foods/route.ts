@@ -1,5 +1,10 @@
 import { revalidatePath } from "next/cache";
-import { AppRoutes, HttpStatus } from "@/constants";
+import {
+  AppRoutes,
+  DEFAULT_FOOD_DESCRIPTION,
+  DEFAULT_NEW_ITEM_SORT_ORDER,
+  HttpStatus,
+} from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { createOrUpdateFoodSchema } from "@/features/teacher/manage-pets/schemas/petManagementSchemas";
 import {
@@ -8,19 +13,28 @@ import {
 } from "@/features/teacher/manage-pets/services/petManagementServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
-import { authorizeRequest, authorizeTeacherRequest } from "@/lib/auth/guard";
+import { authorizeRequest } from "@/lib/auth/guard";
 import { supabase } from "@/lib/supabase/db";
 
-const ADMIN_ONLY_ERR =
+const MANAGE_PET_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
+const MANAGE_FOOD_ACCESS_ERR =
+  "Chỉ Quản trị viên (Admin) hoặc Giáo viên quản lý (Super Teacher) mới có quyền truy cập danh sách thực phẩm thú cưng.";
+const MANAGE_FOOD_MUTATE_ERR =
   "Chỉ Quản trị viên (Admin) hoặc Giáo viên quản lý (Super Teacher) mới có quyền thêm hoặc chỉnh sửa thực phẩm.";
 
 export async function GET(req: Request) {
   try {
-    const auth = await authorizeTeacherRequest(req);
+    const auth = await authorizeRequest(
+      req,
+      MANAGE_PET_ROLES,
+      MANAGE_FOOD_ACCESS_ERR
+    );
     if (!auth.success) return auth.response;
 
     const foods = await getManagedFoodsServer();
-    return apiSuccess(foods);
+    const res = apiSuccess(foods);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("GET /api/teacher/pets/foods error:", err.message);
@@ -32,8 +46,8 @@ export async function POST(req: Request) {
   try {
     const auth = await authorizeRequest(
       req,
-      [UserRole.ADMIN, UserRole.SUPER_TEACHER],
-      ADMIN_ONLY_ERR
+      MANAGE_PET_ROLES,
+      MANAGE_FOOD_MUTATE_ERR
     );
     if (!auth.success) return auth.response;
 
@@ -61,17 +75,15 @@ export async function POST(req: Request) {
         size,
         exp_gain: expGain,
         price_coins: priceCoins,
-        description:
-          description.trim() ||
-          "Thực phẩm bổ dưỡng giúp thú cưng mau lớn và nhanh tiến hóa.",
+        description: description.trim() || DEFAULT_FOOD_DESCRIPTION,
         color_theme: colorTheme,
         is_active: isActive,
-        sort_order: 100,
+        sort_order: DEFAULT_NEW_ITEM_SORT_ORDER,
         created_by: auth.session.userId,
         updated_by: auth.session.userId,
       })
       .select(
-        "id, code, name, filename, size, exp_gain, price_coins, description, color_theme, is_active, sales_count, total_revenue_coins"
+        "id, name, filename, size, exp_gain, price_coins, description, color_theme, is_active, sales_count"
       )
       .single();
 

@@ -3,19 +3,23 @@
 import dynamic from "next/dynamic";
 import { Search, Loader2, AlertCircle } from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
+import { ConfirmBatchActionModal } from "@/components/ui/ConfirmBatchActionModal";
 import { TeachersHeader } from "./TeachersHeader";
 import { TeachersKpiCards } from "./TeachersKpiCards";
 import { TeachersToolbar } from "./TeachersToolbar";
 import { TeachersTable } from "./TeachersTable";
 import { TeachersMobileList } from "./TeachersMobileList";
 import { TeachersBatchBar } from "./TeachersBatchBar";
-import { TeacherStaffItem } from "@/features/teacher/teacher-management/types";
+import {
+  AvailableClassItem,
+  TeacherStaffItem,
+} from "@/features/teacher/teacher-management/types";
+import type { AuthSecurityConfig } from "@/types/systemConfig";
 import {
   ManageTeachersProvider,
   useManageTeachersContext,
 } from "@/features/teacher/teacher-management/contexts/ManageTeachersContext";
 
-// Tách nhỏ Bundle Size qua dynamic imports (Điểm tối ưu 3)
 const TeacherFormModal = dynamic(
   () => import("./modals/TeacherFormModal").then((m) => m.TeacherFormModal),
   { ssr: false }
@@ -42,22 +46,26 @@ const PermanentDeleteTeacherModal = dynamic(
 
 interface TeacherManageTeachersViewProps {
   initialTeachers?: TeacherStaffItem[];
+  initialClasses?: AvailableClassItem[];
   userRole?: string;
+  currentUserId?: string;
+  authSecurity?: AuthSecurityConfig;
 }
 
-/**
- * Component View chính của trang Quản lý giáo viên
- * - Áp dụng Feature Context Pattern (Quy tắc 10): Tách biệt Provider và Content
- * - Đồng bộ 100% kiến trúc và giao diện với trang Quản lý lớp học (TeacherClassesView)
- */
 export function TeacherManageTeachersView({
   initialTeachers,
+  initialClasses,
   userRole,
+  currentUserId,
+  authSecurity,
 }: TeacherManageTeachersViewProps) {
   return (
     <ManageTeachersProvider
       initialTeachers={initialTeachers}
+      initialClasses={initialClasses}
       userRole={userRole}
+      currentUserId={currentUserId}
+      authSecurity={authSecurity}
     >
       <ManageTeachersContent />
     </ManageTeachersProvider>
@@ -78,22 +86,29 @@ function ManageTeachersContent() {
     totalItems,
     handleResetFilter,
     handleRefresh,
+    isTeacherFormOpen,
+    isAssignModalOpen,
+    isResetPasswordOpen,
+    isDeleteModalOpen,
+    isPermanentModalOpen,
+    isBatchPermanentModalOpen,
+    confirmBatchAction,
+    setConfirmBatchAction,
+    selectedIds,
+    batchActionLoading,
+    handleBatchDeactivate,
+    handleBatchSoftDelete,
   } = useManageTeachersContext();
 
   return (
     <div className="space-y-5">
-      {/* 1. Header Trang */}
       <TeachersHeader />
-
-      {/* 2. Thẻ Thống kê KPI */}
       <TeachersKpiCards />
 
-      {/* 3. Toolbar và Danh sách giáo viên trong cùng một Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <TeachersToolbar />
         <div className="border-b border-slate-200" />
 
-        {/* Hiển thị nội dung: Loading / Lỗi kết nối / Trạng thái rỗng / Danh sách giáo viên */}
         {isLoading ? (
           <div className="py-20 px-4 flex flex-col items-center justify-center text-center">
             <Loader2 className="w-8 h-8 text-[#0A62D6] animate-spin mb-3" />
@@ -141,15 +156,12 @@ function ManageTeachersContent() {
           </div>
         ) : (
           <>
-            {/* Desktop: Bảng dữ liệu */}
             <div className="hidden md:block">
               <TeachersTable />
             </div>
 
-            {/* Mobile: Danh sách thẻ */}
             <TeachersMobileList />
 
-            {/* Phân trang: Click từng trang 1 */}
             <div className="border-t border-slate-200">
               <Pagination
                 currentPage={currentPage}
@@ -165,22 +177,52 @@ function ManageTeachersContent() {
         )}
       </div>
 
-      {/* 4. Modal Thêm / Chỉnh sửa thông tin giáo viên */}
-      <TeacherFormModal />
+      {/* Conditional mount toàn bộ Modals */}
+      {isTeacherFormOpen && <TeacherFormModal />}
+      {isAssignModalOpen && <AssignClassesModal />}
+      {isResetPasswordOpen && <ResetPasswordModal />}
+      {isDeleteModalOpen && <DeleteTeacherModal />}
+      {(isPermanentModalOpen || isBatchPermanentModalOpen) && (
+        <PermanentDeleteTeacherModal />
+      )}
 
-      {/* 5. Modal Phân công lớp học phụ trách */}
-      <AssignClassesModal />
+      {confirmBatchAction && selectedIds.length > 0 && (
+        <ConfirmBatchActionModal
+          isOpen
+          variant={confirmBatchAction}
+          count={selectedIds.length}
+          entityLabel="tài khoản giáo viên"
+          description={
+            confirmBatchAction === "delete_soft"
+              ? "Các tài khoản sẽ bị vô hiệu hóa, chuyển vào thùng rác và có thể khôi phục bởi Admin"
+              : "Các tài khoản sẽ tạm thời không thể đăng nhập cho đến khi được kích hoạt lại"
+          }
+          bodyHighlight={`Bạn đang thao tác trên ${selectedIds.length} giáo viên đã chọn.`}
+          bodyDetail={
+            confirmBatchAction === "delete_soft"
+              ? "Lịch sử duyệt bài, giao bài tập và phân công lớp vẫn được bảo toàn để Admin khôi phục lại khi cần."
+              : "Toàn bộ thông tin hồ sơ và phân công lớp của giáo viên vẫn được giữ nguyên."
+          }
+          submitLabel={
+            confirmBatchAction === "delete_soft"
+              ? `Xác nhận chuyển (${selectedIds.length})`
+              : `Xác nhận tạm khóa (${selectedIds.length})`
+          }
+          submittingLabel={
+            confirmBatchAction === "delete_soft"
+              ? "Đang chuyển..."
+              : "Đang tạm khóa..."
+          }
+          isSubmitting={Boolean(batchActionLoading)}
+          onClose={() => setConfirmBatchAction(null)}
+          onConfirm={
+            confirmBatchAction === "delete_soft"
+              ? handleBatchSoftDelete
+              : handleBatchDeactivate
+          }
+        />
+      )}
 
-      {/* 6. Modal Đặt lại mật khẩu */}
-      <ResetPasswordModal />
-
-      {/* 7. Modal Xác nhận xóa tài khoản giáo viên (thùng rác) */}
-      <DeleteTeacherModal />
-
-      {/* 8. Modal Xác nhận xóa vĩnh viễn (Admin) */}
-      <PermanentDeleteTeacherModal />
-
-      {/* 9. Floating Batch Action Bar */}
       <TeachersBatchBar />
     </div>
   );

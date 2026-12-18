@@ -1,8 +1,14 @@
 import { revalidatePath } from "next/cache";
-import { AppRoutes, HttpStatus } from "@/constants";
+import { AppRoutes, HttpStatus, PostgresErrorCode } from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { patchPetSchema } from "@/features/teacher/manage-pets/schemas/petManagementSchemas";
 import { mapDbPetToManagedItem } from "@/features/teacher/manage-pets/services/petManagementServerService";
+import {
+  DeletePetItemResponse,
+  ManagedPetItem,
+  PetDeleteMode,
+  PetElement,
+} from "@/features/teacher/manage-pets/types";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { validateRequestBody } from "@/lib/api/validation";
 import { authorizeRequest } from "@/lib/auth/guard";
@@ -12,8 +18,18 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-const ADMIN_ONLY_ERR =
+const MANAGE_PET_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
+const MANAGE_PET_MUTATE_ERR =
   "Chỉ Quản trị viên (Admin) hoặc Giáo viên quản lý (Super Teacher) mới có quyền chỉnh sửa thú cưng.";
+const MANAGE_PET_DELETE_ERR =
+  "Chỉ Quản trị viên (Admin) hoặc Giáo viên quản lý (Super Teacher) mới có quyền xóa thú cưng.";
+
+function revalidatePetPaths() {
+  revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
+  revalidatePath(AppRoutes.STUDENT.PET_SHOP);
+  revalidatePath(AppRoutes.STUDENT.PETS);
+  revalidatePath(AppRoutes.STUDENT.DASHBOARD);
+}
 
 export async function PATCH(req: Request, { params }: RouteParams) {
   try {
@@ -24,8 +40,8 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     const auth = await authorizeRequest(
       req,
-      [UserRole.ADMIN, UserRole.SUPER_TEACHER],
-      ADMIN_ONLY_ERR
+      MANAGE_PET_ROLES,
+      MANAGE_PET_MUTATE_ERR
     );
     if (!auth.success) return auth.response;
 
@@ -33,81 +49,224 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     if (!validation.success) return validation.response;
 
     const patch = validation.data;
-    const updatePayload: Record<string, unknown> = {
-      updated_by: auth.session.userId,
-      updated_at: new Date().toISOString(),
-    };
+    const isEvolutionUpdate =
+      patch.evolutions !== undefined || patch.evolutionStages !== undefined;
 
-    if (patch.name !== undefined) updatePayload.name = patch.name.trim();
-    if (patch.element !== undefined) updatePayload.element = patch.element;
-    if (patch.priceCoins !== undefined)
-      updatePayload.price_coins = patch.priceCoins;
-    if (patch.evolutionStages !== undefined)
-      updatePayload.evolution_stages = patch.evolutionStages;
-    if (patch.isActive !== undefined) updatePayload.is_active = patch.isActive;
+    // Fast path: 1 round-trip duy nhất cho toggle isActive, sửa giá inline hoặc sửa tên/nguyên tố
+    if (!isEvolutionUpdate) {
+      const updatePayload: Record<string, unknown> = {
+        updated_by: auth.session.userId,
+        updated_at: new Date().toISOString(),
+      };
 
-    const { data: updatedPet, error: updateErr } = await supabase
-      .from("pets")
-      .update(updatePayload)
-      .eq("id", id)
-      .select(
-        "id, code, name, element, price_coins, evolution_stages, is_active, owners_count, total_revenue_coins"
-      )
-      .maybeSingle();
-
-    if (updateErr) {
-      console.error("PATCH /api/teacher/pets/[id] error:", updateErr.message);
-      return apiError("Không thể cập nhật thông tin thú cưng.", { cause: updateErr });
-    }
-
-    if (!updatedPet) {
-      return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
-    }
-
-    if (patch.evolutions && patch.evolutions.length >= 2) {
-      const stagesCount = updatedPet.evolution_stages === 3 ? 3 : 2;
-      const normalizedEvolutions = patch.evolutions
-        .slice(0, stagesCount)
-        .map((evo, idx) => ({
-          pet_id: id,
-          stage: (idx + 1) as 1 | 2 | 3,
-          name: evo.name.trim() || `${updatedPet.name} Lv.${idx + 1}`,
-          sprite_id: evo.spriteId,
-        }));
-
-      await supabase.from("pet_evolutions").delete().eq("pet_id", id);
-      const { error: evoErr } = await supabase
-        .from("pet_evolutions")
-        .insert(normalizedEvolutions);
-
-      if (evoErr) {
-        console.error(
-          "PATCH /api/teacher/pets/[id] evo error:",
-          evoErr.message
-        );
-        return apiError("Không thể cập nhật các bậc tiến hóa.", { cause: evoErr });
+      if (patch.name !== undefined) updatePayload.name = patch.name.trim();
+      if (patch.element !== undefined) updatePayload.element = patch.element;
+      if (patch.priceCoins !== undefined) {
+        updatePayload.price_coins = patch.priceCoins;
       }
+      if (patch.isActive !== undefined) updatePayload.is_active = patch.isActive;
+
+      const { data: updatedPet, error: updateErr } = await supabase
+        .from("pets")
+        .update(updatePayload)
+        .eq("id", id)
+        .eq("is_deleted", false)
+        .select("id, name, element, price_coins, is_active")
+        .maybeSingle();
+
+      if (updateErr) {
+        console.error("PATCH /api/teacher/pets/[id] error:", updateErr.message);
+        return apiError("Không thể cập nhật thông tin thú cưng.", {
+          cause: updateErr,
+        });
+      }
+
+      if (!updatedPet) {
+        return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
+      }
+
+      revalidatePetPaths();
+      return apiSuccess(
+        {
+          id: updatedPet.id,
+          name: updatedPet.name,
+          element: updatedPet.element as PetElement,
+          priceCoins: updatedPet.price_coins,
+          isActive: updatedPet.is_active,
+        },
+        `Đã cập nhật thú cưng "${updatedPet.name}".`
+      );
     }
 
-    const { data: fullRow, error: fetchErr } = await supabase
-      .from("pets")
-      .select(
-        "id, code, name, element, price_coins, evolution_stages, is_active, owners_count, total_revenue_coins, pet_evolutions(stage, name, sprite_id)"
-      )
-      .eq("id", id)
-      .single();
+    // Full path (có thay đổi evolutions / evolutionStages): dùng RPC transaction 1 round-trip
+    const stagesCount = patch.evolutionStages === 3 ? 3 : 2;
+    const normalizedEvolutions = patch.evolutions
+      ? patch.evolutions.slice(0, stagesCount).map((evo, idx) => ({
+          stage: (idx + 1) as 1 | 2 | 3,
+          name: evo.name.trim(),
+          spriteId: evo.spriteId,
+        }))
+      : null;
 
-    if (fetchErr || !fullRow) {
-      return apiError("Đã cập nhật nhưng không thể tải lại thông tin thú cưng.", { cause: fetchErr });
-    }
-
-    const mapped = mapDbPetToManagedItem(
-      fullRow as unknown as Parameters<typeof mapDbPetToManagedItem>[0]
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      "upsert_pet_with_evolutions",
+      {
+        p_pet_id: id,
+        p_code: null,
+        p_name: patch.name !== undefined ? patch.name.trim() : null,
+        p_element: patch.element ?? null,
+        p_price_coins: patch.priceCoins ?? null,
+        p_evolution_stages: patch.evolutionStages ?? null,
+        p_is_active: patch.isActive ?? null,
+        p_sort_order: null,
+        p_evolutions: normalizedEvolutions,
+        p_actor_id: auth.session.userId,
+      }
     );
-    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
-    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
-    revalidatePath(AppRoutes.STUDENT.PETS);
-    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
+
+    let mapped: ManagedPetItem;
+
+    if (!rpcError && rpcData) {
+      mapped = rpcData as ManagedPetItem;
+    } else if (rpcError?.message?.includes("PET_NOT_FOUND")) {
+      return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
+    } else if (rpcError?.message?.includes("CANNOT_REDUCE_EVOLUTION_STAGES")) {
+      return apiError(
+        "Không thể giảm số bậc tiến hóa của thú cưng đã có học sinh sở hữu.",
+        HttpStatus.BAD_REQUEST
+      );
+    } else if (rpcError?.code === "PGRST202") {
+      // Fallback an toàn nếu migration Part 2 chưa được chạy trên DB
+      const { data: currentPet, error: fetchCurrentErr } = await supabase
+        .from("pets")
+        .select("id, name, evolution_stages, owners_count")
+        .eq("id", id)
+        .eq("is_deleted", false)
+        .maybeSingle();
+
+      if (fetchCurrentErr) {
+        return apiError("Không thể kiểm tra thông tin thú cưng.", {
+          cause: fetchCurrentErr,
+        });
+      }
+      if (!currentPet) {
+        return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
+      }
+
+      if (
+        patch.evolutionStages !== undefined &&
+        patch.evolutionStages < currentPet.evolution_stages
+      ) {
+        const { count: ownedCount } = await supabase
+          .from("student_pets")
+          .select("id", { count: "exact", head: true })
+          .eq("pet_id", id);
+
+        if ((currentPet.owners_count ?? 0) > 0 || (ownedCount ?? 0) > 0) {
+          return apiError(
+            "Không thể giảm số bậc tiến hóa của thú cưng đã có học sinh sở hữu.",
+            HttpStatus.BAD_REQUEST
+          );
+        }
+      }
+
+      const updatePayload: Record<string, unknown> = {
+        updated_by: auth.session.userId,
+        updated_at: new Date().toISOString(),
+      };
+      if (patch.name !== undefined) updatePayload.name = patch.name.trim();
+      if (patch.element !== undefined) updatePayload.element = patch.element;
+      if (patch.priceCoins !== undefined) {
+        updatePayload.price_coins = patch.priceCoins;
+      }
+      if (patch.evolutionStages !== undefined) {
+        updatePayload.evolution_stages = patch.evolutionStages;
+      }
+      if (patch.isActive !== undefined) updatePayload.is_active = patch.isActive;
+
+      const { data: updatedPet, error: updateErr } = await supabase
+        .from("pets")
+        .update(updatePayload)
+        .eq("id", id)
+        .eq("is_deleted", false)
+        .select(
+          "id, name, element, price_coins, evolution_stages, is_active, owners_count"
+        )
+        .maybeSingle();
+
+      if (updateErr || !updatedPet) {
+        console.error("PATCH /api/teacher/pets/[id] fallback error:", updateErr?.message);
+        return apiError("Không thể cập nhật thông tin thú cưng.", {
+          cause: updateErr,
+        });
+      }
+
+      if (normalizedEvolutions && normalizedEvolutions.length >= 2) {
+        const safeStagesCount = updatedPet.evolution_stages === 3 ? 3 : 2;
+        const rowsToUpsert = normalizedEvolutions
+          .slice(0, safeStagesCount)
+          .map((evo) => ({
+            pet_id: id,
+            stage: evo.stage,
+            name: evo.name || `${updatedPet.name} Lv.${evo.stage}`,
+            sprite_id: evo.spriteId,
+          }));
+
+        const { error: upsertEvoErr } = await supabase
+          .from("pet_evolutions")
+          .upsert(rowsToUpsert, { onConflict: "pet_id,stage" });
+
+        if (upsertEvoErr) {
+          console.error("PATCH pet_evolutions upsert error:", upsertEvoErr.message);
+          return apiError("Không thể cập nhật các bậc tiến hóa.", {
+            cause: upsertEvoErr,
+          });
+        }
+
+        if (safeStagesCount === 2) {
+          await supabase
+            .from("pet_evolutions")
+            .delete()
+            .eq("pet_id", id)
+            .gt("stage", 2);
+        }
+
+        mapped = mapDbPetToManagedItem({
+          ...updatedPet,
+          pet_evolutions: rowsToUpsert.map((row) => ({
+            stage: row.stage,
+            name: row.name,
+            sprite_id: row.sprite_id,
+          })),
+        });
+      } else {
+        const { data: fullRow, error: fetchErr } = await supabase
+          .from("pets")
+          .select(
+            "id, name, element, price_coins, evolution_stages, is_active, owners_count, pet_evolutions(stage, name, sprite_id)"
+          )
+          .eq("id", id)
+          .single();
+
+        if (fetchErr || !fullRow) {
+          return apiError(
+            "Đã cập nhật nhưng không thể tải lại thông tin thú cưng.",
+            { cause: fetchErr }
+          );
+        }
+
+        mapped = mapDbPetToManagedItem(
+          fullRow as unknown as Parameters<typeof mapDbPetToManagedItem>[0]
+        );
+      }
+    } else {
+      console.error("PATCH /api/teacher/pets/[id] rpc error:", rpcError?.message);
+      return apiError("Không thể cập nhật thông tin thú cưng.", {
+        cause: rpcError,
+      });
+    }
+
+    revalidatePetPaths();
     return apiSuccess(mapped, `Đã cập nhật thú cưng "${mapped.name}".`);
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
@@ -125,83 +284,126 @@ export async function DELETE(req: Request, { params }: RouteParams) {
 
     const auth = await authorizeRequest(
       req,
-      [UserRole.ADMIN],
-      "Chỉ Quản trị viên (Admin) mới có quyền xóa thú cưng."
+      MANAGE_PET_ROLES,
+      MANAGE_PET_DELETE_ERR
     );
     if (!auth.success) return auth.response;
 
-    const { data: petRow, error: petErr } = await supabase
-      .from("pets")
-      .select("id, name, owners_count")
-      .eq("id", id)
-      .maybeSingle();
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      "safe_delete_pet",
+      {
+        p_pet_id: id,
+        p_actor_id: auth.session.userId,
+      }
+    );
 
-    if (petErr) {
-      console.error("DELETE /api/teacher/pets/[id] lookup error:", petErr.message);
-      return apiError("Không thể kiểm tra thông tin thú cưng.", { cause: petErr });
-    }
+    let resultMode: PetDeleteMode;
+    let petName = "";
 
-    if (!petRow) {
+    if (!rpcError && rpcData) {
+      const payload = rpcData as {
+        id: string;
+        name: string;
+        mode: PetDeleteMode;
+      };
+      resultMode = payload.mode;
+      petName = payload.name;
+    } else if (rpcError?.message?.includes("PET_NOT_FOUND")) {
       return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
+    } else if (rpcError?.code === "PGRST202") {
+      // Fallback 2-mode delete an toàn nếu migration Part 2 chưa được chạy
+      const { data: petRow, error: petErr } = await supabase
+        .from("pets")
+        .select("id, name, owners_count")
+        .eq("id", id)
+        .eq("is_deleted", false)
+        .maybeSingle();
+
+      if (petErr) {
+        return apiError("Không thể kiểm tra thông tin thú cưng.", {
+          cause: petErr,
+        });
+      }
+      if (!petRow) {
+        return apiError("Không tìm thấy thú cưng yêu cầu.", HttpStatus.NOT_FOUND);
+      }
+
+      petName = petRow.name;
+
+      const [ownedRes, ordersRes] = await Promise.all([
+        supabase
+          .from("student_pets")
+          .select("id", { count: "exact", head: true })
+          .eq("pet_id", id),
+        supabase
+          .from("pet_shop_orders")
+          .select("id", { count: "exact", head: true })
+          .eq("pet_id", id),
+      ]);
+
+      if (ownedRes.error || ordersRes.error) {
+        return apiError("Không thể kiểm tra lịch sử mua của thú cưng.", {
+          cause: ownedRes.error || ordersRes.error,
+        });
+      }
+
+      const hasPurchases =
+        (petRow.owners_count ?? 0) > 0 ||
+        (ownedRes.count ?? 0) > 0 ||
+        (ordersRes.count ?? 0) > 0;
+
+      const softDeletePet = async () => {
+        const now = new Date().toISOString();
+        const { error: softErr } = await supabase
+          .from("pets")
+          .update({
+            is_deleted: true,
+            is_active: false,
+            deleted_at: now,
+            deleted_by: auth.session.userId,
+            updated_at: now,
+            updated_by: auth.session.userId,
+          })
+          .eq("id", id);
+
+        if (softErr) throw softErr;
+        return "SOFT_DELETED" as const;
+      };
+
+      if (hasPurchases) {
+        resultMode = await softDeletePet();
+      } else {
+        // Không xóa pet_evolutions trước: DB đã có ON DELETE CASCADE
+        const { error: deleteErr } = await supabase
+          .from("pets")
+          .delete()
+          .eq("id", id);
+
+        if (deleteErr) {
+          // Race condition: học sinh vừa mua xong -> tự động chuyển sang xóa mềm an toàn
+          if (deleteErr.code === PostgresErrorCode.FOREIGN_KEY_VIOLATION) {
+            resultMode = await softDeletePet();
+          } else {
+            return apiError("Không thể xóa thú cưng.", { cause: deleteErr });
+          }
+        } else {
+          resultMode = "HARD_DELETED";
+        }
+      }
+    } else {
+      console.error("DELETE /api/teacher/pets/[id] rpc error:", rpcError?.message);
+      return apiError("Không thể xóa thú cưng.", { cause: rpcError });
     }
 
-    const [ownedRes, ordersRes] = await Promise.all([
-      supabase
-        .from("student_pets")
-        .select("id", { count: "exact", head: true })
-        .eq("pet_id", id),
-      supabase
-        .from("pet_shop_orders")
-        .select("id", { count: "exact", head: true })
-        .eq("pet_id", id),
-    ]);
+    revalidatePetPaths();
 
-    if (ownedRes.error || ordersRes.error) {
-      console.error(
-        "DELETE /api/teacher/pets/[id] relation check error:",
-        ownedRes.error?.message || ordersRes.error?.message
-      );
-      return apiError("Không thể kiểm tra lịch sử mua của thú cưng.", { cause: ownedRes.error });
-    }
+    const responseData: DeletePetItemResponse = { id, mode: resultMode };
+    const message =
+      resultMode === "SOFT_DELETED"
+        ? `Đã ẩn và xóa mềm thú cưng "${petName}" (giữ nguyên dữ liệu học sinh đã mua).`
+        : `Đã xóa vĩnh viễn thú cưng "${petName}".`;
 
-    const hasPurchases =
-      (petRow.owners_count ?? 0) > 0 ||
-      (ownedRes.count ?? 0) > 0 ||
-      (ordersRes.count ?? 0) > 0;
-
-    if (hasPurchases) {
-      return apiError(
-        "Không thể xóa thú cưng vì đã có học sinh mua hoặc sở hữu.",
-        HttpStatus.CONFLICT
-      );
-    }
-
-    const { error: evoDeleteErr } = await supabase
-      .from("pet_evolutions")
-      .delete()
-      .eq("pet_id", id);
-
-    if (evoDeleteErr) {
-      console.error("DELETE pet_evolutions error:", evoDeleteErr.message);
-      return apiError("Không thể xóa dữ liệu tiến hóa của thú cưng.", { cause: evoDeleteErr });
-    }
-
-    const { error: deleteErr } = await supabase
-      .from("pets")
-      .delete()
-      .eq("id", id);
-
-    if (deleteErr) {
-      console.error("DELETE /api/teacher/pets/[id] error:", deleteErr.message);
-      return apiError("Không thể xóa thú cưng.", { cause: deleteErr });
-    }
-
-    revalidatePath(AppRoutes.TEACHER.PET_MANAGEMENT);
-    revalidatePath(AppRoutes.STUDENT.PET_SHOP);
-    revalidatePath(AppRoutes.STUDENT.PETS);
-    revalidatePath(AppRoutes.STUDENT.DASHBOARD);
-
-    return apiSuccess({ id }, `Đã xóa thú cưng "${petRow.name}".`);
+    return apiSuccess(responseData, message);
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));
     console.error("DELETE /api/teacher/pets/[id] error:", err.message);

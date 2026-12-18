@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { TeacherSelectOption } from "@/components/ui/TeacherSelect";
 import { CACHE_KEYS } from "@/constants";
@@ -9,18 +9,30 @@ import { usePetManagementContext } from "../contexts/PetManagementContext";
 import { petManagementService } from "../services/petManagementService";
 import { PetPurchaseItemType } from "../types";
 
+const SEARCH_DEBOUNCE_MS = 350;
+
 export function usePetPurchaseHistory() {
   const { initialData } = usePetManagementContext();
 
   const [historySearch, setHistorySearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [historyTypeFilter, setHistoryTypeFilter] = useState<
     "all" | PetPurchaseItemType
   >("all");
   const [historyClassFilter, setHistoryClassFilter] = useState("all");
-  const [historyPage, setHistoryPage] = useState<number>(TABLE_PAGINATION_DEFAULTS.PAGE);
+  const [historyPage, setHistoryPage] = useState<number>(
+    TABLE_PAGINATION_DEFAULTS.PAGE
+  );
   const [historyPageSize, setHistoryPageSize] = useState<number>(
     TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
   );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(historySearch.trim());
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [historySearch]);
 
   const classOptions = useMemo<TeacherSelectOption[]>(
     () => [
@@ -33,20 +45,13 @@ export function usePetPurchaseHistory() {
     [initialData.classes]
   );
 
-  const isDefaultFirstPage =
-    historyPage === 1 &&
-    historyPageSize === 10 &&
-    historyTypeFilter === "all" &&
-    historyClassFilter === "all" &&
-    historySearch.trim() === "";
-
-  const { data, isLoading } = useSWR(
+  const { data, isLoading, isValidating } = useSWR(
     CACHE_KEYS.PETS.TEACHER_ORDERS({
       page: historyPage,
       pageSize: historyPageSize,
       itemType: historyTypeFilter,
       classId: historyClassFilter,
-      search: historySearch.trim(),
+      search: debouncedSearch,
     }),
     () =>
       petManagementService.getOrders({
@@ -54,12 +59,9 @@ export function usePetPurchaseHistory() {
         pageSize: historyPageSize,
         itemType: historyTypeFilter,
         classId: historyClassFilter,
-        search: historySearch.trim(),
+        search: debouncedSearch,
       }),
     {
-      fallbackData: isDefaultFirstPage ? initialData.initialOrders : undefined,
-      revalidateOnMount: !isDefaultFirstPage,
-      revalidateIfStale: !isDefaultFirstPage,
       revalidateOnFocus: false,
       keepPreviousData: true,
     }
@@ -91,6 +93,7 @@ export function usePetPurchaseHistory() {
   return {
     paginatedHistory: data?.items ?? [],
     totalItems: data?.totalItems ?? 0,
+    totalCoinsSpent: data?.totalCoinsSpent ?? 0,
     totalHistoryPages: data?.totalPages ?? 1,
     historyPage,
     setHistoryPage,
@@ -104,5 +107,6 @@ export function usePetPurchaseHistory() {
     setHistoryClassFilter: handleClassFilterChange,
     classOptions,
     isLoadingHistory: isLoading,
+    isFetchingHistory: isValidating,
   };
 }

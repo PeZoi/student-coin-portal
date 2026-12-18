@@ -11,6 +11,12 @@ export type FoodSize = FoodSizeValue;
 export type FoodColorTheme = FoodColorThemeValue;
 export type PetEvolutionCount = 2 | 3;
 export type PetPurchaseItemType = PetOrderItemTypeValue;
+export type PetDeleteMode = "SOFT_DELETED" | "HARD_DELETED";
+
+export interface DeletePetItemResponse {
+  id: string;
+  mode: PetDeleteMode;
+}
 
 export type PetManagementTab =
   | "pets"
@@ -26,13 +32,11 @@ export interface PetEvolutionStage {
 
 export interface PetPurchaseHistoryItem {
   id: string;
-  studentId: string;
   studentName: string;
   studentPhone?: string;
   studentAvatar?: string;
   className: string;
   itemType: PetPurchaseItemType;
-  itemId: string;
   itemName: string;
   itemFilename?: string;
   itemSpriteId?: number;
@@ -43,7 +47,6 @@ export interface PetPurchaseHistoryItem {
 
 export interface ManagedPetItem {
   id: string;
-  code: string;
   spriteId: number;
   name: string;
   priceCoins: number;
@@ -52,40 +55,34 @@ export interface ManagedPetItem {
   isActive: boolean;
   element: PetElement;
   ownersCount: number;
-  totalRevenueCoins: number;
 }
 
 export type ManagedPetFormInput = {
-  spriteId: number;
   name: string;
+  element: PetElement;
   priceCoins: number;
   evolutionStages: PetEvolutionCount;
   evolutions: PetEvolutionStage[];
   isActive: boolean;
-  element?: PetElement;
 };
 
 export interface ManagedFoodItem {
   id: string;
-  code: string;
   name: string;
   filename: string;
   size: FoodSize;
-  sizeLabel: string;
   expGain: number;
   priceCoins: number;
   description: string;
   colorTheme: FoodColorTheme;
   isActive: boolean;
   salesCount: number;
-  totalRevenueCoins: number;
 }
 
 export type ManagedFoodFormInput = {
   name: string;
   filename: string;
   size: FoodSize;
-  sizeLabel: string;
   expGain: number;
   priceCoins: number;
   description: string;
@@ -95,15 +92,12 @@ export type ManagedFoodFormInput = {
 
 export interface LevelStageConfig {
   level: number;
-  title: string;
   requiredExp: number;
   requiredCoins: number;
-  note: string;
 }
 
 export interface PetLevelSystemRule {
   label: string;
-  description: string;
   stages: LevelStageConfig[];
 }
 
@@ -134,8 +128,7 @@ export interface PetManagementStats {
   totalFoodRevenueCoins: number;
   twoLevelPets: number;
   threeLevelPets: number;
-  avgPetPrice: number;
-  avgFoodExp: number;
+  totalOrders: number;
 }
 
 export interface PetOrderClassOption {
@@ -146,6 +139,7 @@ export interface PetOrderClassOption {
 export interface PetOrdersPaginatedResponse {
   items: PetPurchaseHistoryItem[];
   totalItems: number;
+  totalCoinsSpent: number;
   totalPages: number;
   page: number;
   pageSize: number;
@@ -156,6 +150,5 @@ export interface PetManagementInitialData {
   foods: ManagedFoodItem[];
   stats: PetManagementStats;
   levelConfigData: PetLevelConfigPayload;
-  initialOrders: PetOrdersPaginatedResponse;
   classes: PetOrderClassOption[];
 }

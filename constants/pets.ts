@@ -81,3 +81,82 @@ export const DEFAULT_PET_SETTING = {
   coin_to_exp_ratio: 0.5,
   enable_starter_pet_gacha: true,
 } as const;
+
+export const DEFAULT_PET_SPRITE_ID = 25;
+export const DEFAULT_NEW_ITEM_SORT_ORDER = 100;
+export const DEFAULT_FOOD_DESCRIPTION =
+  "Thực phẩm bổ dưỡng giúp thú cưng mau lớn và nhanh tiến hóa.";
+
+export const DEFAULT_PET_FORM_VALUES = {
+  spriteId: DEFAULT_PET_SPRITE_ID,
+  element: PetElementEnum.WATER,
+  priceCoins: 300,
+  evolutionStages: 2 as 2 | 3,
+  isActive: true as boolean,
+} as const;
+
+export const DEFAULT_FOOD_FORM_VALUES = {
+  filename: "oran-berry.png",
+  size: FoodSizeEnum.SMALL,
+  colorTheme: FoodColorThemeEnum.AMBER,
+  priceCoins: 40,
+  expGain: 60,
+  isActive: true as boolean,
+} as const;
+
+/**
+ * Nhãn kích cỡ thực phẩm dùng chung toàn dự án (SSOT cho Teacher & Student)
+ */
+export const FOOD_SIZE_LABELS: Record<FoodSizeValue, string> = {
+  small: "Nhỏ",
+  medium: "Vừa",
+  large: "Lớn",
+  special: "Đặc biệt",
+};
+
+/**
+ * Metadata Hệ nguyên tố của thú cưng dùng chung cho Selector & Badge
+ */
+export const PET_ELEMENT_OPTIONS: ReadonlyArray<{
+  value: PetElementValue;
+  label: string;
+  dotClass: string;
+  badgeClass: string;
+}> = [
+  {
+    value: PetElementEnum.WATER,
+    label: "Hệ Nước",
+    dotClass: "bg-sky-500",
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  {
+    value: PetElementEnum.FIRE,
+    label: "Hệ Lửa",
+    dotClass: "bg-orange-500",
+    badgeClass: "bg-orange-50 text-orange-700 border-orange-200",
+  },
+  {
+    value: PetElementEnum.GRASS,
+    label: "Hệ Cỏ",
+    dotClass: "bg-emerald-500",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  {
+    value: PetElementEnum.ELECTRIC,
+    label: "Hệ Điện",
+    dotClass: "bg-amber-400",
+    badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  {
+    value: PetElementEnum.FIGHTING,
+    label: "Hệ Giác Đấu",
+    dotClass: "bg-indigo-500",
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  {
+    value: PetElementEnum.NORMAL,
+    label: "Hệ Thường",
+    dotClass: "bg-stone-500",
+    badgeClass: "bg-stone-100 text-stone-700 border-stone-200",
+  },
+];

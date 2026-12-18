@@ -2,29 +2,42 @@
 
 import { createContext, useContext, ReactNode } from "react";
 import { useManageTeachers } from "../hooks/useManageTeachers";
-import { TeacherStaffItem } from "@/features/teacher/teacher-management/types";
+import {
+  AvailableClassItem,
+  TeacherStaffItem,
+} from "@/features/teacher/teacher-management/types";
+import type { AuthSecurityConfig } from "@/types/systemConfig";
 
 export type ManageTeachersContextType = ReturnType<typeof useManageTeachers>;
 
-const ManageTeachersContext = createContext<ManageTeachersContextType | null>(null);
+const ManageTeachersContext = createContext<ManageTeachersContextType | null>(
+  null
+);
 
 interface ManageTeachersProviderProps {
   children: ReactNode;
   initialTeachers?: TeacherStaffItem[];
+  initialClasses?: AvailableClassItem[];
   userRole?: string;
+  currentUserId?: string;
+  authSecurity?: AuthSecurityConfig;
 }
 
-/**
- * Feature Provider cho module Quản lý giáo viên
- * - Quản lý tập trung State UI, Filter, Sorting và các Modals của trang
- * - Loại bỏ hoàn toàn Prop Drilling qua nhiều tầng component con (Quy tắc 10)
- */
 export function ManageTeachersProvider({
   children,
   initialTeachers,
+  initialClasses,
   userRole,
+  currentUserId,
+  authSecurity,
 }: ManageTeachersProviderProps) {
-  const value = useManageTeachers(initialTeachers, userRole);
+  const value = useManageTeachers({
+    initialTeachers,
+    initialClasses,
+    userRole,
+    currentUserId,
+    authSecurity,
+  });
 
   return (
     <ManageTeachersContext.Provider value={value}>
@@ -33,10 +46,6 @@ export function ManageTeachersProvider({
   );
 }
 
-/**
- * Hook truy xuất context quản lý giáo viên
- * - Bắt buộc phải sử dụng bên trong <ManageTeachersProvider>
- */
 export function useManageTeachersContext(): ManageTeachersContextType {
   const context = useContext(ManageTeachersContext);
   if (!context) {
@@ -46,4 +55,3 @@ export function useManageTeachersContext(): ManageTeachersContextType {
   }
   return context;
 }
-

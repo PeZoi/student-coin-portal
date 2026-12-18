@@ -4,12 +4,14 @@ import { useState, useMemo, useCallback, useDeferredValue } from "react";
 import {
   TeacherClassItem,
   StatusFilter,
+  AssignmentFilter,
   SortField,
   SortDirection,
 } from "@/features/teacher/class-management/types";
 import { normalizeText } from "@/lib/utils";
 import { parseDate } from "@/lib/date";
 import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
+import { CLASSES_DEFAULT_PAGE_SIZE } from "../constants";
 
 interface UseClassFiltersProps {
   classesList: TeacherClassItem[];
@@ -17,48 +19,62 @@ interface UseClassFiltersProps {
 }
 
 /**
- * Micro-hook chuyên trách: Bộ lọc, Tìm kiếm (Debounced), Sắp xếp và Tính toán KPIs
+ * Micro-hook chuyên trách: Bộ lọc trạng thái, lọc phân công GV, Tìm kiếm, Sắp xếp và Tính toán KPIs
+ * - Dùng `teacher_ids` để đếm tổng số giáo viên (tránh sai số khi 2 giáo viên trùng tên)
+ * - Ưu tiên `created_at_iso` khi sort theo ngày tạo để chính xác đến từng giây
+ * - Đổi trang phân trang KHÔNG làm mất các checkbox đang chọn
  */
-export function useClassFilters({ classesList, onFilterChange }: UseClassFiltersProps) {
+export function useClassFilters({
+  classesList,
+  onFilterChange,
+}: UseClassFiltersProps) {
   const [statusFilter, setStatusFilterState] = useState<StatusFilter>("all");
+  const [assignmentFilter, setAssignmentFilterState] =
+    useState<AssignmentFilter>("all");
   const [searchQuery, setSearchQueryState] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("none");
 
-  // State phân trang (Pagination)
   const [currentPage, setCurrentPageState] = useState<number>(
     TABLE_PAGINATION_DEFAULTS.PAGE
   );
   const [pageSize, setPageSizeState] = useState<number>(
-    TABLE_PAGINATION_DEFAULTS.PAGE_SIZE
+    CLASSES_DEFAULT_PAGE_SIZE
   );
 
-  // Đổi bộ lọc trạng thái và tự động gọi hook ngoài (xóa selection) & reset về trang 1
   const setStatusFilter = useCallback(
     (filter: StatusFilter) => {
-      setStatusFilterState(filter);
+      setStatusFilterState((prev) =>
+        filter === "deleted" && prev === "deleted" ? "all" : filter
+      );
       setCurrentPageState(1);
       onFilterChange?.();
     },
     [onFilterChange]
   );
 
-  const setSearchQuery = useCallback(
-    (query: string) => {
-      setSearchQueryState(query);
+  const setAssignmentFilter = useCallback(
+    (filter: AssignmentFilter) => {
+      setAssignmentFilterState(filter);
       setCurrentPageState(1);
       onFilterChange?.();
     },
     [onFilterChange]
   );
 
-  // Tính toán KPI phái sinh (bỏ qua các lớp đã xóa trừ chỉ số deletedClasses)
+  const setSearchQuery = useCallback((query: string) => {
+    setSearchQueryState(query);
+    setCurrentPageState(1);
+  }, []);
+
+  // Tính toán KPI phái sinh trong 1 vòng lặp duy nhất
   const {
     totalClasses,
     activeClasses,
     inactiveClasses,
     deletedClasses,
+    unassignedClasses,
     totalStudents,
     totalTeachers,
   } = useMemo(() => {
@@ -66,8 +82,9 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
     let active = 0;
     let inactive = 0;
     let deleted = 0;
+    let unassigned = 0;
     let students = 0;
-    const teacherSet = new Set<string>();
+    const teacherIdSet = new Set<string>();
 
     for (const c of classesList) {
       if (c.is_deleted) {
@@ -77,8 +94,18 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
         if (c.is_active) active += 1;
         else inactive += 1;
         students += c.student_count;
-        for (const t of c.teachers) {
-          teacherSet.add(t);
+        const ids = c.teacher_ids ?? [];
+        if (ids.length === 0 && c.teachers.length === 0) {
+          unassigned += 1;
+        }
+        if (ids.length > 0) {
+          for (const tId of ids) {
+            teacherIdSet.add(tId);
+          }
+        } else {
+          for (const tName of c.teachers) {
+            teacherIdSet.add(tName);
+          }
         }
       }
     }
@@ -88,12 +115,12 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
       activeClasses: active,
       inactiveClasses: inactive,
       deletedClasses: deleted,
+      unassignedClasses: unassigned,
       totalStudents: students,
-      totalTeachers: teacherSet.size,
+      totalTeachers: teacherIdSet.size,
     };
   }, [classesList]);
 
-  // Toggle sắp xếp: asc -> desc -> none & reset về trang 1
   const handleSortToggle = useCallback(
     (field: SortField) => {
       if (sortField !== field) {
@@ -125,39 +152,54 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
         if (statusFilter === "inactive" && c.is_active) return false;
       }
 
+      if (assignmentFilter !== "all" && statusFilter !== "deleted") {
+        const hasTeacher =
+          (c.teacher_ids?.length ?? 0) > 0 || c.teachers.length > 0;
+        if (assignmentFilter === "assigned" && !hasTeacher) return false;
+        if (assignmentFilter === "unassigned" && hasTeacher) return false;
+      }
+
       if (normalizedQuery) {
-        const matchClassName = normalizeText(c.class_name).includes(normalizedQuery);
-        const matchTeacher = c.teachers.some((t) => normalizeText(t).includes(normalizedQuery));
+        const matchClassName = normalizeText(c.class_name).includes(
+          normalizedQuery
+        );
+        const matchTeacher = c.teachers.some((t) =>
+          normalizeText(t).includes(normalizedQuery)
+        );
         if (!matchClassName && !matchTeacher) return false;
       }
 
       return true;
     });
 
-    // Mặc định hoặc khi sort: Ưu tiên lớp đang hoạt động lên trên, tạm ẩn luôn ở cuối
+    if (!sortField || sortDirection === "none") {
+      return [...list].sort((a, b) => {
+        if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
+        return 0;
+      });
+    }
+
     return [...list].sort((a, b) => {
-      // 1. Luôn xếp lớp đang hoạt động trước, lớp tạm ẩn dưới cuối
       if (a.is_active !== b.is_active) {
         return a.is_active ? -1 : 1;
       }
 
-      // 2. Nếu không chọn cột sắp xếp, giữ nguyên thứ tự (đã xếp theo ngày tạo từ server)
-      if (!sortField || sortDirection === "none") {
-        return 0;
-      }
-
-      // 3. Nếu cùng trạng thái, sắp xếp theo cột người dùng chọn
       let result = 0;
-
       if (sortField === "class_name") {
-        result = a.class_name.localeCompare(b.class_name, "vi", { numeric: true });
+        result = a.class_name.localeCompare(b.class_name, "vi", {
+          numeric: true,
+        });
       } else if (sortField === "student_count") {
         result = a.student_count - b.student_count;
       } else if (sortField === "total_coins") {
         result = (a.total_coins ?? 0) - (b.total_coins ?? 0);
       } else if (sortField === "created_at") {
-        const timeA = parseDate(a.created_at);
-        const timeB = parseDate(b.created_at);
+        const timeA = a.created_at_iso
+          ? Date.parse(a.created_at_iso) || -1
+          : parseDate(a.created_at);
+        const timeB = b.created_at_iso
+          ? Date.parse(b.created_at_iso) || -1
+          : parseDate(b.created_at);
 
         if (timeA === -1 && timeB === -1) result = 0;
         else if (timeA === -1) return 1;
@@ -167,9 +209,15 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
 
       return sortDirection === "desc" ? -result : result;
     });
-  }, [classesList, statusFilter, deferredSearchQuery, sortField, sortDirection]);
+  }, [
+    classesList,
+    statusFilter,
+    assignmentFilter,
+    deferredSearchQuery,
+    sortField,
+    sortDirection,
+  ]);
 
-  // Phân trang dữ liệu lớp học
   const totalPages = Math.max(1, Math.ceil(filteredClasses.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
@@ -178,55 +226,86 @@ export function useClassFilters({ classesList, onFilterChange }: UseClassFilters
     return filteredClasses.slice(startIndex, startIndex + pageSize);
   }, [filteredClasses, safePage, pageSize]);
 
-  const setCurrentPage = useCallback(
-    (page: number) => {
-      setCurrentPageState(Math.max(1, page));
-      onFilterChange?.();
-    },
-    [onFilterChange]
-  );
+  const setCurrentPage = useCallback((page: number) => {
+    setCurrentPageState(Math.max(1, page));
+  }, []);
 
-  const setPageSize = useCallback(
-    (size: number) => {
-      setPageSizeState(size);
-      setCurrentPageState(1);
-      onFilterChange?.();
-    },
-    [onFilterChange]
-  );
+  const setPageSize = useCallback((size: number) => {
+    setPageSizeState(size);
+    setCurrentPageState(1);
+  }, []);
 
   const handleResetFilter = useCallback(() => {
-    setStatusFilter("all");
+    setStatusFilterState("all");
+    setAssignmentFilterState("all");
     setSearchQueryState("");
+    setSortField(null);
+    setSortDirection("none");
     setCurrentPageState(1);
     onFilterChange?.();
-  }, [setStatusFilter, onFilterChange]);
+  }, [onFilterChange]);
 
-  return {
-    statusFilter,
-    setStatusFilter,
-    searchQuery,
-    setSearchQuery,
-    sortField,
-    sortDirection,
-    handleSortToggle,
-    totalClasses,
-    activeClasses,
-    inactiveClasses,
-    deletedClasses,
-    totalStudents,
-    totalTeachers,
-    filteredClasses,
+  const hasActiveFilter =
+    statusFilter !== "all" ||
+    assignmentFilter !== "all" ||
+    searchQuery.trim().length > 0 ||
+    sortField !== null;
 
-    // Phân trang
-    paginatedClasses,
-    currentPage: safePage,
-    setCurrentPage,
-    pageSize,
-    setPageSize,
-    totalPages,
-    totalItems: filteredClasses.length,
-
-    handleResetFilter,
-  };
+  return useMemo(
+    () => ({
+      statusFilter,
+      setStatusFilter,
+      assignmentFilter,
+      setAssignmentFilter,
+      searchQuery,
+      setSearchQuery,
+      sortField,
+      sortDirection,
+      handleSortToggle,
+      hasActiveFilter,
+      totalClasses,
+      activeClasses,
+      inactiveClasses,
+      deletedClasses,
+      unassignedClasses,
+      totalStudents,
+      totalTeachers,
+      filteredClasses,
+      paginatedClasses,
+      currentPage: safePage,
+      setCurrentPage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      totalItems: filteredClasses.length,
+      handleResetFilter,
+    }),
+    [
+      statusFilter,
+      setStatusFilter,
+      assignmentFilter,
+      setAssignmentFilter,
+      searchQuery,
+      setSearchQuery,
+      sortField,
+      sortDirection,
+      handleSortToggle,
+      hasActiveFilter,
+      totalClasses,
+      activeClasses,
+      inactiveClasses,
+      deletedClasses,
+      unassignedClasses,
+      totalStudents,
+      totalTeachers,
+      filteredClasses,
+      paginatedClasses,
+      safePage,
+      setCurrentPage,
+      pageSize,
+      setPageSize,
+      totalPages,
+      handleResetFilter,
+    ]
+  );
 }

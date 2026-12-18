@@ -1,11 +1,12 @@
 "use client";
 
+import { memo } from "react";
 import { Info, PawPrint, Plus, UtensilsCrossed } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { PetManagementTab } from "../types";
 
 interface PetManagementHeaderProps {
-  isAdmin: boolean;
+  canManage: boolean;
   activeTab: PetManagementTab;
   onOpenCreatePet: () => void;
   onOpenCreateFood: () => void;
@@ -13,15 +14,17 @@ interface PetManagementHeaderProps {
 
 /**
  * Header trang Quản lý Thú cưng
- * - Chỉ ADMIN hiển thị các nút Thêm mới
- * - TEACHER & SUPER_TEACHER hiển thị badge & banner Chế độ Chỉ xem
+ * - Chỉ hiển thị CTA Thêm mới trên tab Thú cưng và Thực phẩm
  */
-export function PetManagementHeader({
-  isAdmin,
+export const PetManagementHeader = memo(function PetManagementHeader({
+  canManage,
   activeTab,
   onOpenCreatePet,
   onOpenCreateFood,
 }: PetManagementHeaderProps) {
+  const showCreateButton =
+    canManage && (activeTab === "pets" || activeTab === "foods");
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -44,7 +47,7 @@ export function PetManagementHeader({
           </Tooltip>
         </div>
 
-        {isAdmin && activeTab !== "level_config" && (
+        {showCreateButton && (
           <div className="flex items-center gap-2.5 shrink-0">
             {activeTab === "pets" ? (
               <button
@@ -70,4 +73,4 @@ export function PetManagementHeader({
       </div>
     </div>
   );
-}
+});

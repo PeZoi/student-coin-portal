@@ -8,18 +8,13 @@ import {
 } from "@/features/student/pets/types";
 import { PetEvolutionStage } from "@/features/student/pet-shop/types";
 import {
+  DEFAULT_PET_SPRITE_ID,
+  FOOD_SIZE_LABELS,
   FoodColorThemeValue,
   FoodSizeValue,
   PetElementValue,
 } from "@/constants";
 import { assertTeacherCanAccessStudentServer } from "@/features/teacher/student-roster/services/studentAccessServerService";
-
-const FOOD_SIZE_LABELS: Record<FoodSizeValue, string> = {
-  small: "Gói nhỏ",
-  medium: "Gói vừa",
-  large: "Gói lớn",
-  special: "Đặc biệt",
-};
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -150,7 +145,7 @@ export async function GET(req: Request, { params }: RouteParams) {
           id: petRow.id,
           code: petRow.code,
           name: petRow.name,
-          spriteId: evolutions[0]?.spriteId ?? 25,
+          spriteId: evolutions[0]?.spriteId ?? DEFAULT_PET_SPRITE_ID,
           element: petRow.element as PetElementValue,
           priceCoins: petRow.price_coins,
           evolutionStages: (petRow.evolution_stages === 3 ? 3 : 2) as 2 | 3,

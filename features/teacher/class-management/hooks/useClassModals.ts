@@ -1,77 +1,116 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { TeacherClassItem } from "@/features/teacher/class-management/types";
 
+export type ConfirmClassBatchAction = "deactivate" | "delete_soft" | null;
+
 /**
- * Micro-hook chuyên trách: Quản lý trạng thái đóng/mở và dữ liệu của các hộp thoại (Modals)
+ * Micro-hook chuyên trách: Quản lý trạng thái đóng/mở các hộp thoại (Modals)
+ * - Lưu ID lớp đang thao tác và derive trực tiếp từ `classesList` qua Map O(1) để tránh stale data
+ * - Memoize giá trị trả về để bảo toàn tham chiếu ổn định
  */
-export function useClassModals(selectedIdsCount: number) {
+export function useClassModals(
+  classesList: TeacherClassItem[],
+  selectedIdsCount: number
+) {
+  const classMap = useMemo(
+    () => new Map(classesList.map((c) => [c.id, c])),
+    [classesList]
+  );
+
   // 1. Modal Thêm mới / Chỉnh sửa lớp học
   const [isClassFormOpen, setIsClassFormOpen] = useState(false);
-  const [editingClass, setEditingClass] = useState<TeacherClassItem | null>(null);
+  const [editingClassId, setEditingClassId] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
 
+  const editingClass = useMemo(
+    () => (editingClassId ? classMap.get(editingClassId) ?? null : null),
+    [classMap, editingClassId]
+  );
+
   const handleOpenCreateClass = useCallback(() => {
-    setEditingClass(null);
+    setEditingClassId(null);
     setFormKey((k) => k + 1);
     setIsClassFormOpen(true);
   }, []);
 
   const handleOpenEditClass = useCallback((item: TeacherClassItem) => {
-    setEditingClass(item);
+    setEditingClassId(item.id);
     setIsClassFormOpen(true);
   }, []);
 
   const handleCloseClassForm = useCallback(() => {
     setIsClassFormOpen(false);
-    setEditingClass(null);
+    setEditingClassId(null);
+    setFormKey((k) => k + 1);
   }, []);
 
   // 2. Modal Phân công giáo viên
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
-  const [assigningClass, setAssigningClass] = useState<TeacherClassItem | null>(null);
+  const [assigningClassId, setAssigningClassId] = useState<string | null>(null);
+
+  const assigningClass = useMemo(
+    () => (assigningClassId ? classMap.get(assigningClassId) ?? null : null),
+    [classMap, assigningClassId]
+  );
 
   const handleOpenAssignTeacher = useCallback((item: TeacherClassItem) => {
-    setAssigningClass(item);
+    setAssigningClassId(item.id);
     setIsAssignModalOpen(true);
   }, []);
 
   const handleCloseAssignModal = useCallback(() => {
     setIsAssignModalOpen(false);
-    setAssigningClass(null);
+    setAssigningClassId(null);
   }, []);
 
-  // 3. Modal Xác nhận xóa lớp học (Xóa mềm chuyển thùng rác / Xóa vĩnh viễn nếu 0 học sinh)
+  // 3. Modal Xác nhận xóa mềm (chuyển vào thùng rác)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [deletingClass, setDeletingClass] = useState<TeacherClassItem | null>(null);
+  const [deletingClassId, setDeletingClassId] = useState<string | null>(null);
+
+  const deletingClass = useMemo(
+    () => (deletingClassId ? classMap.get(deletingClassId) ?? null : null),
+    [classMap, deletingClassId]
+  );
 
   const handleOpenDeleteModal = useCallback((item: TeacherClassItem) => {
-    setDeletingClass(item);
+    setDeletingClassId(item.id);
     setIsDeleteModalOpen(true);
   }, []);
 
   const handleCloseDeleteModal = useCallback(() => {
     setIsDeleteModalOpen(false);
-    setDeletingClass(null);
+    setDeletingClassId(null);
   }, []);
 
   // 4. Modal Xác nhận Xóa vĩnh viễn đơn lẻ (Tầng 2 - Admin từ tab Đã xóa)
   const [isPermanentModalOpen, setIsPermanentModalOpen] = useState(false);
-  const [permanentTargetClass, setPermanentTargetClass] = useState<TeacherClassItem | null>(null);
+  const [permanentTargetClassId, setPermanentTargetClassId] = useState<
+    string | null
+  >(null);
+
+  const permanentTargetClass = useMemo(
+    () =>
+      permanentTargetClassId
+        ? classMap.get(permanentTargetClassId) ?? null
+        : null,
+    [classMap, permanentTargetClassId]
+  );
 
   const handleOpenPermanentModal = useCallback((item: TeacherClassItem) => {
-    setPermanentTargetClass(item);
+    setPermanentTargetClassId(item.id);
     setIsPermanentModalOpen(true);
   }, []);
 
   const handleClosePermanentModal = useCallback(() => {
     setIsPermanentModalOpen(false);
-    setPermanentTargetClass(null);
+    setPermanentTargetClassId(null);
   }, []);
 
   // 5. Modal Xóa vĩnh viễn hàng loạt (Batch Permanent Delete)
-  const [isBatchPermanentModalOpen, setIsBatchPermanentModalOpen] = useState(false);
+  const [isBatchPermanentModalOpen, setIsBatchPermanentModalOpen] =
+    useState(false);
 
   const handleOpenBatchPermanentModal = useCallback(() => {
     if (selectedIdsCount === 0) return;
@@ -82,68 +121,99 @@ export function useClassModals(selectedIdsCount: number) {
     setIsBatchPermanentModalOpen(false);
   }, []);
 
-  // 6. Modal Xem danh sách học sinh của lớp học
+  // 6. Modal Xác nhận thao tác hàng loạt nhạy cảm (Tạm ẩn / Chuyển thùng rác)
+  const [confirmBatchAction, setConfirmBatchAction] =
+    useState<ConfirmClassBatchAction>(null);
+
+  // 7. Modal Xem danh sách học sinh của lớp học
   const [isStudentsModalOpen, setIsStudentsModalOpen] = useState(false);
-  const [viewingStudentsClass, setViewingStudentsClass] = useState<TeacherClassItem | null>(null);
+  const [viewingStudentsClassId, setViewingStudentsClassId] = useState<
+    string | null
+  >(null);
+
+  const viewingStudentsClass = useMemo(
+    () =>
+      viewingStudentsClassId
+        ? classMap.get(viewingStudentsClassId) ?? null
+        : null,
+    [classMap, viewingStudentsClassId]
+  );
 
   const handleOpenStudentsModal = useCallback((item: TeacherClassItem) => {
-    setViewingStudentsClass(item);
+    setViewingStudentsClassId(item.id);
     setIsStudentsModalOpen(true);
   }, []);
 
   const handleCloseStudentsModal = useCallback(() => {
     setIsStudentsModalOpen(false);
-    setViewingStudentsClass(null);
+    setViewingStudentsClassId(null);
   }, []);
 
-  return {
-    // Form Modal
-    isClassFormOpen,
-    editingClass,
-    formKey,
-    setFormKey,
-    setIsClassFormOpen,
-    setEditingClass,
-    handleOpenCreateClass,
-    handleOpenEditClass,
-    handleCloseClassForm,
+  return useMemo(
+    () => ({
+      isClassFormOpen,
+      editingClass,
+      formKey,
+      handleOpenCreateClass,
+      handleOpenEditClass,
+      handleCloseClassForm,
 
-    // Assign Modal
-    isAssignModalOpen,
-    assigningClass,
-    setIsAssignModalOpen,
-    setAssigningClass,
-    handleOpenAssignTeacher,
-    handleCloseAssignModal,
+      isAssignModalOpen,
+      assigningClass,
+      handleOpenAssignTeacher,
+      handleCloseAssignModal,
 
-    // Delete Modal
-    isDeleteModalOpen,
-    deletingClass,
-    setIsDeleteModalOpen,
-    setDeletingClass,
-    handleOpenDeleteModal,
-    handleCloseDeleteModal,
+      isDeleteModalOpen,
+      deletingClass,
+      handleOpenDeleteModal,
+      handleCloseDeleteModal,
 
-    // Permanent Delete Single Modal
-    isPermanentModalOpen,
-    permanentTargetClass,
-    setIsPermanentModalOpen,
-    setPermanentTargetClass,
-    handleOpenPermanentModal,
-    handleClosePermanentModal,
+      isPermanentModalOpen,
+      permanentTargetClass,
+      handleOpenPermanentModal,
+      handleClosePermanentModal,
 
-    // Batch Permanent Delete Modal
-    isBatchPermanentModalOpen,
-    setIsBatchPermanentModalOpen,
-    handleOpenBatchPermanentModal,
-    handleCloseBatchPermanentModal,
+      isBatchPermanentModalOpen,
+      handleOpenBatchPermanentModal,
+      handleCloseBatchPermanentModal,
 
-    // Class Students Modal
-    isStudentsModalOpen,
-    viewingStudentsClass,
-    setIsStudentsModalOpen,
-    setViewingStudentsClass,
-    handleOpenStudentsModal,
-    handleCloseStudentsModal,
-  };
+      confirmBatchAction,
+      setConfirmBatchAction,
+
+      isStudentsModalOpen,
+      viewingStudentsClass,
+      handleOpenStudentsModal,
+      handleCloseStudentsModal,
+    }),
+    [
+      isClassFormOpen,
+      editingClass,
+      formKey,
+      handleOpenCreateClass,
+      handleOpenEditClass,
+      handleCloseClassForm,
+      isAssignModalOpen,
+      assigningClass,
+      handleOpenAssignTeacher,
+      handleCloseAssignModal,
+      isDeleteModalOpen,
+      deletingClass,
+      handleOpenDeleteModal,
+      handleCloseDeleteModal,
+      isPermanentModalOpen,
+      permanentTargetClass,
+      handleOpenPermanentModal,
+      handleClosePermanentModal,
+      isBatchPermanentModalOpen,
+      handleOpenBatchPermanentModal,
+      handleCloseBatchPermanentModal,
+      confirmBatchAction,
+      isStudentsModalOpen,
+      viewingStudentsClass,
+      handleOpenStudentsModal,
+      handleCloseStudentsModal,
+    ]
+  );
 }
+
+export type UseClassModalsReturn = ReturnType<typeof useClassModals>;

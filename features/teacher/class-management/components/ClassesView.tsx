@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Search, Loader2, AlertCircle } from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
+import { ConfirmBatchActionModal } from "@/components/ui/ConfirmBatchActionModal";
 import { ClassesHeader } from "./ClassesHeader";
 import { ClassesKpiCards } from "./ClassesKpiCards";
 import { ClassesToolbar } from "./ClassesToolbar";
@@ -15,13 +16,13 @@ import {
   useTeacherClassesContext,
 } from "@/features/teacher/class-management/contexts/TeacherClassesContext";
 
-// Tách nhỏ Bundle Size qua dynamic imports (Điểm tối ưu 3)
 const ClassFormModal = dynamic(
   () => import("./modals/ClassFormModal").then((m) => m.ClassFormModal),
   { ssr: false }
 );
 const AssignTeachersModal = dynamic(
-  () => import("./modals/AssignTeachersModal").then((m) => m.AssignTeachersModal),
+  () =>
+    import("./modals/AssignTeachersModal").then((m) => m.AssignTeachersModal),
   { ssr: false }
 );
 const DeleteClassModal = dynamic(
@@ -29,7 +30,8 @@ const DeleteClassModal = dynamic(
   { ssr: false }
 );
 const PermanentDeleteModal = dynamic(
-  () => import("./modals/PermanentDeleteModal").then((m) => m.PermanentDeleteModal),
+  () =>
+    import("./modals/PermanentDeleteModal").then((m) => m.PermanentDeleteModal),
   { ssr: false }
 );
 const ClassStudentsModal = dynamic(
@@ -42,12 +44,10 @@ interface TeacherClassesViewProps {
   userRole?: string;
 }
 
-/**
- * Component View chính của trang Quản lý lớp học
- * - Áp dụng Feature Context Pattern (Quy tắc 10): Tách biệt Provider và Content
- * - Loại bỏ hoàn toàn 35 biến destructure và Prop Drilling
- */
-export function TeacherClassesView({ initialClasses, userRole }: TeacherClassesViewProps) {
+export function TeacherClassesView({
+  initialClasses,
+  userRole,
+}: TeacherClassesViewProps) {
   return (
     <TeacherClassesProvider initialClasses={initialClasses} userRole={userRole}>
       <TeacherClassesContent />
@@ -69,26 +69,35 @@ function TeacherClassesContent() {
     totalItems,
     handleResetFilter,
     handleRefresh,
+    isClassFormOpen,
+    isAssignModalOpen,
+    isDeleteModalOpen,
+    isPermanentModalOpen,
+    isBatchPermanentModalOpen,
+    isStudentsModalOpen,
+    confirmBatchAction,
+    setConfirmBatchAction,
+    selectedIds,
+    batchActionLoading,
+    handleBatchDeactivate,
+    handleBatchSoftDelete,
   } = useTeacherClassesContext();
 
   return (
     <div className="space-y-5">
-      {/* 1. Header Trang */}
       <ClassesHeader />
-
-      {/* 2. Thẻ Thống kê KPI */}
       <ClassesKpiCards />
 
-      {/* 3. Toolbar và Danh sách lớp trong cùng một Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <ClassesToolbar />
         <div className="border-b border-slate-200" />
 
-        {/* Hiển thị nội dung: Loading / Lỗi kết nối / Trạng thái rỗng / Danh sách lớp */}
         {isLoading ? (
           <div className="py-20 px-4 flex flex-col items-center justify-center text-center">
             <Loader2 className="w-8 h-8 text-[#0A62D6] animate-spin mb-3" />
-            <p className="text-sm font-medium text-slate-600">Đang tải danh sách lớp học...</p>
+            <p className="text-sm font-medium text-slate-600">
+              Đang tải danh sách lớp học...
+            </p>
           </div>
         ) : isError && classesList.length === 0 ? (
           <div className="py-16 px-4 text-center">
@@ -130,15 +139,12 @@ function TeacherClassesContent() {
           </div>
         ) : (
           <>
-            {/* Desktop: Bảng dữ liệu */}
             <div className="hidden md:block">
               <ClassesTable />
             </div>
 
-            {/* Mobile: Danh sách thẻ */}
             <ClassesMobileList />
 
-            {/* Phân trang: Click từng trang 1 */}
             <div className="border-t border-slate-200">
               <Pagination
                 currentPage={currentPage}
@@ -154,22 +160,52 @@ function TeacherClassesContent() {
         )}
       </div>
 
-      {/* 4. Modal Tạo / Chỉnh sửa lớp học */}
-      <ClassFormModal />
+      {/* Conditional mount toàn bộ Modals để tận dụng thực sự lazy code-splitting */}
+      {isClassFormOpen && <ClassFormModal />}
+      {isAssignModalOpen && <AssignTeachersModal />}
+      {isDeleteModalOpen && <DeleteClassModal />}
+      {(isPermanentModalOpen || isBatchPermanentModalOpen) && (
+        <PermanentDeleteModal />
+      )}
+      {isStudentsModalOpen && <ClassStudentsModal />}
 
-      {/* 5. Modal Phân công giáo viên phụ trách */}
-      <AssignTeachersModal />
+      {confirmBatchAction && selectedIds.length > 0 && (
+        <ConfirmBatchActionModal
+          isOpen
+          variant={confirmBatchAction}
+          count={selectedIds.length}
+          entityLabel="lớp học"
+          description={
+            confirmBatchAction === "delete_soft"
+              ? "Các lớp sẽ được chuyển vào thùng rác và có thể khôi phục bởi Quản trị viên"
+              : "Các lớp sẽ tạm ẩn khỏi không gian làm việc cho đến khi được hiện lại"
+          }
+          bodyHighlight={`Bạn đang thao tác trên ${selectedIds.length} lớp học đã chọn.`}
+          bodyDetail={
+            confirmBatchAction === "delete_soft"
+              ? "Học sinh, số xu và lịch sử bài nộp của các lớp vẫn được bảo toàn an toàn trên hệ thống."
+              : "Toàn bộ dữ liệu lớp học, phân công giáo viên và học sinh vẫn được giữ nguyên."
+          }
+          submitLabel={
+            confirmBatchAction === "delete_soft"
+              ? `Xác nhận chuyển (${selectedIds.length})`
+              : `Xác nhận tạm ẩn (${selectedIds.length})`
+          }
+          submittingLabel={
+            confirmBatchAction === "delete_soft"
+              ? "Đang chuyển..."
+              : "Đang tạm ẩn..."
+          }
+          isSubmitting={Boolean(batchActionLoading)}
+          onClose={() => setConfirmBatchAction(null)}
+          onConfirm={
+            confirmBatchAction === "delete_soft"
+              ? handleBatchSoftDelete
+              : handleBatchDeactivate
+          }
+        />
+      )}
 
-      {/* 6. Modal Xác nhận xóa lớp học (Xóa mềm - Chuyển thùng rác) */}
-      <DeleteClassModal />
-
-      {/* 7. Modal Xác nhận xóa vĩnh viễn (Hard delete - Admin) */}
-      <PermanentDeleteModal />
-
-      {/* 8. Modal Danh sách học sinh trong lớp */}
-      <ClassStudentsModal />
-
-      {/* 9. Thanh tác vụ hàng loạt nổi khi chọn checkbox */}
       <ClassesBatchBar />
     </div>
   );

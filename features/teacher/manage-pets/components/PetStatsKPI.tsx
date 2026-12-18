@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import {
   PawPrint,
@@ -16,12 +17,10 @@ interface PetStatsKPIProps {
 
 /**
  * 4 Thẻ KPI Thống kê trang Quản lý Thú cưng
- * 1. Tổng thú cưng (danh mục)
- * 2. Tổng mua thú cưng (lượt sở hữu + tổng xu đã mua)
- * 3. Thực phẩm nuôi thú (danh mục)
- * 4. Tổng mua thực phẩm (lượt mua tích lũy + tổng xu đã mua)
  */
-export function PetStatsKPI({ stats }: PetStatsKPIProps) {
+export const PetStatsKPI = memo(function PetStatsKPI({
+  stats,
+}: PetStatsKPIProps) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {/* 1. Tổng thú cưng */}
@@ -69,8 +68,7 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
             width={16}
             height={16}
             unoptimized
-            style={{ height: "auto" }}
-            className="w-4 shrink-0 object-contain"
+            className="w-4 h-4 shrink-0 object-contain"
           />
           <span>
             Tổng xu: {stats.totalPetRevenueCoins.toLocaleString("vi-VN")} xu
@@ -123,8 +121,7 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
             width={16}
             height={16}
             unoptimized
-            style={{ height: "auto" }}
-            className="w-4 shrink-0 object-contain"
+            className="w-4 h-4 shrink-0 object-contain"
           />
           <span>
             Tổng xu: {stats.totalFoodRevenueCoins.toLocaleString("vi-VN")} xu
@@ -133,4 +130,4 @@ export function PetStatsKPI({ stats }: PetStatsKPIProps) {
       </div>
     </div>
   );
-}
+});

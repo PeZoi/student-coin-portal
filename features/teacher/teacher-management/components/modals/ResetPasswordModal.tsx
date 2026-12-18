@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { KeyRound, Eye, EyeOff } from "lucide-react";
 import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
 import { TeacherStaffItem } from "@/features/teacher/teacher-management/types";
+import { STAFF_PASSWORD_MIN_LENGTH } from "@/features/teacher/teacher-management/constants";
 import { useManageTeachersContext } from "@/features/teacher/teacher-management/contexts/ManageTeachersContext";
 
 export function ResetPasswordModal() {
@@ -58,8 +59,10 @@ function ResetPasswordDialogContent({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newPassword.trim();
-    if (trimmed.length < 6) {
-      setErrorMessage("Mật khẩu mới phải có ít nhất 6 ký tự.");
+    if (trimmed.length < STAFF_PASSWORD_MIN_LENGTH) {
+      setErrorMessage(
+        `Mật khẩu mới phải có ít nhất ${STAFF_PASSWORD_MIN_LENGTH} ký tự.`
+      );
       return;
     }
 
@@ -117,7 +120,7 @@ function ResetPasswordDialogContent({
                   setNewPassword(e.target.value);
                   if (errorMessage) setErrorMessage("");
                 }}
-                placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)"
+                placeholder={`Nhập mật khẩu mới (tối thiểu ${STAFF_PASSWORD_MIN_LENGTH} ký tự)`}
                 className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
               />
               <button

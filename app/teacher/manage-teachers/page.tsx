@@ -1,9 +1,14 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { requireTeacher } from "@/lib/auth/guard";
+import { UserRole } from "@/constants";
+import { requireAuth } from "@/lib/auth/guard";
+import { getAuthSecurityConfig } from "@/lib/system/serverConfig";
 import { TeacherManageTeachersView } from "@/features/teacher/teacher-management/components/ManageTeachersView";
 import { TeachersSkeleton } from "@/features/teacher/teacher-management/components/TeachersSkeleton";
-import { getManageTeachersServer } from "@/features/teacher/teacher-management/services/teacherStaffServerService";
+import {
+  getAvailableClassesForTeachersServer,
+  getManageTeachersServer,
+} from "@/features/teacher/teacher-management/services/teacherStaffServerService";
 
 export const metadata: Metadata = {
   title: "Quản Lý Giáo Viên | Quản Trị Hệ Thống",
@@ -11,12 +16,20 @@ export const metadata: Metadata = {
 };
 
 async function TeachersDataContainer() {
-  const session = await requireTeacher();
-  const initialTeachers = await getManageTeachersServer(session);
+  const session = await requireAuth([UserRole.SUPER_TEACHER, UserRole.ADMIN]);
+  const [initialTeachers, initialClasses, authSecurity] = await Promise.all([
+    getManageTeachersServer(session),
+    getAvailableClassesForTeachersServer(session),
+    getAuthSecurityConfig(),
+  ]);
+
   return (
     <TeacherManageTeachersView
       initialTeachers={initialTeachers}
+      initialClasses={initialClasses}
       userRole={session.role}
+      currentUserId={session.userId}
+      authSecurity={authSecurity}
     />
   );
 }

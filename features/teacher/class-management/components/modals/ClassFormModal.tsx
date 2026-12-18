@@ -1,9 +1,21 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { School, Check } from "lucide-react";
-import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/modal";
-import { MockClassItem } from "@/features/teacher/class-management/types";
+import {
+  Modal,
+  ModalHeader,
+  ModalBody,
+  ModalFooter,
+} from "@/components/ui/modal";
+import { TeacherClassItem } from "@/features/teacher/class-management/types";
+import {
+  createClassSchema,
+  CreateClassInput,
+} from "@/features/teacher/class-management/schemas/classSchemas";
+import { CLASS_NAME_MAX_LENGTH } from "@/features/teacher/class-management/constants";
 import { useTeacherClassesContext } from "@/features/teacher/class-management/contexts/TeacherClassesContext";
 
 export function ClassFormModal() {
@@ -30,11 +42,12 @@ export function ClassFormModal() {
 }
 
 interface ClassFormDialogContentProps {
-  initialData?: MockClassItem | null;
+  initialData?: TeacherClassItem | null;
   onClose: () => void;
-  onSubmit: (
-    data: { class_name: string; is_active: boolean }
-  ) => Promise<boolean | void> | boolean | void;
+  onSubmit: (data: {
+    class_name: string;
+    is_active: boolean;
+  }) => Promise<boolean | void> | boolean | void;
   isSubmitting: boolean;
 }
 
@@ -45,40 +58,33 @@ function ClassFormDialogContent({
   isSubmitting,
 }: ClassFormDialogContentProps) {
   const isEdit = Boolean(initialData);
-  const [className, setClassName] = useState(initialData?.class_name || "");
-  const [isActive, setIsActive] = useState(
-    initialData ? initialData.is_active : true
-  );
-  const [errorMessage, setErrorMessage] = useState("");
+
+  const {
+    register,
+    control,
+    setValue,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CreateClassInput>({
+    resolver: zodResolver(createClassSchema) as never,
+    defaultValues: {
+      class_name: initialData?.class_name ?? "",
+      is_active: initialData ? initialData.is_active : true,
+    },
+  });
+
+  const isActive = useWatch({ control, name: "is_active" }) ?? true;
 
   const handleClose = useCallback(() => {
-    setClassName(initialData?.class_name || "");
-    setIsActive(initialData ? initialData.is_active : true);
-    setErrorMessage("");
-    onClose();
-  }, [initialData, onClose]);
+    if (!isSubmitting) onClose();
+  }, [isSubmitting, onClose]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = className.trim();
-    if (!trimmed) {
-      setErrorMessage("Vui lòng nhập tên lớp học hoặc ca học.");
-      return;
-    }
-
-    setErrorMessage("");
-    const isSuccess = await onSubmit({
-      class_name: trimmed,
-      is_active: isActive,
+  const onFormSubmit = handleSubmit(async (values) => {
+    await onSubmit({
+      class_name: values.class_name.trim(),
+      is_active: values.is_active ?? true,
     });
-
-    // Chỉ khi submit THÀNH CÔNG mới reset form!
-    if (isSuccess !== false) {
-      setClassName("");
-      setIsActive(true);
-      setErrorMessage("");
-    }
-  };
+  });
 
   return (
     <Modal maxWidth="lg" onClose={handleClose} disabled={isSubmitting}>
@@ -94,48 +100,46 @@ function ClassFormDialogContent({
         disabled={isSubmitting}
       />
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={onFormSubmit} noValidate>
         <ModalBody className="space-y-5">
-          {/* 1. Tên lớp học / Ca học */}
           <div>
             <label className="block text-sm font-semibold text-[#0F172A] mb-1.5">
               Tên lớp học / Ca học <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
-              value={className}
-              onChange={(e) => {
-                setClassName(e.target.value);
-                if (errorMessage) setErrorMessage("");
-              }}
+              maxLength={CLASS_NAME_MAX_LENGTH}
+              disabled={isSubmitting}
+              {...register("class_name")}
               placeholder="Ví dụ: Ca 17:30 - 19:00 (Thứ 2 - 4 - 6)"
               className={`w-full h-11 px-3.5 rounded-xl bg-white border text-sm text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:ring-2 ${
-                errorMessage
+                errors.class_name
                   ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
                   : "border-slate-300 focus:border-[#0A62D6] focus:ring-[#0A62D6]/20"
               }`}
             />
-            {errorMessage ? (
+            {errors.class_name ? (
               <p className="text-xs text-rose-500 font-medium mt-1.5">
-                {errorMessage}
+                {errors.class_name.message}
               </p>
             ) : (
               <p className="text-xs text-slate-500 mt-1.5">
-                Tên lớp học hoặc khung giờ ca học để học sinh và giáo viên dễ nhận biết.
+                Tên lớp học hoặc khung giờ ca học để học sinh và giáo viên dễ
+                nhận biết.
               </p>
             )}
           </div>
 
-          {/* 2. Trạng thái hoạt động */}
           <div>
             <label className="block text-sm font-semibold text-[#0F172A] mb-2">
               Trạng thái hoạt động
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Lựa chọn Đang hoạt động */}
-              <div
-                onClick={() => setIsActive(true)}
-                className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setValue("is_active", true)}
+                className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 text-left ${
                   isActive
                     ? "border-[#0A62D6]/40 bg-[#F4F8FE] shadow-2xs"
                     : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
@@ -165,12 +169,13 @@ function ClassFormDialogContent({
                     Lớp mở bình thường, học sinh và giáo viên có thể tham gia.
                   </p>
                 </div>
-              </div>
+              </button>
 
-              {/* Lựa chọn Tạm ẩn */}
-              <div
-                onClick={() => setIsActive(false)}
-                className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setValue("is_active", false)}
+                className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 text-left ${
                   !isActive
                     ? "border-[#0A62D6]/40 bg-[#F4F8FE] shadow-2xs"
                     : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
@@ -197,17 +202,18 @@ function ClassFormDialogContent({
                     </span>
                   </div>
                   <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
-                    Tạm ẩn lớp học, không hiển thị cho học sinh.
+                    Lớp tạm nghỉ hoặc đã kết thúc khóa, ẩn khỏi không gian làm
+                    việc.
                   </p>
                 </div>
-              </div>
+              </button>
             </div>
           </div>
         </ModalBody>
 
         <ModalFooter
           showCancel
-          cancelLabel="Hủy"
+          cancelLabel="Hủy bỏ"
           onCancel={handleClose}
           cancelDisabled={isSubmitting}
           showSubmit

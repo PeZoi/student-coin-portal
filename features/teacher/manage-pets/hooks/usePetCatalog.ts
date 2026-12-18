@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
@@ -10,10 +9,12 @@ import { usePetManagementContext } from "../contexts/PetManagementContext";
 import { petManagementService } from "../services/petManagementService";
 import { ManagedPetFormInput, ManagedPetItem } from "../types";
 
+const NO_PERMISSION_MSG =
+  "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn (Super Teacher) mới có quyền thực hiện.";
+
 export function usePetCatalog() {
-  const router = useRouter();
   const { mutate: globalMutate } = useSWRConfig();
-  const { initialData, isAdmin, mutateStats, closePetModal } =
+  const { initialData, canManage, mutateStats, closePetModal } =
     usePetManagementContext();
 
   const [petSearch, setPetSearch] = useState("");
@@ -24,6 +25,9 @@ export function usePetCatalog() {
     "all" | "active" | "inactive"
   >("all");
   const [isSavingPet, setIsSavingPet] = useState(false);
+  const [busyPetIds, setBusyPetIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const [deletingPetTarget, setDeletingPetTarget] =
     useState<ManagedPetItem | null>(null);
   const [isDeletingPet, setIsDeletingPet] = useState(false);
@@ -38,6 +42,18 @@ export function usePetCatalog() {
       revalidateOnFocus: false,
     }
   );
+
+  const markBusy = useCallback((petId: string, busy: boolean) => {
+    setBusyPetIds((prev) => {
+      const next = new Set(prev);
+      if (busy) {
+        next.add(petId);
+      } else {
+        next.delete(petId);
+      }
+      return next;
+    });
+  }, []);
 
   const filteredPets = useMemo(() => {
     const q = petSearch.trim().toLowerCase();
@@ -60,39 +76,47 @@ export function usePetCatalog() {
     });
   }, [pets, petSearch, petLevelFilter, petStatusFilter]);
 
+  const invalidateStudentPetCache = useCallback(() => {
+    void mutateStats();
+    void invalidateSwrKeys(globalMutate, [
+      CACHE_KEYS.PETS.STUDENT_SHOP,
+      CACHE_KEYS.PETS.STUDENT_BAG,
+    ]);
+  }, [globalMutate, mutateStats]);
+
   const handleSavePet = useCallback(
     async (input: ManagedPetFormInput, editingId?: string) => {
-      if (!isAdmin) {
-        toast.error("Chỉ Quản trị viên (Admin) mới có quyền thực hiện.");
+      if (!canManage) {
+        toast.error(NO_PERMISSION_MSG);
         return;
       }
 
       setIsSavingPet(true);
       try {
         if (editingId) {
-          const updated = await petManagementService.updatePet(editingId, input);
+          const updated = await petManagementService.updatePet(
+            editingId,
+            input
+          );
           await mutate(
             (prev) =>
-              (prev ?? pets).map((item) =>
-                item.id === editingId ? updated : item
+              (prev ?? initialData.pets).map((item) =>
+                item.id === editingId ? { ...item, ...updated } : item
               ),
             { revalidate: false }
           );
-          toast.success(`Đã cập nhật thông tin "${updated.name}".`);
+          toast.success(
+            `Đã cập nhật thông tin "${updated.name ?? input.name}".`
+          );
         } else {
           const created = await petManagementService.createPet(input);
-          await mutate((prev) => [created, ...(prev ?? pets)], {
+          await mutate((prev) => [created, ...(prev ?? initialData.pets)], {
             revalidate: false,
           });
           toast.success(`Đã thêm thú cưng mới "${created.name}".`);
         }
         closePetModal();
-        void mutateStats();
-        void invalidateSwrKeys(globalMutate, [
-          CACHE_KEYS.PETS.STUDENT_SHOP,
-          CACHE_KEYS.PETS.STUDENT_BAG,
-        ]);
-        router.refresh();
+        invalidateStudentPetCache();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
@@ -100,98 +124,99 @@ export function usePetCatalog() {
         setIsSavingPet(false);
       }
     },
-    [closePetModal, globalMutate, isAdmin, mutate, mutateStats, pets, router]
+    [
+      canManage,
+      closePetModal,
+      initialData.pets,
+      invalidateStudentPetCache,
+      mutate,
+    ]
   );
 
   const handleQuickUpdatePetPrice = useCallback(
-    async (petId: string, newPrice: number) => {
-      if (!isAdmin) {
-        toast.error("Chỉ Quản trị viên (Admin) mới có quyền chỉnh giá.");
-        return;
+    async (petId: string, newPrice: number): Promise<boolean> => {
+      if (!canManage) {
+        toast.error(NO_PERMISSION_MSG);
+        return false;
       }
 
       const safePrice = Number.isFinite(newPrice)
         ? Math.max(0, Math.trunc(newPrice))
         : 0;
+
+      markBusy(petId, true);
       try {
         const updated = await petManagementService.updatePet(petId, {
           priceCoins: safePrice,
         });
         await mutate(
           (prev) =>
-            (prev ?? pets).map((item) => (item.id === petId ? updated : item)),
+            (prev ?? initialData.pets).map((item) =>
+              item.id === petId ? { ...item, ...updated } : item
+            ),
           { revalidate: false }
         );
         toast.success(
           `Đã cập nhật giá thú cưng thành ${safePrice.toLocaleString("vi-VN")} xu.`
         );
-        void mutateStats();
-        void invalidateSwrKeys(globalMutate, [
-          CACHE_KEYS.PETS.STUDENT_SHOP,
-          CACHE_KEYS.PETS.STUDENT_BAG,
-        ]);
-        router.refresh();
+        invalidateStudentPetCache();
+        return true;
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
+        return false;
+      } finally {
+        markBusy(petId, false);
       }
     },
-    [globalMutate, isAdmin, mutate, mutateStats, pets, router]
+    [canManage, initialData.pets, invalidateStudentPetCache, markBusy, mutate]
   );
 
   const handleTogglePetActive = useCallback(
-    async (petId: string) => {
-      if (!isAdmin) {
-        toast.error("Chỉ Quản trị viên (Admin) mới có quyền thay đổi.");
+    async (pet: ManagedPetItem) => {
+      if (!canManage) {
+        toast.error(NO_PERMISSION_MSG);
         return;
       }
 
-      const target: ManagedPetItem | undefined = pets.find(
-        (item) => item.id === petId
-      );
-      if (!target) return;
-
+      const nextActive = !pet.isActive;
+      markBusy(pet.id, true);
       try {
-        const updated = await petManagementService.updatePet(petId, {
-          isActive: !target.isActive,
+        const updated = await petManagementService.updatePet(pet.id, {
+          isActive: nextActive,
         });
         await mutate(
           (prev) =>
-            (prev ?? pets).map((item) => (item.id === petId ? updated : item)),
+            (prev ?? initialData.pets).map((item) =>
+              item.id === pet.id ? { ...item, ...updated } : item
+            ),
           { revalidate: false }
         );
         toast.success(
-          updated.isActive
-            ? `Đã mở bán lại "${updated.name}".`
-            : `Đã tạm ẩn "${updated.name}" khỏi cửa hàng.`
+          (updated.isActive ?? nextActive)
+            ? `Đã mở bán lại "${updated.name ?? pet.name}".`
+            : `Đã tạm ẩn "${updated.name ?? pet.name}" khỏi cửa hàng.`
         );
-        void mutateStats();
-        void invalidateSwrKeys(globalMutate, [
-          CACHE_KEYS.PETS.STUDENT_SHOP,
-          CACHE_KEYS.PETS.STUDENT_BAG,
-        ]);
-        router.refresh();
+        invalidateStudentPetCache();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
         toast.error(err.message);
+      } finally {
+        markBusy(pet.id, false);
       }
     },
-    [globalMutate, isAdmin, mutate, mutateStats, pets, router]
+    [canManage, initialData.pets, invalidateStudentPetCache, markBusy, mutate]
   );
 
   const openDeletePetConfirm = useCallback(
     (pet: ManagedPetItem) => {
-      if (!isAdmin) {
-        toast.error("Chỉ Quản trị viên (Admin) mới có quyền xóa thú cưng.");
-        return;
-      }
-      if ((pet.ownersCount ?? 0) > 0) {
-        toast.error("Không thể xóa thú cưng đã có học sinh sở hữu.");
+      if (!canManage) {
+        toast.error(NO_PERMISSION_MSG);
         return;
       }
       setDeletingPetTarget(pet);
     },
-    [isAdmin]
+    [canManage]
   );
 
   const closeDeletePetConfirm = useCallback(() => {
@@ -201,27 +226,30 @@ export function usePetCatalog() {
 
   const handleConfirmDeletePet = useCallback(async () => {
     if (!deletingPetTarget) return;
-    if (!isAdmin) {
-      toast.error("Chỉ Quản trị viên (Admin) mới có quyền xóa thú cưng.");
+    if (!canManage) {
+      toast.error(NO_PERMISSION_MSG);
       return;
     }
 
     setIsDeletingPet(true);
     try {
-      await petManagementService.deletePet(deletingPetTarget.id);
+      const result = await petManagementService.deletePet(deletingPetTarget.id);
       await mutate(
         (prev) =>
-          (prev ?? pets).filter((item) => item.id !== deletingPetTarget.id),
+          (prev ?? initialData.pets).filter(
+            (item) => item.id !== deletingPetTarget.id
+          ),
         { revalidate: false }
       );
-      toast.success(`Đã xóa thú cưng "${deletingPetTarget.name}".`);
+      if (result.mode === "SOFT_DELETED") {
+        toast.success(
+          `Đã ẩn và xóa mềm "${deletingPetTarget.name}" (dữ liệu học sinh đã mua vẫn được giữ nguyên).`
+        );
+      } else {
+        toast.success(`Đã xóa vĩnh viễn thú cưng "${deletingPetTarget.name}".`);
+      }
       setDeletingPetTarget(null);
-      void mutateStats();
-      void invalidateSwrKeys(globalMutate, [
-        CACHE_KEYS.PETS.STUDENT_SHOP,
-        CACHE_KEYS.PETS.STUDENT_BAG,
-      ]);
-      router.refresh();
+      invalidateStudentPetCache();
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
       toast.error(err.message);
@@ -229,13 +257,11 @@ export function usePetCatalog() {
       setIsDeletingPet(false);
     }
   }, [
+    canManage,
     deletingPetTarget,
-    globalMutate,
-    isAdmin,
+    initialData.pets,
+    invalidateStudentPetCache,
     mutate,
-    mutateStats,
-    pets,
-    router,
   ]);
 
   return {
@@ -248,6 +274,7 @@ export function usePetCatalog() {
     petStatusFilter,
     setPetStatusFilter,
     isSavingPet,
+    busyPetIds,
     deletingPetTarget,
     isDeletingPet,
     openDeletePetConfirm,

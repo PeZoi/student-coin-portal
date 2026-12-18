@@ -1,4 +1,4 @@
-export interface MockClassItem {
+export interface TeacherClassItem {
   id: string;
   class_name: string;
   is_active: boolean;
@@ -7,24 +7,35 @@ export interface MockClassItem {
   teachers: string[];
   teacher_ids?: string[];
   created_at: string;
+  created_at_iso?: string;
   is_deleted?: boolean;
 }
-
-export type TeacherClassItem = MockClassItem;
 
 export interface AvailableTeacherItem {
   id: string;
   full_name: string;
-  username: string | null;
   role: string;
   assigned_class_count?: number;
 }
 
 export type StatusFilter = "all" | "active" | "inactive" | "deleted";
 
-export type SortField = "class_name" | "student_count" | "total_coins" | "created_at";
+export type AssignmentFilter = "all" | "assigned" | "unassigned";
+
+export type SortField =
+  | "class_name"
+  | "student_count"
+  | "total_coins"
+  | "created_at";
 
 export type SortDirection = "asc" | "desc" | "none";
+
+export type ClassBatchAction =
+  | "restore"
+  | "delete_permanent"
+  | "activate"
+  | "deactivate"
+  | "delete_soft";
 
 export interface ClassStudentItem {
   id: string;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants";
@@ -15,9 +14,9 @@ import {
 } from "../types";
 
 export function usePetLevelConfig() {
-  const router = useRouter();
   const { mutate: globalMutate } = useSWRConfig();
-  const { initialData, isAdmin } = usePetManagementContext();
+  const { initialData, canManage, setIsLevelConfigDirty } =
+    usePetManagementContext();
 
   const { data: savedPayload = initialData.levelConfigData, mutate } = useSWR(
     CACHE_KEYS.PETS.TEACHER_LEVEL_CONFIG,
@@ -72,6 +71,19 @@ export function usePetLevelConfig() {
     return errors;
   }, [activePayload]);
 
+  const updateDraft = useCallback(
+    (updater: (base: PetLevelConfigPayload) => PetLevelConfigPayload) => {
+      setDraftOverride((prev) => {
+        const next = updater(prev ?? savedPayload);
+        setIsLevelConfigDirty(
+          JSON.stringify(next) !== JSON.stringify(savedPayload)
+        );
+        return next;
+      });
+    },
+    [savedPayload, setIsLevelConfigDirty]
+  );
+
   const updateLevelStage = useCallback(
     <K extends keyof LevelStageConfig>(
       system: "twoLevel" | "threeLevel",
@@ -79,8 +91,7 @@ export function usePetLevelConfig() {
       field: K,
       value: LevelStageConfig[K]
     ) => {
-      setDraftOverride((prev) => {
-        const base = prev ?? savedPayload;
+      updateDraft((base) => {
         const targetRule = base.levelConfig[system];
         const nextStages = targetRule.stages.map((stage, idx) => {
           if (idx !== stageIndex) return stage;
@@ -102,7 +113,7 @@ export function usePetLevelConfig() {
         };
       });
     },
-    [savedPayload]
+    [updateDraft]
   );
 
   const updateCoinToExpRatio = useCallback(
@@ -110,41 +121,38 @@ export function usePetLevelConfig() {
       const safeRatio = Number.isFinite(ratio)
         ? Math.max(0, Math.min(10, ratio))
         : 0;
-      setDraftOverride((prev) => {
-        const base = prev ?? savedPayload;
-        return {
-          ...base,
-          petSetting: {
-            ...base.petSetting,
-            coin_to_exp_ratio: safeRatio,
-          },
-        };
-      });
-    },
-    [savedPayload]
-  );
-
-  const toggleStarterPetGacha = useCallback(() => {
-    setDraftOverride((prev) => {
-      const base = prev ?? savedPayload;
-      return {
+      updateDraft((base) => ({
         ...base,
         petSetting: {
           ...base.petSetting,
-          enable_starter_pet_gacha: !base.petSetting.enable_starter_pet_gacha,
+          coin_to_exp_ratio: safeRatio,
         },
-      };
-    });
-  }, [savedPayload]);
+      }));
+    },
+    [updateDraft]
+  );
+
+  const toggleStarterPetGacha = useCallback(() => {
+    updateDraft((base) => ({
+      ...base,
+      petSetting: {
+        ...base.petSetting,
+        enable_starter_pet_gacha: !base.petSetting.enable_starter_pet_gacha,
+      },
+    }));
+  }, [updateDraft]);
 
   const handleResetLevelConfig = useCallback(() => {
     setDraftOverride(null);
+    setIsLevelConfigDirty(false);
     toast.info("Đã khôi phục cấu hình Level về phiên bản đã lưu.");
-  }, []);
+  }, [setIsLevelConfigDirty]);
 
   const handleSaveLevelConfig = useCallback(async () => {
-    if (!isAdmin) {
-      toast.error("Chỉ Quản trị viên (Admin) mới có quyền lưu cấu hình.");
+    if (!canManage) {
+      toast.error(
+        "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn mới có quyền lưu cấu hình."
+      );
       return;
     }
 
@@ -164,14 +172,14 @@ export function usePetLevelConfig() {
 
     setIsSavingConfig(true);
     try {
-      const updated = await petManagementService.saveLevelConfig(activePayload);
-      await mutate(updated, { revalidate: false });
+      await petManagementService.saveLevelConfig(activePayload);
+      await mutate(activePayload, { revalidate: false });
       setDraftOverride(null);
+      setIsLevelConfigDirty(false);
       void invalidateSwrKeys(globalMutate, [
         CACHE_KEYS.PETS.STUDENT_SHOP,
         CACHE_KEYS.PETS.STUDENT_BAG,
       ]);
-      router.refresh();
       toast.success("Đã lưu cấu hình Level & Tỷ lệ quy đổi Xu → EXP!");
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
@@ -179,7 +187,14 @@ export function usePetLevelConfig() {
     } finally {
       setIsSavingConfig(false);
     }
-  }, [activePayload, globalMutate, isAdmin, levelConfigErrors, mutate, router]);
+  }, [
+    activePayload,
+    canManage,
+    globalMutate,
+    levelConfigErrors,
+    mutate,
+    setIsLevelConfigDirty,
+  ]);
 
   return {
     draftLevelConfig: activePayload.levelConfig,

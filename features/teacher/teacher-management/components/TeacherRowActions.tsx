@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { memo, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
   School,
@@ -12,6 +12,7 @@ import {
   Trash2,
   RotateCcw,
   Loader2,
+  ShieldCheck,
 } from "lucide-react";
 import { TeacherStaffItem } from "@/features/teacher/teacher-management/types";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -29,26 +30,36 @@ interface MenuPosition {
   openUpward: boolean;
 }
 
-const ESTIMATED_MENU_HEIGHT = 185;
+const ESTIMATED_MENU_HEIGHT = 200;
 const VIEWPORT_PADDING = 12;
 
-export function TeacherRowActions({
+export const TeacherRowActions = memo(function TeacherRowActions({
   item,
   fullWidth = false,
 }: TeacherRowActionsProps) {
   const {
     isAdmin,
     canSoftDelete,
+    currentUserId,
+    maxFailedAttempts,
     restoringId,
-    handleOpenAssignClasses: onAssignClasses,
-    handleOpenEditTeacher: onEdit,
-    handleOpenResetPassword: onResetPassword,
-    handleToggleTeacherStatus: onToggleStatus,
-    handleOpenDeleteModal: onDelete,
-    handleRestoreTeacher: onRestore,
-    handleOpenPermanentModal: onPermanentDelete,
+    unlockingId,
+    handleOpenAssignClasses,
+    handleOpenEditTeacher,
+    handleOpenResetPassword,
+    handleUnlockTeacher,
+    handleToggleTeacherStatus,
+    handleOpenDeleteModal,
+    handleRestoreTeacher,
+    handleOpenPermanentModal,
   } = useManageTeachersContext();
+
+  const isSelf = item.id === currentUserId;
   const isRestoring = restoringId === item.id;
+  const isUnlocking = unlockingId === item.id;
+  const hasLoginLock =
+    Boolean(item.locked_until) ||
+    (item.failed_login_attempts ?? 0) >= maxFailedAttempts;
 
   const [isOpen, setIsOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<MenuPosition>({
@@ -59,7 +70,6 @@ export function TeacherRowActions({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Mở/đóng menu và tự động tính toán hướng bung
   const handleToggleMenu = () => {
     if (!isOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -93,7 +103,6 @@ export function TeacherRowActions({
     }
   };
 
-  // Đóng popover khi nhấn Escape, click ngoài, cuộn trang
   useEffect(() => {
     if (!isOpen) return;
 
@@ -115,9 +124,7 @@ export function TeacherRowActions({
       }
     };
 
-    const handleScrollOrResize = () => {
-      setIsOpen(false);
-    };
+    const handleScrollOrResize = () => setIsOpen(false);
 
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
@@ -132,66 +139,35 @@ export function TeacherRowActions({
     };
   }, [isOpen]);
 
-  const handleRestoreClick = () => {
-    setIsOpen(false);
-    if (onRestore) {
-      onRestore(item);
-    }
-  };
-
-  const handlePermanentDeleteClick = () => {
-    setIsOpen(false);
-    if (onPermanentDelete) {
-      onPermanentDelete(item);
-    }
-  };
-
-  const handleAssignClick = () => {
-    if (onAssignClasses) {
-      onAssignClasses(item);
-    }
-  };
-
-  const handleEditClick = () => {
-    setIsOpen(false);
-    if (onEdit) {
-      onEdit(item);
-    }
-  };
-
-  const handleResetPasswordClick = () => {
-    setIsOpen(false);
-    if (onResetPassword) {
-      onResetPassword(item);
-    }
-  };
-
-  const handleToggleStatusClick = () => {
-    setIsOpen(false);
-    if (onToggleStatus) {
-      onToggleStatus(item);
-    }
-  };
-
-  const handleDeleteClick = () => {
-    setIsOpen(false);
-    if (onDelete) {
-      onDelete(item);
-    }
-  };
-
   return (
     <div
       className={`inline-flex items-center gap-1.5 ${
         fullWidth ? "w-full" : "justify-end"
       }`}
     >
-      {/* Nút Gán lớp (chỉ hiện khi chưa xóa) */}
+      {!item.is_deleted && hasLoginLock && (
+        <Tooltip content="Mở khóa đăng nhập tức thì" side="top">
+          <button
+            type="button"
+            disabled={isUnlocking}
+            onClick={() => handleUnlockTeacher(item)}
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            {isUnlocking ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+            )}
+            <span>Mở ĐN</span>
+          </button>
+        </Tooltip>
+      )}
+
       {!item.is_deleted && (
         <Tooltip content="Phân công lớp phụ trách" side="top">
           <button
             type="button"
-            onClick={handleAssignClick}
+            onClick={() => handleOpenAssignClasses(item)}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#EAF2FF] hover:bg-[#D8E7FD] text-[#0A62D6] text-[13px] font-semibold transition-colors cursor-pointer ${
               fullWidth ? "flex-1 h-10 px-4" : "h-9 px-3"
             }`}
@@ -202,15 +178,22 @@ export function TeacherRowActions({
         </Tooltip>
       )}
 
-      {/* Nút 3 chấm mở popover */}
-      <Tooltip content={item.is_deleted ? "Thao tác khôi phục hoặc xóa" : "Thao tác khác"} side="top">
+      <Tooltip
+        content={
+          item.is_deleted ? "Thao tác khôi phục hoặc xóa" : "Thao tác khác"
+        }
+        side="top"
+        disabled={isOpen}
+      >
         <button
           ref={buttonRef}
           type="button"
           onClick={handleToggleMenu}
           disabled={isRestoring}
           className={`rounded-xl flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 ${
-            fullWidth ? "w-full h-10 gap-2 px-3 text-xs font-semibold" : "w-9 h-9"
+            fullWidth
+              ? "w-full h-10 gap-2 px-3 text-xs font-semibold"
+              : "w-9 h-9"
           } ${
             item.is_deleted
               ? "border-rose-200 text-rose-600 hover:bg-rose-50/50"
@@ -222,11 +205,14 @@ export function TeacherRowActions({
           ) : (
             <MoreHorizontal className="w-4 h-4" />
           )}
-          {fullWidth && <span>{item.is_deleted ? "Thao tác xóa/khôi phục" : "Thao tác"}</span>}
+          {fullWidth && (
+            <span>
+              {item.is_deleted ? "Thao tác xóa/khôi phục" : "Thao tác"}
+            </span>
+          )}
         </button>
       </Tooltip>
 
-      {/* Popover menu render qua Portal */}
       {isOpen &&
         typeof document !== "undefined" &&
         createPortal(
@@ -235,48 +221,55 @@ export function TeacherRowActions({
             style={{
               top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
               bottom:
-                menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+                menuPos.bottom !== undefined
+                  ? `${menuPos.bottom}px`
+                  : undefined,
               right: `${menuPos.right}px`,
             }}
-            className={`fixed z-50 w-48 rounded-xl bg-white border border-slate-200 shadow-xl p-1 text-[13px] animate-in fade-in zoom-in-95 duration-150 ${
+            className={`fixed z-50 w-52 rounded-xl bg-white border border-slate-200 shadow-xl p-1 text-[13px] animate-in fade-in zoom-in-95 duration-150 ${
               menuPos.openUpward ? "origin-bottom-right" : "origin-top-right"
             }`}
           >
             {item.is_deleted ? (
-              /* Menu dành cho giáo viên trong thùng rác */
-              <>
-                <button
-                  type="button"
-                  onClick={handleRestoreClick}
-                  disabled={isRestoring}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
-                >
-                  <RotateCcw className="w-4 h-4 text-emerald-600" />
-                  <span>Khôi phục tài khoản</span>
-                </button>
+              isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleRestoreTeacher(item);
+                    }}
+                    disabled={isRestoring}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-4 h-4 text-emerald-600" />
+                    <span>Khôi phục tài khoản</span>
+                  </button>
 
-                {isAdmin && (
-                  <>
-                    <div className="my-1 border-t border-slate-100" />
+                  <div className="my-1 border-t border-slate-100" />
 
-                    <button
-                      type="button"
-                      onClick={handlePermanentDeleteClick}
-                      disabled={isRestoring}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
-                    >
-                      <Trash2 className="w-4 h-4 text-rose-500" />
-                      <span>Xóa vĩnh viễn</span>
-                    </button>
-                  </>
-                )}
-              </>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleOpenPermanentModal(item);
+                    }}
+                    disabled={isRestoring}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-4 h-4 text-rose-500" />
+                    <span>Xóa vĩnh viễn</span>
+                  </button>
+                </>
+              )
             ) : (
-              /* Menu bình thường */
               <>
                 <button
                   type="button"
-                  onClick={handleEditClick}
+                  onClick={() => {
+                    setIsOpen(false);
+                    handleOpenEditTeacher(item);
+                  }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
                 >
                   <Pencil className="w-4 h-4 text-slate-500" />
@@ -285,38 +278,48 @@ export function TeacherRowActions({
 
                 <button
                   type="button"
-                  onClick={handleResetPasswordClick}
+                  onClick={() => {
+                    setIsOpen(false);
+                    handleOpenResetPassword(item);
+                  }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4 text-[#0A62D6]" />
                   <span>Đặt lại mật khẩu</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleToggleStatusClick}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
-                >
-                  {item.is_active ? (
-                    <>
-                      <Lock className="w-4 h-4 text-amber-500" />
-                      <span>Tạm khóa tài khoản</span>
-                    </>
-                  ) : (
-                    <>
-                      <Unlock className="w-4 h-4 text-[#15803D]" />
-                      <span>Mở khóa tài khoản</span>
-                    </>
-                  )}
-                </button>
+                {!isSelf && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleToggleTeacherStatus(item);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#0F172A] hover:bg-slate-100 transition-colors text-left font-medium cursor-pointer"
+                  >
+                    {item.is_active ? (
+                      <>
+                        <Lock className="w-4 h-4 text-amber-500" />
+                        <span>Tạm khóa tài khoản</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="w-4 h-4 text-[#15803D]" />
+                        <span>Mở khóa tài khoản</span>
+                      </>
+                    )}
+                  </button>
+                )}
 
-                {canSoftDelete && (
+                {canSoftDelete && !isSelf && (
                   <>
                     <div className="my-1 border-t border-slate-100" />
-
                     <button
                       type="button"
-                      onClick={handleDeleteClick}
+                      onClick={() => {
+                        setIsOpen(false);
+                        handleOpenDeleteModal(item);
+                      }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4 text-rose-500" />
@@ -331,4 +334,4 @@ export function TeacherRowActions({
         )}
     </div>
   );
-}
+});

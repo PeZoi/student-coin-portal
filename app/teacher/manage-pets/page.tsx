@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { requireTeacher } from "@/lib/auth/guard";
+import { UserRole } from "@/constants";
+import { requireAuth } from "@/lib/auth/guard";
 import { PetManagementSkeleton } from "@/features/teacher/manage-pets/components/PetManagementSkeleton";
 import { PetManagementView } from "@/features/teacher/manage-pets/components/PetManagementView";
 import { getPetManagementInitialDataServer } from "@/features/teacher/manage-pets/services/petManagementServerService";
@@ -12,9 +13,9 @@ export const metadata: Metadata = {
 };
 
 async function PetManagementDataContainer() {
-  await requireTeacher();
+  const session = await requireAuth([UserRole.SUPER_TEACHER, UserRole.ADMIN]);
   const initialData = await getPetManagementInitialDataServer();
-  return <PetManagementView initialData={initialData} />;
+  return <PetManagementView initialData={initialData} userRole={session.role} />;
 }
 
 export default function PetManagementPage() {

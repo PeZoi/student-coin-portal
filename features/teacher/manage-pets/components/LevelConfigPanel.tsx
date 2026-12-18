@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -18,33 +19,9 @@ import {
   onlyNumberKeyDown,
   parseFormattedNumber,
 } from "@/lib/utils";
-import { PetSettingConfig } from "@/types/systemConfig";
-import {
-  LevelConfigErrors,
-  LevelStageConfig,
-  PetLevelSystemConfig,
-} from "../types";
-
-interface LevelConfigPanelProps {
-  config: PetLevelSystemConfig;
-  petSetting: PetSettingConfig;
-  isAdmin: boolean;
-  isDirty: boolean;
-  isSaving: boolean;
-  errors: LevelConfigErrors;
-  twoLevelPetsCount: number;
-  threeLevelPetsCount: number;
-  onUpdateStage: <K extends keyof LevelStageConfig>(
-    system: "twoLevel" | "threeLevel",
-    stageIndex: number,
-    field: K,
-    value: LevelStageConfig[K]
-  ) => void;
-  onUpdateRatio: (ratio: number) => void;
-  onToggleStarterGacha: () => void;
-  onReset: () => void;
-  onSave: () => void;
-}
+import { usePetManagementContext } from "../contexts/PetManagementContext";
+import { usePetLevelConfig } from "../hooks/usePetLevelConfig";
+import { LevelStageConfig, PetLevelSystemConfig } from "../types";
 
 interface LevelRuleCardProps {
   systemKey: "twoLevel" | "threeLevel";
@@ -52,17 +29,22 @@ interface LevelRuleCardProps {
   petsCount: number;
   rule: PetLevelSystemConfig["twoLevel"];
   errorMessage?: string;
-  isAdmin: boolean;
-  onUpdateStage: LevelConfigPanelProps["onUpdateStage"];
+  canManage: boolean;
+  onUpdateStage: <K extends keyof LevelStageConfig>(
+    system: "twoLevel" | "threeLevel",
+    stageIndex: number,
+    field: K,
+    value: LevelStageConfig[K]
+  ) => void;
 }
 
-function LevelRuleCard({
+const LevelRuleCard = memo(function LevelRuleCard({
   systemKey,
   accentTheme,
   petsCount,
   rule,
   errorMessage,
-  isAdmin,
+  canManage,
   onUpdateStage,
 }: LevelRuleCardProps) {
   const isBlue = accentTheme === "blue";
@@ -138,7 +120,6 @@ function LevelRuleCard({
           const isMax = stage.level === rule.stages.length;
           const expVal = stage.requiredExp;
           const coinsVal = stage.requiredCoins ?? 0;
-
           const ratio = coinsVal > 0 ? (expVal / coinsVal).toFixed(2) : "0";
 
           return (
@@ -185,7 +166,7 @@ function LevelRuleCard({
                     <input
                       type="text"
                       inputMode="numeric"
-                      disabled={!isAdmin}
+                      disabled={!canManage}
                       onKeyDown={onlyNumberKeyDown}
                       value={formatNumberInput(stage.requiredExp)}
                       onChange={(e) =>
@@ -212,7 +193,7 @@ function LevelRuleCard({
                     <input
                       type="text"
                       inputMode="numeric"
-                      disabled={!isAdmin}
+                      disabled={!canManage}
                       onKeyDown={onlyNumberKeyDown}
                       value={formatNumberInput(coinsVal)}
                       onChange={(e) =>
@@ -247,27 +228,31 @@ function LevelRuleCard({
       </div>
     </section>
   );
-}
+});
 
-export function LevelConfigPanel({
-  config,
-  petSetting,
-  isAdmin,
-  isDirty,
-  isSaving,
-  errors,
-  twoLevelPetsCount,
-  threeLevelPetsCount,
-  onUpdateStage,
-  onUpdateRatio,
-  onToggleStarterGacha,
-  onReset,
-  onSave,
-}: LevelConfigPanelProps) {
+export const LevelConfigPanel = memo(function LevelConfigPanel() {
+  const { canManage, stats } = usePetManagementContext();
+  const {
+    draftLevelConfig,
+    draftPetSetting,
+    isLevelConfigDirty,
+    isSavingConfig,
+    levelConfigErrors,
+    updateLevelStage,
+    updateCoinToExpRatio,
+    toggleStarterPetGacha,
+    handleResetLevelConfig,
+    handleSaveLevelConfig,
+  } = usePetLevelConfig();
+
   const hasErrors = Boolean(
-    errors.twoLevel || errors.threeLevel || errors.ratio
+    levelConfigErrors.twoLevel ||
+      levelConfigErrors.threeLevel ||
+      levelConfigErrors.ratio
   );
-  const sampleExpFrom100Coins = Math.floor(100 * petSetting.coin_to_exp_ratio);
+  const sampleExpFrom100Coins = Math.floor(
+    100 * draftPetSetting.coin_to_exp_ratio
+  );
 
   return (
     <div className="space-y-5 pb-20">
@@ -295,12 +280,12 @@ export function LevelConfigPanel({
           </div>
         </div>
 
-        {isAdmin && (
+        {canManage && (
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              disabled={!isDirty || isSaving}
-              onClick={onReset}
+              disabled={!isLevelConfigDirty || isSavingConfig}
+              onClick={handleResetLevelConfig}
               className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -308,12 +293,12 @@ export function LevelConfigPanel({
             </button>
             <button
               type="button"
-              disabled={!isDirty || hasErrors || isSaving}
-              onClick={onSave}
+              disabled={!isLevelConfigDirty || hasErrors || isSavingConfig}
+              onClick={handleSaveLevelConfig}
               className="h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{isSaving ? "Đang lưu..." : "Lưu cấu hình"}</span>
+              <span>{isSavingConfig ? "Đang lưu..." : "Lưu cấu hình"}</span>
             </button>
           </div>
         )}
@@ -358,11 +343,11 @@ export function LevelConfigPanel({
                   step="0.1"
                   min="0"
                   max="10"
-                  disabled={!isAdmin}
-                  value={petSetting.coin_to_exp_ratio}
+                  disabled={!canManage}
+                  value={draftPetSetting.coin_to_exp_ratio}
                   onChange={(e) => {
                     const parsed = Number.parseFloat(e.target.value);
-                    onUpdateRatio(Number.isFinite(parsed) ? parsed : 0);
+                    updateCoinToExpRatio(Number.isFinite(parsed) ? parsed : 0);
                   }}
                   className="w-full h-10 pl-3.5 pr-16 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 disabled:bg-slate-100 disabled:text-slate-500"
                 />
@@ -372,16 +357,16 @@ export function LevelConfigPanel({
               </div>
 
               <div className="text-xs text-slate-600 font-medium">
-                Ví dụ: Nhận <strong className="text-amber-700">100 xu</strong>{" "}
-                → Pet nhận{" "}
+                Ví dụ: Nhận <strong className="text-amber-700">100 xu</strong> →
+                Pet nhận{" "}
                 <strong className="text-[#0A62D6] tabular-nums">
                   +{sampleExpFrom100Coins} EXP
                 </strong>
               </div>
             </div>
-            {errors.ratio && (
+            {levelConfigErrors.ratio && (
               <p className="text-xs font-semibold text-rose-600">
-                {errors.ratio}
+                {levelConfigErrors.ratio}
               </p>
             )}
           </div>
@@ -411,12 +396,12 @@ export function LevelConfigPanel({
             <button
               type="button"
               role="switch"
-              aria-checked={petSetting.enable_starter_pet_gacha}
-              disabled={!isAdmin}
-              onClick={onToggleStarterGacha}
+              aria-checked={draftPetSetting.enable_starter_pet_gacha}
+              disabled={!canManage}
+              onClick={toggleStarterPetGacha}
               className={cn(
                 "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer",
-                petSetting.enable_starter_pet_gacha
+                draftPetSetting.enable_starter_pet_gacha
                   ? "bg-[#0A62D6]"
                   : "bg-slate-300"
               )}
@@ -424,7 +409,7 @@ export function LevelConfigPanel({
               <span
                 className={cn(
                   "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200",
-                  petSetting.enable_starter_pet_gacha
+                  draftPetSetting.enable_starter_pet_gacha
                     ? "translate-x-5"
                     : "translate-x-0"
                 )}
@@ -434,31 +419,31 @@ export function LevelConfigPanel({
         </div>
       </section>
 
-      {/* 2 Cột cấu hình gọn gàng cho Thú cưng 2 Level & Thú cưng 3 Level */}
+      {/* 2 Cột cấu hình cho Thú cưng 2 Level & Thú cưng 3 Level */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <LevelRuleCard
           systemKey="twoLevel"
           accentTheme="blue"
-          petsCount={twoLevelPetsCount}
-          rule={config.twoLevel}
-          errorMessage={errors.twoLevel}
-          isAdmin={isAdmin}
-          onUpdateStage={onUpdateStage}
+          petsCount={stats.twoLevelPets}
+          rule={draftLevelConfig.twoLevel}
+          errorMessage={levelConfigErrors.twoLevel}
+          canManage={canManage}
+          onUpdateStage={updateLevelStage}
         />
 
         <LevelRuleCard
           systemKey="threeLevel"
           accentTheme="purple"
-          petsCount={threeLevelPetsCount}
-          rule={config.threeLevel}
-          errorMessage={errors.threeLevel}
-          isAdmin={isAdmin}
-          onUpdateStage={onUpdateStage}
+          petsCount={stats.threeLevelPets}
+          rule={draftLevelConfig.threeLevel}
+          errorMessage={levelConfigErrors.threeLevel}
+          canManage={canManage}
+          onUpdateStage={updateLevelStage}
         />
       </div>
 
-      {/* Thanh hành động nổi khi Admin sửa cấu hình Level chưa lưu */}
-      {isAdmin && isDirty && (
+      {/* Thanh hành động nổi khi sửa cấu hình Level chưa lưu */}
+      {canManage && isLevelConfigDirty && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+8rem)] z-30 w-[calc(100%-2rem)] max-w-2xl">
           <div className="rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-xl border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -470,20 +455,20 @@ export function LevelConfigPanel({
             <div className="flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
-                disabled={isSaving}
-                onClick={onReset}
+                disabled={isSavingConfig}
+                onClick={handleResetLevelConfig}
                 className="h-9 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
               >
                 Hủy thay đổi
               </button>
               <button
                 type="button"
-                disabled={hasErrors || isSaving}
-                onClick={onSave}
+                disabled={hasErrors || isSavingConfig}
+                onClick={handleSaveLevelConfig}
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isSaving ? "Đang lưu..." : "Lưu cấu hình"}</span>
+                <span>{isSavingConfig ? "Đang lưu..." : "Lưu cấu hình"}</span>
               </button>
             </div>
           </div>
@@ -491,4 +476,4 @@ export function LevelConfigPanel({
       )}
     </div>
   );
-}
+});

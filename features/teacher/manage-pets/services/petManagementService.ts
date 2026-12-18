@@ -1,6 +1,7 @@
 import { AppRoutes } from "@/constants";
 import { ApiResponse } from "@/types/api";
 import {
+  DeletePetItemResponse,
   ManagedFoodFormInput,
   ManagedFoodItem,
   ManagedPetFormInput,
@@ -37,20 +38,20 @@ export const petManagementService = {
   async updatePet(
     petId: string,
     patch: Partial<ManagedPetFormInput>
-  ): Promise<ManagedPetItem> {
+  ): Promise<Partial<ManagedPetItem> & { id: string }> {
     const res = await fetch(AppRoutes.API.TEACHER.PET_DETAIL(petId), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
-    return parseApiJson<ManagedPetItem>(res);
+    return parseApiJson<Partial<ManagedPetItem> & { id: string }>(res);
   },
 
-  async deletePet(petId: string): Promise<{ id: string }> {
+  async deletePet(petId: string): Promise<DeletePetItemResponse> {
     const res = await fetch(AppRoutes.API.TEACHER.PET_DETAIL(petId), {
       method: "DELETE",
     });
-    return parseApiJson<{ id: string }>(res);
+    return parseApiJson<DeletePetItemResponse>(res);
   },
 
   async getFoods(): Promise<ManagedFoodItem[]> {
@@ -72,13 +73,20 @@ export const petManagementService = {
   async updateFood(
     foodId: string,
     patch: Partial<ManagedFoodFormInput>
-  ): Promise<ManagedFoodItem> {
+  ): Promise<Partial<ManagedFoodItem> & { id: string }> {
     const res = await fetch(AppRoutes.API.TEACHER.PET_FOOD_DETAIL(foodId), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
-    return parseApiJson<ManagedFoodItem>(res);
+    return parseApiJson<Partial<ManagedFoodItem> & { id: string }>(res);
+  },
+
+  async deleteFood(foodId: string): Promise<DeletePetItemResponse> {
+    const res = await fetch(AppRoutes.API.TEACHER.PET_FOOD_DETAIL(foodId), {
+      method: "DELETE",
+    });
+    return parseApiJson<DeletePetItemResponse>(res);
   },
 
   async getLevelConfig(): Promise<PetLevelConfigPayload> {
@@ -88,9 +96,7 @@ export const petManagementService = {
     return parseApiJson<PetLevelConfigPayload>(res);
   },
 
-  async saveLevelConfig(
-    payload: PetLevelConfigPayload
-  ): Promise<PetLevelConfigPayload> {
+  async saveLevelConfig(payload: PetLevelConfigPayload): Promise<void> {
     const res = await fetch(AppRoutes.API.TEACHER.PET_LEVEL_CONFIG, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -100,7 +106,7 @@ export const petManagementService = {
         petSetting: payload.petSetting,
       }),
     });
-    return parseApiJson<PetLevelConfigPayload>(res);
+    await parseApiJson<null>(res);
   },
 
   async getStats(): Promise<PetManagementStats> {

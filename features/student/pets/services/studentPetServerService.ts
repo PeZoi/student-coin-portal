@@ -1,5 +1,7 @@
 import {
   DEFAULT_PET_SETTING,
+  DEFAULT_PET_SPRITE_ID,
+  FOOD_SIZE_LABELS,
   FoodSizeEnum,
   PetElementEnum,
   PetElementValue,
@@ -75,13 +77,6 @@ interface DbLevelConfigRow {
   required_exp: number;
 }
 
-const FOOD_SIZE_LABELS: Record<FoodSize, string> = {
-  small: "Nhỏ",
-  medium: "Vừa",
-  large: "Lớn",
-  special: "Đặc biệt",
-};
-
 function unwrapSingle<T>(val: T | T[] | null | undefined): T | null {
   if (!val) return null;
   return Array.isArray(val) ? (val[0] ?? null) : val;
@@ -99,7 +94,7 @@ function mapPetRow(row: DbPetRow): PetShopItem {
   return {
     id: row.id,
     code: row.code,
-    spriteId: evolutions[0]?.spriteId ?? 25,
+    spriteId: evolutions[0]?.spriteId ?? DEFAULT_PET_SPRITE_ID,
     name: row.name,
     element: row.element as PetElement,
     priceCoins: row.price_coins,
@@ -139,6 +134,7 @@ export async function getStudentPetShopServer(
         "id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id)"
       )
       .eq("is_active", true)
+      .eq("is_deleted", false)
       .order("sort_order", { ascending: true })
       .order("price_coins", { ascending: true }),
     supabase
@@ -147,6 +143,7 @@ export async function getStudentPetShopServer(
         "id, code, name, filename, size, exp_gain, price_coins, description, color_theme"
       )
       .eq("is_active", true)
+      .eq("is_deleted", false)
       .order("sort_order", { ascending: true })
       .order("price_coins", { ascending: true }),
     supabase

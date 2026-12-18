@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useDeferredValue } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import {
   Users,
@@ -11,6 +12,8 @@ import {
   Calendar,
   LayoutGrid,
   List,
+  RotateCw,
+  ExternalLink,
 } from "lucide-react";
 import Image from "next/image";
 import { formatDate } from "@/lib/date";
@@ -25,11 +28,11 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn, getInitials } from "@/lib/utils";
-import { MockClassItem } from "@/features/teacher/class-management/types";
+import { TeacherClassItem } from "@/features/teacher/class-management/types";
 import { teacherClassService } from "@/features/teacher/class-management/services/classService";
-import { CACHE_KEYS } from "@/constants";
+import { AppRoutes, CACHE_KEYS, WHEEL_ASSETS } from "@/constants";
 import { useTeacherClassesContext } from "@/features/teacher/class-management/contexts/TeacherClassesContext";
-import { normalizeText } from "@/features/teacher/class-management/utils";
+import { normalizeText } from "@/lib/utils";
 import { StudentCoinsBadge } from "@/features/teacher/student-management/components/StudentBadges";
 
 /**
@@ -58,18 +61,19 @@ export function ClassStudentsModal() {
 }
 
 interface ClassStudentsModalContentProps {
-  item: MockClassItem;
+  item: TeacherClassItem;
   onClose: () => void;
 }
 
 function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
 
-  // Gọi SWR lấy danh sách học sinh của lớp học
   const {
     data: students = [],
     isLoading,
+    isValidating,
     error,
     mutate,
   } = useSWR(
@@ -81,18 +85,22 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
     }
   );
 
-  // Lọc học sinh theo từ khóa tìm kiếm
   const filteredStudents = useMemo(() => {
-    if (!searchQuery.trim()) return students;
-    const query = normalizeText(searchQuery);
+    if (!deferredSearchQuery.trim()) return students;
+    const query = normalizeText(deferredSearchQuery);
+    const queryCompact = query.replace(/\s+/g, "");
 
     return students.filter((s) => {
       const matchName = normalizeText(s.full_name).includes(query);
-      const matchPhone = s.phone_zalo ? normalizeText(s.phone_zalo).includes(query) : false;
-      const matchUsername = s.username ? normalizeText(s.username).includes(query) : false;
+      const matchPhone = s.phone_zalo
+        ? s.phone_zalo.replace(/\s+/g, "").toLowerCase().includes(queryCompact)
+        : false;
+      const matchUsername = s.username
+        ? normalizeText(s.username).includes(query)
+        : false;
       return matchName || matchPhone || matchUsername;
     });
-  }, [students, searchQuery]);
+  }, [students, deferredSearchQuery]);
 
   // Thống kê tổng số xu hiện tại và tổng số xu tích lũy của cả lớp
   const totalCurrentCoins = useMemo(
@@ -132,12 +140,11 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                 <span className="text-slate-300">•</span>
                 <span className="inline-flex items-center gap-1">
                   <Image
-                    src="/wheel/coin.webp"
+                    src={WHEEL_ASSETS.COIN}
                     alt="Ví xu"
                     width={14}
                     height={14}
                     unoptimized
-                    style={{ height: "auto" }}
                     className="w-3.5 h-3.5 object-contain shrink-0"
                   />
                   <span>Ví lớp:</span>
@@ -149,12 +156,11 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                 <span className="text-slate-300">•</span>
                 <span className="inline-flex items-center gap-1">
                   <Image
-                    src="/wheel/coin.webp"
+                    src={WHEEL_ASSETS.COIN}
                     alt="Tổng xu"
                     width={14}
                     height={14}
                     unoptimized
-                    style={{ height: "auto" }}
                     className="w-3.5 h-3.5 object-contain shrink-0"
                   />
                   <span>Tổng tích lũy:</span>
@@ -196,6 +202,17 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
               </Tooltip>
             )}
           </div>
+
+          <Tooltip content="Làm mới danh sách học sinh" side="top">
+            <button
+              type="button"
+              onClick={() => void mutate()}
+              disabled={isValidating}
+              className="w-11 h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0A62D6] flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              <RotateCw className={`w-4 h-4 ${isValidating ? "animate-spin text-[#0A62D6]" : ""}`} />
+            </button>
+          </Tooltip>
 
           {/* Cụm nút chuyển đổi Chế độ xem: Bảng (Table) hoặc Lưới (Grid) */}
           <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
@@ -310,23 +327,31 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                           <TableCell className="py-3">
                             <div className="flex items-center gap-3">
                               {student.avatar_url ? (
-                                <Image
-                                  src={student.avatar_url}
-                                  alt={student.full_name || "Học sinh"}
-                                  width={40}
-                                  height={40}
-                                  style={{ height: "auto" }}
-                                  className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-200/80 shadow-2xs"
-                                />
+                                <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-slate-200/80 shadow-2xs">
+                                  <Image
+                                    src={student.avatar_url}
+                                    alt={student.full_name || "Học sinh"}
+                                    fill
+                                    sizes="40px"
+                                    className="object-cover"
+                                  />
+                                </div>
                               ) : (
                                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                                   {getInitials(student.full_name)}
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="font-bold text-sm text-[#0F172A] truncate">
-                                  {student.full_name || "..."}
-                                </p>
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-bold text-sm text-[#0F172A] truncate">
+                                    {student.full_name || "..."}
+                                  </p>
+                                  {!student.is_active && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                                      Tạm khóa
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="flex items-center gap-2 mt-0.5">
                                   {student.phone_zalo ? (
                                     <Tooltip content="Bấm để gọi hoặc liên hệ Zalo" side="top">
@@ -399,14 +424,15 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                       {/* Hàng 2: Avatar to + Tên học sinh + SĐT */}
                       <div className="flex items-center gap-3 min-w-0">
                         {student.avatar_url ? (
-                          <Image
-                            src={student.avatar_url}
-                            alt={student.full_name || "Học sinh"}
-                            width={48}
-                            height={48}
-                            style={{ height: "auto" }}
-                            className="w-12 h-12 rounded-2xl object-cover shrink-0 border border-slate-200/80 shadow-2xs"
-                          />
+                          <div className="relative w-12 h-12 rounded-2xl overflow-hidden shrink-0 border border-slate-200/80 shadow-2xs">
+                            <Image
+                              src={student.avatar_url}
+                              alt={student.full_name || "Học sinh"}
+                              fill
+                              sizes="48px"
+                              className="object-cover"
+                            />
+                          </div>
                         ) : (
                           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-2xs ring-2 ring-amber-100">
                             {getInitials(student.full_name)}
@@ -414,9 +440,16 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                         )}
 
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-[15px] text-[#0F172A] truncate leading-snug">
-                            {student.full_name || "..."}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-bold text-[15px] text-[#0F172A] truncate leading-snug">
+                              {student.full_name || "..."}
+                            </p>
+                            {!student.is_active && (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                                Tạm khóa
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
                             {student.phone_zalo ? (
                               <Tooltip content="Bấm để gọi hoặc liên hệ Zalo" side="top">
@@ -442,12 +475,11 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                         {/* Ô 1: Ví xu hiện tại */}
                         <div className="p-2 rounded-xl bg-gradient-to-br from-amber-50/90 to-orange-50/50 border border-amber-200/70 flex items-center gap-2">
                           <Image
-                            src="/wheel/coin.webp"
+                            src={WHEEL_ASSETS.COIN}
                             alt="Ví xu"
                             width={20}
                             height={20}
                             unoptimized
-                            style={{ height: "auto" }}
                             className="w-5 h-5 object-contain shrink-0 drop-shadow-xs"
                           />
                           <div className="min-w-0 leading-tight">
@@ -464,12 +496,11 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                         {/* Ô 2: Tổng tích lũy */}
                         <div className="p-2 rounded-xl bg-slate-50/80 border border-slate-200/80 flex items-center gap-2">
                           <Image
-                            src="/wheel/coin.webp"
+                            src={WHEEL_ASSETS.COIN}
                             alt="Tổng xu"
                             width={20}
                             height={20}
                             unoptimized
-                            style={{ height: "auto" }}
                             className="w-5 h-5 object-contain shrink-0 drop-shadow-xs"
                           />
                           <div className="min-w-0 leading-tight">
@@ -495,11 +526,23 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
       {/* 3. Footer chuẩn hóa */}
       <ModalFooter
         leftNode={
-          <span>
-            Hiển thị{" "}
-            <strong className="text-slate-800 font-bold">{filteredStudents.length}</strong> /{" "}
-            {students.length} học sinh
-          </span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span>
+              Hiển thị{" "}
+              <strong className="text-slate-800 font-bold">
+                {filteredStudents.length}
+              </strong>{" "}
+              / {students.length} học sinh
+            </span>
+            <Link
+              href={AppRoutes.TEACHER.MANAGE_STUDENTS}
+              onClick={onClose}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0A62D6] hover:underline"
+            >
+              <span>Quản lý học sinh</span>
+              <ExternalLink className="w-3 h-3" />
+            </Link>
+          </div>
         }
         showCancel
         cancelLabel="Đóng"

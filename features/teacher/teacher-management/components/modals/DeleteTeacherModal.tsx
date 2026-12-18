@@ -25,7 +25,7 @@ export function DeleteTeacherModal() {
       isSubmitting={isSubmitting}
       title="Xác nhận xóa tài khoản"
       description="Thao tác này sẽ thu hồi toàn bộ quyền truy cập"
-      warningText="Tài khoản này sẽ bị xóa khỏi danh sách nhân sự và gỡ khỏi các lớp đang phụ trách. Dữ liệu lịch sử duyệt bài vẫn được giữ lại."
+      warningText="Tài khoản này sẽ bị tạm ngưng đăng nhập và chuyển vào thùng rác. Dữ liệu phân công lớp và lịch sử duyệt bài vẫn được bảo toàn để Quản trị viên có thể khôi phục khi cần."
     >
       Bạn có chắc chắn muốn xóa tài khoản giáo viên{" "}
       <span className="font-semibold text-slate-900">
