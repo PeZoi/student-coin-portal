@@ -35,8 +35,7 @@ export const ALL_ADMIN_SETTING_DB_KEYS: readonly string[] = [
   SYSTEM_SETTING_DB_KEYS.MAINTENANCE_SETTING,
 ];
 
-export const DEFAULT_PORTAL_BASE_URL =
-  process.env.NEXT_PUBLIC_APP_URL || "https://student-coin-portal.vercel.app";
+export const DEFAULT_PORTAL_BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
 
 export const REPORT_TEMPLATE_META: Record<
   ReportTemplateKey,

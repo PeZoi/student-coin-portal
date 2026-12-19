@@ -197,7 +197,7 @@ function CronJobFormBody({
               rows={3}
               value={curlInput}
               onChange={(e) => setCurlInput(e.target.value)}
-              placeholder={`curl -X POST https://student-coin-portal.vercel.app/api/cron/cleanup-data -H "Authorization: Bearer ..."`}
+              placeholder={`curl -X POST ${process.env.NEXT_PUBLIC_APP_URL}/api/cron/cleanup-data -H "Authorization: Bearer ..."`}
               className="w-full p-2.5 rounded-xl bg-white border border-slate-200 font-mono text-xs focus:outline-none focus:border-[#0A62D6]"
             />
             <div className="flex justify-end">
