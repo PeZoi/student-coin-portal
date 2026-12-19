@@ -86,8 +86,8 @@ export function useClassMutations({
             data
           );
           await mutatePrimary(
-            (prev = []) =>
-              prev.map((c) =>
+            (prev) =>
+              (prev ?? latestClassesRef.current).map((c) =>
                 c.id === editingClass.id
                   ? {
                       ...c,
@@ -101,7 +101,10 @@ export function useClassMutations({
           toast.success("Cập nhật thông tin lớp học thành công!");
         } else {
           const newClass = await teacherClassService.createClass(data);
-          await mutatePrimary((prev = []) => [newClass, ...prev], false);
+          await mutatePrimary(
+            (prev) => [newClass, ...(prev ?? latestClassesRef.current)],
+            false
+          );
           toast.success("Tạo lớp học mới thành công!");
         }
         syncRelatedCaches(true);
@@ -128,8 +131,8 @@ export function useClassMutations({
           assignedTeacherIds
         );
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((c) =>
+          (prev) =>
+            (prev ?? latestClassesRef.current).map((c) =>
               c.id === classId
                 ? { ...c, teachers: res.teachers, teacher_ids: res.teacher_ids }
                 : c
@@ -159,8 +162,8 @@ export function useClassMutations({
 
       try {
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((c) =>
+          (prev) =>
+            (prev ?? latestClassesRef.current).map((c) =>
               c.id === item.id ? { ...c, is_active: nextStatus } : c
             ),
           false
@@ -192,8 +195,8 @@ export function useClassMutations({
       setIsSubmitting(true);
       await teacherClassService.deleteClass(deletingClass.id, false);
       await mutatePrimary(
-        (prev = []) =>
-          prev.map((c) =>
+        (prev) =>
+          (prev ?? latestClassesRef.current).map((c) =>
             c.id === deletingClass.id
               ? { ...c, is_deleted: true, is_active: false }
               : c
@@ -223,8 +226,8 @@ export function useClassMutations({
         setRestoringId(item.id);
         await teacherClassService.restoreClass(item.id);
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((c) =>
+          (prev) =>
+            (prev ?? latestClassesRef.current).map((c) =>
               c.id === item.id
                 ? { ...c, is_deleted: false, is_active: true }
                 : c
@@ -256,7 +259,10 @@ export function useClassMutations({
         setIsSubmitting(true);
         await teacherClassService.deleteClass(target.id, true);
         await mutatePrimary(
-          (prev = []) => prev.filter((c) => c.id !== target.id),
+          (prev) =>
+            (prev ?? latestClassesRef.current).filter(
+              (c) => c.id !== target.id
+            ),
           false
         );
         setSelectedIds((prev) => prev.filter((id) => id !== target.id));
@@ -291,26 +297,27 @@ export function useClassMutations({
         const res = await teacherClassService.batchAction(ids, action);
         const affectedCount = res.count;
 
-        await mutatePrimary((prev = []) => {
+        await mutatePrimary((prev) => {
+          const currentList = prev ?? latestClassesRef.current;
           if (action === "delete_permanent") {
-            return prev.filter((c) => !idSet.has(c.id));
+            return currentList.filter((c) => !idSet.has(c.id));
           }
           if (action === "restore") {
-            return prev.map((c) =>
+            return currentList.map((c) =>
               idSet.has(c.id)
                 ? { ...c, is_deleted: false, is_active: true }
                 : c
             );
           }
           if (action === "delete_soft") {
-            return prev.map((c) =>
+            return currentList.map((c) =>
               idSet.has(c.id)
                 ? { ...c, is_deleted: true, is_active: false }
                 : c
             );
           }
           const nextActive = action === "activate";
-          return prev.map((c) =>
+          return currentList.map((c) =>
             idSet.has(c.id) ? { ...c, is_active: nextActive } : c
           );
         }, false);

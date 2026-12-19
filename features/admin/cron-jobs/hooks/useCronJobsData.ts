@@ -1,6 +1,7 @@
 "use client";
 
-import useSWR from "swr";
+import { useCallback, useEffect, useRef } from "react";
+import useSWR, { KeyedMutator } from "swr";
 import { CronJobOrgJobStatus } from "@/lib/cron/cronJobOrgClient";
 import { cronJobsService } from "../services/cronJobsService";
 import { AdminCronJobsPayload, CronJobsKpiSummary } from "../types";
@@ -28,9 +29,10 @@ const EMPTY_PAYLOAD: AdminCronJobsPayload = {
 /**
  * Micro-Hook 1: Data Fetching 2 tầng (SSR initialData + SWR Cache)
  * - Tắt revalidateOnFocus/Reconnect để tiết kiệm quota 100 req/ngày của cron-job.org
+ * - Bọc `mutate` với `latestPayloadRef` để cập nhật optimistic khi `fallbackData` chưa ghi vào SWR cache
  */
 export function useCronJobsData(initialData?: AdminCronJobsPayload) {
-  const { data, isLoading, isValidating, error, mutate } =
+  const { data, isLoading, isValidating, error, mutate: rawMutate } =
     useSWR<AdminCronJobsPayload>(
       CRON_JOBS_CACHE_KEY,
       () => cronJobsService.listJobs(false),
@@ -44,6 +46,32 @@ export function useCronJobsData(initialData?: AdminCronJobsPayload) {
     );
 
   const payload = data ?? initialData ?? EMPTY_PAYLOAD;
+
+  const latestPayloadRef = useRef<AdminCronJobsPayload | undefined>(
+    data ?? initialData
+  );
+  useEffect(() => {
+    latestPayloadRef.current = data ?? initialData;
+  }, [data, initialData]);
+
+  const mutate = useCallback<KeyedMutator<AdminCronJobsPayload>>(
+    (updater, options) => {
+      if (typeof updater === "function") {
+        const fn = updater as (
+          currentData?: AdminCronJobsPayload
+        ) =>
+          | AdminCronJobsPayload
+          | Promise<AdminCronJobsPayload | undefined>
+          | undefined;
+        return rawMutate(
+          (prev) => fn(prev ?? latestPayloadRef.current),
+          options
+        );
+      }
+      return rawMutate(updater, options);
+    },
+    [rawMutate]
+  );
 
   const jobs = payload.jobs;
   const kpiSummary = payload.kpiSummary;

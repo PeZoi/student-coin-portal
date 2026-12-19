@@ -55,7 +55,6 @@ export function useTeacherMutations({
     void invalidateSwrKeys(globalMutate, [
       CACHE_KEYS.CLASSES.ALL,
       CACHE_KEYS.TEACHERS.AVAILABLE,
-      CACHE_KEYS.TEACHERS.AVAILABLE_CLASSES,
     ]);
   }, [globalMutate]);
 
@@ -77,8 +76,8 @@ export function useTeacherMutations({
           );
 
           await mutatePrimary(
-            (prev = []) =>
-              prev.map((t) =>
+            (prev) =>
+              (prev ?? latestTeachersRef.current).map((t) =>
                 t.id === editingTeacher.id
                   ? {
                       ...t,
@@ -95,9 +94,10 @@ export function useTeacherMutations({
           toast.success("Cập nhật thông tin giáo viên thành công!");
         } else {
           const created = await teacherStaffService.createTeacher(data);
-          await mutatePrimary((prev = []) => [created, ...prev], {
-            revalidate: true,
-          });
+          await mutatePrimary(
+            (prev) => [created, ...(prev ?? latestTeachersRef.current)],
+            { revalidate: true }
+          );
           toast.success(
             `Tạo tài khoản giáo viên "${created.full_name}" thành công!`
           );
@@ -127,8 +127,8 @@ export function useTeacherMutations({
           classIds
         );
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((t) =>
+          (prev) =>
+            (prev ?? latestTeachersRef.current).map((t) =>
               t.id === teacherId
                 ? {
                     ...t,
@@ -162,8 +162,8 @@ export function useTeacherMutations({
         setIsSubmitting(true);
         await teacherStaffService.resetPassword(teacherId, newPassword);
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((t) =>
+          (prev) =>
+            (prev ?? latestTeachersRef.current).map((t) =>
               t.id === teacherId
                 ? {
                     ...t,
@@ -198,8 +198,8 @@ export function useTeacherMutations({
         setUnlockingId(item.id);
         await teacherStaffService.unlockTeacher(item.id);
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((t) =>
+          (prev) =>
+            (prev ?? latestTeachersRef.current).map((t) =>
               t.id === item.id
                 ? {
                     ...t,
@@ -230,8 +230,8 @@ export function useTeacherMutations({
 
       try {
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((t) =>
+          (prev) =>
+            (prev ?? latestTeachersRef.current).map((t) =>
               t.id === item.id
                 ? {
                     ...t,
@@ -275,8 +275,8 @@ export function useTeacherMutations({
       setIsSubmitting(true);
       await teacherStaffService.deleteTeacher(target.id, false);
       await mutatePrimary(
-        (prev = []) =>
-          prev.map((t) =>
+        (prev) =>
+          (prev ?? latestTeachersRef.current).map((t) =>
             t.id === target.id
               ? { ...t, is_deleted: true, is_active: false }
               : t
@@ -304,8 +304,8 @@ export function useTeacherMutations({
         setRestoringId(item.id);
         await teacherStaffService.restoreTeacher(item.id);
         await mutatePrimary(
-          (prev = []) =>
-            prev.map((t) =>
+          (prev) =>
+            (prev ?? latestTeachersRef.current).map((t) =>
               t.id === item.id
                 ? {
                     ...t,
@@ -342,7 +342,10 @@ export function useTeacherMutations({
         setIsSubmitting(true);
         await teacherStaffService.deleteTeacher(target.id, true);
         await mutatePrimary(
-          (prev = []) => prev.filter((t) => t.id !== target.id),
+          (prev) =>
+            (prev ?? latestTeachersRef.current).filter(
+              (t) => t.id !== target.id
+            ),
           false
         );
         setSelectedIds((prev) => prev.filter((id) => id !== target.id));
@@ -377,12 +380,13 @@ export function useTeacherMutations({
         const res = await teacherStaffService.batchAction(ids, action);
         const affectedCount = res.count;
 
-        await mutatePrimary((prev = []) => {
+        await mutatePrimary((prev) => {
+          const currentList = prev ?? latestTeachersRef.current;
           if (action === "delete_permanent") {
-            return prev.filter((t) => !idSet.has(t.id));
+            return currentList.filter((t) => !idSet.has(t.id));
           }
           if (action === "restore") {
-            return prev.map((t) =>
+            return currentList.map((t) =>
               idSet.has(t.id)
                 ? {
                     ...t,
@@ -396,14 +400,14 @@ export function useTeacherMutations({
             );
           }
           if (action === "delete_soft") {
-            return prev.map((t) =>
+            return currentList.map((t) =>
               idSet.has(t.id)
                 ? { ...t, is_deleted: true, is_active: false }
                 : t
             );
           }
           if (action === "unlock_login") {
-            return prev.map((t) =>
+            return currentList.map((t) =>
               idSet.has(t.id)
                 ? {
                     ...t,
@@ -415,7 +419,7 @@ export function useTeacherMutations({
             );
           }
           if (action === "activate") {
-            return prev.map((t) =>
+            return currentList.map((t) =>
               idSet.has(t.id)
                 ? {
                     ...t,
@@ -427,7 +431,7 @@ export function useTeacherMutations({
                 : t
             );
           }
-          return prev.map((t) =>
+          return currentList.map((t) =>
             idSet.has(t.id) ? { ...t, is_active: false } : t
           );
         }, false);
