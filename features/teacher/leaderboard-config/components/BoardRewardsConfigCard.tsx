@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -24,7 +25,7 @@ import {
 } from "../types";
 
 interface BoardRewardsConfigCardProps {
-  formState: LeaderboardConfigFormState;
+  boards: LeaderboardConfigFormState["boards"];
   boardSubtotals: {
     top_coins: number;
     progress_leaders: number;
@@ -38,6 +39,30 @@ interface BoardRewardsConfigCardProps {
   ) => void;
   onApplyTopCoinsToAll: () => void;
 }
+
+const BOARD_THEME_STYLES = {
+  blue: {
+    border: "border-[#CFE1FB]",
+    headerBg: "bg-[#F5F9FF]",
+    iconBg: "bg-[#0A62D6] text-white",
+    titleColor: "text-[#0A62D6]",
+    Icon: Trophy,
+  },
+  amber: {
+    border: "border-amber-200",
+    headerBg: "bg-amber-50/70",
+    iconBg: "bg-amber-500 text-white",
+    titleColor: "text-amber-700",
+    Icon: Flame,
+  },
+  emerald: {
+    border: "border-emerald-200",
+    headerBg: "bg-emerald-50/70",
+    iconBg: "bg-emerald-600 text-white",
+    titleColor: "text-emerald-700",
+    Icon: TrendingUp,
+  },
+} as const;
 
 const RANK_ROWS: readonly {
   field: keyof BoardRewardTierForm;
@@ -65,8 +90,8 @@ const RANK_ROWS: readonly {
   },
 ] as const;
 
-export function BoardRewardsConfigCard({
-  formState,
+export const BoardRewardsConfigCard = memo(function BoardRewardsConfigCard({
+  boards,
   boardSubtotals,
   onUpdateBoardCoin,
   onApplyTopCoinsToAll,
@@ -103,37 +128,13 @@ export function BoardRewardsConfigCard({
       <div className="p-6 space-y-5">
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           {LEADERBOARD_BOARDS_META.map((board) => {
-            const tier = formState.boards[board.key];
+            const tier = boards[board.key];
             const subtotal = boardSubtotals[board.key];
             const isOrderInvalid =
               tier.top1Coins < tier.top2Coins ||
               tier.top2Coins < tier.top3Coins;
 
-            const themeStyles =
-              board.accentTheme === "blue"
-                ? {
-                    border: "border-[#CFE1FB]",
-                    headerBg: "bg-[#F5F9FF]",
-                    iconBg: "bg-[#0A62D6] text-white",
-                    titleColor: "text-[#0A62D6]",
-                    Icon: Trophy,
-                  }
-                : board.accentTheme === "amber"
-                ? {
-                    border: "border-amber-200",
-                    headerBg: "bg-amber-50/70",
-                    iconBg: "bg-amber-500 text-white",
-                    titleColor: "text-amber-700",
-                    Icon: Flame,
-                  }
-                : {
-                    border: "border-emerald-200",
-                    headerBg: "bg-emerald-50/70",
-                    iconBg: "bg-emerald-600 text-white",
-                    titleColor: "text-emerald-700",
-                    Icon: TrendingUp,
-                  };
-
+            const themeStyles = BOARD_THEME_STYLES[board.accentTheme];
             const BoardIcon = themeStyles.Icon;
 
             return (
@@ -141,7 +142,7 @@ export function BoardRewardsConfigCard({
                 key={board.key}
                 className={cn(
                   "rounded-2xl border bg-white overflow-hidden flex flex-col justify-between",
-                  themeStyles.border
+                  isOrderInvalid ? "border-rose-300 ring-1 ring-rose-200" : themeStyles.border
                 )}
               >
                 {/* Board Header */}
@@ -205,7 +206,12 @@ export function BoardRewardsConfigCard({
                                 parseFormattedNumber(e.target.value)
                               )
                             }
-                            className="w-full h-10 pl-3.5 pr-11 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
+                            className={cn(
+                              "w-full h-10 pl-3.5 pr-11 rounded-xl bg-white border text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:ring-2 transition-all",
+                              isOrderInvalid
+                                ? "border-rose-300 focus:border-rose-500 focus:ring-rose-200/50"
+                                : "border-slate-200 focus:border-[#0A62D6] focus:ring-[#0A62D6]/15"
+                            )}
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-amber-600 pointer-events-none">
                             xu
@@ -219,7 +225,7 @@ export function BoardRewardsConfigCard({
                     <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       <span>
-                        Mức thưởng nên giảm dần theo thứ hạng (Top 1 ≥ Top 2 ≥ Top 3).
+                        Mức thưởng phải giảm dần theo thứ hạng (Top 1 ≥ Top 2 ≥ Top 3).
                       </span>
                     </div>
                   )}
@@ -279,4 +285,4 @@ export function BoardRewardsConfigCard({
       </div>
     </section>
   );
-}
+});

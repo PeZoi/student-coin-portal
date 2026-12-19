@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
@@ -12,6 +12,12 @@ import {
   ReportRecipientRule,
   ReportRuleSubmitData,
 } from "../types";
+
+const FREQUENCY_PRIORITY: Record<ReportRecipientRule["frequency"], number> = {
+  daily: 0,
+  weekly: 1,
+  monthly: 2,
+};
 
 /**
  * Micro-Hook 1: Quản lý danh sách cấu hình báo cáo (SWR), thống kê KPI & CRUD API
@@ -28,6 +34,11 @@ export function useReportConfigData(
     revalidateIfStale: !initialRules,
     revalidateOnFocus: false,
   });
+
+  const latestRulesRef = useRef<ReportRecipientRule[]>(rules);
+  useEffect(() => {
+    latestRulesRef.current = rules;
+  }, [rules]);
 
   const [isSavingRule, setIsSavingRule] = useState(false);
   const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
@@ -50,11 +61,19 @@ export function useReportConfigData(
     }
     for (const r of enabledRulesList) {
       for (const cid of r.classIds) {
-        coveredSet.add(cid);
+        // Chỉ đếm các lớp thực sự còn tồn tại và đang hoạt động (tránh > 100%)
+        if (classMap.has(cid)) {
+          coveredSet.add(cid);
+        }
       }
     }
 
-    const firstEnabled = enabledRulesList[0];
+    const primaryScheduleRule = [...enabledRulesList].sort((a, b) => {
+      const freqDiff =
+        FREQUENCY_PRIORITY[a.frequency] - FREQUENCY_PRIORITY[b.frequency];
+      if (freqDiff !== 0) return freqDiff;
+      return a.sendHour - b.sendHour;
+    })[0];
 
     return {
       totalRules: rules.length,
@@ -63,16 +82,16 @@ export function useReportConfigData(
       uniqueEmailsCount: emailSet.size,
       coveredClassesCount: coveredSet.size,
       totalClassesCount: initialClasses.length,
-      nextScheduleLabel: firstEnabled
-        ? describeReportSchedule(firstEnabled)
+      nextScheduleLabel: primaryScheduleRule
+        ? describeReportSchedule(primaryScheduleRule)
         : "Chưa có lịch đang bật",
     };
-  }, [initialClasses.length, rules]);
+  }, [classMap, initialClasses.length, rules]);
 
   const handleToggleRuleEnabled = useCallback(
     async (ruleId: string) => {
       if (togglingRuleId) return;
-      const target = rules.find((r) => r.id === ruleId);
+      const target = latestRulesRef.current.find((r) => r.id === ruleId);
       if (!target) return;
 
       const nextEnabled = !target.enabled;
@@ -84,7 +103,7 @@ export function useReportConfigData(
         );
         await mutate(
           (prev) =>
-            (prev ?? initialRules ?? []).map((r) =>
+            (prev ?? latestRulesRef.current).map((r) =>
               r.id === ruleId ? updated : r
             ),
           { revalidate: false }
@@ -101,7 +120,7 @@ export function useReportConfigData(
         setTogglingRuleId(null);
       }
     },
-    [initialRules, mutate, rules, togglingRuleId]
+    [mutate, togglingRuleId]
   );
 
   const handleCreateOrUpdateRule = useCallback(
@@ -119,7 +138,7 @@ export function useReportConfigData(
           );
           await mutate(
             (prev) =>
-              (prev ?? initialRules ?? []).map((r) =>
+              (prev ?? latestRulesRef.current).map((r) =>
                 r.id === editingId ? updated : r
               ),
             { revalidate: false }
@@ -130,7 +149,7 @@ export function useReportConfigData(
 
         const created = await reportConfigService.createConfig(form);
         await mutate(
-          (prev) => [created, ...(prev ?? initialRules ?? [])],
+          (prev) => [created, ...(prev ?? latestRulesRef.current)],
           { revalidate: false }
         );
         toast.success(`Đã thêm cấu hình báo cáo "${created.reportName}".`);
@@ -143,18 +162,19 @@ export function useReportConfigData(
         setIsSavingRule(false);
       }
     },
-    [initialRules, isSavingRule, mutate]
+    [isSavingRule, mutate]
   );
 
   const handleDeleteRule = useCallback(
     async (ruleId: string): Promise<boolean> => {
       if (isDeletingRule) return false;
-      const target = rules.find((r) => r.id === ruleId);
+      const target = latestRulesRef.current.find((r) => r.id === ruleId);
       setIsDeletingRule(true);
       try {
         await reportConfigService.deleteConfig(ruleId);
         await mutate(
-          (prev) => (prev ?? initialRules ?? []).filter((r) => r.id !== ruleId),
+          (prev) =>
+            (prev ?? latestRulesRef.current).filter((r) => r.id !== ruleId),
           { revalidate: false }
         );
         if (target) {
@@ -171,33 +191,63 @@ export function useReportConfigData(
         setIsDeletingRule(false);
       }
     },
-    [initialRules, isDeletingRule, mutate, rules]
+    [isDeletingRule, mutate]
   );
 
   const handleSyncRuleAfterTest = useCallback(
     async (ruleId: string, lastSentAt: string) => {
       await mutate(
         (prev) =>
-          (prev ?? initialRules ?? []).map((r) =>
+          (prev ?? latestRulesRef.current).map((r) =>
             r.id === ruleId ? { ...r, lastSentAt, lastError: null } : r
           ),
         { revalidate: false }
       );
     },
-    [initialRules, mutate]
+    [mutate]
   );
 
-  return {
-    classes: initialClasses,
-    classMap,
-    rules,
-    kpiSummary,
-    isSavingRule,
-    togglingRuleId,
-    isDeletingRule,
-    handleToggleRuleEnabled,
-    handleCreateOrUpdateRule,
-    handleDeleteRule,
-    handleSyncRuleAfterTest,
-  };
+  const handleSyncRuleErrorAfterTest = useCallback(
+    async (ruleId: string, errorMessage: string) => {
+      await mutate(
+        (prev) =>
+          (prev ?? latestRulesRef.current).map((r) =>
+            r.id === ruleId ? { ...r, lastError: errorMessage } : r
+          ),
+        { revalidate: false }
+      );
+    },
+    [mutate]
+  );
+
+  return useMemo(
+    () => ({
+      classes: initialClasses,
+      classMap,
+      rules,
+      kpiSummary,
+      isSavingRule,
+      togglingRuleId,
+      isDeletingRule,
+      handleToggleRuleEnabled,
+      handleCreateOrUpdateRule,
+      handleDeleteRule,
+      handleSyncRuleAfterTest,
+      handleSyncRuleErrorAfterTest,
+    }),
+    [
+      initialClasses,
+      classMap,
+      rules,
+      kpiSummary,
+      isSavingRule,
+      togglingRuleId,
+      isDeletingRule,
+      handleToggleRuleEnabled,
+      handleCreateOrUpdateRule,
+      handleDeleteRule,
+      handleSyncRuleAfterTest,
+      handleSyncRuleErrorAfterTest,
+    ]
+  );
 }

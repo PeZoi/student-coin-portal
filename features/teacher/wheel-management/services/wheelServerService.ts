@@ -1,14 +1,14 @@
+import { unstable_rethrow } from "next/navigation";
 import { supabase } from "@/lib/supabase/db";
 import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
-import { AuthTokenPayload } from "@/lib/auth/jwt";
-import { unstable_rethrow } from "next/navigation";
+import { getWheelSettingConfig } from "@/lib/system/serverConfig";
 import {
   WHEEL_CONSTANTS,
   WHEEL_ASSETS,
   WHEEL_PRIZE_TYPES,
 } from "@/constants/wheel";
 import { formatShortDateTime } from "@/lib/date";
-import { logServerError } from "@/lib/utils";
+import { escapeSqlWildcards, logServerError } from "@/lib/utils";
 import {
   WheelSlotItem,
   WheelGeneralSettings,
@@ -31,15 +31,10 @@ export interface InitialWheelConfigData {
   slots: WheelSlotItem[];
   settings: WheelGeneralSettings;
   stats: WheelStatisticsData;
-  initialSpinHistory: WheelSpinHistoryPageData;
 }
 
 interface DbWheelStatsSummary {
   total_historical_spins: number;
-  total_spins_today: number;
-  total_spins_yesterday: number;
-  total_coins_rewarded_today: number;
-  total_coins_deducted_today: number;
   all_time_rewarded_coins: number;
   all_time_spin_fee_collected: number;
   all_time_total_collected?: number;
@@ -49,10 +44,7 @@ interface DbWheelStatsSummary {
 
 interface JoinedSpinHistoryRow {
   id: string;
-  student_id: string;
-  prize_id: string | null;
   prize_label_snapshot: string;
-  prize_short_label_snapshot: string;
   prize_type_snapshot: string;
   spin_cost: number;
   reward_coins: number;
@@ -68,26 +60,94 @@ interface JoinedSpinHistoryRow {
   }>;
 }
 
+export interface GetWheelSpinHistoryParams {
+  page?: number;
+  limit?: number;
+  cursor?: string;
+  search?: string;
+  prizeType?: "all" | WheelPrizeType;
+}
+
+function encodeSpinCursor(createdAt: string, id: string): string {
+  return `${createdAt}|${id}`;
+}
+
+function decodeSpinCursor(
+  cursor?: string
+): { createdAt: string; id: string } | null {
+  if (!cursor) return null;
+  const sepIndex = cursor.lastIndexOf("|");
+  if (sepIndex <= 0) return null;
+  const createdAt = cursor.slice(0, sepIndex).trim();
+  const id = cursor.slice(sepIndex + 1).trim();
+  if (!createdAt || !id) return null;
+  return { createdAt, id };
+}
+
 /**
- * Truy xuất danh sách lịch sử quay thưởng theo phân trang (mặc định 20 lượt / trang)
+ * Truy xuất lịch sử quay thưởng theo keyset cursor (chống trùng dòng khi có lượt quay mới)
+ * kèm bộ lọc theo loại giải thưởng & tìm kiếm tên học sinh / giải thưởng
  */
 export async function getWheelSpinHistoryPageServer(
-  page: number = 1,
-  limit: number = WHEEL_CONSTANTS.RECENT_WINNERS_LIMIT
+  params: GetWheelSpinHistoryParams = {}
 ): Promise<WheelSpinHistoryPageData> {
-  const safePage = Math.max(1, page);
-  const safeLimit = Math.min(50, Math.max(1, limit));
-  const offset = (safePage - 1) * safeLimit;
+  const safePage = Math.max(1, params.page ?? 1);
+  const safeLimit = Math.min(
+    WHEEL_CONSTANTS.MAX_SPINS_PAGE_LIMIT,
+    Math.max(1, params.limit ?? WHEEL_CONSTANTS.RECENT_WINNERS_LIMIT)
+  );
+  const parsedCursor = decodeSpinCursor(params.cursor);
+  const prizeType = params.prizeType ?? "all";
+  const search = params.search?.trim() ?? "";
 
-  const { data, count, error } = await supabase
+  let matchedStudentIds: string[] | null = null;
+  if (search) {
+    const pattern = `%${escapeSqlWildcards(search)}%`;
+    const { data: matchedUsers } = await supabase
+      .from("users")
+      .select("id")
+      .eq("role", "student")
+      .ilike("full_name", pattern)
+      .limit(200);
+    matchedStudentIds = (matchedUsers ?? []).map((u) => u.id);
+  }
+
+  let query = supabase
     .from("wheel_spins")
     .select(
-      "id, student_id, prize_id, prize_label_snapshot, prize_short_label_snapshot, prize_type_snapshot, spin_cost, reward_coins, reward_free_spins, is_free_spin, created_at, users(full_name, avatar_url, classes!users_class_id_fkey(class_name))",
+      "id, prize_label_snapshot, prize_type_snapshot, spin_cost, reward_coins, reward_free_spins, is_free_spin, created_at, users(full_name, avatar_url, classes!users_class_id_fkey(class_name))",
       { count: "exact" }
     )
     .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(offset, offset + safeLimit - 1);
+    .order("id", { ascending: false });
+
+  if (prizeType !== "all") {
+    query = query.eq("prize_type_snapshot", prizeType);
+  }
+
+  if (search) {
+    const pattern = `%${escapeSqlWildcards(search)}%`;
+    if (matchedStudentIds && matchedStudentIds.length > 0) {
+      query = query.or(
+        `prize_label_snapshot.ilike.${pattern},student_id.in.(${matchedStudentIds.join(",")})`
+      );
+    } else {
+      query = query.ilike("prize_label_snapshot", pattern);
+    }
+  }
+
+  if (parsedCursor) {
+    query = query
+      .or(
+        `created_at.lt.${parsedCursor.createdAt},and(created_at.eq.${parsedCursor.createdAt},id.lt.${parsedCursor.id})`
+      )
+      .limit(safeLimit + 1);
+  } else {
+    const offset = (safePage - 1) * safeLimit;
+    query = query.range(offset, offset + safeLimit);
+  }
+
+  const { data, count, error } = await query;
 
   if (error || !data) {
     if (error) {
@@ -100,29 +160,30 @@ export async function getWheelSpinHistoryPageServer(
         limit: safeLimit,
         total: 0,
         has_more: false,
+        next_cursor: null,
       },
     };
   }
 
-  const total = count ?? 0;
-  const has_more = offset + data.length < total;
+  const rawRows = data as unknown as JoinedSpinHistoryRow[];
+  const has_more = rawRows.length > safeLimit;
+  const pageRows = has_more ? rawRows.slice(0, safeLimit) : rawRows;
+  const lastRow = pageRows[pageRows.length - 1];
+  const next_cursor =
+    has_more && lastRow
+      ? encodeSpinCursor(lastRow.created_at, lastRow.id)
+      : null;
 
-  const items: WheelSpinHistoryItem[] = (
-    data as unknown as JoinedSpinHistoryRow[]
-  ).map((row) => {
+  const items: WheelSpinHistoryItem[] = pageRows.map((row) => {
     const userObj = unwrapFirst(row.users);
     const classObj = unwrapFirst(userObj?.classes);
 
     return {
       id: row.id,
-      student_id: row.student_id,
       student_name: userObj?.full_name || "Học sinh",
       class_name: classObj?.class_name || "Chưa xếp lớp",
       avatar_url: userObj?.avatar_url || WHEEL_ASSETS.DEFAULT_AVATAR,
-      prize_id: row.prize_id,
       prize_label_snapshot: row.prize_label_snapshot,
-      prize_short_label_snapshot:
-        row.prize_short_label_snapshot || row.prize_label_snapshot,
       prize_type_snapshot:
         (row.prize_type_snapshot as WheelPrizeType) || WHEEL_PRIZE_TYPES.COIN,
       spin_cost: row.spin_cost || 0,
@@ -138,69 +199,38 @@ export async function getWheelSpinHistoryPageServer(
     pagination: {
       page: safePage,
       limit: safeLimit,
-      total,
+      total: count ?? items.length,
       has_more,
+      next_cursor,
     },
   };
 }
 
 /**
  * Server Service: Truy xuất dữ liệu cấu hình vòng quay trực tiếp từ CSDL Supabase
- * - Chỉ lấy các ô chưa bị xóa mềm (is_deleted = false)
- * - Đẩy toàn bộ phép gộp thống kê (Aggregation) xuống Postgres RPC get_wheel_config_stats (< 2ms, không tải hàng nghìn dòng về Node.js)
- * - Tải song song trang đầu tiên (20 lượt quay gần nhất) để hiển thị ngay lập tức trên SSR
+ * - Chỉ lấy các ô chưa bị xóa mềm (`is_deleted = false`)
+ * - Dùng `getWheelSettingConfig()` có RAM cache 5 phút
+ * - Đẩy phép gộp thống kê xuống Postgres RPC `get_wheel_config_stats` (1 scan duy nhất)
+ * - KHÔNG tải lịch sử `wheel_spins` trên SSR (lazy-load khi người dùng bấm sang Tab 2)
  */
-export async function getInitialWheelConfigServer(
-  _customSession?: AuthTokenPayload | null
-): Promise<InitialWheelConfigData> {
-  void _customSession;
+export async function getInitialWheelConfigServer(): Promise<InitialWheelConfigData> {
   try {
-    const [prizesRes, settingsRes, statsRpcRes, initialSpinHistory] =
-      await Promise.all([
-        supabase
-          .from("wheel_prizes")
-          .select(
-            "id, slot_order, label, short_label, prize_type, reward_coins, reward_free_spins, probability_weight, is_active, is_locked"
-          )
-          .eq("is_deleted", false)
-          .order("slot_order", { ascending: true }),
+    const [prizesRes, settings, statsRpcRes] = await Promise.all([
+      supabase
+        .from("wheel_prizes")
+        .select(
+          "id, slot_order, label, short_label, prize_type, reward_coins, reward_free_spins, probability_weight, is_active, is_locked"
+        )
+        .eq("is_deleted", false)
+        .order("slot_order", { ascending: true }),
 
-        supabase
-          .from("system_settings")
-          .select("value")
-          .eq("key", WHEEL_CONSTANTS.SYSTEM_SETTING_KEY)
-          .maybeSingle(),
+      getWheelSettingConfig(),
 
-        supabase.rpc("get_wheel_config_stats"),
-
-        getWheelSpinHistoryPageServer(1, WHEEL_CONSTANTS.RECENT_WINNERS_LIMIT),
-      ]);
-
-    let settings: WheelGeneralSettings = DEFAULT_WHEEL_SETTINGS;
-    if (settingsRes.data && settingsRes.data.value) {
-      const val = settingsRes.data.value as Record<string, unknown>;
-      settings = {
-        spin_cost:
-          typeof val.spin_cost === "number"
-            ? val.spin_cost
-            : DEFAULT_WHEEL_SETTINGS.spin_cost,
-        allow_free_spin:
-          typeof val.allow_free_spin === "boolean"
-            ? val.allow_free_spin
-            : DEFAULT_WHEEL_SETTINGS.allow_free_spin,
-        is_maintenance:
-          typeof val.is_maintenance === "boolean"
-            ? val.is_maintenance
-            : DEFAULT_WHEEL_SETTINGS.is_maintenance,
-      };
-    }
+      supabase.rpc("get_wheel_config_stats"),
+    ]);
 
     const dbSummary = (statsRpcRes.data as DbWheelStatsSummary | null) || {
       total_historical_spins: 0,
-      total_spins_today: 0,
-      total_spins_yesterday: 0,
-      total_coins_rewarded_today: 0,
-      total_coins_deducted_today: 0,
       all_time_rewarded_coins: 0,
       all_time_spin_fee_collected: 0,
       hit_counts: {},
@@ -226,7 +256,10 @@ export async function getInitialWheelConfigServer(
           prize_type: p.prize_type as WheelPrizeType,
           reward_coins: p.reward_coins || 0,
           reward_free_spins: p.reward_free_spins || 0,
-          probability_weight: p.probability_weight || 10,
+          probability_weight: Math.max(
+            WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
+            p.probability_weight || WHEEL_CONSTANTS.MIN_SLOT_WEIGHT
+          ),
           is_active: p.is_active ?? true,
           is_locked: p.is_locked ?? false,
           stats: {
@@ -237,29 +270,10 @@ export async function getInitialWheelConfigServer(
       });
     }
 
-    const totalSpinsToday = Number(dbSummary.total_spins_today) || 0;
-    const totalSpinsYesterday = Number(dbSummary.total_spins_yesterday) || 0;
-    const totalCoinsRewardedToday =
-      Number(dbSummary.total_coins_rewarded_today) || 0;
-    const totalCoinsDeductedToday =
-      Number(dbSummary.total_coins_deducted_today) || 0;
     const allTimeRewardedCoins = Number(dbSummary.all_time_rewarded_coins) || 0;
     const allTimeSpinFeeCollected =
       Number(dbSummary.all_time_spin_fee_collected) || 0;
 
-    const spinsChangeVsYesterday =
-      totalSpinsYesterday > 0
-        ? Number(
-            (
-              ((totalSpinsToday - totalSpinsYesterday) / totalSpinsYesterday) *
-              100
-            ).toFixed(1)
-          )
-        : totalSpinsToday > 0
-        ? 100
-        : 0;
-
-    // Dòng tiền xu ròng toàn thời gian (All-time Net Coins Flow)
     const netCoinsFlow =
       typeof dbSummary.all_time_net_coins_flow === "number"
         ? Number(dbSummary.all_time_net_coins_flow)
@@ -281,14 +295,9 @@ export async function getInitialWheelConfigServer(
         : calculateTheoreticalRtp(activeSlots, totalWeight, settings.spin_cost);
 
     const stats: WheelStatisticsData = {
-      total_spins_today: totalSpinsToday,
       total_historical_spins: totalSpinsCount,
-      spins_change_vs_yesterday: spinsChangeVsYesterday,
-      total_coins_rewarded_today: totalCoinsRewardedToday,
-      total_coins_deducted_today: totalCoinsDeductedToday,
       net_coins_flow: netCoinsFlow,
       rtp_rate: rtpRate,
-      total_active_slots: activeSlots.length,
       total_weight: totalWeight,
       is_weight_balanced: totalWeight === WHEEL_CONSTANTS.TARGET_TOTAL_WEIGHT,
       categories: buildWheelCategories(activeSlots, totalWeight),
@@ -303,7 +312,6 @@ export async function getInitialWheelConfigServer(
       slots,
       settings,
       stats,
-      initialSpinHistory,
     };
   } catch (error) {
     unstable_rethrow(error);
@@ -312,15 +320,6 @@ export async function getInitialWheelConfigServer(
       slots: [],
       settings: DEFAULT_WHEEL_SETTINGS,
       stats: EMPTY_WHEEL_STATISTICS,
-      initialSpinHistory: {
-        items: [],
-        pagination: {
-          page: 1,
-          limit: WHEEL_CONSTANTS.RECENT_WINNERS_LIMIT,
-          total: 0,
-          has_more: false,
-        },
-      },
     };
   }
 }

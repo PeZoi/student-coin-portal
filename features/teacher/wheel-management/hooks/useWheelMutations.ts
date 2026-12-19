@@ -35,18 +35,22 @@ export function useWheelMutations({
   const [isSavingSlots, setIsSavingSlots] = useState(false);
   const [isSavingEconomy, setIsSavingEconomy] = useState(false);
 
-  // Lưu thiết lập kinh tế vào CSDL
+  // Lưu thiết lập kinh tế vào CSDL (patch thẳng SWR cache, không refetch thừa)
   const handleSaveEconomy = useCallback(async () => {
     setIsSavingEconomy(true);
     const toastId = toast.loading("Đang lưu thiết lập kinh tế vào CSDL...");
     try {
-      await wheelService.saveEconomy(settings);
-      setSavedSettings({ ...settings });
-      await mutate();
+      const nextSettings: WheelGeneralSettings = { ...settings };
+      await wheelService.saveEconomy(nextSettings);
+      setSavedSettings(nextSettings);
+      await mutate(
+        (prev) => (prev ? { ...prev, settings: nextSettings } : prev),
+        { revalidate: false }
+      );
       void invalidateSwrKeys(globalMutate, [CACHE_KEYS.WHEEL.STUDENT_DATA]);
       toast.success("Đã lưu cấu hình vòng quay thành công!", {
         id: toastId,
-        description: `Phí quay: ${settings.spin_cost} xu / lượt`,
+        description: `Phí quay: ${nextSettings.spin_cost} xu / lượt`,
       });
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
@@ -56,7 +60,7 @@ export function useWheelMutations({
     }
   }, [globalMutate, settings, setSavedSettings, mutate]);
 
-  // Lưu cơ cấu các ô phần thưởng vào CSDL
+  // Lưu cơ cấu các ô phần thưởng vào CSDL (patch thẳng SWR cache, không refetch thừa)
   const handleSaveSlots = useCallback(async () => {
     if (!isBalanced) {
       toast.error(
@@ -69,13 +73,17 @@ export function useWheelMutations({
     setIsSavingSlots(true);
     const toastId = toast.loading("Đang lưu cơ cấu ô phần thưởng vào CSDL...");
     try {
-      await wheelService.saveSlots(slots);
-      setSavedSlots([...slots]);
-      await mutate();
+      const nextSlots = slots.map((s) => ({ ...s }));
+      await wheelService.saveSlots(nextSlots);
+      setSavedSlots(nextSlots);
+      await mutate(
+        (prev) => (prev ? { ...prev, slots: nextSlots } : prev),
+        { revalidate: false }
+      );
       void invalidateSwrKeys(globalMutate, [CACHE_KEYS.WHEEL.STUDENT_DATA]);
       toast.success("Đã lưu cơ cấu các ô phần thưởng thành công vào CSDL!", {
         id: toastId,
-        description: `Đã lưu ${slots.length} ô phần thưởng với chuẩn 100% tỷ lệ xác suất.`,
+        description: `Đã lưu ${nextSlots.length} ô phần thưởng với chuẩn 100% tỷ lệ xác suất.`,
       });
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));

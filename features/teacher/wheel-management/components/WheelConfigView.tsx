@@ -49,9 +49,15 @@ export function WheelConfigView({ initialData }: WheelConfigViewProps) {
 }
 
 function WheelConfigContent() {
-	const { activeTab, setActiveTab, hasUnsavedChanges } =
-		useWheelConfigContext();
-
+	const {
+		activeTab,
+		setActiveTab,
+		hasUnsavedChanges,
+		isAddModalOpen,
+		editingSlot,
+		confirmBalanceMode,
+		slotToDelete,
+	} = useWheelConfigContext();
 
 	return (
 		<div className='space-y-5'>
@@ -113,10 +119,10 @@ function WheelConfigContent() {
 				<WheelSimulatorAndHistorySection />
 			)}
 
-			{/* 5. Các hộp thoại Modals tự đọc Context */}
-			<EditWheelSlotModal />
-			<ConfirmBalanceModal />
-			<ConfirmDeleteSlotModal />
+			{/* 5. Conditional Mounting: Chỉ tải JS & mount Modal khi thực sự mở */}
+			{(isAddModalOpen || Boolean(editingSlot)) && <EditWheelSlotModal />}
+			{Boolean(confirmBalanceMode) && <ConfirmBalanceModal />}
+			{Boolean(slotToDelete) && <ConfirmDeleteSlotModal />}
 		</div>
 	);
 }

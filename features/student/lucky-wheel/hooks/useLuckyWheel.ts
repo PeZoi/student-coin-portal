@@ -119,7 +119,7 @@ export function useLuckyWheel(
       return null;
     }
 
-    const isFree = freeSpinsLeft > 0;
+    const isFree = Boolean(config.allow_free_spin) && freeSpinsLeft > 0;
     if (!isFree && currentCoins < config.spin_cost) {
       wheelAudio.playError();
       toast.error(
@@ -147,7 +147,13 @@ export function useLuckyWheel(
     try {
       // 3. Gọi Server API ngầm trong lúc đĩa quay đang tăng tốc
       const clientSlotIds = config.prizes.map((p) => p.id);
-      const response = await luckyWheelService.spinWheel(clientSlotIds);
+      const clientFingerprint = `${config.spin_cost}|${config.allow_free_spin ? 1 : 0}|${config.prizes
+        .map((p) => `${p.id}:${p.prize_type}:${p.reward_coins}:${p.short_label}`)
+        .join("|")}`;
+      const response = await luckyWheelService.spinWheel(
+        clientSlotIds,
+        clientFingerprint
+      );
 
       // Nếu giáo viên vừa thay đổi cơ cấu giải thưởng trong lúc học sinh đang mở trang
       if (response.config_changed && response.updated_data) {
@@ -346,6 +352,7 @@ export function useLuckyWheel(
     prizes: config.prizes,
     spinCost: config.spin_cost,
     allowFreeSpin: config.allow_free_spin,
+    isMaintenance: Boolean(config.is_maintenance),
     rotation,
     isSpinning,
     winningPrize,

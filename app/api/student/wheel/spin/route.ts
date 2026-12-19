@@ -1,6 +1,8 @@
+import { randomInt } from "node:crypto";
 import { supabase } from "@/lib/supabase/db";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { authorizeStudentRequest } from "@/lib/auth/guard";
+import { getWheelSettingConfig } from "@/lib/system/serverConfig";
 import {
   HttpStatus,
   COIN_TX_DESCRIPTIONS,
@@ -11,7 +13,17 @@ import {
 import { studentSpinRequestSchema } from "@/features/teacher/wheel-management/schemas/wheelSchemas";
 import { getStudentWheelInitialDataServer } from "@/features/student/lucky-wheel/services/luckyWheelServerService";
 import { PrizeType, WheelPrize } from "@/features/student/lucky-wheel/types";
-import { defaultWheelConfig } from "@/features/student/lucky-wheel/data/wheelData";
+
+function buildWheelFingerprint(
+  spinCost: number,
+  allowFreeSpin: boolean,
+  prizes: { id: string; prize_type: string; reward_coins: number; short_label: string }[]
+): string {
+  const slotsSig = prizes
+    .map((p) => `${p.id}:${p.prize_type}:${p.reward_coins}:${p.short_label}`)
+    .join("|");
+  return `${spinCost}|${allowFreeSpin ? 1 : 0}|${slotsSig}`;
+}
 
 interface ExecuteWheelSpinRpcResult {
   spin_id: string;
@@ -50,9 +62,12 @@ export async function POST(req: Request) {
     const clientSlotIds = validation.success
       ? validation.data.client_slot_ids
       : undefined;
+    const clientConfigFingerprint = validation.success
+      ? validation.data.client_config_fingerprint
+      : undefined;
 
-    // 1. Tải danh sách ô đang kích hoạt (chưa xóa mềm) và thiết lập kinh tế mới nhất từ CSDL
-    const [prizesRes, settingsRes] = await Promise.all([
+    // 1. Tải danh sách ô đang kích hoạt và thiết lập kinh tế (RAM cache)
+    const [prizesRes, wheelSettings] = await Promise.all([
       supabase
         .from("wheel_prizes")
         .select(
@@ -62,16 +77,14 @@ export async function POST(req: Request) {
         .eq("is_active", true)
         .order("slot_order", { ascending: true }),
 
-      supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", WHEEL_CONSTANTS.SYSTEM_SETTING_KEY)
-        .maybeSingle(),
+      getWheelSettingConfig(),
     ]);
 
     if (prizesRes.error) {
       return apiError(
-        `Lỗi truy xuất danh sách giải thưởng: ${prizesRes.error.message}`, { cause: prizesRes.error }
+        "Lỗi truy xuất danh sách giải thưởng. Vui lòng thử lại sau.",
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        { cause: prizesRes.error }
       );
     }
 
@@ -83,18 +96,9 @@ export async function POST(req: Request) {
       );
     }
 
-    let spinCost = defaultWheelConfig.spin_cost;
-    let allowFreeSpin = defaultWheelConfig.allow_free_spin;
-    let isMaintenance = false;
-
-    if (settingsRes.data && settingsRes.data.value) {
-      const val = settingsRes.data.value as Record<string, unknown>;
-      if (typeof val.spin_cost === "number") spinCost = val.spin_cost;
-      if (typeof val.allow_free_spin === "boolean")
-        allowFreeSpin = val.allow_free_spin;
-      if (typeof val.is_maintenance === "boolean")
-        isMaintenance = val.is_maintenance;
-    }
+    const spinCost = wheelSettings.spin_cost;
+    const allowFreeSpin = wheelSettings.allow_free_spin;
+    const isMaintenance = wheelSettings.is_maintenance;
 
     if (isMaintenance) {
       return apiError(
@@ -103,13 +107,28 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Chống lệch kim chỉ (Desync Animation Guard):
+    // 2. Chống lệch kim chỉ & lệch cấu hình (Desync Animation & Config Guard):
     const serverSlotIds = activePrizes.map((p) => p.id);
-    if (
+    const serverFingerprint = buildWheelFingerprint(
+      spinCost,
+      allowFreeSpin,
+      activePrizes.map((p) => ({
+        id: p.id,
+        prize_type: p.prize_type,
+        reward_coins: Number(p.reward_coins) || 0,
+        short_label: p.short_label,
+      }))
+    );
+
+    const isSlotOrderChanged =
       Array.isArray(clientSlotIds) &&
       clientSlotIds.length > 0 &&
-      clientSlotIds.join("|") !== serverSlotIds.join("|")
-    ) {
+      clientSlotIds.join("|") !== serverSlotIds.join("|");
+    const isFingerprintChanged =
+      Boolean(clientConfigFingerprint) &&
+      clientConfigFingerprint !== serverFingerprint;
+
+    if (isSlotOrderChanged || isFingerprintChanged) {
       const latestData = await getStudentWheelInitialDataServer(auth.session);
       return apiSuccess(
         {
@@ -120,26 +139,20 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Thuật toán bốc thăm ngẫu nhiên theo trọng số trên Server (Dynamic Normalization)
-    const totalWeight = activePrizes.reduce(
-      (sum, p) =>
-        sum +
-        Math.max(
-          WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
-          Number(p.probability_weight) || WHEEL_CONSTANTS.MIN_SLOT_WEIGHT
-        ),
-      0
+    // 3. Thuật toán bốc thăm ngẫu nhiên bảo mật (CSPRNG crypto.randomInt)
+    const normalizedWeights = activePrizes.map((p) =>
+      Math.max(
+        WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
+        Math.round(Number(p.probability_weight) || WHEEL_CONSTANTS.MIN_SLOT_WEIGHT)
+      )
     );
+    const totalWeight = normalizedWeights.reduce((sum, w) => sum + w, 0);
 
-    let randomNum = Math.random() * totalWeight;
+    let randomNum = randomInt(0, Math.max(1, totalWeight));
     let winningIndex = 0;
 
-    for (let i = 0; i < activePrizes.length; i++) {
-      const weight = Math.max(
-        WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
-        Number(activePrizes[i].probability_weight) ||
-        WHEEL_CONSTANTS.MIN_SLOT_WEIGHT
-      );
+    for (let i = 0; i < normalizedWeights.length; i++) {
+      const weight = normalizedWeights[i];
       if (randomNum < weight) {
         winningIndex = i;
         break;

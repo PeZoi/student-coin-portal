@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import {
 	Plus,
 	SlidersHorizontal,
@@ -33,16 +33,56 @@ export function WheelSlotsGrid() {
 
 	// Quản lý trạng thái Kéo Thả (Drag and Drop Reordering)
 	const [draggedId, setDraggedId] = useState<string | null>(null);
+	const draggedIdRef = useRef<string | null>(null);
+
 	const [dragOverTarget, setDragOverTarget] = useState<{
 		id: string;
 		mode: DropMode;
 	} | null>(null);
 
-	// Đếm số ô đang được khóa cố định tỷ lệ
 	const lockedCount = useMemo(
 		() => slots.filter((s) => s.is_active && s.is_locked).length,
 		[slots],
 	);
+
+	const isMaxSlotsReached = slots.length >= WHEEL_CONSTANTS.MAX_SLOTS;
+
+	const handleCardDragStart = useCallback((id: string) => {
+		draggedIdRef.current = id;
+		setDraggedId(id);
+	}, []);
+
+	// Chặn re-render 60fps: chỉ setState khi id hoặc mode thực sự đổi
+	const handleCardDragOver = useCallback((id: string, mode: DropMode) => {
+		const currentDragged = draggedIdRef.current;
+		if (!currentDragged || currentDragged === id) return;
+		setDragOverTarget((prev) =>
+			prev && prev.id === id && prev.mode === mode ? prev : { id, mode },
+		);
+	}, []);
+
+	const handleCardDragLeave = useCallback((id: string) => {
+		setDragOverTarget((prev) => (prev?.id === id ? null : prev));
+	}, []);
+
+	const handleCardDrop = useCallback(
+		(id: string, mode: DropMode) => {
+			const currentDragged = draggedIdRef.current;
+			if (currentDragged && currentDragged !== id) {
+				handleReorderSlots(currentDragged, id, mode);
+			}
+			draggedIdRef.current = null;
+			setDraggedId(null);
+			setDragOverTarget(null);
+		},
+		[handleReorderSlots],
+	);
+
+	const handleCardDragEnd = useCallback(() => {
+		draggedIdRef.current = null;
+		setDraggedId(null);
+		setDragOverTarget(null);
+	}, []);
 
 	return (
 		<div className='space-y-4'>
@@ -124,7 +164,7 @@ export function WheelSlotsGrid() {
 						<button
 							type='button'
 							onClick={handleResetSlots}
-							disabled={!isDirty}
+							disabled={!isDirty || isSaving}
 							className={`inline-flex items-center justify-center gap-1.5 h-8.5 px-3 rounded-xl text-xs font-bold transition-all shrink-0 ${
 								isDirty
 									? "bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-300 shadow-xs cursor-pointer active:scale-98"
@@ -139,11 +179,11 @@ export function WheelSlotsGrid() {
 					<button
 						type='button'
 						onClick={handleSaveSlots}
-						disabled={isSaving}
-						className={`inline-flex items-center justify-center gap-1.5 h-8.5 px-3.5 rounded-xl text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-98 shrink-0 disabled:opacity-60 ${
-							isDirty
-								? "bg-emerald-600 hover:bg-emerald-700 ring-2 ring-emerald-500/40 ring-offset-1 shadow-md shadow-emerald-600/20"
-								: "bg-emerald-600 hover:bg-emerald-700"
+						disabled={!isDirty || isSaving}
+						className={`inline-flex items-center justify-center gap-1.5 h-8.5 px-3.5 rounded-xl text-white text-xs font-bold transition-all shadow-xs shrink-0 ${
+							isDirty && !isSaving
+								? "bg-emerald-600 hover:bg-emerald-700 ring-2 ring-emerald-500/40 ring-offset-1 shadow-md shadow-emerald-600/20 cursor-pointer active:scale-98"
+								: "bg-slate-300 text-slate-500 cursor-not-allowed"
 						}`}
 					>
 						<Save className='w-3.5 h-3.5' />
@@ -152,12 +192,13 @@ export function WheelSlotsGrid() {
 				</div>
 			</div>
 
-			{/* Lưới các Thẻ Ô Số Visual Cards (Chiếm 1 Row đầy đủ như cũ) */}
+			{/* Lưới các Thẻ Ô Số Visual Cards */}
 			<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
 				<button
 					type='button'
+					disabled={isMaxSlotsReached}
 					onClick={() => setIsAddModalOpen(true)}
-					className='group min-h-[220px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#0A62D6] bg-slate-50/50 hover:bg-blue-50/30 p-6 flex flex-col items-center justify-center gap-3 transition-all cursor-pointer text-center'
+					className='group min-h-[220px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#0A62D6] bg-slate-50/50 hover:bg-blue-50/30 p-6 flex flex-col items-center justify-center gap-3 transition-all cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-300 disabled:hover:bg-slate-50/50'
 				>
 					<div className='w-12 h-12 rounded-2xl bg-white group-hover:bg-[#0A62D6] group-hover:text-white text-slate-500 border border-slate-200 group-hover:border-[#0A62D6] flex items-center justify-center transition-all shadow-xs group-hover:scale-110'>
 						<Plus className='w-6 h-6 stroke-[2.5]' />
@@ -165,7 +206,9 @@ export function WheelSlotsGrid() {
 
 					<div>
 						<div className='font-extrabold text-xs sm:text-sm text-slate-800 group-hover:text-[#0A62D6] transition-colors'>
-							+ Thêm Ô Phần Thưởng Mới
+							{isMaxSlotsReached
+								? `Đã đạt tối đa ${WHEEL_CONSTANTS.MAX_SLOTS} ô`
+								: "+ Thêm Ô Phần Thưởng Mới"}
 						</div>
 						<div className='text-[11px] text-slate-500 mt-0.5'>
 							Tùy biến nhãn, giá trị và trọng số xác suất
@@ -173,38 +216,23 @@ export function WheelSlotsGrid() {
 					</div>
 				</button>
 
-				{slots.map((slot) => (
+				{slots.map((slot, index) => (
 					<WheelSlotCard
 						key={slot.id}
 						slot={slot}
+						isFirst={index === 0}
+						isLast={index === slots.length - 1}
 						isDragging={draggedId === slot.id}
 						dropMode={
 							dragOverTarget?.id === slot.id && draggedId !== slot.id
 								? dragOverTarget.mode
 								: null
 						}
-						onDragStart={() => setDraggedId(slot.id)}
-						onDragOver={(id, mode) => {
-							if (draggedId && draggedId !== id) {
-								setDragOverTarget({ id, mode });
-							}
-						}}
-						onDragLeave={(id) => {
-							if (dragOverTarget?.id === id) {
-								setDragOverTarget(null);
-							}
-						}}
-						onDrop={(id, mode) => {
-							if (draggedId && draggedId !== id) {
-								handleReorderSlots(draggedId, id, mode);
-							}
-							setDraggedId(null);
-							setDragOverTarget(null);
-						}}
-						onDragEnd={() => {
-							setDraggedId(null);
-							setDragOverTarget(null);
-						}}
+						onDragStart={handleCardDragStart}
+						onDragOver={handleCardDragOver}
+						onDragLeave={handleCardDragLeave}
+						onDrop={handleCardDrop}
+						onDragEnd={handleCardDragEnd}
 					/>
 				))}
 			</div>

@@ -73,11 +73,22 @@ export const reportConfigService = {
 
   async sendTestEmail(
     id: string,
-    draftPayload?: ReportRuleSubmitData
+    options?: {
+      draft?: ReportRuleSubmitData;
+      overrideTestEmail?: string;
+    }
   ): Promise<{ result: ReportDispatchResult; message: string }> {
+    const body: Record<string, unknown> = {};
+    if (options?.draft) {
+      body.draft = options.draft;
+    }
+    if (options?.overrideTestEmail?.trim()) {
+      body.overrideTestEmail = options.overrideTestEmail.trim();
+    }
+
     const res = await http.post<ApiResponse<ReportDispatchResult>>(
       AppRoutes.API.TEACHER.REPORT_CONFIG_TEST(id),
-      draftPayload ? { draft: draftPayload } : {},
+      body,
       { timeoutMs: 30000 }
     );
     if (!res.success || !res.data) {

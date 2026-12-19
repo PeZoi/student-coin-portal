@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo, useCallback } from "react";
 import Image from "next/image";
 import {
   Award,
@@ -11,13 +11,16 @@ import {
   RefreshCw,
   Loader2,
   CheckCircle2,
+  Search,
+  AlertCircle,
 } from "lucide-react";
 import {
   WHEEL_CONSTANTS,
   WHEEL_PRIZE_TYPES,
   WHEEL_ASSETS,
 } from "@/constants/wheel";
-import { WheelSpinHistoryItem } from "../types";
+import { WheelPrizeType, WheelSpinHistoryItem } from "../types";
+import { WHEEL_PRIZE_TYPES_LIST } from "../constants/prizeConfig";
 import { useWheelConfigContext } from "../contexts/WheelConfigContext";
 import { useWheelSpinHistoryInfinite } from "../hooks/useWheelSpinHistoryInfinite";
 import { WheelPrizeImage } from "./WheelPrizeImage";
@@ -84,31 +87,103 @@ function SpinHistoryPrizeBadge({ item }: { item: WheelSpinHistoryItem }) {
   );
 }
 
+const SpinHistoryRow = memo(function SpinHistoryRow({
+  item,
+  index,
+}: {
+  item: WheelSpinHistoryItem;
+  index: number;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 bg-white hover:bg-slate-50/50 transition-all">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="w-6 text-center text-[11px] font-bold text-slate-400 shrink-0">
+          #{index + 1}
+        </span>
+
+        <div className="relative w-9 h-9 rounded-full overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+          <Image
+            src={item.avatar_url || WHEEL_ASSETS.DEFAULT_AVATAR}
+            alt={item.student_name}
+            fill
+            unoptimized
+            sizes="36px"
+            className="object-cover"
+          />
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-bold text-slate-900 truncate">
+              {item.student_name}
+            </span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-100 shrink-0">
+              {item.class_name}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              <span>{item.created_at}</span>
+            </span>
+            <span>•</span>
+            <span>
+              {item.is_free_spin ? (
+                <b className="text-emerald-600 font-semibold">Lượt miễn phí</b>
+              ) : (
+                <span>
+                  Phí quay:{" "}
+                  <b className="text-slate-600">
+                    -{item.spin_cost.toLocaleString("vi-VN")} xu
+                  </b>
+                </span>
+              )}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <SpinHistoryPrizeBadge item={item} />
+    </div>
+  );
+});
+
 /**
  * Tab 2 (Top Ô Trúng & Lịch Sử Quay Thưởng):
  * - Cột Trái (6 phần): Top Ô Hay Trúng Nhất (Thực Tế vs Lý Thuyết)
- * - Cột Phải (6 phần): Lịch Sử Quay Thưởng Thực Tế (20 lượt / trang + Infinite Scroll)
- * - Tự truy xuất state từ WheelConfigContext (Quy tắc 10)
+ * - Cột Phải (6 phần): Lịch Sử Quay Thưởng Thực Tế (Lazy-load + Keyset Infinite Scroll + Search/Filter)
  */
 export function WheelSimulatorAndHistorySection() {
-  const { dynamicStats: stats, initialSpinHistory } = useWheelConfigContext();
+  const { dynamicStats: stats, mutateConfig } = useWheelConfigContext();
+
+  const onRefreshStats = useCallback(() => {
+    void mutateConfig();
+  }, [mutateConfig]);
 
   const {
     spinHistoryItems,
     totalCount,
     isInitialLoading,
     isLoadingMore,
+    isRefreshing,
     isReachingEnd,
     isEmpty,
-    isValidating,
+    error,
+    searchQuery,
+    setSearchQuery,
+    prizeTypeFilter,
+    setPrizeTypeFilter,
     containerRef,
     sentinelRef,
-    mutate,
-  } = useWheelSpinHistoryInfinite(initialSpinHistory);
+    handleRefresh,
+  } = useWheelSpinHistoryInfinite({
+    enabled: true,
+    onRefreshStats,
+  });
 
   const hasRealSpins = (stats.total_historical_spins ?? 0) > 0;
 
-  // Chỉ lấy các ô đã thực sự có người quay trúng (total_hits > 0) khi hiển thị Top Ô Hay Trúng Nhất
   const hitItems = useMemo(
     () => stats.top_frequent_items.filter((item) => item.total_hits > 0),
     [stats.top_frequent_items]
@@ -258,7 +333,7 @@ export function WheelSimulatorAndHistorySection() {
         </div>
       </div>
 
-      {/* CỘT PHẢI (6 phần): LỊCH SỬ QUAY THƯỞNG THỰC TẾ (20 LƯỢT / TRANG + INFINITE SCROLL) */}
+      {/* CỘT PHẢI (6 phần): LỊCH SỬ QUAY THƯỞNG THỰC TẾ */}
       <div className="lg:col-span-6 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div className="flex flex-col flex-1 min-h-0">
           {/* Header Lịch Sử Quay */}
@@ -267,11 +342,9 @@ export function WheelSimulatorAndHistorySection() {
               <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <History className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="font-bold text-xs sm:text-sm text-slate-900">
-                  Lịch Sử Quay Thưởng Thực Tế
-                </h3>
-              </div>
+              <h3 className="font-bold text-xs sm:text-sm text-slate-900">
+                Lịch Sử Quay Thưởng Thực Tế
+              </h3>
             </div>
 
             <div className="flex items-center gap-2">
@@ -280,26 +353,73 @@ export function WheelSimulatorAndHistorySection() {
               </span>
               <button
                 type="button"
-                onClick={() => mutate()}
-                disabled={isInitialLoading || isLoadingMore}
-                title="Làm mới lịch sử vòng quay"
+                onClick={handleRefresh}
+                disabled={isInitialLoading || isRefreshing}
+                title="Làm mới lịch sử & thống kê vòng quay"
                 className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200/80 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${
-                    isValidating && !isLoadingMore ? "animate-spin" : ""
-                  }`}
+                  className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </button>
             </div>
           </div>
 
-          {/* Danh sách cuộn vô tận (Infinite Scroll Container) */}
+          {/* Thanh tìm kiếm & lọc loại phần thưởng */}
+          <div className="mt-3 flex flex-col sm:flex-row gap-2 shrink-0">
+            <div className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tên học sinh hoặc tên giải..."
+                className="w-full h-8.5 pl-8 pr-3 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#0A62D6] text-xs outline-none transition-all"
+              />
+            </div>
+
+            <select
+              value={prizeTypeFilter}
+              onChange={(e) =>
+                setPrizeTypeFilter(e.target.value as WheelPrizeType | "all")
+              }
+              aria-label="Lọc theo loại phần thưởng"
+              className="h-8.5 px-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#0A62D6] text-xs font-semibold text-slate-700 outline-none cursor-pointer"
+            >
+              <option value="all">Tất cả loại giải</option>
+              {WHEEL_PRIZE_TYPES_LIST.map((item) => (
+                <option key={item.type} value={item.type}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Danh sách cuộn vô tận */}
           <div
             ref={containerRef}
-            className="mt-3.5 h-[380px] overflow-y-auto pr-1.5 space-y-2 [scrollbar-width:thin] [scrollbar-color:#CBD5E1_transparent]"
+            className="mt-3 h-[345px] overflow-y-auto pr-1.5 space-y-2 [scrollbar-width:thin] [scrollbar-color:#CBD5E1_transparent]"
           >
-            {isInitialLoading ? (
+            {error ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-10">
+                <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mb-2.5">
+                  <AlertCircle className="w-6 h-6" />
+                </div>
+                <p className="text-xs sm:text-sm font-bold text-slate-800">
+                  Không thể tải lịch sử lượt quay
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5 max-w-xs">
+                  Vui lòng kiểm tra kết nối mạng và thử lại.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  className="mt-3 px-3.5 py-1.5 rounded-xl bg-[#0A62D6] hover:bg-[#0850B0] text-white text-xs font-bold cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : isInitialLoading ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -312,76 +432,23 @@ export function WheelSimulatorAndHistorySection() {
                   <History className="w-6 h-6" />
                 </div>
                 <p className="text-xs sm:text-sm font-bold text-slate-700">
-                  Chưa có lịch sử lượt quay nào
+                  {searchQuery || prizeTypeFilter !== "all"
+                    ? "Không tìm thấy lượt quay phù hợp"
+                    : "Chưa có lịch sử lượt quay nào"}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5 max-w-xs">
-                  Khi học sinh quay thưởng tại trang Vòng Quay May Mắn, lịch sử sẽ tự động hiển thị tại đây.
+                  {searchQuery || prizeTypeFilter !== "all"
+                    ? "Hãy thử thay đổi từ khóa tìm kiếm hoặc chọn loại giải khác."
+                    : "Khi học sinh quay thưởng tại trang Vòng Quay May Mắn, lịch sử sẽ tự động hiển thị tại đây."}
                 </p>
               </div>
             ) : (
               <>
                 {spinHistoryItems.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 bg-white hover:bg-slate-50/50 transition-all"
-                  >
-                    {/* Bên trái: STT + Avatar + Tên Học Sinh + Lớp + Thời gian */}
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-6 text-center text-[11px] font-bold text-slate-400 shrink-0">
-                        #{index + 1}
-                      </span>
-
-                      <div className="relative w-9 h-9 rounded-full overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
-                        <Image
-                          src={item.avatar_url || WHEEL_ASSETS.DEFAULT_AVATAR}
-                          alt={item.student_name}
-                          fill
-                          unoptimized
-                          sizes="36px"
-                          className="object-cover"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-bold text-slate-900 truncate">
-                            {item.student_name}
-                          </span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-100 shrink-0">
-                            {item.class_name}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            <span>{item.created_at}</span>
-                          </span>
-                          <span>•</span>
-                          <span>
-                            {item.is_free_spin ? (
-                              <b className="text-emerald-600 font-semibold">
-                                Lượt miễn phí
-                              </b>
-                            ) : (
-                              <span>
-                                Phí quay:{" "}
-                                <b className="text-slate-600">
-                                  -{item.spin_cost.toLocaleString("vi-VN")} xu
-                                </b>
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bên phải: Phần thưởng trúng (Snapshot) */}
-                    <SpinHistoryPrizeBadge item={item} />
-                  </div>
+                  <SpinHistoryRow key={item.id} item={item} index={index} />
                 ))}
 
-                {/* Sentinel Element kích hoạt tải thêm 20 bản ghi tiếp theo khi cuộn tới đáy */}
+                {/* Sentinel Element kích hoạt tải thêm */}
                 <div
                   ref={sentinelRef}
                   className="py-3 flex items-center justify-center text-xs"

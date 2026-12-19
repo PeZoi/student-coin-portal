@@ -1,9 +1,6 @@
-export type WheelPrizeType =
-  | "coin"
-  | "free_spin"
-  | "luck"
-  | "gift"
-  | "deduct_coin";
+import { WheelPrizeTypeValue } from "@/constants/wheel";
+
+export type WheelPrizeType = WheelPrizeTypeValue;
 
 export interface WheelSlotItem {
   id: string;
@@ -15,19 +12,17 @@ export interface WheelSlotItem {
   reward_free_spins: number;
   probability_weight: number;
   is_active: boolean;
-  is_locked?: boolean; // Khóa tỷ lệ ô này khi tự động cân bằng xác suất
-  // Dữ liệu thống kê vận hành (gắn kèm từ bảng log wheel_spins)
+  is_locked?: boolean;
   stats?: {
     total_hits: number;
-    actual_rate: number; // % thực tế
-    recent_hit_date?: string;
+    actual_rate: number;
   };
 }
 
 export interface WheelGeneralSettings {
-  spin_cost: number; // Phí mỗi lượt quay (ví dụ: 20 xu)
-  allow_free_spin: boolean; // Cho phép dùng lượt quay miễn phí khi học sinh có sẵn
-  is_maintenance: boolean; // Tạm dừng bảo trì vòng quay
+  spin_cost: number;
+  allow_free_spin: boolean;
+  is_maintenance: boolean;
 }
 
 export interface WheelCategoryDistribution {
@@ -47,39 +42,31 @@ export interface TopFrequentItem {
   label: string;
   short_label: string;
   prize_type: WheelPrizeType;
-  expected_rate: number; // % lý thuyết
-  actual_rate: number; // % thực tế đã trúng
-  total_hits: number; // Số lần trúng
-  diff_percent: number; // Chênh lệch (+/-)
+  expected_rate: number;
+  actual_rate: number;
+  total_hits: number;
+  diff_percent: number;
 }
 
 export interface WheelStatisticsData {
-  total_spins_today: number;
-  total_historical_spins?: number;
-  spins_change_vs_yesterday: number;
-  total_coins_rewarded_today: number;
-  total_coins_deducted_today: number;
+  total_historical_spins: number;
   net_coins_flow: number;
-  rtp_rate: number; // Return To Player %
-  total_active_slots: number;
+  rtp_rate: number;
   total_weight: number;
-  is_weight_balanced: boolean; // Tổng trọng số có đạt chuẩn 100 hay không
+  is_weight_balanced: boolean;
   categories: WheelCategoryDistribution[];
   top_frequent_items: TopFrequentItem[];
 }
 
 /**
- * Bản ghi lịch sử lượt quay thực tế của học sinh (ánh xạ trực tiếp từ bảng wheel_spins + users)
+ * Bản ghi lịch sử lượt quay thực tế của học sinh (đã rút gọn các trường không hiển thị trên UI)
  */
 export interface WheelSpinHistoryItem {
   id: string;
-  student_id: string;
   student_name: string;
   class_name: string;
   avatar_url: string;
-  prize_id: string | null;
   prize_label_snapshot: string;
-  prize_short_label_snapshot: string;
   prize_type_snapshot: WheelPrizeType;
   spin_cost: number;
   reward_coins: number;
@@ -89,7 +76,7 @@ export interface WheelSpinHistoryItem {
 }
 
 /**
- * Dữ liệu phân trang cho danh sách Lịch sử vòng quay (Infinite Scroll 20 bản ghi / trang)
+ * Dữ liệu phân trang cho danh sách Lịch sử vòng quay (hỗ trợ keyset cursor + offset)
  */
 export interface WheelSpinHistoryPageData {
   items: WheelSpinHistoryItem[];
@@ -98,5 +85,6 @@ export interface WheelSpinHistoryPageData {
     limit: number;
     total: number;
     has_more: boolean;
+    next_cursor: string | null;
   };
 }

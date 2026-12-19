@@ -41,11 +41,15 @@ export const luckyWheelService = {
   /**
    * Thực hiện quay vòng quay may mắn trên Server
    */
-  async spinWheel(clientSlotIds: string[]): Promise<SpinApiResponseData> {
+  async spinWheel(
+    clientSlotIds: string[],
+    clientConfigFingerprint?: string
+  ): Promise<SpinApiResponseData> {
     const res = await http.post<ApiResponse<SpinApiResponseData>>(
       AppRoutes.API.STUDENT.WHEEL_SPIN,
       {
         client_slot_ids: clientSlotIds,
+        client_config_fingerprint: clientConfigFingerprint,
       }
     );
     if (!res.data) {

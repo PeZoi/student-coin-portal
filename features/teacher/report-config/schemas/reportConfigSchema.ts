@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { VIETNAM_TIME_ZONE } from "@/lib/date";
 
-const emailItemSchema = z
+export const emailItemSchema = z
   .string()
   .trim()
   .toLowerCase()
+  .max(254, "Địa chỉ email tối đa 254 ký tự.")
   .email("Địa chỉ email không đúng định dạng.");
 
 export const reportConfigUpsertSchema = z
@@ -18,8 +20,9 @@ export const reportConfigUpsertSchema = z
       .min(1, "Vui lòng thêm ít nhất 1 địa chỉ email nhận báo cáo.")
       .max(50, "Tối đa 50 địa chỉ email cho mỗi cấu hình."),
     classIds: z
-      .array(z.string().trim().min(1))
-      .min(1, "Vui lòng chọn ít nhất 1 lớp học để tổng hợp báo cáo."),
+      .array(z.string().trim().min(1).max(64))
+      .min(1, "Vui lòng chọn ít nhất 1 lớp học để tổng hợp báo cáo.")
+      .max(200, "Tối đa 200 lớp học cho mỗi cấu hình."),
     frequency: z.enum(["daily", "weekly", "monthly"]),
     daysOfWeek: z
       .array(z.number().int().min(0).max(6))
@@ -32,7 +35,7 @@ export const reportConfigUpsertSchema = z
     includeLastDayOfMonth: z.boolean().default(false),
     sendHour: z.number().int().min(0).max(23),
     sendMinute: z.number().int().min(0).max(59).optional().default(0),
-    timezone: z.string().trim().min(1).max(64).default("Asia/Ho_Chi_Minh"),
+    timezone: z.string().trim().min(1).max(64).default(VIETNAM_TIME_ZONE),
     section: z.enum(["submissions", "rewards"]),
     enabled: z.boolean().default(true),
   })
@@ -59,6 +62,11 @@ export const reportConfigUpsertSchema = z
 
 export const reportConfigToggleSchema = z.object({
   enabled: z.boolean(),
+});
+
+export const reportConfigTestSchema = z.object({
+  draft: reportConfigUpsertSchema.optional(),
+  overrideTestEmail: emailItemSchema.optional(),
 });
 
 export type ReportConfigUpsertInput = z.infer<typeof reportConfigUpsertSchema>;

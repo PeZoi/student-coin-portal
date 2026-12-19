@@ -14,6 +14,11 @@ interface StudentLeaderboardRuleModalProps {
     top1BonusCoins: number;
     top2BonusCoins: number;
     top3BonusCoins: number;
+    boards?: {
+      top_coins: { top1Coins: number; top2Coins: number; top3Coins: number };
+      progress_leaders: { top1Coins: number; top2Coins: number; top3Coins: number };
+      progress_risers: { top1Coins: number; top2Coins: number; top3Coins: number };
+    };
   };
 }
 
@@ -128,21 +133,62 @@ export function StudentLeaderboardRuleModal({
             <div className="rounded-xl bg-[#0B4899] text-white px-3.5 py-2 text-xs sm:text-sm font-black text-center">
               Xu tiến bộ = Xu tháng này − Xu tháng trước
             </div>
-            <p className="text-xs font-semibold text-slate-600 leading-relaxed">
-              Top 3 xuất sắc nhất mỗi bảng cuối tháng nhận thưởng nóng:{" "}
-              <strong className="text-amber-600">
-                Top 1: +{rewardConfig.top1BonusCoins} xu
-              </strong>
-              ,{" "}
-              <strong className="text-amber-600">
-                Top 2: +{rewardConfig.top2BonusCoins} xu
-              </strong>
-              ,{" "}
-              <strong className="text-amber-600">
-                Top 3: +{rewardConfig.top3BonusCoins} xu
-              </strong>
-              .
-            </p>
+            {rewardConfig.boards &&
+            (rewardConfig.boards.top_coins.top1Coins !==
+              rewardConfig.boards.progress_leaders.top1Coins ||
+              rewardConfig.boards.top_coins.top2Coins !==
+                rewardConfig.boards.progress_leaders.top2Coins ||
+              rewardConfig.boards.top_coins.top3Coins !==
+                rewardConfig.boards.progress_leaders.top3Coins ||
+              rewardConfig.boards.top_coins.top1Coins !==
+                rewardConfig.boards.progress_risers.top1Coins ||
+              rewardConfig.boards.top_coins.top2Coins !==
+                rewardConfig.boards.progress_risers.top2Coins ||
+              rewardConfig.boards.top_coins.top3Coins !==
+                rewardConfig.boards.progress_risers.top3Coins) ? (
+              <div className="space-y-1 text-xs font-semibold text-slate-600 leading-relaxed">
+                <p>
+                  • <strong>Top Xu Tháng Này:</strong>{" "}
+                  <strong className="text-amber-600">
+                    +{rewardConfig.boards.top_coins.top1Coins} / +
+                    {rewardConfig.boards.top_coins.top2Coins} / +
+                    {rewardConfig.boards.top_coins.top3Coins} xu
+                  </strong>
+                </p>
+                <p>
+                  • <strong>Tiến Bộ • Dẫn Đầu:</strong>{" "}
+                  <strong className="text-amber-600">
+                    +{rewardConfig.boards.progress_leaders.top1Coins} / +
+                    {rewardConfig.boards.progress_leaders.top2Coins} / +
+                    {rewardConfig.boards.progress_leaders.top3Coins} xu
+                  </strong>
+                </p>
+                <p>
+                  • <strong>Tiến Bộ • Vươn Lên:</strong>{" "}
+                  <strong className="text-amber-600">
+                    +{rewardConfig.boards.progress_risers.top1Coins} / +
+                    {rewardConfig.boards.progress_risers.top2Coins} / +
+                    {rewardConfig.boards.progress_risers.top3Coins} xu
+                  </strong>
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+                Top 3 xuất sắc nhất mỗi bảng cuối tháng nhận thưởng nóng:{" "}
+                <strong className="text-amber-600">
+                  Top 1: +{rewardConfig.top1BonusCoins} xu
+                </strong>
+                ,{" "}
+                <strong className="text-amber-600">
+                  Top 2: +{rewardConfig.top2BonusCoins} xu
+                </strong>
+                ,{" "}
+                <strong className="text-amber-600">
+                  Top 3: +{rewardConfig.top3BonusCoins} xu
+                </strong>
+                .
+              </p>
+            )}
           </div>
         </div>
 

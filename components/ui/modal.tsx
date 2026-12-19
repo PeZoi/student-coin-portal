@@ -354,6 +354,7 @@ export interface ConfirmDeleteModalProps {
 	onClose: () => void;
 	onConfirm: () => Promise<boolean | void> | boolean | void;
 	isSubmitting?: boolean;
+	confirmDisabled?: boolean;
 	title?: string;
 	description?: string;
 	warningText?: string;
@@ -369,6 +370,7 @@ export function ConfirmDeleteModal({
 	onClose,
 	onConfirm,
 	isSubmitting = false,
+	confirmDisabled = false,
 	title = "Xác nhận xóa",
 	description = "Thao tác này không thể hoàn tác",
 	warningText,
@@ -416,6 +418,7 @@ export function ConfirmDeleteModal({
 				submittingLabel='Đang xóa...'
 				onSubmit={() => onConfirm()}
 				isSubmitting={isSubmitting}
+				submitDisabled={confirmDisabled}
 				submitVariant='danger'
 			/>
 		</Modal>

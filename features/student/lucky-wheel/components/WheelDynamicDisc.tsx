@@ -10,7 +10,9 @@ interface WheelDynamicDiscProps {
  * Tô màu xen kẽ chẵn/lẻ theo WHEEL_THEME (vàng kem / xanh dương),
  * hướng gradient tỏa từ tâm ra rìa, đường chia nan trắng 2px và chốt tròn viền trắng.
  */
-export function WheelDynamicDisc({ prizes }: WheelDynamicDiscProps) {
+export const WheelDynamicDisc = React.memo(function WheelDynamicDisc({
+  prizes,
+}: WheelDynamicDiscProps) {
   const totalSlices = Math.max(1, prizes.length);
   const segmentAngle = 360 / totalSlices;
   const RADIUS = 200;
@@ -146,4 +148,4 @@ export function WheelDynamicDisc({ prizes }: WheelDynamicDiscProps) {
       />
     </svg>
   );
-}
+});

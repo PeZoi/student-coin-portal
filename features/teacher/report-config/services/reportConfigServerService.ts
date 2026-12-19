@@ -1,11 +1,7 @@
-import {
-  ExchangeRequestStatus,
-  getExchangeChoiceTypeLabel,
-  UserRole,
-} from "@/constants";
+import { getExchangeChoiceTypeLabel, UserRole } from "@/constants";
 import { getMissionDeadlineMeta } from "@/features/teacher/mission-management/utils";
 import { AuthTokenPayload } from "@/lib/auth/jwt";
-import { formatDate } from "@/lib/date";
+import { formatDate, VIETNAM_TIME_ZONE } from "@/lib/date";
 import { sendSmtpEmail } from "@/lib/email/smtpClient";
 import {
   buildPendingRewardClassGroups,
@@ -29,6 +25,7 @@ import {
 } from "@/lib/system/serverConfig";
 import { ReportEmailSettingConfig } from "@/types/systemConfig";
 import { logServerError } from "@/lib/utils";
+import { PREVIEW_DRAFT_RULE_ID } from "../constants";
 import {
   ReportContentSection,
   ReportDispatchResult,
@@ -36,6 +33,11 @@ import {
   ReportRecipientRule,
   ReportRuleSubmitData,
 } from "../types";
+
+const REPORT_CONFIG_PUBLIC_COLUMNS =
+  "id, report_name, emails, class_ids, frequency, days_of_week, days_of_month, include_last_day_of_month, send_hour, send_minute, timezone, section, enabled, last_sent_at, last_error";
+
+const REPORT_CONFIG_FULL_COLUMNS = `${REPORT_CONFIG_PUBLIC_COLUMNS}, last_dispatched_slot, retry_count, failed_slot`;
 
 interface ReportConfigDbRow {
   id: string;
@@ -89,7 +91,7 @@ function mapRowToRule(row: ReportConfigDbRow): ReportConfigRecord {
     includeLastDayOfMonth: Boolean(row.include_last_day_of_month),
     sendHour: row.send_hour,
     sendMinute: row.send_minute,
-    timezone: row.timezone || "Asia/Ho_Chi_Minh",
+    timezone: row.timezone || VIETNAM_TIME_ZONE,
     section,
     enabled: Boolean(row.enabled),
     lastSentAt: row.last_sent_at,
@@ -137,7 +139,7 @@ export async function getReportConfigsServer(
   try {
     const { data, error } = await supabase
       .from("report_email_configs")
-      .select("*")
+      .select(REPORT_CONFIG_PUBLIC_COLUMNS)
       .order("created_at", { ascending: false });
 
     if (error || !data) {
@@ -161,7 +163,7 @@ export async function getEnabledReportConfigRecordsServer(): Promise<
 > {
   const { data, error } = await supabase
     .from("report_email_configs")
-    .select("*")
+    .select(REPORT_CONFIG_FULL_COLUMNS)
     .eq("enabled", true)
     .order("created_at", { ascending: true });
 
@@ -177,7 +179,7 @@ export async function getReportConfigByIdServer(
 ): Promise<ReportConfigRecord | null> {
   const { data, error } = await supabase
     .from("report_email_configs")
-    .select("*")
+    .select(REPORT_CONFIG_FULL_COLUMNS)
     .eq("id", id)
     .maybeSingle();
 
@@ -205,14 +207,14 @@ export async function createReportConfigServer(
       include_last_day_of_month: input.includeLastDayOfMonth,
       send_hour: input.sendHour,
       send_minute: input.sendMinute,
-      timezone: input.timezone || "Asia/Ho_Chi_Minh",
+      timezone: input.timezone || VIETNAM_TIME_ZONE,
       section: input.section,
       enabled: input.enabled,
       created_by: session.userId,
       created_at: nowIso,
       updated_at: nowIso,
     })
-    .select("*")
+    .select(REPORT_CONFIG_PUBLIC_COLUMNS)
     .single();
 
   if (error || !data) {
@@ -227,7 +229,7 @@ export async function createReportConfigServer(
 export async function updateReportConfigServer(
   id: string,
   input: ReportRuleSubmitData
-): Promise<ReportRecipientRule> {
+): Promise<ReportRecipientRule | null> {
   const nowIso = new Date().toISOString();
   const { data, error } = await supabase
     .from("report_email_configs")
@@ -241,20 +243,20 @@ export async function updateReportConfigServer(
       include_last_day_of_month: input.includeLastDayOfMonth,
       send_hour: input.sendHour,
       send_minute: input.sendMinute,
-      timezone: input.timezone || "Asia/Ho_Chi_Minh",
+      timezone: input.timezone || VIETNAM_TIME_ZONE,
       section: input.section,
       enabled: input.enabled,
       updated_at: nowIso,
     })
     .eq("id", id)
-    .select("*")
+    .select(REPORT_CONFIG_PUBLIC_COLUMNS)
     .maybeSingle();
 
   if (error) {
     throw new Error(`Không thể cập nhật cấu hình báo cáo: ${error.message}`);
   }
   if (!data) {
-    throw new Error("Không tìm thấy cấu hình báo cáo cần cập nhật.");
+    return null;
   }
 
   return toPublicRule(mapRowToRule(data as ReportConfigDbRow));
@@ -263,7 +265,7 @@ export async function updateReportConfigServer(
 export async function toggleReportConfigEnabledServer(
   id: string,
   enabled: boolean
-): Promise<ReportRecipientRule> {
+): Promise<ReportRecipientRule | null> {
   const { data, error } = await supabase
     .from("report_email_configs")
     .update({
@@ -271,14 +273,14 @@ export async function toggleReportConfigEnabledServer(
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .select("*")
+    .select(REPORT_CONFIG_PUBLIC_COLUMNS)
     .maybeSingle();
 
   if (error) {
     throw new Error(`Không thể cập nhật trạng thái báo cáo: ${error.message}`);
   }
   if (!data) {
-    throw new Error("Không tìm thấy cấu hình báo cáo.");
+    return null;
   }
 
   return toPublicRule(mapRowToRule(data as ReportConfigDbRow));
@@ -310,31 +312,41 @@ export async function getReportConfigAuditSnapshotServer(
   };
 }
 
-export async function deleteReportConfigServer(id: string): Promise<void> {
-  const { error } = await supabase
+export async function deleteReportConfigServer(
+  id: string
+): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase
     .from("report_email_configs")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .select(
+      "report_name, emails, class_ids, section, frequency, days_of_week, days_of_month, include_last_day_of_month, send_hour, enabled"
+    )
+    .maybeSingle();
 
   if (error) {
     throw new Error(`Không thể xóa cấu hình báo cáo: ${error.message}`);
   }
+
+  if (!data) return null;
+
+  return {
+    reportName: data.report_name,
+    emails: Array.isArray(data.emails) ? data.emails : [],
+    classIds: Array.isArray(data.class_ids) ? data.class_ids : [],
+    section: data.section,
+    frequency: data.frequency,
+    daysOfWeek: Array.isArray(data.days_of_week) ? data.days_of_week : [],
+    daysOfMonth: Array.isArray(data.days_of_month) ? data.days_of_month : [],
+    includeLastDayOfMonth: Boolean(data.include_last_day_of_month),
+    sendHour: data.send_hour,
+    enabled: data.enabled,
+  };
 }
 
 /* ============================================================================
  * TỔNG HỢP DỮ LIỆU THẬT TỪ SUPABASE (RPC + BATCH CACHE THEO LỚP CHO CRON)
  * ============================================================================ */
-
-interface ClassRow {
-  id: string;
-  class_name: string;
-}
-
-interface StudentNameClassRow {
-  id: string;
-  full_name: string;
-  class_id: string | null;
-}
 
 interface ReportSubmissionsRpcRow {
   class_id: string;
@@ -348,15 +360,17 @@ interface ReportSubmissionsRpcRow {
   unsubmitted_count: number;
 }
 
-interface RewardDbRow {
-  id: string;
+interface ReportPendingRewardRpcRow {
+  request_id: string;
   student_id: string;
+  student_name: string;
+  class_id: string;
+  class_name: string;
   choice_type: string;
   coins_to_exchange: number;
   amount_vnd: number;
   shopee_note: string | null;
   shopee_product_url: string | null;
-  status: string;
   created_at: string;
 }
 
@@ -440,7 +454,7 @@ async function fetchSubmissionRowsByClassViaRpc(
   return map;
 }
 
-async function fetchRewardRowsByClassFromDb(
+async function fetchRewardRowsByClassViaRpc(
   classIds: string[]
 ): Promise<Map<string, ReportRewardRow[]>> {
   const map = new Map<string, ReportRewardRow[]>();
@@ -449,70 +463,17 @@ async function fetchRewardRowsByClassFromDb(
   }
   if (classIds.length === 0) return map;
 
-  const [classesRes, studentsRes] = await Promise.all([
-    supabase
-      .from("classes")
-      .select("id, class_name")
-      .in("id", classIds)
-      .eq("is_deleted", false)
-      .order("class_name", { ascending: true }),
-    supabase
-      .from("users")
-      .select("id, full_name, class_id")
-      .eq("role", UserRole.STUDENT)
-      .eq("is_deleted", false)
-      .in("class_id", classIds),
-  ]);
+  const { data, error } = await supabase.rpc("get_report_pending_rewards", {
+    p_class_ids: classIds,
+  });
 
-  if (classesRes.error) {
-    throw new Error(`Lỗi truy vấn danh sách lớp: ${classesRes.error.message}`);
-  }
-  if (studentsRes.error) {
+  if (error) {
     throw new Error(
-      `Lỗi truy vấn danh sách học sinh đổi quà: ${studentsRes.error.message}`
+      `Lỗi truy vấn yêu cầu đổi quà chờ duyệt (RPC): ${error.message}`
     );
   }
 
-  const classMap = new Map<string, ClassRow>();
-  for (const c of (classesRes.data ?? []) as ClassRow[]) {
-    classMap.set(c.id, c);
-  }
-
-  const studentMap = new Map<string, StudentNameClassRow>();
-  for (const s of (studentsRes.data ?? []) as StudentNameClassRow[]) {
-    if (s.class_id && classMap.has(s.class_id)) {
-      studentMap.set(s.id, s);
-    }
-  }
-
-  const studentIds = Array.from(studentMap.keys());
-  if (studentIds.length === 0) {
-    return map;
-  }
-
-  const { data: requestsData, error: requestsError } = await supabase
-    .from("monthly_exchange_requests")
-    .select(
-      "id, student_id, choice_type, coins_to_exchange, amount_vnd, shopee_note, shopee_product_url, status, created_at"
-    )
-    .eq("status", ExchangeRequestStatus.PENDING)
-    .in("student_id", studentIds)
-    .order("created_at", { ascending: false });
-
-  if (requestsError) {
-    throw new Error(
-      `Lỗi truy vấn yêu cầu đổi quà: ${requestsError.message}`
-    );
-  }
-
-  for (const req of (requestsData ?? []) as RewardDbRow[]) {
-    const student = studentMap.get(req.student_id);
-    const classId = student?.class_id;
-    if (!student || !classId) continue;
-
-    const cls = classMap.get(classId);
-    if (!cls) continue;
-
+  for (const req of (data ?? []) as ReportPendingRewardRpcRow[]) {
     const choiceLabel = getExchangeChoiceTypeLabel(req.choice_type);
     const giftDetail =
       req.shopee_note?.trim() ||
@@ -520,11 +481,11 @@ async function fetchRewardRowsByClassFromDb(
         ? `Quà tự chọn (${req.shopee_product_url.trim().slice(0, 48)})`
         : `Đổi ${req.coins_to_exchange.toLocaleString("vi-VN")} xu nhận ${choiceLabel.toLowerCase()}`);
 
-    const list = map.get(classId) ?? [];
+    const list = map.get(req.class_id) ?? [];
     list.push({
-      studentName: student.full_name,
-      classId,
-      className: cls.class_name,
+      studentName: req.student_name,
+      classId: req.class_id,
+      className: req.class_name,
       choiceType: choiceLabel,
       giftDetail,
       coins: req.coins_to_exchange,
@@ -533,7 +494,7 @@ async function fetchRewardRowsByClassFromDb(
       statusLabel: "Chờ duyệt",
       requestedAt: formatDate(req.created_at, "dd/MM/yyyy HH:mm"),
     });
-    map.set(classId, list);
+    map.set(req.class_id, list);
   }
 
   return map;
@@ -587,7 +548,7 @@ export function createReportCronBatchContext(): ReportCronBatchContext {
       const uniqueIds = dedupeStrings(classIds);
       const missingIds = uniqueIds.filter((id) => !rewardCache.has(id));
       if (missingIds.length > 0) {
-        const fetched = await fetchRewardRowsByClassFromDb(missingIds);
+        const fetched = await fetchRewardRowsByClassViaRpc(missingIds);
         for (const [cid, rows] of fetched.entries()) {
           rewardCache.set(cid, rows);
         }
@@ -638,7 +599,7 @@ async function buildLiveRewardsDataset(
   if (batchContext) {
     rows = await batchContext.getRewardRowsForClasses(classIds);
   } else {
-    const map = await fetchRewardRowsByClassFromDb(classIds);
+    const map = await fetchRewardRowsByClassViaRpc(classIds);
     rows = Array.from(map.values())
       .flat()
       .sort((a, b) => a.className.localeCompare(b.className, "vi"));
@@ -664,8 +625,13 @@ export async function dispatchReportRuleEmailServer(
     currentRetryCount?: number;
     persistStatus?: boolean;
     batchContext?: ReportCronBatchContext;
+    overrideEmails?: string[];
   }
 ): Promise<ReportDispatchResult> {
+  const effectiveRecipients =
+    options?.overrideEmails && options.overrideEmails.length > 0
+      ? options.overrideEmails
+      : rule.emails;
   const [storedEmailSettings, retentionConfig] = await Promise.all([
     options?.batchContext
       ? options.batchContext.getEmailSettings()
@@ -718,7 +684,7 @@ export async function dispatchReportRuleEmailServer(
         ? "Hiện không có bài tập nào đang hoạt động (chưa lưu trữ) trong các lớp đã chọn."
         : "Hiện không có yêu cầu đổi quà nào đang chờ duyệt trong các lớp đã chọn.";
 
-    if (options?.persistStatus && options.retrySlotKey && rule.id !== "preview-draft") {
+    if (options?.persistStatus && options.retrySlotKey && rule.id !== PREVIEW_DRAFT_RULE_ID) {
       await supabase
         .from("report_email_configs")
         .update({
@@ -735,7 +701,7 @@ export async function dispatchReportRuleEmailServer(
       section: rule.section,
       sent: false,
       skippedEmpty: true,
-      recipientsCount: rule.emails.length,
+      recipientsCount: effectiveRecipients.length,
       itemsCount: 0,
       attachedExcel: false,
       excelFileName: null,
@@ -783,7 +749,7 @@ export async function dispatchReportRuleEmailServer(
 
   try {
     const smtpRes = await sendSmtpEmail({
-      to: rule.emails,
+      to: effectiveRecipients,
       subject,
       html,
       fromName: renderSettings.brandName,
@@ -799,7 +765,7 @@ export async function dispatchReportRuleEmailServer(
 
     const sentAtIso = new Date().toISOString();
 
-    if (options?.persistStatus && rule.id !== "preview-draft") {
+    if (options?.persistStatus && rule.id !== PREVIEW_DRAFT_RULE_ID) {
       const updatePayload: Record<string, unknown> = {
         last_sent_at: sentAtIso,
         last_error: null,
@@ -823,7 +789,7 @@ export async function dispatchReportRuleEmailServer(
       section: rule.section,
       sent: true,
       skippedEmpty: false,
-      recipientsCount: rule.emails.length,
+      recipientsCount: effectiveRecipients.length,
       itemsCount,
       attachedExcel: Boolean(excelAttachment),
       excelFileName: excelAttachment?.fileName ?? null,
@@ -834,7 +800,7 @@ export async function dispatchReportRuleEmailServer(
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
 
-    if (options?.persistStatus && rule.id !== "preview-draft") {
+    if (options?.persistStatus && rule.id !== PREVIEW_DRAFT_RULE_ID) {
       const errorUpdate: Record<string, unknown> = {
         last_error: error.message.slice(0, 500),
         updated_at: new Date().toISOString(),

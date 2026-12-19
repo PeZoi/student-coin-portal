@@ -4,6 +4,10 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { normalizeText } from "@/lib/utils";
 import {
+  emailItemSchema,
+  reportConfigUpsertSchema,
+} from "../schemas/reportConfigSchema";
+import {
   ReportClassOption,
   ReportContentSection,
   ReportRuleFormState,
@@ -15,10 +19,10 @@ interface UseReportRuleFormParams {
   classes: ReportClassOption[];
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const MAX_REPORT_EMAILS = 50;
 
 /**
- * Micro-Hook 3: Quản lý state, nhập nhiều email, chọn nhiều lớp và validate của Form Cấu hình Báo cáo
+ * Micro-Hook 3: Quản lý state, nhập nhiều email, chọn nhiều lớp (Set O(1)) và validate bằng Zod
  */
 export function useReportRuleForm({
   initialFormState,
@@ -29,6 +33,11 @@ export function useReportRuleForm({
   const [emailInput, setEmailInput] = useState("");
   const [classSearchQuery, setClassSearchQuery] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  const selectedClassIdSet = useMemo(
+    () => new Set(formState.classIds),
+    [formState.classIds]
+  );
 
   const filteredClasses = useMemo(() => {
     const q = normalizeText(classSearchQuery);
@@ -46,11 +55,14 @@ export function useReportRuleForm({
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
 
-      const invalidEmails = candidates.filter((em) => !EMAIL_REGEX.test(em));
-      if (invalidEmails.length > 0) {
-        setFormError(`Email không đúng định dạng: ${invalidEmails[0]}`);
-        toast.error(`Email không đúng định dạng: ${invalidEmails[0]}`);
-        return null;
+      for (const em of candidates) {
+        const parsed = emailItemSchema.safeParse(em);
+        if (!parsed.success) {
+          const msg = `Email không đúng định dạng: ${em}`;
+          setFormError(msg);
+          toast.error(msg);
+          return null;
+        }
       }
 
       const nextSet = new Set(formState.emails.map((e) => e.toLowerCase()));
@@ -58,6 +70,13 @@ export function useReportRuleForm({
         nextSet.add(em);
       }
       const nextEmails = Array.from(nextSet);
+
+      if (nextEmails.length > MAX_REPORT_EMAILS) {
+        const msg = `Tối đa ${MAX_REPORT_EMAILS} địa chỉ email cho mỗi cấu hình báo cáo.`;
+        setFormError(msg);
+        toast.error(msg);
+        return null;
+      }
 
       setFormError(null);
       setFormState((prev) => ({
@@ -138,12 +157,6 @@ export function useReportRuleForm({
   }, []);
 
   const buildValidatedState = useCallback((): ReportRuleSubmitData | null => {
-    if (!formState.reportName.trim()) {
-      setFormError("Vui lòng nhập tên báo cáo (mục đích gửi).");
-      toast.error("Vui lòng nhập tên báo cáo.");
-      return null;
-    }
-
     let finalEmails = formState.emails;
     if (emailInput.trim()) {
       const merged = addEmailsFromInput(emailInput);
@@ -151,49 +164,33 @@ export function useReportRuleForm({
       finalEmails = merged;
     }
 
-    if (finalEmails.length === 0) {
-      setFormError("Vui lòng thêm ít nhất 1 địa chỉ email nhận báo cáo.");
-      toast.error("Chưa có email nào nhận báo cáo.");
-      return null;
-    }
-
-    if (formState.classIds.length === 0) {
-      setFormError("Vui lòng chọn ít nhất 1 lớp học để tổng hợp báo cáo.");
-      toast.error("Chưa chọn lớp học nào cho báo cáo này.");
-      return null;
-    }
-
-    if (formState.frequency === "weekly" && formState.daysOfWeek.length === 0) {
-      setFormError("Vui lòng chọn ít nhất 1 ngày trong tuần để gửi báo cáo.");
-      toast.error("Chưa chọn ngày trong tuần nào.");
-      return null;
-    }
-
-    if (
-      formState.frequency === "monthly" &&
-      formState.daysOfMonth.length === 0 &&
-      !formState.includeLastDayOfMonth
-    ) {
-      setFormError("Vui lòng chọn ít nhất 1 ngày trong tháng để gửi báo cáo.");
-      toast.error("Chưa chọn ngày trong tháng nào.");
-      return null;
-    }
-
     if (!formState.section) {
-      setFormError(
-        "Vui lòng chọn 1 trong 2 nội dung tổng hợp trong Email báo cáo."
-      );
+      const msg =
+        "Vui lòng chọn 1 trong 2 nội dung tổng hợp trong Email báo cáo.";
+      setFormError(msg);
       toast.error("Vui lòng chọn nội dung báo cáo.");
       return null;
     }
 
-    setFormError(null);
-    return {
+    const candidate = {
       ...formState,
       reportName: formState.reportName.trim(),
       emails: finalEmails,
       section: formState.section,
     };
+
+    const parsed = reportConfigUpsertSchema.safeParse(candidate);
+    if (!parsed.success) {
+      const msg =
+        parsed.error.issues[0]?.message ||
+        "Dữ liệu cấu hình báo cáo không hợp lệ.";
+      setFormError(msg);
+      toast.error(msg);
+      return null;
+    }
+
+    setFormError(null);
+    return parsed.data;
   }, [addEmailsFromInput, emailInput, formState]);
 
   return {
@@ -206,6 +203,7 @@ export function useReportRuleForm({
     classSearchQuery,
     setClassSearchQuery,
     filteredClasses,
+    selectedClassIdSet,
     formError,
     toggleClassId,
     selectAllClasses,

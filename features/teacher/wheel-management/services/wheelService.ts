@@ -5,17 +5,23 @@ import { WHEEL_CONSTANTS } from "@/constants/wheel";
 import {
   WheelSlotItem,
   WheelGeneralSettings,
+  WheelPrizeType,
   WheelSpinHistoryPageData,
 } from "../types";
 import { InitialWheelConfigData } from "./wheelServerService";
+
+export interface GetSpinHistoryClientParams {
+  page?: number;
+  limit?: number;
+  cursor?: string | null;
+  search?: string;
+  prizeType?: "all" | WheelPrizeType;
+}
 
 /**
  * Client Service: Gọi các API quản lý cấu hình và lịch sử vòng quay
  */
 export const wheelService = {
-  /**
-   * Lấy toàn bộ cấu hình vòng quay
-   */
   async getConfig(): Promise<InitialWheelConfigData | null> {
     const res = await http.get<ApiResponse<InitialWheelConfigData>>(
       AppRoutes.API.TEACHER.WHEEL_CONFIG
@@ -23,37 +29,39 @@ export const wheelService = {
     return res.data ?? null;
   },
 
-  /**
-   * Lưu cơ cấu các ô phần thưởng
-   */
   async saveSlots(slots: WheelSlotItem[]): Promise<boolean> {
-    const res = await http.post<ApiResponse<{ updated_count: number }>>(
+    const res = await http.post<ApiResponse<null>>(
       AppRoutes.API.TEACHER.WHEEL_CONFIG,
       { slots }
     );
     return res.success;
   },
 
-  /**
-   * Lưu thiết lập kinh tế vòng quay
-   */
   async saveEconomy(settings: WheelGeneralSettings): Promise<boolean> {
-    const res = await http.put<ApiResponse<WheelGeneralSettings>>(
+    const res = await http.put<ApiResponse<null>>(
       AppRoutes.API.TEACHER.WHEEL_CONFIG,
       settings
     );
     return res.success;
   },
 
-  /**
-   * Lấy lịch sử lượt quay thực tế của học sinh (Infinite Scroll 20 bản ghi / trang)
-   */
   async getSpinHistory(
-    page: number = 1,
-    limit: number = WHEEL_CONSTANTS.RECENT_WINNERS_LIMIT
+    params: GetSpinHistoryClientParams = {}
   ): Promise<WheelSpinHistoryPageData> {
+    const searchParams = new URLSearchParams();
+    searchParams.set("page", String(params.page ?? 1));
+    searchParams.set(
+      "limit",
+      String(params.limit ?? WHEEL_CONSTANTS.RECENT_WINNERS_LIMIT)
+    );
+    if (params.cursor) searchParams.set("cursor", params.cursor);
+    if (params.search?.trim()) searchParams.set("search", params.search.trim());
+    if (params.prizeType && params.prizeType !== "all") {
+      searchParams.set("prizeType", params.prizeType);
+    }
+
     const res = await http.get<ApiResponse<WheelSpinHistoryPageData>>(
-      `${AppRoutes.API.TEACHER.WHEEL_SPINS_HISTORY}?page=${page}&limit=${limit}`
+      `${AppRoutes.API.TEACHER.WHEEL_SPINS_HISTORY}?${searchParams.toString()}`
     );
     if (!res.data) {
       throw new Error(

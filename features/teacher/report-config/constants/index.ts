@@ -1,8 +1,17 @@
+import { UserRole } from "@/constants/auth";
+import { VIETNAM_TIME_ZONE } from "@/lib/date";
 import {
   ReportContentSection,
   ReportFrequency,
   ReportRuleFormState,
 } from "../types";
+
+export const PREVIEW_DRAFT_RULE_ID = "preview-draft" as const;
+
+export const REPORT_CONFIG_ALLOWED_ROLES = [
+  UserRole.ADMIN,
+  UserRole.SUPER_TEACHER,
+];
 
 export const REPORT_FREQUENCY_META: Record<
   ReportFrequency,
@@ -27,14 +36,14 @@ export const REPORT_WEEKDAYS: {
   label: string;
   shortLabel: string;
 }[] = [
-    { value: 1, label: "Thứ Hai", shortLabel: "T2" },
-    { value: 2, label: "Thứ Ba", shortLabel: "T3" },
-    { value: 3, label: "Thứ Tư", shortLabel: "T4" },
-    { value: 4, label: "Thứ Năm", shortLabel: "T5" },
-    { value: 5, label: "Thứ Sáu", shortLabel: "T6" },
-    { value: 6, label: "Thứ Bảy", shortLabel: "T7" },
-    { value: 0, label: "Chủ Nhật", shortLabel: "CN" },
-  ];
+  { value: 1, label: "Thứ Hai", shortLabel: "T2" },
+  { value: 2, label: "Thứ Ba", shortLabel: "T3" },
+  { value: 3, label: "Thứ Tư", shortLabel: "T4" },
+  { value: 4, label: "Thứ Năm", shortLabel: "T5" },
+  { value: 5, label: "Thứ Sáu", shortLabel: "T6" },
+  { value: 6, label: "Thứ Bảy", shortLabel: "T7" },
+  { value: 0, label: "Chủ Nhật", shortLabel: "CN" },
+];
 
 export const REPORT_CONTENT_SECTIONS: {
   id: ReportContentSection;
@@ -63,12 +72,12 @@ export const DEFAULT_REPORT_RULE_FORM: ReportRuleFormState = {
   includeLastDayOfMonth: false,
   sendHour: 7,
   sendMinute: 0,
-  timezone: "Asia/Ho_Chi_Minh",
+  timezone: VIETNAM_TIME_ZONE,
   section: null,
   enabled: true,
 };
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
+export const pad2 = (n: number): string => String(n).padStart(2, "0");
 
 export function describeReportSchedule(rule: {
   frequency: ReportFrequency;
@@ -76,9 +85,9 @@ export function describeReportSchedule(rule: {
   daysOfMonth: number[];
   includeLastDayOfMonth?: boolean;
   sendHour: number;
-  sendMinute: number;
+  sendMinute?: number;
 }): string {
-  const timeLabel = `${pad2(rule.sendHour)}:${pad2(rule.sendMinute)}`;
+  const timeLabel = `${pad2(rule.sendHour)}:${pad2(rule.sendMinute ?? 0)}`;
   if (rule.frequency === "daily") {
     return `Mỗi ngày lúc ${timeLabel}`;
   }

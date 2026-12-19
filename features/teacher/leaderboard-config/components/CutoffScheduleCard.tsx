@@ -1,16 +1,25 @@
 "use client";
 
-import { CalendarClock, Clock, Info, Sparkles } from "lucide-react";
+import { memo } from "react";
+import { AlertTriangle, CalendarClock, Clock, Info, Sparkles } from "lucide-react";
 import { TeacherSelect } from "@/components/ui/TeacherSelect";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { LeaderboardCutoffDayMode } from "@/types/systemConfig";
 import { FIXED_CUTOFF_DAY_OPTIONS } from "../constants";
 import { LeaderboardConfigFormState } from "../types";
 
 interface CutoffScheduleCardProps {
-  formState: LeaderboardConfigFormState;
+  cutoffDayMode: LeaderboardCutoffDayMode;
+  cutoffDay: number;
+  cutoffTime: string;
+  autoCloseEnabled: boolean;
   nextCutoffPreview: string;
   isCurrentMonthClosed?: boolean;
+  isPartiallyClosed?: boolean;
+  closedClassesCount?: number;
+  totalActiveClassesCount?: number;
+  isCutoffPassedInCurrentMonth?: boolean;
   currentMonthLabel?: string;
   nextEffectiveMonthLabel?: string;
   onUpdateField: <K extends keyof LeaderboardConfigFormState>(
@@ -19,10 +28,17 @@ interface CutoffScheduleCardProps {
   ) => void;
 }
 
-export function CutoffScheduleCard({
-  formState,
+export const CutoffScheduleCard = memo(function CutoffScheduleCard({
+  cutoffDayMode,
+  cutoffDay,
+  cutoffTime,
+  autoCloseEnabled,
   nextCutoffPreview,
   isCurrentMonthClosed,
+  isPartiallyClosed,
+  closedClassesCount = 0,
+  totalActiveClassesCount = 0,
+  isCutoffPassedInCurrentMonth,
   currentMonthLabel,
   nextEffectiveMonthLabel,
   onUpdateField,
@@ -46,20 +62,43 @@ export function CutoffScheduleCard({
 
       {/* Body */}
       <div className="p-6 space-y-6">
-        {/* Banner thông báo nếu kỳ tháng hiện tại đã chốt sổ */}
-        {isCurrentMonthClosed && (
+        {/* Banner thông báo trạng thái chốt sổ kỳ hiện tại */}
+        {isCurrentMonthClosed ? (
           <div className="rounded-xl bg-blue-50/90 border border-blue-200 p-4 flex items-start gap-3">
             <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-xs text-blue-900 leading-relaxed">
               <p className="font-bold text-sm text-blue-950">
-                Kỳ {currentMonthLabel} đã được chốt sổ và trao thưởng
+                Kỳ {currentMonthLabel} đã chốt sổ toàn bộ ({closedClassesCount}/{totalActiveClassesCount} lớp)
               </p>
               <p className="mt-0.5 text-blue-800">
-                Dữ liệu xếp hạng và giải thưởng của {currentMonthLabel} đã được đóng băng cố định để bảo toàn số dư xu của học sinh. Các thiết lập thời gian hoặc mức thưởng mới được lưu dưới đây sẽ tự động áp dụng bắt đầu từ kỳ <strong>{nextEffectiveMonthLabel}</strong>.
+                Dữ liệu xếp hạng và giải thưởng của {currentMonthLabel} đã được đóng băng cố định. Các thiết lập mới được lưu dưới đây sẽ tự động áp dụng bắt đầu từ kỳ <strong>{nextEffectiveMonthLabel}</strong>.
               </p>
             </div>
           </div>
+        ) : isPartiallyClosed ? (
+          <div className="rounded-xl bg-amber-50/90 border border-amber-200 p-4 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-xs text-amber-900 leading-relaxed">
+              <p className="font-bold text-sm text-amber-950">
+                Kỳ {currentMonthLabel} mới chốt sổ {closedClassesCount}/{totalActiveClassesCount} lớp
+              </p>
+              <p className="mt-0.5 text-amber-800">
+                Các lớp đã chốt sẽ giữ nguyên kết quả cũ. Mức thưởng & lịch chốt mới sẽ áp dụng cho <strong>{totalActiveClassesCount - closedClassesCount} lớp chưa chốt</strong> trong kỳ này và các kỳ tiếp theo.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Cảnh báo nếu chọn ngày chốt đã đi qua trong tháng hiện tại khi bật tự động chốt */}
+        {isCutoffPassedInCurrentMonth && (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              <strong>Lưu ý:</strong> Mốc giờ chốt sổ bạn chọn (<strong>{nextCutoffPreview}</strong>) đã đi qua trong kỳ {currentMonthLabel}. Nếu lưu với chế độ tự động bật, tiến trình Cron kế tiếp sẽ tự động chốt ngay các lớp chưa chốt của tháng này.
+            </span>
+          </div>
         )}
+
         {/* 1. Chọn chế độ ngày chốt */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-4">
@@ -77,7 +116,7 @@ export function CutoffScheduleCard({
               onClick={() => onUpdateField("cutoffDayMode", "last_day_of_month")}
               className={cn(
                 "text-left p-4 rounded-xl border-2 transition-all cursor-pointer",
-                formState.cutoffDayMode === "last_day_of_month"
+                cutoffDayMode === "last_day_of_month"
                   ? "border-[#0A62D6] bg-[#F5F9FF] ring-2 ring-[#0A62D6]/10"
                   : "border-slate-200 bg-white hover:border-slate-300"
               )}
@@ -89,12 +128,12 @@ export function CutoffScheduleCard({
                 <span
                   className={cn(
                     "w-4 h-4 rounded-full border-2 flex items-center justify-center",
-                    formState.cutoffDayMode === "last_day_of_month"
+                    cutoffDayMode === "last_day_of_month"
                       ? "border-[#0A62D6]"
                       : "border-slate-300"
                   )}
                 >
-                  {formState.cutoffDayMode === "last_day_of_month" && (
+                  {cutoffDayMode === "last_day_of_month" && (
                     <span className="w-2 h-2 rounded-full bg-[#0A62D6]" />
                   )}
                 </span>
@@ -109,7 +148,7 @@ export function CutoffScheduleCard({
               onClick={() => onUpdateField("cutoffDayMode", "fixed_day")}
               className={cn(
                 "text-left p-4 rounded-xl border-2 transition-all cursor-pointer",
-                formState.cutoffDayMode === "fixed_day"
+                cutoffDayMode === "fixed_day"
                   ? "border-[#0A62D6] bg-[#F5F9FF] ring-2 ring-[#0A62D6]/10"
                   : "border-slate-200 bg-white hover:border-slate-300"
               )}
@@ -121,12 +160,12 @@ export function CutoffScheduleCard({
                 <span
                   className={cn(
                     "w-4 h-4 rounded-full border-2 flex items-center justify-center",
-                    formState.cutoffDayMode === "fixed_day"
+                    cutoffDayMode === "fixed_day"
                       ? "border-[#0A62D6]"
                       : "border-slate-300"
                   )}
                 >
-                  {formState.cutoffDayMode === "fixed_day" && (
+                  {cutoffDayMode === "fixed_day" && (
                     <span className="w-2 h-2 rounded-full bg-[#0A62D6]" />
                   )}
                 </span>
@@ -151,13 +190,13 @@ export function CutoffScheduleCard({
 
           <div className="lg:col-span-8 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {formState.cutoffDayMode === "fixed_day" && (
+              {cutoffDayMode === "fixed_day" && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Chọn ngày chốt trong tháng
                   </label>
                   <TeacherSelect
-                    value={String(formState.cutoffDay)}
+                    value={String(cutoffDay)}
                     onChange={(val) =>
                       onUpdateField("cutoffDay", Number(val) || 28)
                     }
@@ -185,7 +224,7 @@ export function CutoffScheduleCard({
                   <input
                     id="leaderboard-cutoff-time"
                     type="time"
-                    value={formState.cutoffTime}
+                    value={cutoffTime}
                     onChange={(e) =>
                       onUpdateField("cutoffTime", e.target.value || "23:59")
                     }
@@ -195,11 +234,15 @@ export function CutoffScheduleCard({
               </div>
             </div>
 
-            {/* Banner xem trước thời gian chốt kỳ hiện tại */}
+            {/* Banner xem trước thời gian chốt */}
             <div className="rounded-xl bg-[#F5F9FF] border border-[#CFE1FB] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs text-[#0A62D6] font-semibold">
                 <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Thời điểm chốt sổ kỳ tháng hiện tại:</span>
+                <span>
+                  {isCurrentMonthClosed
+                    ? "Thời điểm chốt sổ kỳ tiếp theo:"
+                    : "Thời điểm chốt sổ kỳ tháng hiện tại:"}
+                </span>
               </div>
               <span className="text-sm font-black text-[#0A62D6] tabular-nums">
                 {nextCutoffPreview} (GMT+7)
@@ -215,25 +258,26 @@ export function CutoffScheduleCard({
               Chế độ tự động chốt sổ cuối kỳ
             </p>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Khi bật, hệ thống sẽ đánh dấu sẵn sàng cho tiến trình tự động đóng băng thứ hạng vào đúng mốc giờ đã cài đặt.
+              Khi bật, hệ thống sẽ tự động đóng băng thứ hạng và trao thưởng vào đúng mốc giờ đã cài đặt.
             </p>
           </div>
           <button
             type="button"
             role="switch"
-            aria-checked={formState.autoCloseEnabled}
+            aria-label="Bật hoặc tắt chế độ tự động chốt sổ cuối kỳ"
+            aria-checked={autoCloseEnabled}
             onClick={() =>
-              onUpdateField("autoCloseEnabled", !formState.autoCloseEnabled)
+              onUpdateField("autoCloseEnabled", !autoCloseEnabled)
             }
             className={cn(
               "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#0A62D6]/30",
-              formState.autoCloseEnabled ? "bg-[#0A62D6]" : "bg-slate-200"
+              autoCloseEnabled ? "bg-[#0A62D6]" : "bg-slate-200"
             )}
           >
             <span
               className={cn(
                 "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200",
-                formState.autoCloseEnabled ? "translate-x-5" : "translate-x-0"
+                autoCloseEnabled ? "translate-x-5" : "translate-x-0"
               )}
             />
           </button>
@@ -241,4 +285,4 @@ export function CutoffScheduleCard({
       </div>
     </section>
   );
-}
+});

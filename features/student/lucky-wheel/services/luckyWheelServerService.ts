@@ -4,7 +4,10 @@ import { AuthTokenPayload } from "@/lib/auth/jwt";
 import { unstable_rethrow } from "next/navigation";
 import { formatShortDateTime } from "@/lib/date";
 import { getDisplayName, logServerError } from "@/lib/utils";
-import { getExchangeSettingConfig } from "@/lib/system/serverConfig";
+import {
+  getExchangeSettingConfig,
+  getWheelSettingConfig,
+} from "@/lib/system/serverConfig";
 import {
   WHEEL_CONSTANTS,
   WHEEL_PRIZE_TYPES,
@@ -71,7 +74,7 @@ export async function getStudentWheelInitialDataServer(
   try {
     const studentId = session?.userId;
 
-    const [prizesRes, settingsRes, studentRes, exchangeConfig] = await Promise.all([
+    const [prizesRes, wheelSettings, studentRes, exchangeConfig] = await Promise.all([
       supabase
         .from("wheel_prizes")
         .select(
@@ -81,11 +84,7 @@ export async function getStudentWheelInitialDataServer(
         .eq("is_active", true)
         .order("slot_order", { ascending: true }),
 
-      supabase
-        .from("system_settings")
-        .select("value")
-        .eq("key", WHEEL_CONSTANTS.SYSTEM_SETTING_KEY)
-        .maybeSingle(),
+      getWheelSettingConfig(),
 
       studentId
         ? supabase
@@ -110,23 +109,10 @@ export async function getStudentWheelInitialDataServer(
         Number(p.probability_weight) || WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
     }));
 
-    let spin_cost = defaultWheelConfig.spin_cost;
-    let allow_free_spin = defaultWheelConfig.allow_free_spin;
-    let is_maintenance = false;
-
-    if (settingsRes.data && settingsRes.data.value) {
-      const val = settingsRes.data.value as Record<string, unknown>;
-      if (typeof val.spin_cost === "number") spin_cost = val.spin_cost;
-      if (typeof val.allow_free_spin === "boolean")
-        allow_free_spin = val.allow_free_spin;
-      if (typeof val.is_maintenance === "boolean")
-        is_maintenance = val.is_maintenance;
-    }
-
     const config: WheelConfig = {
-      spin_cost,
-      allow_free_spin,
-      is_maintenance,
+      spin_cost: wheelSettings.spin_cost,
+      allow_free_spin: wheelSettings.allow_free_spin,
+      is_maintenance: wheelSettings.is_maintenance,
       prizes,
     };
 

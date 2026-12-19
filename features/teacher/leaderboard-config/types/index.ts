@@ -31,10 +31,24 @@ export interface LeaderboardConfigFormState {
 export interface LeaderboardConfigPayload {
   config: LeaderboardConfigFormState;
   updatedAt: string | null;
-  /** Cờ cho biết kỳ tháng hiện tại đã có lớp chốt sổ hay chưa */
+  /** True khi toàn bộ lớp đang hoạt động có học sinh của kỳ hiện tại đã chốt sổ */
   isCurrentMonthClosed?: boolean;
+  /** True khi mới chốt một phần số lớp của kỳ hiện tại */
+  isPartiallyClosed?: boolean;
+  /** Số lớp đã chốt sổ trong kỳ hiện tại */
+  closedClassesCount?: number;
+  /** Tổng số lớp đang hoạt động có học sinh trong kỳ hiện tại */
+  totalActiveClassesCount?: number;
   /** Tên nhãn tháng hiện tại (ví dụ "Tháng 11/2026") */
   currentMonthLabel?: string;
   /** Tên nhãn kỳ tiếp theo sẽ áp dụng cấu hình này nếu kỳ hiện tại đã chốt (ví dụ "Tháng 12/2026") */
   nextEffectiveMonthLabel?: string;
+  /** Thời gian hiện tại theo GMT+7 từ server (tránh new Date() trong render) */
+  currentMonth?: number;
+  currentYear?: number;
+  currentDay?: number;
+  currentHour?: number;
+  currentMinute?: number;
+  nextMonth?: number;
+  nextYear?: number;
 }

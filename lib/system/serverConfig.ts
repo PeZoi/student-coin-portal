@@ -729,6 +729,39 @@ export async function getTelegramSettingConfig(): Promise<TelegramSettingConfig>
   };
 }
 
+export interface NormalizedWheelSetting {
+  spin_cost: number;
+  allow_free_spin: boolean;
+  is_maintenance: boolean;
+}
+
+/**
+ * Lấy cấu hình Vòng quay may mắn từ `system_settings` (có RAM cache 5 phút)
+ * - Dùng chung cho cả Teacher Wheel Config, Student Wheel & API Spin (tiết kiệm 1 query/lượt quay)
+ */
+export async function getWheelSettingConfig(options?: {
+  bypassCache?: boolean;
+}): Promise<NormalizedWheelSetting> {
+  const raw = await getSystemSetting<Partial<NormalizedWheelSetting>>(
+    "wheel_setting",
+    options?.bypassCache ? 0 : undefined
+  );
+
+  const rawCost = raw?.spin_cost;
+  const spin_cost =
+    typeof rawCost === "number" && Number.isFinite(rawCost) && rawCost >= 0
+      ? Math.trunc(rawCost)
+      : 500;
+
+  return {
+    spin_cost,
+    allow_free_spin:
+      typeof raw?.allow_free_spin === "boolean" ? raw.allow_free_spin : true,
+    is_maintenance:
+      typeof raw?.is_maintenance === "boolean" ? raw.is_maintenance : false,
+  };
+}
+
 /**
  * Xóa cache trong RAM khi Admin cập nhật cấu hình hệ thống
  * - Giúp cấu hình mới có hiệu lực ngay lập tức mà không cần chờ hết TTL

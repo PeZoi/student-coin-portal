@@ -86,9 +86,18 @@ function sanitizeDisplayName(name: string): string {
   return name.replace(/[\r\n"<>]/g, "").trim();
 }
 
+function sanitizeHeaderValue(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+const SMTP_CONNECTION_TIMEOUT_MS = 10_000;
+const SMTP_GREETING_TIMEOUT_MS = 10_000;
+const SMTP_SOCKET_TIMEOUT_MS = 20_000;
+
 /**
  * Gửi Email HTML (có hỗ trợ đính kèm file Buffer như .xlsx) qua Gmail SMTP bằng Nodemailer
  * - Tự động xóa khoảng trắng thừa trong App Password 16 ký tự
+ * - Cấu hình timeout tường minh (10s connect / 20s socket) & đóng kết nối sạch trong finally
  * - Tự động retry tối đa 2 lần (1.5s -> 3s) nếu gặp lỗi mạng/SMTP tạm thời
  */
 export async function sendSmtpEmail(
@@ -107,10 +116,16 @@ export async function sendSmtpEmail(
         port,
         secure: port === 465,
         auth: { user, pass },
+        connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+        greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+        socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
       })
     : nodemailer.createTransport({
         service: "gmail",
         auth: { user, pass },
+        connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+        greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+        socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
       });
 
   const displayName = sanitizeDisplayName(
@@ -121,10 +136,10 @@ export async function sendSmtpEmail(
   const mailOptions = {
     from: fromAddress,
     to: recipients,
-    subject: params.subject,
+    subject: sanitizeHeaderValue(params.subject),
     html: params.html,
     attachments: params.attachments?.map((att) => ({
-      filename: att.filename,
+      filename: sanitizeHeaderValue(att.filename),
       content: att.content,
       contentType:
         att.contentType ??
@@ -133,29 +148,33 @@ export async function sendSmtpEmail(
   };
 
   let lastError: unknown = null;
-  for (let attempt = 0; attempt <= MAX_SMTP_RETRIES; attempt += 1) {
-    try {
-      const info = await transporter.sendMail(mailOptions);
-      const accepted = (info.accepted ?? []).map((item) => String(item));
-      const rejected = (info.rejected ?? []).map((item) => String(item));
+  try {
+    for (let attempt = 0; attempt <= MAX_SMTP_RETRIES; attempt += 1) {
+      try {
+        const info = await transporter.sendMail(mailOptions);
+        const accepted = (info.accepted ?? []).map((item) => String(item));
+        const rejected = (info.rejected ?? []).map((item) => String(item));
 
-      return {
-        messageId: info.messageId ?? "",
-        accepted,
-        rejected,
-      };
-    } catch (err: unknown) {
-      lastError = err;
-      const canRetry =
-        attempt < MAX_SMTP_RETRIES && isTransientSmtpError(err);
-      if (!canRetry) {
-        throw err;
+        return {
+          messageId: info.messageId ?? "",
+          accepted,
+          rejected,
+        };
+      } catch (err: unknown) {
+        lastError = err;
+        const canRetry =
+          attempt < MAX_SMTP_RETRIES && isTransientSmtpError(err);
+        if (!canRetry) {
+          throw err;
+        }
+        await waitMs(RETRY_DELAYS_MS[attempt] ?? 2000);
       }
-      await waitMs(RETRY_DELAYS_MS[attempt] ?? 2000);
     }
-  }
 
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Không thể gửi email qua Gmail SMTP.");
+    throw lastError instanceof Error
+      ? lastError
+      : new Error("Không thể gửi email qua Gmail SMTP.");
+  } finally {
+    transporter.close();
+  }
 }

@@ -1,12 +1,13 @@
 "use client";
 
+import { memo } from "react";
 import { CheckCircle2, Clock, Mail, School } from "lucide-react";
 import { useReportConfigContext } from "../contexts/ReportConfigContext";
 
 /**
  * 4 Thẻ KPI tổng quan cho trang Cấu hình Báo cáo
  */
-export function ReportConfigKpiCards() {
+export const ReportConfigKpiCards = memo(function ReportConfigKpiCards() {
   const { kpiSummary } = useReportConfigContext();
 
   const coveragePercent =
@@ -106,4 +107,4 @@ export function ReportConfigKpiCards() {
       </div>
     </div>
   );
-}
+});

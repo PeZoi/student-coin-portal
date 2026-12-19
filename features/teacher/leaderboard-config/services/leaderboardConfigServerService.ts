@@ -1,7 +1,13 @@
 import { supabase } from "@/lib/supabase/db";
-import { invalidateSystemSettingCache } from "@/lib/system/serverConfig";
+import {
+  getSystemSetting,
+  invalidateSystemSettingCache,
+} from "@/lib/system/serverConfig";
 import { asRecord, logServerError } from "@/lib/utils";
-import { getCurrentVietnamMonthYear, getNextMonthYear } from "@/lib/date";
+import {
+  getCurrentVietnamDateTimeParts,
+  getNextMonthYear,
+} from "@/lib/date";
 import { MonthlyRewardSettingConfig } from "@/types/systemConfig";
 import {
   DEFAULT_LEADERBOARD_CONFIG,
@@ -108,54 +114,95 @@ export function normalizeLeaderboardConfig(
 }
 
 /**
+ * Đọc nhanh chỉ object cấu hình Bảng xếp hạng qua RAM cache (`getSystemSetting`)
+ * - Dùng cho Cron Job, chốt sổ theo lô và các dịch vụ không cần đếm số lớp đã chốt
+ */
+export async function getLeaderboardConfigOnlyServer(): Promise<LeaderboardConfigFormState> {
+  const raw = await getSystemSetting<Partial<MonthlyRewardSettingConfig>>(
+    LEADERBOARD_CONFIG_DB_KEY
+  );
+  return normalizeLeaderboardConfig(raw);
+}
+
+/**
  * Đọc cấu hình Bảng xếp hạng trực tiếp từ Supabase trên Server
  */
 export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPayload> {
-  const { month, year } = getCurrentVietnamMonthYear();
+  const nowParts = getCurrentVietnamDateTimeParts();
+  const { month, year, day, hour, minute } = nowParts;
   const currentMonthLabel = `Tháng ${String(month).padStart(2, "0")}/${year}`;
   const next = getNextMonthYear(month, year);
   const nextEffectiveMonthLabel = `Tháng ${String(next.month).padStart(2, "0")}/${next.year}`;
 
+  const timeMeta = {
+    currentMonthLabel,
+    nextEffectiveMonthLabel,
+    currentMonth: month,
+    currentYear: year,
+    currentDay: day,
+    currentHour: hour,
+    currentMinute: minute,
+    nextMonth: next.month,
+    nextYear: next.year,
+  };
+
   try {
-    const [{ data, error }, { count }] = await Promise.all([
+    const [settingRes, activeClassesRes, unclosedRes] = await Promise.all([
       supabase
         .from("system_settings")
         .select("value, updated_at")
         .eq("key", LEADERBOARD_CONFIG_DB_KEY)
         .maybeSingle(),
       supabase
-        .from("monthly_leaderboard")
+        .from("classes")
         .select("id", { count: "exact", head: true })
-        .eq("month", month)
-        .eq("year", year)
-        .not("closed_at", "is", null),
+        .eq("is_active", true),
+      supabase.rpc("get_unclosed_active_class_ids", {
+        p_month: month,
+        p_year: year,
+      }),
     ]);
 
-    const isCurrentMonthClosed = (count ?? 0) > 0;
+    const totalActiveClassesCount = activeClassesRes.count ?? 0;
+    const unclosedIds = Array.isArray(unclosedRes.data)
+      ? (unclosedRes.data as string[])
+      : [];
+    const closedClassesCount = Math.max(
+      0,
+      totalActiveClassesCount - unclosedIds.length
+    );
+    const isCurrentMonthClosed =
+      totalActiveClassesCount > 0 && unclosedIds.length === 0;
+    const isPartiallyClosed =
+      closedClassesCount > 0 && unclosedIds.length > 0;
 
-    if (error || !data) {
-      if (error) {
+    if (settingRes.error || !settingRes.data) {
+      if (settingRes.error) {
         logServerError(
           "[LeaderboardConfigServer] Lỗi đọc cấu hình bảng xếp hạng:",
-          error
+          settingRes.error
         );
       }
       return {
         ...DEFAULT_LEADERBOARD_CONFIG_PAYLOAD,
         isCurrentMonthClosed,
-        currentMonthLabel,
-        nextEffectiveMonthLabel,
+        isPartiallyClosed,
+        closedClassesCount,
+        totalActiveClassesCount,
+        ...timeMeta,
       };
     }
 
     return {
       config: normalizeLeaderboardConfig(
-        data.value as Record<string, unknown> | null
+        settingRes.data.value as Record<string, unknown> | null
       ),
-      updatedAt: (data.updated_at as string | null) ?? null,
+      updatedAt: (settingRes.data.updated_at as string | null) ?? null,
       isCurrentMonthClosed,
-      currentMonthLabel,
-      nextEffectiveMonthLabel,
+      isPartiallyClosed,
+      closedClassesCount,
+      totalActiveClassesCount,
+      ...timeMeta,
     };
   } catch (err: unknown) {
     logServerError(
@@ -165,8 +212,10 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
     return {
       ...DEFAULT_LEADERBOARD_CONFIG_PAYLOAD,
       isCurrentMonthClosed: false,
-      currentMonthLabel,
-      nextEffectiveMonthLabel,
+      isPartiallyClosed: false,
+      closedClassesCount: 0,
+      totalActiveClassesCount: 0,
+      ...timeMeta,
     };
   }
 }
@@ -178,7 +227,8 @@ export async function getLeaderboardConfigServer(): Promise<LeaderboardConfigPay
  */
 export async function updateLeaderboardConfigServer(
   config: LeaderboardConfigFormState,
-  updatedByUserId: string
+  updatedByUserId: string,
+  previousPayload?: LeaderboardConfigPayload
 ): Promise<LeaderboardConfigPayload> {
   const nowIso = new Date().toISOString();
 
@@ -186,7 +236,6 @@ export async function updateLeaderboardConfigServer(
     top1_bonus_coins: config.boards.top_coins.top1Coins,
     top2_bonus_coins: config.boards.top_coins.top2Coins,
     top3_bonus_coins: config.boards.top_coins.top3Coins,
-    progress_reward_mode: "top_rank_only",
     cutoff_day_mode: config.cutoffDayMode,
     cutoff_day: config.cutoffDay,
     cutoff_time: config.cutoffTime,
@@ -233,23 +282,18 @@ export async function updateLeaderboardConfigServer(
   invalidateSystemSettingCache(LEADERBOARD_CONFIG_DB_KEY);
   invalidateSystemSettingCache("__all_public_configs__");
 
-  const { month, year } = getCurrentVietnamMonthYear();
-  const currentMonthLabel = `Tháng ${String(month).padStart(2, "0")}/${year}`;
-  const next = getNextMonthYear(month, year);
-  const nextEffectiveMonthLabel = `Tháng ${String(next.month).padStart(2, "0")}/${next.year}`;
+  if (previousPayload) {
+    return {
+      ...previousPayload,
+      config,
+      updatedAt: nowIso,
+    };
+  }
 
-  const { count } = await supabase
-    .from("monthly_leaderboard")
-    .select("id", { count: "exact", head: true })
-    .eq("month", month)
-    .eq("year", year)
-    .not("closed_at", "is", null);
-
+  const fresh = await getLeaderboardConfigServer();
   return {
+    ...fresh,
     config,
     updatedAt: nowIso,
-    isCurrentMonthClosed: (count ?? 0) > 0,
-    currentMonthLabel,
-    nextEffectiveMonthLabel,
   };
 }

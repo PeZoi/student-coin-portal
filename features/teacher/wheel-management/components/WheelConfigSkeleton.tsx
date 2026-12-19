@@ -4,8 +4,8 @@ export function WheelConfigSkeleton() {
       {/* 1. Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="h-8 w-60 bg-slate-200 rounded-xl mb-2" />
-          <div className="h-4 w-96 bg-slate-100 rounded-lg" />
+          <div className="h-8 w-64 bg-slate-200 rounded-xl mb-2" />
+          <div className="h-4 w-96 max-w-full bg-slate-100 rounded-lg" />
         </div>
       </div>
 
@@ -26,16 +26,23 @@ export function WheelConfigSkeleton() {
         ))}
       </div>
 
-      {/* 3. Analytics Skeleton */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-80" />
-        <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-80" />
+      {/* 3. Tab Switcher Skeleton */}
+      <div className="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2">
+        <div className="h-10 w-56 bg-slate-200 rounded-xl" />
+        <div className="h-10 w-56 bg-slate-100 rounded-xl" />
       </div>
 
-      {/* 4. Economy Settings Skeleton */}
-      <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-xs h-18 flex items-center justify-between" />
+      {/* 4. Analytics & Live Simulator (6/6 columns) Skeleton */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-6 space-y-5">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-56" />
+          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-72" />
+        </div>
+        <div className="lg:col-span-6 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-[530px]" />
+      </div>
 
-      {/* 5. Slots Grid Skeleton */}
+      {/* 5. Slots Grid Toolbar + Cards Skeleton */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs h-16" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
@@ -47,12 +54,6 @@ export function WheelConfigSkeleton() {
             <div className="h-8 w-full bg-slate-100 rounded-xl" />
           </div>
         ))}
-      </div>
-
-      {/* 6. Simulator & History 2-Column Skeleton */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-[540px]" />
-        <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs h-[540px]" />
       </div>
     </div>
   );

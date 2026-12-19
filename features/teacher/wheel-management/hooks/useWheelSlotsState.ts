@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { WHEEL_CONSTANTS } from "@/constants/wheel";
 import {
@@ -54,6 +54,12 @@ export function useWheelSlotsState({
   );
 
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+
+  // Ref giữ danh sách slots mới nhất để callbacks không phải tái tạo liên tục & không có side-effect trong setState updater
+  const latestSlotsRef = useRef<WheelSlotItem[]>(slots);
+  useEffect(() => {
+    latestSlotsRef.current = slots;
+  }, [slots]);
 
   // Tính trạng thái thay đổi chưa lưu
   const isSlotsDirty = useMemo(() => {
@@ -128,7 +134,6 @@ export function useWheelSlotsState({
     return {
       ...baseStats,
       rtp_rate: rtpRate,
-      total_active_slots: activeSlots.length,
       total_weight: totalWeight,
       is_weight_balanced: isBalanced,
       categories: buildWheelCategories(activeSlots, totalWeight),
@@ -149,15 +154,17 @@ export function useWheelSlotsState({
 
   // Hành động 1A: Chia đều phẳng 100% cho tất cả các ô đang kích hoạt
   const handleEqualize = useCallback(() => {
-    if (activeSlots.length === 0) return;
+    const currentSlots = latestSlotsRef.current;
+    const active = currentSlots.filter((s) => s.is_active);
+    if (active.length === 0) return;
 
-    const n = activeSlots.length;
+    const n = active.length;
     const targetTotal = WHEEL_CONSTANTS.TARGET_TOTAL_WEIGHT;
     const baseWeight = Math.floor(targetTotal / n);
     const remainder = targetTotal - baseWeight * n;
 
     let activeIndex = 0;
-    const equalizedSlots = slots.map((slot) => {
+    const equalizedSlots = currentSlots.map((slot) => {
       if (!slot.is_active) return slot;
 
       const extra = activeIndex < remainder ? 1 : 0;
@@ -178,28 +185,23 @@ export function useWheelSlotsState({
           "Tất cả các ô hiện có xác suất trúng thưởng xấp xỉ bằng nhau.",
       }
     );
-  }, [activeSlots.length, slots]);
+  }, []);
 
-  // Hành động 1B: Tự động cân bằng tổng trọng số về đúng 100%
+  // Hành động 1B: Tự động cân bằng tổng trọng số về đúng 100% (Largest Remainder Method — đảm bảo mọi ô >= MIN_SLOT_WEIGHT)
   const handleAutoBalance = useCallback(() => {
-    if (activeSlots.length === 0) return;
+    const currentSlots = latestSlotsRef.current;
+    const active = currentSlots.filter((s) => s.is_active);
+    if (active.length === 0) return;
 
     const targetTotal = WHEEL_CONSTANTS.TARGET_TOTAL_WEIGHT;
-    const lockedSlots = activeSlots.filter((s) => s.is_locked);
-    const unlockedSlots = activeSlots.filter((s) => !s.is_locked);
+    const minWeight = WHEEL_CONSTANTS.MIN_SLOT_WEIGHT;
+    const lockedSlots = active.filter((s) => s.is_locked);
+    const unlockedSlots = active.filter((s) => !s.is_locked);
 
     const lockedTotal = lockedSlots.reduce(
       (sum, s) => sum + s.probability_weight,
       0
     );
-
-    if (lockedTotal >= targetTotal) {
-      toast.error(
-        `Không thể tự động cân bằng! Tổng các ô đã khóa đã là ${lockedTotal}% (>= ${targetTotal}%). Vui lòng giảm bớt hoặc mở khóa bớt ô.`,
-        { duration: 5000 }
-      );
-      return;
-    }
 
     if (unlockedSlots.length === 0) {
       toast.warning(
@@ -209,47 +211,61 @@ export function useWheelSlotsState({
     }
 
     const remainingWeight = targetTotal - lockedTotal;
+    const minRequiredForUnlocked = unlockedSlots.length * minWeight;
+
+    if (remainingWeight < minRequiredForUnlocked) {
+      toast.error(
+        `Không thể tự động cân bằng! Tổng ${lockedSlots.length} ô đã khóa là ${lockedTotal}%, phần còn lại (${remainingWeight}%) không đủ chia tối thiểu ${minWeight}% cho ${unlockedSlots.length} ô mở khóa (cần ít nhất ${minRequiredForUnlocked}%).`,
+        { duration: 5000 }
+      );
+      return;
+    }
+
+    const distributablePool = remainingWeight - minRequiredForUnlocked;
     const unlockedCurrentTotal = unlockedSlots.reduce(
-      (sum, s) => sum + s.probability_weight,
+      (sum, s) => sum + Math.max(0, s.probability_weight),
       0
     );
 
-    let allocatedUnlockedWeight = 0;
-    const balancedSlots = slots.map((slot) => {
-      if (!slot.is_active) return slot;
-      if (slot.is_locked) return slot;
-
-      let newWeight: number = WHEEL_CONSTANTS.MIN_SLOT_WEIGHT;
-      if (unlockedCurrentTotal > 0) {
-        newWeight = Math.max(
-          WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
-          Math.round(
-            (slot.probability_weight / unlockedCurrentTotal) * remainingWeight
-          )
-        );
-      } else {
-        newWeight = Math.max(
-          WHEEL_CONSTANTS.MIN_SLOT_WEIGHT,
-          Math.floor(remainingWeight / unlockedSlots.length)
-        );
-      }
-
-      allocatedUnlockedWeight += newWeight;
+    // Tính phần nguyên & phần dư thập phân (Largest Remainder Method)
+    const shares = unlockedSlots.map((slot) => {
+      const exact =
+        unlockedCurrentTotal > 0
+          ? (Math.max(0, slot.probability_weight) / unlockedCurrentTotal) *
+            distributablePool
+          : distributablePool / unlockedSlots.length;
+      const floored = Math.floor(exact);
       return {
-        ...slot,
-        probability_weight: newWeight,
+        id: slot.id,
+        weight: minWeight + floored,
+        remainder: exact - floored,
       };
     });
 
-    const diff = remainingWeight - allocatedUnlockedWeight;
-    if (diff !== 0) {
-      const targetIndex = balancedSlots.findIndex(
-        (s) => s.is_active && !s.is_locked
+    const allocatedPool = shares.reduce((sum, item) => sum + (item.weight - minWeight), 0);
+    let leftover = distributablePool - allocatedPool;
+
+    if (leftover > 0) {
+      const byRemainderDesc = [...shares].sort(
+        (a, b) => b.remainder - a.remainder
       );
-      if (targetIndex !== -1) {
-        balancedSlots[targetIndex].probability_weight += diff;
+      for (let i = 0; i < byRemainderDesc.length && leftover > 0; i++) {
+        byRemainderDesc[i].weight += 1;
+        leftover -= 1;
       }
     }
+
+    const weightById = new Map(shares.map((item) => [item.id, item.weight]));
+
+    const balancedSlots = currentSlots.map((slot) => {
+      if (!slot.is_active || slot.is_locked) return slot;
+      const nextWeight = weightById.get(slot.id);
+      if (nextWeight === undefined) return slot;
+      return {
+        ...slot,
+        probability_weight: nextWeight,
+      };
+    });
 
     setSlots(balancedSlots);
     toast.success(
@@ -257,22 +273,24 @@ export function useWheelSlotsState({
         ? `Đã giữ nguyên ${lockedSlots.length} ô khóa (${lockedTotal}%) và tự động cân bằng ${unlockedSlots.length} ô còn lại về chuẩn ${targetTotal}%!`
         : `Đã tự động chuẩn hóa tỷ lệ các ô về đúng ${targetTotal}%!`
     );
-  }, [activeSlots, slots]);
+  }, []);
 
-  // Hành động 1C: Bật/tắt khóa tỷ lệ của 1 ô
+  // Hành động 1C: Bật/tắt khóa tỷ lệ của 1 ô (tách side-effect toast khỏi setState)
   const handleToggleLock = useCallback((id: string) => {
+    const target = latestSlotsRef.current.find((slot) => slot.id === id);
+    if (!target) return;
+
+    const nextLockState = !target.is_locked;
     setSlots((prev) =>
-      prev.map((slot) => {
-        if (slot.id !== id) return slot;
-        const nextLockState = !slot.is_locked;
-        toast.info(
-          nextLockState
-            ? `🔒 Đã cố định tỷ lệ ô "${slot.label}" ở mức ${slot.probability_weight}%`
-            : `🔓 Đã mở khóa tỷ lệ ô "${slot.label}"`,
-          { id: `lock-${id}` }
-        );
-        return { ...slot, is_locked: nextLockState };
-      })
+      prev.map((slot) =>
+        slot.id === id ? { ...slot, is_locked: nextLockState } : slot
+      )
+    );
+    toast.info(
+      nextLockState
+        ? `🔒 Đã cố định tỷ lệ ô "${target.label}" ở mức ${target.probability_weight}%`
+        : `🔓 Đã mở khóa tỷ lệ ô "${target.label}"`,
+      { id: `lock-${id}` }
     );
   }, []);
 
@@ -281,18 +299,20 @@ export function useWheelSlotsState({
     setSlots((prev) =>
       prev.map((s) => (s.id === id ? { ...s, is_active: !s.is_active } : s))
     );
-    toast.info("Đã thay đổi trạng thái hiển thị của ô trên vòng quay!");
+    toast.info("Đã thay đổi trạng thái hiển thị của ô trên vòng quay!", {
+      id: `active-${id}`,
+    });
   }, []);
 
   // Hành động 3: Mở modal xác nhận xóa 1 ô phần thưởng
   const handleDeleteSlot = useCallback(
     (id: string) => {
-      const target = slots.find((s) => s.id === id);
+      const target = latestSlotsRef.current.find((s) => s.id === id);
       if (target) {
         modals.setSlotToDelete(target);
       }
     },
-    [slots, modals]
+    [modals]
   );
 
   // Thực thi xóa ô sau khi người dùng bấm Xác nhận trong Modal
@@ -300,7 +320,7 @@ export function useWheelSlotsState({
     const slotToDelete = modals.slotToDelete;
     if (!slotToDelete) return;
 
-    if (slots.length <= WHEEL_CONSTANTS.MIN_SLOTS) {
+    if (latestSlotsRef.current.length <= WHEEL_CONSTANTS.MIN_SLOTS) {
       toast.error(
         `Vòng quay cần có tối thiểu ${WHEEL_CONSTANTS.MIN_SLOTS} ô phần thưởng để đảm bảo tính mỹ thuật!`
       );
@@ -327,7 +347,7 @@ export function useWheelSlotsState({
     toast.success(
       `Đã xóa ô "${deletedLabel}"! Nhấn "Lưu cơ cấu ô" để cập nhật CSDL.`
     );
-  }, [modals, slots.length, selectedSlotId]);
+  }, [modals, selectedSlotId]);
 
   // Hành động 3B: Đặt lại cơ cấu ô về trạng thái đã lưu gần nhất
   const handleResetSlots = useCallback(() => {
@@ -358,61 +378,59 @@ export function useWheelSlotsState({
     );
   }, [hasUnsavedChanges, savedSlots, savedSettings]);
 
-  // Hành động 4: Lưu thông tin ô từ Modal Thêm mới / Chỉnh sửa vào state cục bộ
+  // Hành động 4: Lưu thông tin ô từ Modal Thêm mới / Chỉnh sửa vào state cục bộ (thuần khiết, không side-effect trong updater)
   const handleSaveSlot = useCallback(
     (updatedSlot: WheelSlotItem) => {
-      let toastMessage = "";
-      let toastId = "";
+      const current = latestSlotsRef.current;
+      const currentIdx = current.findIndex((s) => s.id === updatedSlot.id);
+      const exists = currentIdx !== -1;
 
-      setSlots((prev) => {
-        const exists = prev.some((s) => s.id === updatedSlot.id);
-        const desiredIdx = Math.max(
-          0,
-          Math.min(
-            (updatedSlot.slot_order || prev.length + 1) - 1,
-            exists ? prev.length - 1 : prev.length
-          )
+      if (!exists && current.length >= WHEEL_CONSTANTS.MAX_SLOTS) {
+        toast.error(
+          `Vòng quay chỉ hỗ trợ tối đa ${WHEEL_CONSTANTS.MAX_SLOTS} ô phần thưởng!`
         );
-
-        if (exists) {
-          const currentIdx = prev.findIndex((s) => s.id === updatedSlot.id);
-          const listWithoutCurrent = prev.filter(
-            (s) => s.id !== updatedSlot.id
-          );
-          listWithoutCurrent.splice(desiredIdx, 0, updatedSlot);
-
-          const reindexed = listWithoutCurrent.map((s, idx) => ({
-            ...s,
-            slot_order: idx + 1,
-          }));
-
-          toastId = `save-slot-${updatedSlot.id}`;
-          toastMessage =
-            currentIdx !== desiredIdx
-              ? `Đã cập nhật và chuyển ô "${updatedSlot.label}" sang vị trí #${desiredIdx + 1}! (Nhớ bấm "Lưu cơ cấu ô")`
-              : `Đã cập nhật thông tin ô "${updatedSlot.label}"! (Nhớ bấm "Lưu cơ cấu ô")`;
-
-          return reindexed;
-        } else {
-          const updatedList = [...prev];
-          updatedList.splice(desiredIdx, 0, updatedSlot);
-
-          const reindexed = updatedList.map((s, idx) => ({
-            ...s,
-            slot_order: idx + 1,
-          }));
-
-          toastId = `add-slot-${updatedSlot.id}`;
-          toastMessage = `Đã thêm ô mới "${updatedSlot.label}" vào vị trí #${desiredIdx + 1}! (Nhớ bấm "Lưu cơ cấu ô")`;
-
-          return reindexed;
-        }
-      });
-
-      if (toastMessage) {
-        toast.success(toastMessage, { id: toastId });
+        return;
       }
 
+      const desiredIdx = Math.max(
+        0,
+        Math.min(
+          (updatedSlot.slot_order || current.length + 1) - 1,
+          exists ? current.length - 1 : current.length
+        )
+      );
+
+      let reindexed: WheelSlotItem[];
+      let toastMessage: string;
+      let toastId: string;
+
+      if (exists) {
+        const listWithoutCurrent = current.filter(
+          (s) => s.id !== updatedSlot.id
+        );
+        listWithoutCurrent.splice(desiredIdx, 0, updatedSlot);
+        reindexed = listWithoutCurrent.map((s, idx) => ({
+          ...s,
+          slot_order: idx + 1,
+        }));
+        toastId = `save-slot-${updatedSlot.id}`;
+        toastMessage =
+          currentIdx !== desiredIdx
+            ? `Đã cập nhật và chuyển ô "${updatedSlot.label}" sang vị trí #${desiredIdx + 1}! (Nhớ bấm "Lưu cơ cấu ô")`
+            : `Đã cập nhật thông tin ô "${updatedSlot.label}"! (Nhớ bấm "Lưu cơ cấu ô")`;
+      } else {
+        const updatedList = [...current];
+        updatedList.splice(desiredIdx, 0, updatedSlot);
+        reindexed = updatedList.map((s, idx) => ({
+          ...s,
+          slot_order: idx + 1,
+        }));
+        toastId = `add-slot-${updatedSlot.id}`;
+        toastMessage = `Đã thêm ô mới "${updatedSlot.label}" vào vị trí #${desiredIdx + 1}! (Nhớ bấm "Lưu cơ cấu ô")`;
+      }
+
+      setSlots(reindexed);
+      toast.success(toastMessage, { id: toastId });
       modals.setEditingSlot(null);
       modals.setIsAddModalOpen(false);
     },
@@ -428,114 +446,136 @@ export function useWheelSlotsState({
     ) => {
       if (draggedId === targetId) return;
 
-      setSlots((prev) => {
-        const fromIndex = prev.findIndex((s) => s.id === draggedId);
-        const toIndex = prev.findIndex((s) => s.id === targetId);
-        if (fromIndex === -1 || toIndex === -1) return prev;
+      const current = latestSlotsRef.current;
+      const fromIndex = current.findIndex((s) => s.id === draggedId);
+      const toIndex = current.findIndex((s) => s.id === targetId);
+      if (fromIndex === -1 || toIndex === -1) return;
 
-        const updated = [...prev];
+      const slotA = current[fromIndex];
+      const slotB = current[toIndex];
+      const updated = [...current];
 
-        if (mode === "swap") {
-          const temp = updated[fromIndex];
-          updated[fromIndex] = updated[toIndex];
-          updated[toIndex] = temp;
-        } else {
-          const [movedItem] = updated.splice(fromIndex, 1);
-          const targetIndexInRemaining = updated.findIndex(
-            (s) => s.id === targetId
-          );
-          if (targetIndexInRemaining === -1) return prev;
+      if (mode === "swap") {
+        updated[fromIndex] = slotB;
+        updated[toIndex] = slotA;
+      } else {
+        const [movedItem] = updated.splice(fromIndex, 1);
+        const targetIndexInRemaining = updated.findIndex(
+          (s) => s.id === targetId
+        );
+        if (targetIndexInRemaining === -1) return;
 
-          const insertIndex =
-            mode === "insert-before"
-              ? targetIndexInRemaining
-              : targetIndexInRemaining + 1;
+        const insertIndex =
+          mode === "insert-before"
+            ? targetIndexInRemaining
+            : targetIndexInRemaining + 1;
 
-          updated.splice(insertIndex, 0, movedItem);
-        }
+        updated.splice(insertIndex, 0, movedItem);
+      }
 
-        return updated.map((s, idx) => ({
+      setSlots(
+        updated.map((s, idx) => ({
           ...s,
           slot_order: idx + 1,
-        }));
-      });
+        }))
+      );
 
-      const slotA = slots.find((s) => s.id === draggedId);
-      const slotB = slots.find((s) => s.id === targetId);
-      if (slotA && slotB) {
-        if (mode === "swap") {
-          toast.info(
-            `Đã hoán đổi vị trí giữa ô #${slotA.slot_order} và ô #${slotB.slot_order}`,
-            { id: `reorder-${draggedId}` }
-          );
-        } else {
-          toast.info(`Đã chèn ô "${slotA.label}" vào giữa`, {
-            id: `reorder-${draggedId}`,
-          });
-        }
+      if (mode === "swap") {
+        toast.info(
+          `Đã hoán đổi vị trí giữa ô #${slotA.slot_order} và ô #${slotB.slot_order}`,
+          { id: `reorder-${draggedId}` }
+        );
+      } else {
+        toast.info(`Đã chèn ô "${slotA.label}" vào giữa`, {
+          id: `reorder-${draggedId}`,
+        });
       }
     },
-    [slots]
+    []
   );
 
   // Hành động 8: Di chuyển ô trực tiếp đến vị trí số thứ tự mong muốn
   const handleMoveSlot = useCallback((id: string, newOrder: number) => {
-    let movedItemLabel = "";
+    const current = latestSlotsRef.current;
+    const fromIndex = current.findIndex((s) => s.id === id);
+    if (fromIndex === -1) return;
 
-    setSlots((prev) => {
-      const fromIndex = prev.findIndex((s) => s.id === id);
-      if (fromIndex === -1) return prev;
+    const toIndex = Math.max(0, Math.min(newOrder - 1, current.length - 1));
+    if (fromIndex === toIndex) return;
 
-      const toIndex = Math.max(0, Math.min(newOrder - 1, prev.length - 1));
-      if (fromIndex === toIndex) return prev;
+    const updated = [...current];
+    const [movedItem] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, movedItem);
 
-      const updated = [...prev];
-      const [movedItem] = updated.splice(fromIndex, 1);
-      updated.splice(toIndex, 0, movedItem);
-
-      movedItemLabel = movedItem.label;
-
-      return updated.map((s, idx) => ({
+    setSlots(
+      updated.map((s, idx) => ({
         ...s,
         slot_order: idx + 1,
-      }));
-    });
+      }))
+    );
 
-    if (movedItemLabel) {
-      toast.info(`Đã chèn ô "${movedItemLabel}" vào vị trí #${newOrder}!`, {
-        id: `move-slot-${id}`,
-      });
-    }
+    toast.info(`Đã chèn ô "${movedItem.label}" vào vị trí #${toIndex + 1}!`, {
+      id: `move-slot-${id}`,
+    });
   }, []);
 
-  return {
-    slots,
-    setSlots,
-    settings,
-    setSettings,
-    savedSlots,
-    setSavedSlots,
-    savedSettings,
-    setSavedSettings,
-    selectedSlotId,
-    setSelectedSlotId,
-    isSlotsDirty,
-    isEconomyDirty,
-    hasUnsavedChanges,
-    totalWeight,
-    isBalanced,
-    dynamicStats,
-    handleEqualize,
-    handleAutoBalance,
-    handleToggleLock,
-    handleToggleActive,
-    handleDeleteSlot,
-    handleConfirmDeleteSlot,
-    handleResetSlots,
-    handleResetEconomy,
-    handleResetAll,
-    handleSaveSlot,
-    handleReorderSlots,
-    handleMoveSlot,
-  };
+  return useMemo(
+    () => ({
+      slots,
+      activeSlots,
+      setSlots,
+      settings,
+      setSettings,
+      savedSlots,
+      setSavedSlots,
+      savedSettings,
+      setSavedSettings,
+      selectedSlotId,
+      setSelectedSlotId,
+      isSlotsDirty,
+      isEconomyDirty,
+      hasUnsavedChanges,
+      totalWeight,
+      isBalanced,
+      dynamicStats,
+      handleEqualize,
+      handleAutoBalance,
+      handleToggleLock,
+      handleToggleActive,
+      handleDeleteSlot,
+      handleConfirmDeleteSlot,
+      handleResetSlots,
+      handleResetEconomy,
+      handleResetAll,
+      handleSaveSlot,
+      handleReorderSlots,
+      handleMoveSlot,
+    }),
+    [
+      slots,
+      activeSlots,
+      settings,
+      savedSlots,
+      savedSettings,
+      selectedSlotId,
+      isSlotsDirty,
+      isEconomyDirty,
+      hasUnsavedChanges,
+      totalWeight,
+      isBalanced,
+      dynamicStats,
+      handleEqualize,
+      handleAutoBalance,
+      handleToggleLock,
+      handleToggleActive,
+      handleDeleteSlot,
+      handleConfirmDeleteSlot,
+      handleResetSlots,
+      handleResetEconomy,
+      handleResetAll,
+      handleSaveSlot,
+      handleReorderSlots,
+      handleMoveSlot,
+    ]
+  );
 }

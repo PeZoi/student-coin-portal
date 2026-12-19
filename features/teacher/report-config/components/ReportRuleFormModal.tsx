@@ -23,20 +23,22 @@ import { TeacherSelect, TeacherSelectOption } from "@/components/ui/TeacherSelec
 import { cn } from "@/lib/utils";
 import {
   describeReportSchedule,
+  pad2,
   REPORT_CONTENT_SECTIONS,
   REPORT_FREQUENCY_META,
   REPORT_WEEKDAYS,
 } from "../constants";
 import { useReportConfigContext } from "../contexts/ReportConfigContext";
-import { useReportRuleForm } from "../hooks/useReportRuleForm";
+import {
+  MAX_REPORT_EMAILS,
+  useReportRuleForm,
+} from "../hooks/useReportRuleForm";
 import {
   ReportClassOption,
   ReportFrequency,
   ReportRuleFormState,
   ReportRuleSubmitData,
 } from "../types";
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const FREQUENCY_OPTIONS: TeacherSelectOption[] = (
   ["daily", "weekly", "monthly"] as ReportFrequency[]
@@ -148,6 +150,7 @@ function ReportRuleFormBody({
     classSearchQuery,
     setClassSearchQuery,
     filteredClasses,
+    selectedClassIdSet,
     formError,
     toggleClassId,
     selectAllClasses,
@@ -221,7 +224,7 @@ function ReportRuleFormBody({
 
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-700">
-              Danh sách Email nhận báo cáo ({formState.emails.length}){" "}
+              Danh sách Email nhận báo cáo ({formState.emails.length}/{MAX_REPORT_EMAILS}){" "}
               <span className="text-rose-500">*</span>
             </label>
             <div className="flex items-center gap-2">
@@ -229,6 +232,11 @@ function ReportRuleFormBody({
                 type="text"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
+                onBlur={() => {
+                  if (emailInput.trim()) {
+                    addEmailsFromInput();
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === ",") {
                     e.preventDefault();
@@ -318,7 +326,7 @@ function ReportRuleFormBody({
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
               {filteredClasses.map((cls) => {
-                const isSelected = formState.classIds.includes(cls.id);
+                const isSelected = selectedClassIdSet.has(cls.id);
                 return (
                   <button
                     key={cls.id}

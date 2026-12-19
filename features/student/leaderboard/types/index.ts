@@ -66,5 +66,10 @@ export interface StudentLeaderboardPayload {
     top1BonusCoins: number;
     top2BonusCoins: number;
     top3BonusCoins: number;
+    boards?: {
+      top_coins: { top1Coins: number; top2Coins: number; top3Coins: number };
+      progress_leaders: { top1Coins: number; top2Coins: number; top3Coins: number };
+      progress_risers: { top1Coins: number; top2Coins: number; top3Coins: number };
+    };
   };
 }

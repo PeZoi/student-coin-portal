@@ -66,6 +66,7 @@ export function useLeaderboardMutations({
       // Đồng bộ lại các cache liên quan (số dư xu học sinh, sổ lớp, dashboard, BXH các lớp khác)
       void globalMutate(
         (key) =>
+          key === CACHE_KEYS.LEADERBOARD.CONFIG ||
           matchKeyPrefix(key, CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX) ||
           matchKeyPrefix(key, CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX) ||
           matchKeyPrefix(key, CACHE_KEYS.ROSTER.STUDENTS_PREFIX) ||

@@ -39,7 +39,12 @@ export function ReportConfigView({
 }
 
 function ReportConfigContent() {
-  const { handleOpenCreate } = useReportConfigContext();
+  const {
+    handleOpenCreate,
+    isFormOpen,
+    testingRule,
+    deletingRule,
+  } = useReportConfigContext();
 
   return (
     <div className="space-y-6">
@@ -74,10 +79,10 @@ function ReportConfigContent() {
         <ReportConfigTable />
       </div>
 
-      {/* 4. Modals */}
-      <ReportRuleFormModal />
-      <ReportTestPreviewModal />
-      <DeleteReportRuleModal />
+      {/* 4. Conditional Mounting: Chỉ mount Modal khi thực sự mở */}
+      {isFormOpen && <ReportRuleFormModal />}
+      {Boolean(testingRule) && <ReportTestPreviewModal />}
+      {Boolean(deletingRule) && <DeleteReportRuleModal />}
     </div>
   );
 }

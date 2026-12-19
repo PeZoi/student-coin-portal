@@ -26,7 +26,8 @@ export function ConfirmDeleteSlotModal() {
     <ConfirmDeleteModal
       isOpen={!!slot}
       onClose={() => setSlotToDelete(null)}
-      onConfirm={isMinSlots ? () => {} : handleConfirmDeleteSlot}
+      onConfirm={handleConfirmDeleteSlot}
+      confirmDisabled={isMinSlots}
       title={`Xóa Ô #${slot.slot_order}: "${slot.label}"`}
       description="Xác nhận xóa bỏ ô phần thưởng này khỏi cơ cấu vòng quay"
       confirmLabel={isMinSlots ? "Không thể xóa ô" : "Xác nhận xóa"}

@@ -1,11 +1,12 @@
 "use client";
 
-import useSWR from "swr";
+import { useMemo, useRef, useCallback, useEffect } from "react";
+import useSWR, { KeyedMutator } from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
 import { InitialWheelConfigData } from "../services/wheelServerService";
 import { wheelService } from "../services/wheelService";
 
-// Import 4 Micro-Hooks chuyên trách (Đồng bộ kiến trúc với class-management, student-management, teacher-management)
+// Import 4 Micro-Hooks chuyên trách
 import { useWheelModals } from "./useWheelModals";
 import { useWheelSlotsState } from "./useWheelSlotsState";
 import { useWheelMutations } from "./useWheelMutations";
@@ -17,7 +18,7 @@ import { useWheelSimulator } from "./useWheelSimulator";
  */
 export function useWheelConfig(initialData?: InitialWheelConfigData) {
   // 1. Quản lý dữ liệu cấu hình từ Server qua SWR (Quy tắc 9)
-  const { data: swrData, mutate } = useSWR(
+  const { data: swrData, mutate: rawMutate } = useSWR<InitialWheelConfigData | null>(
     CACHE_KEYS.WHEEL.CONFIG,
     () => wheelService.getConfig(),
     {
@@ -28,7 +29,33 @@ export function useWheelConfig(initialData?: InitialWheelConfigData) {
     }
   );
 
-  const serverConfig = swrData ?? initialData;
+  const serverConfig = swrData ?? initialData ?? null;
+  const latestConfigRef = useRef<InitialWheelConfigData | null>(serverConfig);
+  useEffect(() => {
+    latestConfigRef.current = serverConfig;
+  }, [serverConfig]);
+
+  // Bọc mutate để khi SWR dùng fallbackData (internal cache === undefined),
+  // functional updater vẫn luôn nhận được latestConfigRef.current thay vì undefined
+  const mutate: KeyedMutator<InitialWheelConfigData | null> = useCallback(
+    (data, opts) => {
+      if (typeof data === "function") {
+        const updater = data as (
+          currentData?: InitialWheelConfigData | null
+        ) =>
+          | Promise<InitialWheelConfigData | null | undefined>
+          | InitialWheelConfigData
+          | null
+          | undefined;
+        return rawMutate(
+          (current) => updater(current ?? latestConfigRef.current),
+          opts
+        );
+      }
+      return rawMutate(data, opts);
+    },
+    [rawMutate]
+  );
 
   // 2. Micro-hook: Quản lý đóng/mở & dữ liệu của các Modals
   const modals = useWheelModals();
@@ -51,13 +78,16 @@ export function useWheelConfig(initialData?: InitialWheelConfigData) {
   });
 
   // 5. Micro-hook: Quản lý tính toán & trạng thái mô phỏng vòng quay thử nghiệm trực tiếp
-  const simulator = useWheelSimulator(slotsState.slots);
+  const simulator = useWheelSimulator(slotsState.activeSlots);
 
-  return {
-    initialSpinHistory: serverConfig?.initialSpinHistory,
-    ...modals,
-    ...slotsState,
-    ...mutations,
-    simulator,
-  };
+  return useMemo(
+    () => ({
+      mutateConfig: mutate,
+      ...modals,
+      ...slotsState,
+      ...mutations,
+      simulator,
+    }),
+    [mutate, modals, slotsState, mutations, simulator]
+  );
 }

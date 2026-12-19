@@ -1,13 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import {
   Clock,
+  ExternalLink,
   Loader2,
   RotateCcw,
   Save,
   SlidersHorizontal,
+  Sparkles,
 } from "lucide-react";
 import { formatDate } from "@/lib/date";
+import { AppRoutes } from "@/constants/routes";
 import { useLeaderboardConfig } from "../hooks/useLeaderboardConfig";
 import { LeaderboardConfigPayload } from "../types";
 import { BoardRewardsConfigCard } from "./BoardRewardsConfigCard";
@@ -24,8 +28,13 @@ export function LeaderboardConfigView({
     formState,
     updatedAt,
     isCurrentMonthClosed,
+    isPartiallyClosed,
+    closedClassesCount,
+    totalActiveClassesCount,
     currentMonthLabel,
     nextEffectiveMonthLabel,
+    isCutoffPassedInCurrentMonth,
+    hasInvalidBoardOrder,
     isDirty,
     isSaving,
     boardSubtotals,
@@ -34,8 +43,11 @@ export function LeaderboardConfigView({
     updateBoardCoin,
     applyTopCoinsToAllBoards,
     handleReset,
+    handleRestoreDefaults,
     handleSave,
   } = useLeaderboardConfig(initialData);
+
+  const isSaveDisabled = !isDirty || isSaving || hasInvalidBoardOrder;
 
   return (
     <div className="space-y-6 pb-24">
@@ -52,18 +64,36 @@ export function LeaderboardConfigView({
             <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
               Thiết lập lịch chốt sổ cuối kỳ và mức thưởng xu cho Top 1, 2, 3 của cả 3 bảng thi đua.
             </p>
-            {updatedAt && (
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mt-1.5">
-                <Clock className="w-3 h-3" aria-hidden="true" />
-                <span>
-                  Cập nhật lần cuối: {formatDate(updatedAt, "HH:mm dd/MM/yyyy")}
-                </span>
-              </p>
-            )}
+            <div className="flex flex-wrap items-center gap-3 mt-1.5">
+              {updatedAt && (
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                  <Clock className="w-3 h-3" aria-hidden="true" />
+                  <span>
+                    Cập nhật lần cuối: {formatDate(updatedAt, "HH:mm dd/MM/yyyy")}
+                  </span>
+                </p>
+              )}
+              <Link
+                href={AppRoutes.TEACHER.LEADERBOARD}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0A62D6] hover:underline"
+              >
+                <span>Xem Bảng vàng thi đua</span>
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={handleRestoreDefaults}
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+            <span>Mặc định</span>
+          </button>
 
           <button
             type="button"
@@ -77,7 +107,7 @@ export function LeaderboardConfigView({
 
           <button
             type="button"
-            disabled={!isDirty || isSaving}
+            disabled={isSaveDisabled}
             onClick={handleSave}
             className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
@@ -91,19 +121,26 @@ export function LeaderboardConfigView({
         </div>
       </header>
 
-      {/* Khối 1: Cấu hình thời gian chốt sổ */}
+      {/* Khối 1: Cấu hình thời gian chốt sổ (truyền slice props để tránh re-render khi sửa xu) */}
       <CutoffScheduleCard
-        formState={formState}
+        cutoffDayMode={formState.cutoffDayMode}
+        cutoffDay={formState.cutoffDay}
+        cutoffTime={formState.cutoffTime}
+        autoCloseEnabled={formState.autoCloseEnabled}
         nextCutoffPreview={nextCutoffPreview}
         isCurrentMonthClosed={isCurrentMonthClosed}
+        isPartiallyClosed={isPartiallyClosed}
+        closedClassesCount={closedClassesCount}
+        totalActiveClassesCount={totalActiveClassesCount}
+        isCutoffPassedInCurrentMonth={isCutoffPassedInCurrentMonth}
         currentMonthLabel={currentMonthLabel}
         nextEffectiveMonthLabel={nextEffectiveMonthLabel}
         onUpdateField={updateField}
       />
 
-      {/* Khối 2: Cấu hình mức xu thưởng cho cả 3 Bảng xếp hạng */}
+      {/* Khối 2: Cấu hình mức xu thưởng cho cả 3 Bảng xếp hạng (chỉ nhận boards) */}
       <BoardRewardsConfigCard
-        formState={formState}
+        boards={formState.boards}
         boardSubtotals={boardSubtotals}
         onUpdateBoardCoin={updateBoardCoin}
         onApplyTopCoinsToAll={applyTopCoinsToAllBoards}
@@ -116,7 +153,9 @@ export function LeaderboardConfigView({
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
               <p className="text-xs sm:text-sm font-semibold">
-                Bạn có thay đổi cấu hình Bảng xếp hạng chưa được lưu.
+                {hasInvalidBoardOrder
+                  ? "Mức thưởng chưa hợp lệ (Top 1 ≥ Top 2 ≥ Top 3)."
+                  : "Bạn có thay đổi cấu hình Bảng xếp hạng chưa được lưu."}
               </p>
             </div>
             <div className="flex items-center justify-end gap-2 shrink-0">
@@ -130,7 +169,7 @@ export function LeaderboardConfigView({
               </button>
               <button
                 type="button"
-                disabled={isSaving}
+                disabled={isSaveDisabled}
                 onClick={handleSave}
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >

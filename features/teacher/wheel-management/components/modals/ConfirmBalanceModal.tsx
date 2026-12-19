@@ -30,11 +30,10 @@ export function ConfirmBalanceModal() {
 		setConfirmBalanceMode,
 		handleEqualize,
 		handleAutoBalance,
-		slots,
+		activeSlots,
 		totalWeight,
 	} = useWheelConfigContext();
 
-	const activeSlots = useMemo(() => slots.filter((s) => s.is_active), [slots]);
 	const lockedSlots = useMemo(
 		() => activeSlots.filter((s) => s.is_locked),
 		[activeSlots],
@@ -49,10 +48,14 @@ export function ConfirmBalanceModal() {
 		[lockedSlots],
 	);
 
+	const targetTotal = WHEEL_CONSTANTS.TARGET_TOTAL_WEIGHT;
+	const minRequiredForUnlocked =
+		unlockedSlots.length * WHEEL_CONSTANTS.MIN_SLOT_WEIGHT;
+
 	const isLockedInvalid =
 		mode === "auto_balance" &&
-		lockedSlots.length > 0 &&
-		lockedTotal >= WHEEL_CONSTANTS.TARGET_TOTAL_WEIGHT;
+		(unlockedSlots.length === 0 ||
+			targetTotal - lockedTotal < minRequiredForUnlocked);
 
 	if (!mode) return null;
 

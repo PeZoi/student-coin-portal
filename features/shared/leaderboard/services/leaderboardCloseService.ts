@@ -6,7 +6,7 @@ import {
   getPreviousMonthYear,
 } from "@/lib/date";
 import { computeLiveMonthlyLeaderboard } from "@/features/shared/leaderboard/services/leaderboardDataService";
-import { getLeaderboardConfigServer } from "@/features/teacher/leaderboard-config/services/leaderboardConfigServerService";
+import { getLeaderboardConfigOnlyServer } from "@/features/teacher/leaderboard-config/services/leaderboardConfigServerService";
 import {
   BoardRewardTierForm,
   LeaderboardConfigFormState,
@@ -202,7 +202,7 @@ export async function closeSingleClassMonthlyLeaderboard(params: {
   }
 
   // 2. Lấy cấu hình thưởng xu mới nhất
-  const config = params.config ?? (await getLeaderboardConfigServer()).config;
+  const config = params.config ?? (await getLeaderboardConfigOnlyServer());
 
   // 3. Tính toán bảng xếp hạng real-time cho lớp này (1 RPC duy nhất)
   const prev = getPreviousMonthYear(month, year);
@@ -325,7 +325,7 @@ export async function closeMonthlyLeaderboardBatch(params: {
   }
 
   try {
-    const { config } = await getLeaderboardConfigServer();
+    const config = await getLeaderboardConfigOnlyServer();
 
     // Trường hợp chốt 1 lớp cụ thể
     if (classId && classId !== "all") {
@@ -485,7 +485,7 @@ export async function runScheduledLeaderboardClose(options?: {
     nowParts.month
   ).padStart(2, "0")}/${nowParts.year} (GMT+7)`;
 
-  const { config } = await getLeaderboardConfigServer();
+  const config = await getLeaderboardConfigOnlyServer();
 
   if (!force && !config.autoCloseEnabled) {
     return {

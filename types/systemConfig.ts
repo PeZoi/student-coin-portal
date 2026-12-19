@@ -7,6 +7,7 @@ export interface AuthSecurityConfig {
 export interface WheelSettingConfig {
   spin_cost: number;
   allow_free_spin: boolean;
+  is_maintenance?: boolean;
 }
 
 export interface ExchangeSettingConfig {
@@ -32,7 +33,6 @@ export interface MonthlyRewardSettingConfig {
   top1_bonus_coins: number;
   top2_bonus_coins: number;
   top3_bonus_coins: number;
-  progress_reward_mode?: "all_qualifying" | "top_rank_only";
   /** Chế độ chọn ngày chốt sổ: cuối tháng (28/29/30/31) hoặc ngày cố định (1-28) */
   cutoff_day_mode?: LeaderboardCutoffDayMode;
   /** Ngày chốt cố định trong tháng (1-28), áp dụng khi cutoff_day_mode === "fixed_day" */

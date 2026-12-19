@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { CheckCircle2, Loader2, Mail, Send } from "lucide-react";
+import { toast } from "sonner";
 import {
   Modal,
   ModalBody,
@@ -8,12 +10,13 @@ import {
   ModalHeader,
 } from "@/components/ui/modal";
 import { DEFAULT_REPORT_EMAIL_SETTINGS } from "@/features/admin/system-settings/constants";
-import { formatDate } from "@/lib/date";
+import { interpolateTemplateVars } from "@/lib/reports/reportTemplateRenderer";
 import {
   describeReportSchedule,
   REPORT_CONTENT_SECTIONS,
 } from "../constants";
 import { useReportConfigContext } from "../contexts/ReportConfigContext";
+import { emailItemSchema } from "../schemas/reportConfigSchema";
 
 export function ReportTestPreviewModal() {
   const {
@@ -24,6 +27,8 @@ export function ReportTestPreviewModal() {
     handleCloseTest,
     handleSendTestEmail,
   } = useReportConfigContext();
+
+  const [overrideEmail, setOverrideEmail] = useState("");
 
   if (!testingRule) return null;
 
@@ -42,11 +47,26 @@ export function ReportTestPreviewModal() {
   const subjectTemplate =
     emailPreviewMeta?.subjectTemplates?.[testingRule.section] ||
     DEFAULT_REPORT_EMAIL_SETTINGS.templates[testingRule.section].subjectTemplate;
-  const previewSubject = subjectTemplate
-    .replace(/\{\{\s*brandName\s*\}\}/g, brandName)
-    .replace(/\{\{\s*reportName\s*\}\}/g, `[TEST] ${testingRule.reportName}`)
-    .replace(/\{\{\s*date\s*\}\}/g, formatDate(new Date(), "dd/MM/yyyy"))
-    .replace(/\{\{\s*classCount\s*\}\}/g, String(selectedClasses.length));
+  const previewSubject = interpolateTemplateVars(subjectTemplate, {
+    brandName,
+    reportName: `[TEST] ${testingRule.reportName}`,
+    date: emailPreviewMeta?.previewDateLabel || "Hôm nay",
+    classCount: selectedClasses.length,
+  });
+
+  const handleConfirmSend = () => {
+    const trimmed = overrideEmail.trim();
+    if (trimmed) {
+      const parsed = emailItemSchema.safeParse(trimmed);
+      if (!parsed.success) {
+        toast.error("Email nhận test riêng không đúng định dạng.");
+        return;
+      }
+      void handleSendTestEmail(parsed.data);
+      return;
+    }
+    void handleSendTestEmail();
+  };
 
   return (
     <Modal
@@ -64,19 +84,50 @@ export function ReportTestPreviewModal() {
       />
 
       <ModalBody className="space-y-4">
+        {/* Tùy chọn chỉ gửi thử tới 1 email cá nhân để không làm phiền cả danh sách */}
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 space-y-2">
+          <label
+            htmlFor="report-test-override-email"
+            className="block text-xs font-bold text-amber-950"
+          >
+            Gửi thử chỉ tới 1 email cá nhân (tùy chọn)
+          </label>
+          <input
+            id="report-test-override-email"
+            type="email"
+            value={overrideEmail}
+            onChange={(e) => setOverrideEmail(e.target.value)}
+            placeholder="Để trống để gửi tới toàn bộ danh sách bên dưới..."
+            className="w-full h-9 px-3 rounded-xl bg-white border border-amber-200 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0A62D6]"
+          />
+          <p className="text-[11px] text-amber-800">
+            Nhập email của bạn nếu chỉ muốn kiểm tra bố cục &amp; file Excel mà không gửi tới các người nhận khác.
+          </p>
+        </div>
+
         {/* Bản xem trước Email HTML */}
         <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
           <div className="px-4 py-3 bg-white border-b border-slate-200 space-y-1.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-400">Tới ({testingRule.emails.length}):</span>
-              {testingRule.emails.map((em) => (
-                <span
-                  key={em}
-                  className="px-2 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-200/70 text-[11px] font-semibold"
-                >
-                  {em}
+              <span className="text-slate-400">
+                {overrideEmail.trim()
+                  ? "Tới (Email test riêng):"
+                  : `Tới (${testingRule.emails.length}):`}
+              </span>
+              {overrideEmail.trim() ? (
+                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                  {overrideEmail.trim()}
                 </span>
-              ))}
+              ) : (
+                testingRule.emails.map((em) => (
+                  <span
+                    key={em}
+                    className="px-2 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-200/70 text-[11px] font-semibold"
+                  >
+                    {em}
+                  </span>
+                ))
+              )}
             </div>
             <div>
               <span className="text-slate-400">Tiêu đề:</span>{" "}
@@ -95,7 +146,7 @@ export function ReportTestPreviewModal() {
               Hệ thống sẽ tổng hợp <strong>dữ liệu thật hiện tại</strong> của{" "}
               <strong>{selectedClasses.length} lớp</strong> ({totalStudents} học
               sinh), tạo Email HTML kèm tệp Excel (nếu đang bật trong Cài đặt
-              mẫu báo cáo) và gửi thử tới danh sách email trên qua Gmail SMTP.
+              mẫu báo cáo) và gửi thử qua Gmail SMTP.
             </p>
 
             <div className="flex flex-wrap gap-1.5">
@@ -146,7 +197,7 @@ export function ReportTestPreviewModal() {
         <button
           type="button"
           disabled={isSendingTest}
-          onClick={handleSendTestEmail}
+          onClick={handleConfirmSend}
           className="inline-flex items-center gap-1.5 h-9.5 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#084EB0] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
         >
           {isSendingTest ? (

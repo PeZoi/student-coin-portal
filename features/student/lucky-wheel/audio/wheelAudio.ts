@@ -9,22 +9,37 @@ export const AUDIO_CONFIG = {
   maxMasterGain: 1.0,
   maxPolyphony: 12,
 
-  // Tiếng Tick va chốt
+  // Tiếng Tick va chốt (Gỗ ấm - Đầm chắc)
   tick: {
-    clickFreq: 2500, // Bandpass filter Hz cho phần click nhựa
-    clickQ: 1.2,
-    clickDuration: 0.008, // 8ms burst nhiễu trắng
-    bodyFreqBase: 1600, // Tần số gốc cho thân tiếng tick (1400 - 1900Hz)
-    bodyDurationHigh: 0.025, // 25ms khi quay nhanh
-    bodyDurationLow: 0.055, // 55ms khi quay chậm sắp dừng
-    woodBodyFreq: 700, // Thêm âm thân gỗ trầm 700Hz khi sắp dừng
-    maxGain: 0.6,
-    gainHighSpeed: 0.35,
-    gainLowSpeed: 0.6,
-    reboundGain: 0.25,
+    clickFreq: 620, // Bandpass filter Hz cho tiếng gõ gỗ ấm trầm
+    clickQ: 2.2,
+    clickDuration: 0.022, // 22ms burst gỗ ấm
+    clickGainHighSpeed: 0.24,
+    clickGainLowSpeed: 0.34,
+    bodyFreqBase: 360, // Tần số gốc thân gỗ trầm
+    bodyFreqSpeedBonus: 55, // Tăng nhẹ theo tốc độ quay
+    bodyFreqEnd: 130,
+    bodyDurationHigh: 0.055, // 55ms khi quay nhanh
+    bodyDurationLow: 0.095, // 95ms khi quay chậm sắp dừng
+    bodyGainHighSpeed: 0.36,
+    bodyGainLowSpeed: 0.52,
+    subFreqStart: 185, // Lớp sub dày tạo độ đầm
+    subFreqEnd: 88,
+    subDurationHigh: 0.06,
+    subDurationLow: 0.11,
+    subGainHighSpeed: 0.28,
+    subGainLowSpeed: 0.42,
+    woodBodyFreq: 540, // Âm gỗ rỗng nhấn nhẹ khi sắp dừng
+    woodBodyFreqEnd: 300,
+    woodDuration: 0.045,
+    woodGain: 0.14,
+    maxGain: 0.8,
+    gainHighSpeed: 0.75,
+    gainLowSpeed: 0.8,
+    reboundGain: 0.35,
     reboundDelayMs: 90, // 90ms nảy ngược khi dừng sát chốt
     humanizePitch: 0.03, // ±3% ngẫu nhiên
-    humanizeGain: 0.08, // ±8% ngẫu nhiên
+    humanizeGain: 0.06, // ±6% ngẫu nhiên
     lowSpeedVelocityThreshold: 180, // Dưới 180 độ/s (khoảng 4 chốt/s) tính là tốc độ thấp
   },
 
@@ -57,26 +72,23 @@ export const AUDIO_CONFIG = {
     gain: 0.45,
   },
 
-  // Nhận thưởng (MỘT âm thanh duy nhất cho mọi phần thưởng)
+  // Nhận thưởng: Kèn chiến thắng Ta-da! kéo dài ~1.45s (F -> G -> C trưởng + sparkle nhẹ)
   reward: {
     maxGain: 0.9,
-    arpeggioNotes: [1047, 1319, 1568, 2093], // C6, E6, G6, C7
-    arpeggioStep: 0.08, // 80ms mỗi nốt
-    bellOvertones: [
-      { ratio: 1.0, gain: 1.0 },
-      { ratio: 2.76, gain: 0.4 },
-      { ratio: 5.4, gain: 0.15 },
+    chords: [
+      { start: 0, freqs: [349.23, 440, 523.25], duration: 0.22, gain: 0.078, attack: 0.02 },
+      { start: 0.22, freqs: [392.0, 493.88, 587.33], duration: 0.22, gain: 0.088, attack: 0.02 },
+      { start: 0.44, freqs: [523.25, 659.25, 783.99, 1046.5], duration: 1.05, gain: 0.098, attack: 0.035 },
     ],
-    bellDecay: 0.5,
-    chordNotes: [523.25, 659.25, 783.99], // Hợp âm nền C5, E5, G5
-    chordDuration: 0.5,
-    chordGain: 0.25,
-    sparkleCount: 5,
-    sparkleMinFreq: 2500,
-    sparkleMaxFreq: 4500,
-    sparkleDuration: 0.08,
+    filterStartFreq: 2400,
+    filterEndFreq: 750,
+    sparkleNotes: [1567.98, 2093.0, 2637.02], // G6, C7, E7 kéo đuôi
+    sparkleStart: 0.62,
+    sparkleStep: 0.14,
+    sparkleDuration: 0.55,
+    sparkleGain: 0.07,
     reverbWet: 0.22,
-    reverbDuration: 1.0,
+    reverbDuration: 0.85,
   },
 
   // Âm thanh UI phụ
@@ -111,7 +123,14 @@ export class WheelAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
-  private reverbBuffer: AudioBuffer | null = null;
+  private reverbNode: ConvolverNode | null = null;
+  private reverbSend: GainNode | null = null;
+  private reverbWetGain: GainNode | null = null;
+
+  // Cached noise buffers (sinh 1 lần duy nhất trong ensureContext, tránh GC khi quay nhanh)
+  private tickNoiseBuffer: AudioBuffer | null = null;
+  private whooshNoiseBuffer: AudioBuffer | null = null;
+  private loopNoiseBuffer: AudioBuffer | null = null;
 
   // Spin Loop Nodes
   private spinLoopSource: AudioBufferSourceNode | null = null;
@@ -120,6 +139,7 @@ export class WheelAudioEngine {
 
   // Reward Nodes (để dừng khi đóng modal)
   private currentRewardGain: GainNode | null = null;
+  private reboundTimerId: number | null = null;
 
   // Active voices tracking (Polyphony control)
   private activeVoices: ActiveVoice[] = [];
@@ -203,8 +223,33 @@ export class WheelAudioEngine {
         this.updateMasterGain();
         this.masterGain.connect(this.compressor);
 
-        // 3. Khởi tạo sẵn impulse response cho Reverb (sinh bằng thuật toán)
-        this.reverbBuffer = this.generateReverbImpulse(this.ctx, AUDIO_CONFIG.reward.reverbDuration);
+        // 3. Sinh sẵn noise buffers dùng chung (0 allocation khi quay nhanh)
+        this.tickNoiseBuffer = this.createNoiseBuffer(
+          this.ctx,
+          AUDIO_CONFIG.tick.clickDuration
+        );
+        this.whooshNoiseBuffer = this.createNoiseBuffer(
+          this.ctx,
+          AUDIO_CONFIG.spinStart.whooshDuration
+        );
+        this.loopNoiseBuffer = this.createNoiseBuffer(this.ctx, 2.0);
+
+        // 4. Tái sử dụng 1 ConvolverNode duy nhất cho toàn bộ phiên (tiết kiệm CPU/RAM)
+        const reverbBuffer = this.generateReverbImpulse(
+          this.ctx,
+          AUDIO_CONFIG.reward.reverbDuration
+        );
+        this.reverbSend = this.ctx.createGain();
+        this.reverbNode = this.ctx.createConvolver();
+        this.reverbNode.buffer = reverbBuffer;
+        this.reverbWetGain = this.ctx.createGain();
+        this.reverbWetGain.gain.setValueAtTime(
+          AUDIO_CONFIG.reward.reverbWet,
+          this.ctx.currentTime
+        );
+        this.reverbSend.connect(this.reverbNode);
+        this.reverbNode.connect(this.reverbWetGain);
+        this.reverbWetGain.connect(this.masterGain);
       } catch {
         return null;
       }
@@ -330,7 +375,7 @@ export class WheelAudioEngine {
   }
 
   /**
-   * 3.1 TIẾNG TICK CHỐT ĐỒNG BỘ THEO GÓC QUAY
+   * 3.1 TIẾNG TICK CHỐT ĐỒNG BỘ THEO GÓC QUAY (Gỗ ấm - Đầm chắc)
    * @param speedRatio Tỉ lệ tốc độ từ 0 (sắp dừng) đến 1 (tối đa)
    * @param isRebound Đánh dấu tiếng tick nảy ngược yếu lúc dừng sát chốt
    */
@@ -343,13 +388,13 @@ export class WheelAudioEngine {
       const now = ctx.currentTime;
       const cfg = AUDIO_CONFIG.tick;
 
-      // Humanize: biến thiên nhẹ tần số ±3% và gain ±8%
+      // Humanize nhẹ để tiếng gỗ tự nhiên như chốt thật
       const pitchVar = 1 + (Math.random() * 2 - 1) * cfg.humanizePitch;
       const gainVar = 1 + (Math.random() * 2 - 1) * cfg.humanizeGain;
 
-      // Tính toán thông số bám theo tốc độ
       const isSlow = speedRatio < 0.35;
       const bodyDuration = isSlow ? cfg.bodyDurationLow : cfg.bodyDurationHigh;
+      const subDuration = isSlow ? cfg.subDurationLow : cfg.subDurationHigh;
       const targetGain = isRebound
         ? cfg.reboundGain
         : (isSlow ? cfg.gainLowSpeed : cfg.gainHighSpeed) * gainVar;
@@ -358,10 +403,10 @@ export class WheelAudioEngine {
       tickMaster.gain.setValueAtTime(Math.min(cfg.maxGain, targetGain), now);
       tickMaster.connect(this.masterGain);
 
-      // --- LỚP 1: Click nhựa (Noise qua Bandpass 2500Hz Q=1.2) ---
-      const noiseBuffer = this.createNoiseBuffer(ctx, cfg.clickDuration);
+      // --- LỚP 1: Cộc gỗ ấm (tái sử dụng tickNoiseBuffer đã cache) ---
       const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = noiseBuffer;
+      noiseSource.buffer =
+        this.tickNoiseBuffer ?? this.createNoiseBuffer(ctx, cfg.clickDuration);
 
       const clickFilter = ctx.createBiquadFilter();
       clickFilter.type = "bandpass";
@@ -369,7 +414,10 @@ export class WheelAudioEngine {
       clickFilter.Q.setValueAtTime(cfg.clickQ, now);
 
       const clickGain = ctx.createGain();
-      clickGain.gain.setValueAtTime(0.55, now);
+      clickGain.gain.setValueAtTime(
+        isSlow ? cfg.clickGainLowSpeed : cfg.clickGainHighSpeed,
+        now
+      );
       clickGain.gain.exponentialRampToValueAtTime(0.001, now + cfg.clickDuration);
 
       noiseSource.connect(clickFilter);
@@ -379,53 +427,95 @@ export class WheelAudioEngine {
       noiseSource.start(now);
       noiseSource.stop(now + cfg.clickDuration + 0.005);
 
-      // --- LỚP 2: Thân tiếng tick (Sine / Triangle 1400 - 1900Hz) ---
+      // --- LỚP 2: Thân gỗ trầm (Triangle 360 -> 130Hz) ---
       const bodyOsc = ctx.createOscillator();
       const bodyGain = ctx.createGain();
       bodyOsc.type = "triangle";
 
-      // Khi tốc độ cao: đẩy tần số lên +15%, khi chậm thì trầm hơn
-      const speedPitchBonus = speedRatio > 0.6 ? 1.15 : 0.95;
-      const baseFreq = cfg.bodyFreqBase * speedPitchBonus * pitchVar;
-
+      const baseFreq =
+        (cfg.bodyFreqBase + speedRatio * cfg.bodyFreqSpeedBonus) * pitchVar;
       bodyOsc.frequency.setValueAtTime(baseFreq, now);
-      bodyOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + bodyDuration);
+      bodyOsc.frequency.exponentialRampToValueAtTime(
+        cfg.bodyFreqEnd * pitchVar,
+        now + bodyDuration
+      );
 
-      bodyGain.gain.setValueAtTime(0.65, now);
-      bodyGain.gain.exponentialRampToValueAtTime(0.001, now + bodyDuration);
+      bodyGain.gain.setValueAtTime(0.001, now);
+      bodyGain.gain.linearRampToValueAtTime(
+        isSlow ? cfg.bodyGainLowSpeed : cfg.bodyGainHighSpeed,
+        now + 0.004
+      );
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + bodyDuration);
 
       bodyOsc.connect(bodyGain);
       bodyGain.connect(tickMaster);
 
       bodyOsc.start(now);
-      bodyOsc.stop(now + bodyDuration + 0.01);
+      bodyOsc.stop(now + bodyDuration + 0.015);
 
-      // --- LỚP 3: Thân gỗ trầm (Sine 700Hz) chỉ khi tốc độ chậm lúc sắp dừng ---
+      // --- LỚP 3: Sub trầm (Sine 185 -> 88Hz) tạo độ đầm chắc tay ---
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      subOsc.type = "sine";
+      subOsc.frequency.setValueAtTime(cfg.subFreqStart * pitchVar, now);
+      subOsc.frequency.exponentialRampToValueAtTime(
+        cfg.subFreqEnd * pitchVar,
+        now + subDuration
+      );
+
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.linearRampToValueAtTime(
+        isSlow ? cfg.subGainLowSpeed : cfg.subGainHighSpeed,
+        now + 0.004
+      );
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + subDuration);
+
+      subOsc.connect(subGain);
+      subGain.connect(tickMaster);
+
+      subOsc.start(now);
+      subOsc.stop(now + subDuration + 0.015);
+
+      // --- LỚP 4: Âm gỗ rỗng nhấn nhẹ khi quay chậm sắp dừng ---
       let woodOsc: OscillatorNode | null = null;
+      let woodGain: GainNode | null = null;
       if (isSlow && !isRebound) {
         woodOsc = ctx.createOscillator();
-        const woodGain = ctx.createGain();
+        woodGain = ctx.createGain();
         woodOsc.type = "sine";
         woodOsc.frequency.setValueAtTime(cfg.woodBodyFreq * pitchVar, now);
-        woodOsc.frequency.exponentialRampToValueAtTime(cfg.woodBodyFreq * 0.5, now + bodyDuration);
+        woodOsc.frequency.exponentialRampToValueAtTime(
+          cfg.woodBodyFreqEnd * pitchVar,
+          now + cfg.woodDuration
+        );
 
-        woodGain.gain.setValueAtTime(0.4, now);
-        woodGain.gain.exponentialRampToValueAtTime(0.001, now + bodyDuration);
+        woodGain.gain.setValueAtTime(0.001, now);
+        woodGain.gain.linearRampToValueAtTime(cfg.woodGain, now + 0.004);
+        woodGain.gain.exponentialRampToValueAtTime(0.0001, now + cfg.woodDuration);
 
         woodOsc.connect(woodGain);
         woodGain.connect(tickMaster);
+        if (this.reverbSend) {
+          woodGain.connect(this.reverbSend);
+        }
 
         woodOsc.start(now);
-        woodOsc.stop(now + bodyDuration + 0.01);
+        woodOsc.stop(now + cfg.woodDuration + 0.015);
       }
 
-      // Cleanup
+      // Cleanup toàn bộ nodes để tránh rò rỉ bộ nhớ trên PWA
       const voice: ActiveVoice = {
         stop: () => {
           try {
             noiseSource.disconnect();
+            clickFilter.disconnect();
+            clickGain.disconnect();
             bodyOsc.disconnect();
-            if (woodOsc) woodOsc.disconnect();
+            bodyGain.disconnect();
+            subOsc.disconnect();
+            subGain.disconnect();
+            woodOsc?.disconnect();
+            woodGain?.disconnect();
             tickMaster.disconnect();
           } catch {
             // Bỏ qua
@@ -435,7 +525,7 @@ export class WheelAudioEngine {
       };
       this.registerVoice(voice);
 
-      bodyOsc.onended = () => {
+      subOsc.onended = () => {
         voice.stop();
         this.removeVoice(voice);
       };
@@ -449,7 +539,11 @@ export class WheelAudioEngine {
    */
   public playReboundTick(): void {
     if (typeof window === "undefined") return;
-    setTimeout(() => {
+    if (this.reboundTimerId !== null) {
+      window.clearTimeout(this.reboundTimerId);
+    }
+    this.reboundTimerId = window.setTimeout(() => {
+      this.reboundTimerId = null;
       this.playTick(0.1, true);
     }, AUDIO_CONFIG.tick.reboundDelayMs);
   }
@@ -466,10 +560,11 @@ export class WheelAudioEngine {
       const now = ctx.currentTime;
       const cfg = AUDIO_CONFIG.spinStart;
 
-      // 1. Tiếng "vút" (Whoosh): Noise quét bandpass 400Hz -> 2400Hz
-      const noiseBuffer = this.createNoiseBuffer(ctx, cfg.whooshDuration);
+      // 1. Tiếng "vút" (Whoosh): tái sử dụng whooshNoiseBuffer
       const whooshSource = ctx.createBufferSource();
-      whooshSource.buffer = noiseBuffer;
+      whooshSource.buffer =
+        this.whooshNoiseBuffer ??
+        this.createNoiseBuffer(ctx, cfg.whooshDuration);
 
       const whooshFilter = ctx.createBiquadFilter();
       whooshFilter.type = "bandpass";
@@ -545,9 +640,9 @@ export class WheelAudioEngine {
 
     try {
       const now = ctx.currentTime;
-      const noiseBuffer = this.createNoiseBuffer(ctx, 2.0);
       this.spinLoopSource = ctx.createBufferSource();
-      this.spinLoopSource.buffer = noiseBuffer;
+      this.spinLoopSource.buffer =
+        this.loopNoiseBuffer ?? this.createNoiseBuffer(ctx, 2.0);
       this.spinLoopSource.loop = true;
 
       this.spinLoopFilter = ctx.createBiquadFilter();
@@ -592,27 +687,40 @@ export class WheelAudioEngine {
    * Dừng lớp nền vo vo
    */
   private stopSpinLoop(): void {
-    if (!this.spinLoopSource || !this.ctx) return;
+    const source = this.spinLoopSource;
+    const filter = this.spinLoopFilter;
+    const gain = this.spinLoopGain;
+    // Clear tham chiếu ngay lập tức để timer cũ không cắt nhầm lượt quay mới nếu bấm quay liên tục
+    this.spinLoopSource = null;
+    this.spinLoopFilter = null;
+    this.spinLoopGain = null;
+
+    if (!source || !this.ctx) return;
     try {
       const now = this.ctx.currentTime;
-      if (this.spinLoopGain) {
-        this.spinLoopGain.gain.linearRampToValueAtTime(0.001, now + 0.1);
+      if (gain) {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value), now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.1);
       }
-      this.spinLoopSource.stop(now + 0.12);
-      setTimeout(() => {
+      source.stop(now + 0.12);
+      source.onended = () => {
         try {
-          this.spinLoopSource?.disconnect();
-          this.spinLoopFilter?.disconnect();
-          this.spinLoopGain?.disconnect();
+          source.disconnect();
+          filter?.disconnect();
+          gain?.disconnect();
         } catch {
           // Bỏ qua
         }
-        this.spinLoopSource = null;
-        this.spinLoopFilter = null;
-        this.spinLoopGain = null;
-      }, 150);
+      };
     } catch {
-      this.spinLoopSource = null;
+      try {
+        source.disconnect();
+        filter?.disconnect();
+        gain?.disconnect();
+      } catch {
+        // Bỏ qua
+      }
     }
   }
 
@@ -659,8 +767,7 @@ export class WheelAudioEngine {
   }
 
   /**
-   * 4. ÂM THANH NHẬN THƯỞNG: MỘT âm thanh duy nhất cho mọi phần thưởng (không nhận tham số)
-   * Arpeggio chuông 4 nốt + Hợp âm nền C-E-G + Sparkle kim tuyến + Convolver Reverb
+   * 4. ÂM THANH NHẬN THƯỞNG: Kèn chiến thắng Ta-da! kéo dài ~1.45s (F -> G -> C trưởng + chuông lấp lánh)
    */
   public playReward(): void {
     if (this.isMutedState) return;
@@ -674,97 +781,95 @@ export class WheelAudioEngine {
       const now = ctx.currentTime;
       const cfg = AUDIO_CONFIG.reward;
 
-      // Master bus riêng cho Reward để có thể fade out khi modal đóng
+      // Master bus riêng cho Reward để fade out gọn khi modal đóng, nối vào reverbSend dùng chung
       const rewardBus = ctx.createGain();
       rewardBus.gain.setValueAtTime(cfg.maxGain, now);
       rewardBus.connect(this.masterGain);
+      if (this.reverbSend) {
+        rewardBus.connect(this.reverbSend);
+      }
       this.currentRewardGain = rewardBus;
 
-      // Khối Reverb Convolver
-      let reverbInputNode: GainNode | null = null;
-      if (this.reverbBuffer) {
-        const convolver = ctx.createConvolver();
-        convolver.buffer = this.reverbBuffer;
+      // 1. 3 nhịp kèn "Ta - da - DAAAA!" (F -> G -> C trưởng kèm lớp bass octave ấm)
+      cfg.chords.forEach((chord) => {
+        const start = now + chord.start;
+        chord.freqs.forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const oscSub = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
 
-        const wetGain = ctx.createGain();
-        wetGain.gain.setValueAtTime(cfg.reverbWet, now);
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, start);
 
-        reverbInputNode = ctx.createGain();
-        reverbInputNode.connect(convolver);
-        convolver.connect(wetGain);
-        wetGain.connect(rewardBus);
-      }
+          oscSub.type = "triangle";
+          oscSub.frequency.setValueAtTime(freq * 0.5, start);
 
-      // 1. Arpeggio đi lên 4 nốt chuông kim loại (C6, E6, G6, C7)
-      cfg.arpeggioNotes.forEach((baseFreq, noteIdx) => {
-        const noteTime = now + noteIdx * cfg.arpeggioStep;
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(cfg.filterStartFreq, start);
+          filter.frequency.exponentialRampToValueAtTime(
+            cfg.filterEndFreq,
+            start + chord.duration
+          );
 
-        // Mỗi nốt là tổng hợp 3 sine ở tỉ lệ f, 2.76f, 5.4f tạo âm sắc chuông kim loại
-        cfg.bellOvertones.forEach(({ ratio, gain: overtoneGainWeight }) => {
-          const bellOsc = ctx.createOscillator();
-          const bellGain = ctx.createGain();
-          bellOsc.type = "sine";
-          bellOsc.frequency.setValueAtTime(baseFreq * ratio, noteTime);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(chord.gain, start + chord.attack);
+          gain.gain.setValueAtTime(
+            chord.gain * 0.88,
+            start + chord.duration * 0.55
+          );
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + chord.duration);
 
-          const peakGain = 0.3 * overtoneGainWeight;
-          bellGain.gain.setValueAtTime(0.001, noteTime);
-          bellGain.gain.linearRampToValueAtTime(peakGain, noteTime + 0.002); // 2ms attack
-          bellGain.gain.exponentialRampToValueAtTime(0.0001, noteTime + cfg.bellDecay);
+          osc.connect(filter);
+          oscSub.connect(filter);
+          filter.connect(gain);
+          gain.connect(rewardBus);
 
-          bellOsc.connect(bellGain);
-          bellGain.connect(rewardBus);
-          if (reverbInputNode) {
-            bellGain.connect(reverbInputNode);
-          }
+          osc.start(start);
+          oscSub.start(start);
+          osc.stop(start + chord.duration + 0.04);
+          oscSub.stop(start + chord.duration + 0.04);
 
-          bellOsc.start(noteTime);
-          bellOsc.stop(noteTime + cfg.bellDecay + 0.05);
+          osc.onended = () => {
+            try {
+              osc.disconnect();
+              oscSub.disconnect();
+              filter.disconnect();
+              gain.disconnect();
+            } catch {
+              // Bỏ qua
+            }
+          };
         });
       });
 
-      // 2. Hợp âm nền C-E-G vào cùng lúc với nốt cuối cùng
-      const chordStartTime = now + (cfg.arpeggioNotes.length - 1) * cfg.arpeggioStep;
-      cfg.chordNotes.forEach((chordFreq) => {
-        const chordOsc = ctx.createOscillator();
-        const chordGain = ctx.createGain();
-        chordOsc.type = "triangle";
-        chordOsc.frequency.setValueAtTime(chordFreq, chordStartTime);
+      // 2. Điểm thêm 3 nốt chuông lấp lánh kéo đuôi
+      cfg.sparkleNotes.forEach((freq, idx) => {
+        const start = now + cfg.sparkleStart + idx * cfg.sparkleStep;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
 
-        chordGain.gain.setValueAtTime(0.001, chordStartTime);
-        chordGain.gain.linearRampToValueAtTime(cfg.chordGain / 3, chordStartTime + 0.04);
-        chordGain.gain.exponentialRampToValueAtTime(0.001, chordStartTime + cfg.chordDuration);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(cfg.sparkleGain, start + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + cfg.sparkleDuration);
 
-        chordOsc.connect(chordGain);
-        chordGain.connect(rewardBus);
-        if (reverbInputNode) {
-          chordGain.connect(reverbInputNode);
-        }
+        osc.connect(gain);
+        gain.connect(rewardBus);
 
-        chordOsc.start(chordStartTime);
-        chordOsc.stop(chordStartTime + cfg.chordDuration + 0.05);
+        osc.start(start);
+        osc.stop(start + cfg.sparkleDuration + 0.02);
+
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch {
+            // Bỏ qua
+          }
+        };
       });
-
-      // 3. Sparkle: 4-5 tiếng "ting" rải ngẫu nhiên trong 400ms sau nốt cuối
-      for (let i = 0; i < cfg.sparkleCount; i++) {
-        const sparkleTime = chordStartTime + 0.05 + Math.random() * 0.38;
-        const sparkleFreq =
-          cfg.sparkleMinFreq + Math.random() * (cfg.sparkleMaxFreq - cfg.sparkleMinFreq);
-
-        const spOsc = ctx.createOscillator();
-        const spGain = ctx.createGain();
-        spOsc.type = "sine";
-        spOsc.frequency.setValueAtTime(sparkleFreq, sparkleTime);
-
-        spGain.gain.setValueAtTime(0.001, sparkleTime);
-        spGain.gain.linearRampToValueAtTime(0.12, sparkleTime + 0.005);
-        spGain.gain.exponentialRampToValueAtTime(0.001, sparkleTime + cfg.sparkleDuration);
-
-        spOsc.connect(spGain);
-        spGain.connect(rewardBus);
-
-        spOsc.start(sparkleTime);
-        spOsc.stop(sparkleTime + cfg.sparkleDuration + 0.02);
-      }
     } catch {
       // Bỏ qua
     }
@@ -774,20 +879,29 @@ export class WheelAudioEngine {
    * Dừng âm thanh nhận thưởng khi đóng modal (fade out 150ms)
    */
   public stopReward(): void {
-    if (!this.currentRewardGain || !this.ctx) return;
+    const rewardGain = this.currentRewardGain;
+    // Clear tham chiếu ngay để lần nhận thưởng mới không bị timer cũ disconnect nhầm
+    this.currentRewardGain = null;
+
+    if (!rewardGain || !this.ctx) return;
     try {
       const now = this.ctx.currentTime;
-      this.currentRewardGain.gain.linearRampToValueAtTime(0.001, now + 0.15);
-      setTimeout(() => {
+      rewardGain.gain.cancelScheduledValues(now);
+      rewardGain.gain.setValueAtTime(Math.max(0.001, rewardGain.gain.value), now);
+      rewardGain.gain.linearRampToValueAtTime(0.001, now + 0.15);
+      window.setTimeout(() => {
         try {
-          this.currentRewardGain?.disconnect();
+          rewardGain.disconnect();
         } catch {
           // Bỏ qua
         }
-        this.currentRewardGain = null;
-      }, 160);
+      }, 170);
     } catch {
-      this.currentRewardGain = null;
+      try {
+        rewardGain.disconnect();
+      } catch {
+        // Bỏ qua
+      }
     }
   }
 
@@ -865,6 +979,10 @@ export class WheelAudioEngine {
    * Dừng toàn bộ âm thanh (khi ẩn tab hoặc unmount)
    */
   public stopAllSounds(): void {
+    if (this.reboundTimerId !== null && typeof window !== "undefined") {
+      window.clearTimeout(this.reboundTimerId);
+      this.reboundTimerId = null;
+    }
     this.stopSpinLoop();
     this.stopReward();
     this.activeVoices.forEach((v) => {

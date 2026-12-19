@@ -11,7 +11,10 @@ import {
   getClosedMonthlyLeaderboard,
 } from "@/features/shared/leaderboard/services/leaderboardDataService";
 import { ComputedLeaderboardData } from "@/features/teacher/leaderboard/types";
-import { formatLeaderboardCutoffTime } from "@/features/teacher/leaderboard-config/constants";
+import {
+  formatLeaderboardCutoffTime,
+  LEADERBOARD_CONFIG_DB_KEY,
+} from "@/features/teacher/leaderboard-config/constants";
 import { normalizeLeaderboardConfig } from "@/features/teacher/leaderboard-config/services/leaderboardConfigServerService";
 import {
   BoardRewardTierForm,
@@ -244,17 +247,18 @@ export async function getStudentLeaderboardServer(
 
   const rawRewardSetting = await getSystemSetting<
     Partial<MonthlyRewardSettingConfig>
-  >("monthly_reward_setting");
+  >(LEADERBOARD_CONFIG_DB_KEY);
   const leaderboardConfig = normalizeLeaderboardConfig(rawRewardSetting);
   const cutoffTime = formatLeaderboardCutoffTime(
     targetMonth,
     targetYear,
     leaderboardConfig
   );
-  const rewardConfig = {
+  const rewardConfig: StudentLeaderboardPayload["rewardConfig"] = {
     top1BonusCoins: leaderboardConfig.boards.top_coins.top1Coins,
     top2BonusCoins: leaderboardConfig.boards.top_coins.top2Coins,
     top3BonusCoins: leaderboardConfig.boards.top_coins.top3Coins,
+    boards: leaderboardConfig.boards,
   };
 
   let availableClasses: StudentClassOption[] = [];

@@ -1,14 +1,16 @@
-import { HttpStatus, UserRole } from "@/constants";
+import { unstable_rethrow } from "next/navigation";
+import { HttpStatus } from "@/constants";
+import { REPORT_CONFIG_ALLOWED_ROLES } from "@/features/teacher/report-config/constants";
 import { reportConfigUpsertSchema } from "@/features/teacher/report-config/schemas/reportConfigSchema";
 import {
   createReportConfigServer,
   getReportConfigsServer,
 } from "@/features/teacher/report-config/services/reportConfigServerService";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 
-const REPORT_CONFIG_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
 const REPORT_CONFIG_FORBIDDEN_MSG =
   "Chỉ quản trị viên hoặc giáo viên trưởng mới có quyền cấu hình báo cáo tự động.";
 
@@ -20,7 +22,7 @@ export async function GET(req: Request) {
   try {
     const auth = await authorizeRequest(
       req,
-      REPORT_CONFIG_ROLES,
+      REPORT_CONFIG_ALLOWED_ROLES,
       REPORT_CONFIG_FORBIDDEN_MSG
     );
     if (!auth.success) {
@@ -28,11 +30,18 @@ export async function GET(req: Request) {
     }
 
     const rules = await getReportConfigsServer(auth.session);
-    return apiSuccess(rules, "Tải danh sách cấu hình báo cáo thành công.");
+    const res = apiSuccess(rules, "Tải danh sách cấu hình báo cáo thành công.");
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
   } catch (err: unknown) {
+    unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi GET /api/teacher/report-config:", error.message);
-    return apiError("Không thể tải danh sách cấu hình báo cáo.", { cause: err });
+    return apiError(
+      "Không thể tải danh sách cấu hình báo cáo.",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      { cause: err }
+    );
   }
 }
 
@@ -44,23 +53,22 @@ export async function POST(req: Request) {
   try {
     const auth = await authorizeRequest(
       req,
-      REPORT_CONFIG_ROLES,
+      REPORT_CONFIG_ALLOWED_ROLES,
       REPORT_CONFIG_FORBIDDEN_MSG
     );
     if (!auth.success) {
       return auth.response;
     }
 
-    const rawBody: unknown = await req.json();
-    const parsed = reportConfigUpsertSchema.safeParse(rawBody);
-    if (!parsed.success) {
-      return apiError(
-        parsed.error.issues[0]?.message || "Dữ liệu cấu hình báo cáo không hợp lệ.",
-        HttpStatus.BAD_REQUEST
-      );
+    const bodyResult = await validateRequestBody(req, reportConfigUpsertSchema);
+    if (!bodyResult.success) {
+      return bodyResult.response;
     }
 
-    const created = await createReportConfigServer(auth.session, parsed.data);
+    const created = await createReportConfigServer(
+      auth.session,
+      bodyResult.data
+    );
 
     scheduleAuditLog({
       userId: auth.session.userId,
@@ -87,10 +95,13 @@ export async function POST(req: Request) {
       HttpStatus.CREATED
     );
   } catch (err: unknown) {
+    unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error("Lỗi POST /api/teacher/report-config:", error.message);
     return apiError(
-      error.message || "Không thể tạo cấu hình báo cáo tự động.", { cause: err }
+      "Không thể tạo cấu hình báo cáo tự động.",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      { cause: err }
     );
   }
 }

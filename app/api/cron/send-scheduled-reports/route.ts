@@ -2,6 +2,10 @@ import { HttpStatus } from "@/constants";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { verifyCronAuthorization } from "@/lib/auth/guard";
 import { CronExecutionStatus, logCronExecution } from "@/lib/cron/cronLogger";
+import { VIETNAM_TIME_ZONE } from "@/lib/date";
+import { supabase } from "@/lib/supabase/db";
+import { asRecord } from "@/lib/utils";
+import { pad2 } from "@/features/teacher/report-config/constants";
 import {
   createReportCronBatchContext,
   dispatchReportRuleEmailServer,
@@ -11,6 +15,55 @@ import {
 import { ReportDispatchResult } from "@/features/teacher/report-config/types";
 
 export const maxDuration = 300;
+
+const REPORT_CRON_LOCK_KEY = "report_cron_lock";
+const REPORT_CRON_LOCK_TIMEOUT_MS = 120_000;
+
+async function acquireReportCronLock(): Promise<boolean> {
+  const now = Date.now();
+  try {
+    const { data } = await supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", REPORT_CRON_LOCK_KEY)
+      .maybeSingle();
+
+    const rec = asRecord(data?.value);
+    const lockedAt = Number(rec.locked_at) || 0;
+    if (lockedAt > 0 && now - lockedAt < REPORT_CRON_LOCK_TIMEOUT_MS) {
+      return false;
+    }
+
+    const { error } = await supabase.from("system_settings").upsert(
+      {
+        key: REPORT_CRON_LOCK_KEY,
+        value: { locked_at: now },
+        description:
+          "Khóa phân tán chống chạy trùng cron gửi báo cáo email tự động",
+        is_public: false,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+    return !error;
+  } catch {
+    return true;
+  }
+}
+
+async function releaseReportCronLock(): Promise<void> {
+  try {
+    await supabase
+      .from("system_settings")
+      .update({
+        value: { locked_at: 0 },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("key", REPORT_CRON_LOCK_KEY);
+  } catch {
+    // Bỏ qua lỗi giải phóng lock
+  }
+}
 
 interface ZonedTimeParts {
   year: number;
@@ -34,12 +87,8 @@ const WEEKDAY_MAP: Record<string, number> = {
   Sat: 6,
 };
 
-function pad2(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
 function getZonedTimeParts(now: Date, timeZone: string): ZonedTimeParts {
-  const safeTimeZone = timeZone || "Asia/Ho_Chi_Minh";
+  const safeTimeZone = timeZone || VIETNAM_TIME_ZONE;
 
   let formatter: Intl.DateTimeFormat;
   try {
@@ -55,7 +104,7 @@ function getZonedTimeParts(now: Date, timeZone: string): ZonedTimeParts {
     });
   } catch {
     formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Ho_Chi_Minh",
+      timeZone: VIETNAM_TIME_ZONE,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -118,6 +167,15 @@ function isRuleDueAt(rule: ReportConfigRecord, nowParts: ZonedTimeParts): boolea
   return nowParts.hour === rule.sendHour;
 }
 
+function parseSlotKeyToEpochHours(slotKey: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})_(\d{2}):\d{2}$/.exec(slotKey);
+  if (!match) return null;
+  const [, y, m, d, h] = match;
+  const ms = Date.UTC(Number(y), Number(m) - 1, Number(d), Number(h), 0, 0);
+  if (!Number.isFinite(ms)) return null;
+  return Math.floor(ms / 3_600_000);
+}
+
 function isRuleRetryDue(
   rule: ReportConfigRecord,
   nowParts: ZonedTimeParts
@@ -129,17 +187,14 @@ function isRuleRetryDue(
     return false;
   }
 
-  const [failedDate, failedTime] = rule.failedSlot.split("_");
-  if (failedDate !== nowParts.dateKey || !failedTime) {
+  // So sánh theo mốc giờ tuyệt đối để xử lý đúng cả trường hợp lỗi 22:00–23:00 retry sang 00:00–01:00 hôm sau
+  const failedEpochHour = parseSlotKeyToEpochHours(rule.failedSlot);
+  const nowEpochHour = parseSlotKeyToEpochHours(nowParts.slotKey);
+  if (failedEpochHour === null || nowEpochHour === null) {
     return false;
   }
 
-  const failedHour = Number(failedTime.split(":")[0]);
-  if (!Number.isFinite(failedHour)) {
-    return false;
-  }
-
-  const diffHours = nowParts.hour - failedHour;
+  const diffHours = nowEpochHour - failedEpochHour;
   return diffHours > 0 && diffHours <= MAX_RETRY_WINDOW_HOURS;
 }
 
@@ -163,6 +218,18 @@ async function handleSendScheduledReports(req: Request) {
     const force = searchParams.get("force") === "true";
     const filterRuleId = searchParams.get("ruleId")?.trim() || null;
 
+    let lockAcquired = false;
+    if (!dryRun) {
+      lockAcquired = await acquireReportCronLock();
+      if (!lockAcquired) {
+        return apiSuccess(
+          { skippedDueToLock: true },
+          "Một tiến trình gửi báo cáo tự động khác đang chạy. Bỏ qua lượt kích hoạt trùng."
+        );
+      }
+    }
+
+    try {
     const now = new Date();
     const enabledRules = await getEnabledReportConfigRecordsServer();
     const candidateRules = filterRuleId
@@ -171,7 +238,7 @@ async function handleSendScheduledReports(req: Request) {
 
     const zonedCache = new Map<string, ZonedTimeParts>();
     const getPartsForZone = (tz: string): ZonedTimeParts => {
-      const key = tz || "Asia/Ho_Chi_Minh";
+      const key = tz || VIETNAM_TIME_ZONE;
       const existing = zonedCache.get(key);
       if (existing) return existing;
       const computed = getZonedTimeParts(now, key);
@@ -179,7 +246,7 @@ async function handleSendScheduledReports(req: Request) {
       return computed;
     };
 
-    const vnParts = getPartsForZone("Asia/Ho_Chi_Minh");
+    const vnParts = getPartsForZone(VIETNAM_TIME_ZONE);
 
     const dueEntries: {
       rule: ReportConfigRecord;
@@ -332,6 +399,11 @@ async function handleSendScheduledReports(req: Request) {
       reportPayload,
       `Đã gửi ${sentCount}/${dueEntries.length} báo cáo email (bỏ qua rỗng: ${skippedEmptyCount}, lỗi: ${failedCount}).`
     );
+    } finally {
+      if (lockAcquired) {
+        await releaseReportCronLock();
+      }
+    }
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(

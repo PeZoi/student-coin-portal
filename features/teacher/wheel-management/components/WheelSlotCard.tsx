@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import {
   Edit2,
   Trash2,
@@ -7,6 +8,8 @@ import {
   Unlock,
   GripVertical,
   ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { WheelSlotItem } from "../types";
@@ -22,6 +25,8 @@ export type DropMode = "insert-before" | "insert-after" | "swap";
 
 interface WheelSlotCardProps {
   slot: WheelSlotItem;
+  isFirst?: boolean;
+  isLast?: boolean;
   isDragging?: boolean;
   dropMode?: DropMode | null;
   onDragStart?: (id: string) => void;
@@ -31,8 +36,10 @@ interface WheelSlotCardProps {
   onDragEnd?: () => void;
 }
 
-export function WheelSlotCard({
+export const WheelSlotCard = memo(function WheelSlotCard({
   slot,
+  isFirst = false,
+  isLast = false,
   isDragging = false,
   dropMode = null,
   onDragStart,
@@ -50,6 +57,7 @@ export function WheelSlotCard({
     handleToggleActive,
     handleToggleLock,
     handleDeleteSlot,
+    handleMoveSlot,
   } = useWheelConfigContext();
 
   const isSelected = slot.id === selectedSlotId;
@@ -161,11 +169,10 @@ export function WheelSlotCard({
         </div>
       )}
 
-      {/* 1. Header của Thẻ Card: Số thứ tự ô, Badge loại và Switch Bật/Tắt */}
+      {/* 1. Header của Thẻ Card */}
       <div>
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            {/* Badge thứ tự kèm Grip Kéo Thả (Draggable Handle) */}
             <Tooltip
               content="Cầm và kéo ô này thả vào giữa các ô khác để sắp xếp lại thứ tự"
               side="top"
@@ -182,15 +189,13 @@ export function WheelSlotCard({
               </div>
             </Tooltip>
 
-            {/* Badge Loại phần thưởng */}
             <span
               className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${prizeConfig.badgeBg} shrink-0`}
             >
-              <WheelPrizeImage type={slot.prize_type} size={15} hasShadow={false} />
+              <WheelPrizeImage type={slot.prize_type} size={15} />
               <span className="truncate max-w-[70px]">{prizeConfig.badgeLabel}</span>
             </span>
 
-            {/* Badge Trạng thái Chưa lưu */}
             {isDirty && (
               <span
                 title="Ô này có thay đổi thông tin/vị trí chưa lưu vào CSDL"
@@ -207,7 +212,6 @@ export function WheelSlotCard({
             className="flex items-center gap-1.5"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Nút Khóa / Mở khóa tỷ lệ khi tự động cân bằng */}
             <Tooltip
               content={
                 slot.is_locked
@@ -219,6 +223,7 @@ export function WheelSlotCard({
             >
               <button
                 type="button"
+                aria-label={slot.is_locked ? "Mở khóa tỷ lệ ô" : "Khóa tỷ lệ ô"}
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleLock();
@@ -237,7 +242,6 @@ export function WheelSlotCard({
               </button>
             </Tooltip>
 
-            {/* Toggle Switch Active */}
             <Tooltip
               content={
                 slot.is_active
@@ -250,6 +254,7 @@ export function WheelSlotCard({
               <button
                 type="button"
                 role="switch"
+                aria-label={`Bật hoặc ẩn ô ${slot.label}`}
                 aria-checked={slot.is_active}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -269,7 +274,7 @@ export function WheelSlotCard({
           </div>
         </div>
 
-        {/* 2. Thân thẻ Card: Tên hiển thị, Giá trị thưởng/phạt - Click vào để chỉnh sửa ngay */}
+        {/* 2. Thân thẻ Card */}
         <div
           className="mt-3 cursor-pointer group/content"
           onClick={(e) => {
@@ -289,7 +294,6 @@ export function WheelSlotCard({
             </span>
           </div>
 
-          {/* Giá trị phần thưởng nổi bật */}
           <div className="mt-2.5 p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-500">
               Giá trị nhận:
@@ -302,7 +306,6 @@ export function WheelSlotCard({
             </div>
           </div>
 
-          {/* Thanh Tiến Trình Xác Suất (%) */}
           <div className="mt-3">
             <div className="flex items-center justify-between text-[11px] mb-1">
               <span className="text-slate-500 font-semibold flex items-center gap-1.5">
@@ -334,7 +337,6 @@ export function WheelSlotCard({
             </div>
           </div>
 
-          {/* Thống kê vận hành thực tế */}
           {slot.stats && (
             <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-400">
               <span>
@@ -349,11 +351,32 @@ export function WheelSlotCard({
         </div>
       </div>
 
-      {/* 3. Footer của Thẻ Card: Nút Sửa & Nút Xóa */}
+      {/* 3. Footer của Thẻ Card: Nút dời vị trí (hỗ trợ Mobile/Touch) + Sửa + Xóa */}
       <div
-        className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2"
+        className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="flex items-center gap-1 sm:hidden">
+          <button
+            type="button"
+            disabled={isFirst}
+            onClick={() => handleMoveSlot(slot.id, slot.slot_order - 1)}
+            aria-label="Di chuyển ô lên trước"
+            className="p-1.5 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-35 cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={isLast}
+            onClick={() => handleMoveSlot(slot.id, slot.slot_order + 1)}
+            aria-label="Di chuyển ô xuống sau"
+            className="p-1.5 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-35 cursor-pointer"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={onEdit}
@@ -366,6 +389,7 @@ export function WheelSlotCard({
         <Tooltip content="Xóa ô phần thưởng này" side="top" wrapperClassName="shrink-0">
           <button
             type="button"
+            aria-label={`Xóa ô ${slot.label}`}
             onClick={onDelete}
             className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
@@ -375,4 +399,4 @@ export function WheelSlotCard({
       </div>
     </div>
   );
-}
+});

@@ -119,14 +119,9 @@ export const DEFAULT_WHEEL_SETTINGS: WheelGeneralSettings = {
  * Cấu trúc thống kê rỗng chuẩn (0 lượt quay, không dùng dữ liệu giả lập)
  */
 export const EMPTY_WHEEL_STATISTICS: WheelStatisticsData = {
-  total_spins_today: 0,
   total_historical_spins: 0,
-  spins_change_vs_yesterday: 0,
-  total_coins_rewarded_today: 0,
-  total_coins_deducted_today: 0,
   net_coins_flow: 0,
   rtp_rate: 0,
-  total_active_slots: 0,
   total_weight: 0,
   is_weight_balanced: false,
   categories: WHEEL_PRIZE_TYPES_LIST.map((item) => ({

@@ -270,10 +270,11 @@ export function summarizeRewards(
 }
 
 export function resolveAbsoluteUrl(baseUrl: string, pathOrUrl: string): string {
-  const trimmedPath = pathOrUrl.trim();
-  if (!trimmedPath) return baseUrl.trim().replace(/\/+$/, "");
-  if (/^https?:\/\//i.test(trimmedPath)) return trimmedPath;
   const cleanBase = baseUrl.trim().replace(/\/+$/, "");
+  const trimmedPath = pathOrUrl.trim();
+  if (!trimmedPath) return cleanBase;
+  if (/^(javascript|data|vbscript):/i.test(trimmedPath)) return cleanBase;
+  if (/^https?:\/\//i.test(trimmedPath)) return trimmedPath;
   const cleanPath = trimmedPath.startsWith("/")
     ? trimmedPath
     : `/${trimmedPath}`;
@@ -318,10 +319,10 @@ export function interpolateTemplateVars(
   }
 ): string {
   return rawText
-    .replaceAll("{{brandName}}", vars.brandName)
-    .replaceAll("{{reportName}}", vars.reportName)
-    .replaceAll("{{date}}", vars.date)
-    .replaceAll("{{classCount}}", String(vars.classCount));
+    .replace(/\{\{\s*brandName\s*\}\}/g, vars.brandName)
+    .replace(/\{\{\s*reportName\s*\}\}/g, vars.reportName)
+    .replace(/\{\{\s*date\s*\}\}/g, vars.date)
+    .replace(/\{\{\s*classCount\s*\}\}/g, String(vars.classCount));
 }
 
 export function buildReportExcelFileName(
@@ -342,7 +343,24 @@ function escapeHtml(text: string): string {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/**
+ * Chống Excel Formula Injection (=, +, -, @, tab, CR) cho các ô chuỗi từ dữ liệu người dùng
+ */
+function sanitizeExcelCellValue(value: string | number): string | number {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trimStart();
+  if (trimmed.length > 0 && /^[=+\-@\t\r]/.test(trimmed)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+function sanitizeExcelAoa(aoa: (string | number)[][]): (string | number)[][] {
+  return aoa.map((row) => row.map(sanitizeExcelCellValue));
 }
 
 function formatNumber(n: number): string {
@@ -1127,7 +1145,7 @@ export function buildReportExcelWorkbook(params: BuildReportExcelParams): {
       ],
     ];
 
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const ws = XLSX.utils.aoa_to_sheet(sanitizeExcelAoa(aoa));
     ws["!merges"] = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
       { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } },
@@ -1229,7 +1247,7 @@ export function buildReportExcelWorkbook(params: BuildReportExcelParams): {
       ],
     ];
 
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const ws = XLSX.utils.aoa_to_sheet(sanitizeExcelAoa(aoa));
     ws["!merges"] = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
       { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },

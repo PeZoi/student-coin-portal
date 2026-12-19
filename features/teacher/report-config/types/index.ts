@@ -65,4 +65,5 @@ export interface ReportConfigKpiSummary {
 export interface ReportEmailPreviewMeta {
   brandName: string;
   subjectTemplates: Record<ReportContentSection, string>;
+  previewDateLabel?: string;
 }

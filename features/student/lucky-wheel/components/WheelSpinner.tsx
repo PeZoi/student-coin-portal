@@ -3,7 +3,7 @@
 import { useUserStore } from "@/stores/useUserStore";
 import { ONBOARDING_TOUR_STEPS } from "@/features/student/onboarding/constants/tourSteps";
 import { useStudentOnboardingStore } from "@/features/student/onboarding/stores/useStudentOnboardingStore";
-import { Gift, Smile, Star, RotateCw } from "lucide-react";
+import { Star, RotateCw, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -54,9 +54,10 @@ function renderPrizeIcon(prize: WheelSpinnerItem) {
       <div
         className="relative w-7 h-7 sm:w-8.5 sm:h-8.5 md:w-9 md:h-9"
         style={{
+          // 1 lớp drop-shadow nhẹ thay vì 5 lớp chồng nhau để mượt trên GPU máy yếu khi xoay
           filter: isCoin
-            ? "drop-shadow(1px 0 0 #B86E00) drop-shadow(-1px 0 0 #B86E00) drop-shadow(0 1px 0 #B86E00) drop-shadow(0 -1px 0 #B86E00) drop-shadow(0 2px 4px rgba(0,0,0,0.3))"
-            : "drop-shadow(0 2px 5px rgba(0,0,0,0.25))",
+            ? "drop-shadow(0 1.5px 2px rgba(140, 82, 0, 0.72))"
+            : "drop-shadow(0 2px 3px rgba(0,0,0,0.22))",
         }}
       >
         <Image
@@ -71,14 +72,6 @@ function renderPrizeIcon(prize: WheelSpinnerItem) {
     );
   }
 
-  const iconComponentMap = {
-    [WHEEL_PRIZE_TYPES.GIFT]: Gift,
-    [WHEEL_PRIZE_TYPES.LUCK]: Smile,
-  };
-
-  const IconComp =
-    iconComponentMap[prize.prize_type as keyof typeof iconComponentMap] || Star;
-
   return (
     <div
       className="w-7 h-7 sm:w-8.5 sm:h-8.5 md:w-9 md:h-9 rounded-xl flex items-center justify-center border-2 border-white shadow-[0_2px_5px_rgba(0,0,0,0.35)]"
@@ -86,10 +79,89 @@ function renderPrizeIcon(prize: WheelSpinnerItem) {
         background: `linear-gradient(to bottom, ${WHEEL_THEME.special.from}, ${WHEEL_THEME.special.to})`,
       }}
     >
-      <IconComp className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5]" />
+      <Star className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5]" />
     </div>
   );
 }
+
+/**
+ * Cô lập vòng 24 bóng đèn LED & setInterval nhấp nháy vào sub-component riêng
+ * để không kéo re-render toàn bộ đĩa SVG WheelDynamicDisc mỗi 200ms–600ms.
+ */
+const WheelLedRing = React.memo(function WheelLedRing({
+  isSpinning,
+  isWinningFlash,
+  isMaintenance = false,
+}: {
+  isSpinning: boolean;
+  isWinningFlash: boolean;
+  isMaintenance?: boolean;
+}) {
+  const [ledStep, setLedStep] = useState<number>(0);
+
+  useEffect(() => {
+    if (isMaintenance) {
+      return;
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const intervalTime = isWinningFlash ? 180 : isSpinning ? 200 : 600;
+    const interval = setInterval(() => {
+      setLedStep((prev) => (prev === 0 ? 1 : 0));
+    }, intervalTime);
+
+    return () => clearInterval(interval);
+  }, [isSpinning, isWinningFlash, isMaintenance]);
+
+  return (
+    <>
+      {Array.from({ length: LED_COUNT }).map((_, i) => {
+        const isBulbOn =
+          !isMaintenance && (isWinningFlash ? ledStep === 0 : i % 2 === ledStep);
+
+        return (
+          <div
+            key={i}
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              transform: `rotate(${i * (360 / LED_COUNT)}deg)`,
+            }}
+          >
+            <div
+              className="absolute left-1/2 top-[2.2%] -translate-x-1/2 w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 rounded-full p-[1px] flex items-center justify-center shadow-[0_1.5px_3px_rgba(0,0,0,0.6)]"
+              style={{
+                background: `linear-gradient(to bottom, ${WHEEL_THEME.rim.from}, ${WHEEL_THEME.rim.edge})`,
+              }}
+            >
+              {/* Lớp bóng đèn tắt (tĩnh) + lớp phát sáng (chỉ transition opacity -> GPU-accelerated, không repaint box-shadow) */}
+              <span
+                className="relative w-full h-full rounded-full overflow-visible"
+                style={{
+                  backgroundColor: WHEEL_THEME.bulb.off,
+                  boxShadow: "inset 0 1px 2px rgba(0,0,0,0.5)",
+                }}
+              >
+                <span
+                  className="absolute inset-0 rounded-full transition-opacity duration-150 will-change-[opacity]"
+                  style={{
+                    backgroundColor: WHEEL_THEME.bulb.on,
+                    boxShadow: `0 0 7px 2px ${WHEEL_THEME.bulb.glow}`,
+                    opacity: isBulbOn ? 1 : 0,
+                  }}
+                />
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+});
 
 /**
  * SVG Kim chỉ may mắn (Wheel Pointer):
@@ -224,7 +296,10 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     (state) => state.student?.current_coins ?? 0
   );
   const actualCoins = luckyWheelCtx?.currentCoins ?? storeCoins;
-  const hasFreeSpin = !isSimulator && freeSpins > 0;
+  const isMaintenance =
+    !isSimulator && Boolean(luckyWheelCtx?.isMaintenance);
+  const hasFreeSpin =
+    !isSimulator && Boolean(luckyWheelCtx?.allowFreeSpin ?? true) && freeSpins > 0;
   const isOutOfCoins = !isSimulator && !hasFreeSpin && actualCoins < spinCost;
   const effectiveOutOfCoins = isOutOfCoins && !isDemoSpinStep;
 
@@ -237,11 +312,12 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
   // Quản lý trạng thái quay nội bộ tức thì (0ms Latency Eager Spin)
   const [internalSpinning, setInternalSpinning] = useState<boolean>(false);
   const isCurrentlySpinning = isSpinning || internalSpinning;
+  const isButtonDisabled =
+    isCurrentlySpinning || isMaintenance || prizes.length === 0;
   const currentAngleRef = useRef<number>(rotation ?? 0);
   const animFrameIdRef = useRef<number>(0);
 
-  // Quản lý trạng thái đèn LED
-  const [ledStep, setLedStep] = useState<number>(0);
+  // Quản lý trạng thái flash mừng trúng thưởng
   const [isWinningFlash, setIsWinningFlash] = useState<boolean>(false);
   const prevSpinningRef = useRef<boolean>(isCurrentlySpinning);
 
@@ -290,7 +366,9 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
       let currentSpeed = 0;
       const maxSpeed = 850; // Vận tốc góc cực đại: 850 độ/giây
       const accelDuration = 0.6; // 600ms tăng tốc mượt
-      const decelDuration = 4.4; // 4.4s hãm phanh Hermite mượt mà
+      const decelPower = 3; // Cubic ease-out: tốc độ giảm theo (1 - u)^2, trườn chậm dần hồi hộp ở đoạn cuối
+      const targetDecelDegrees = 1440; // ~4 vòng trong pha hãm phanh
+      let decelDuration = (targetDecelDegrees * decelPower) / maxSpeed; // ~5.08s
       let phase: "ACCEL" | "CRUISE" | "DECEL" | "ABORTING" = "ACCEL";
 
       let targetResolved = false;
@@ -385,40 +463,46 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
             const midAngle =
               targetPrizeIndex * segmentAngle + segmentAngle / 2;
             const targetOffset = (360 - midAngle) % 360;
-            const safeJitterMax = Math.min(
-              WHEEL_CONSTANTS.JITTER_ANGLE_RANGE / 2,
-              segmentAngle * 0.22
+
+            // Random đều toàn bộ bề rộng ô trúng thưởng, chỉ chừa 2° để kim không đè đúng giữa nét vạch chia trắng
+            const maxSafeOffset = Math.max(
+              0,
+              segmentAngle / 2 - WHEEL_CONSTANTS.DIVIDER_SAFETY_MARGIN_DEG
             );
-            const randomJitter =
-              (Math.random() - 0.5) * (safeJitterMax * 2);
+            const randomJitter = (Math.random() * 2 - 1) * maxSafeOffset;
+
             const finalTargetOffset =
               ((targetOffset + randomJitter) % 360 + 360) % 360;
 
-            // Công thức điểm vàng Hermite cho hãm phanh đơn điệu không giật
-            const idealDelta = 0.5 * decelV0;
+            // Cubic ease-out: p(u) = D * (1 - (1 - u)^3), v(u) = (3D/T) * (1 - u)^2
+            // Chọn T = (3D) / currentSpeed để nối tốc độ từ CRUISE -> DECEL mượt 100%, không bị khựng
             const currentMod = ((decelStartAngle % 360) + 360) % 360;
             const diff = (finalTargetOffset - currentMod + 360) % 360;
-            const spins = Math.round((idealDelta - diff) / 360);
+            const spins = Math.max(
+              3,
+              Math.round((targetDecelDegrees - diff) / 360)
+            );
             decelDeltaTheta = spins * 360 + diff;
+            decelDuration =
+              (decelPower * decelDeltaTheta) / Math.max(1, currentSpeed);
           }
         }
 
-        // 3. Pha hãm phanh mượt mà không khựng (Hermite cubic)
+        // 3. Pha hãm phanh chậm dần kịch tính (Cubic Ease-Out)
         if (phase === "DECEL") {
           const u = Math.min(
             1,
             (now - decelStartTime) / (decelDuration * 1000)
           );
           if (u < 1) {
-            const a = -2 * decelDeltaTheta + decelV0;
-            const b = 3 * decelDeltaTheta - 2 * decelV0;
-            const c = decelV0;
-            currentAngle =
-              decelStartAngle + a * u * u * u + b * u * u + c * u;
-            currentSpeed = Math.max(
-              0,
-              (3 * a * u * u + 2 * b * u + c) / decelDuration
-            );
+            const oneMinusU = 1 - u;
+            const progress = 1 - Math.pow(oneMinusU, decelPower);
+            currentAngle = decelStartAngle + decelDeltaTheta * progress;
+            currentSpeed =
+              (decelPower *
+                decelDeltaTheta *
+                Math.pow(oneMinusU, decelPower - 1)) /
+              decelDuration;
           } else {
             currentAngle = decelStartAngle + decelDeltaTheta;
             currentSpeed = 0;
@@ -575,7 +659,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
   }, [isSimulator]);
 
   const handleCenterButtonClick = useCallback(() => {
-    if (isCurrentlySpinning) return;
+    if (isCurrentlySpinning || isMaintenance) return;
     if (isDemoSpinStep) {
       runDemoSpin();
       return;
@@ -596,6 +680,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     }
   }, [
     isCurrentlySpinning,
+    isMaintenance,
     isDemoSpinStep,
     runDemoSpin,
     prizes.length,
@@ -738,23 +823,6 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
     prevSpinningRef.current = isSpinning;
   }, [isSpinning]);
 
-  // Bộ hẹn giờ nhịp đèn LED nhấp nháy
-  useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    const intervalTime = isWinningFlash ? 180 : isSpinning ? 200 : 600;
-    const interval = setInterval(() => {
-      setLedStep((prev) => (prev === 0 ? 1 : 0));
-    }, intervalTime);
-
-    return () => clearInterval(interval);
-  }, [isSpinning, isWinningFlash]);
-
   const sizeConfig = useMemo(() => {
     return {
       iconPt: isSimulator ? "pt-[4.2%]" : "pt-[4%]",
@@ -786,16 +854,19 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
           sizeClassName || defaultSizeClasses
         }`}
       >
-        {/* 1. Bóng đổ dưới vòng */}
+        {/* 1. Bóng đổ dưới vòng (radial-gradient thay cho blur-[20px] để nhẹ GPU) */}
         <div
-          className="absolute -bottom-6 sm:-bottom-8 left-1/2 -translate-x-1/2 w-[85%] h-12 rounded-[50%] pointer-events-none blur-[20px]"
-          style={{ background: "rgba(8, 30, 90, 0.30)" }}
+          className="absolute -bottom-6 sm:-bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-14 rounded-[50%] pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(8, 30, 90, 0.34) 0%, rgba(8, 30, 90, 0.14) 45%, transparent 72%)",
+          }}
         />
 
-        {/* 2. Tia sáng hào quang trắng dịu nhẹ phía sau vòng */}
+        {/* 2. Tia sáng hào quang trắng (tạm dừng xoay trong lúc quay đĩa để nhường toàn bộ GPU cho 60fps) */}
         {!isSimulator && (
           <div
-            className="absolute -inset-[18%] sm:-inset-[22%] rounded-full pointer-events-none animate-[spin_40s_linear_infinite]"
+            className="absolute -inset-[18%] sm:-inset-[22%] rounded-full pointer-events-none motion-safe:animate-[spin_40s_linear_infinite] will-change-transform"
             style={{
               background:
                 "repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.10) 0deg 10deg, transparent 10deg 20deg)",
@@ -803,13 +874,17 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                 "radial-gradient(circle, black 40%, rgba(0,0,0,0.5) 60%, transparent 74%)",
               WebkitMaskImage:
                 "radial-gradient(circle, black 40%, rgba(0,0,0,0.5) 60%, transparent 74%)",
+              animationPlayState:
+                isCurrentlySpinning || isMaintenance ? "paused" : "running",
             }}
           />
         )}
 
         {/* 3. VIỀN NGOÀI CÙNG (Gold 3D Rim) */}
         <div
-          className="absolute inset-0 rounded-full p-[3%] sm:p-[3.2%]"
+          className={`absolute inset-0 rounded-full p-[3%] sm:p-[3.2%] transition-[filter,opacity] duration-300 ${
+            isMaintenance ? "grayscale-[55%] opacity-85" : ""
+          }`}
           style={{
             background: `linear-gradient(to bottom, ${WHEEL_THEME.rim.from}, ${WHEEL_THEME.rim.mid}, ${WHEEL_THEME.rim.to})`,
             boxShadow: `0 5px 0 ${WHEEL_THEME.rim.edge}, 0 18px 40px rgba(8, 30, 90, 0.35), inset 0 2px 4px rgba(255,255,255,0.85), inset 0 -3px 6px rgba(154, 91, 0, 0.6)`,
@@ -834,42 +909,12 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
               {/* Vệt phản quang cung tròn nửa trên vành đèn */}
               <div className="absolute top-1 left-1/2 -translate-x-1/2 w-[86%] h-[32%] rounded-t-full bg-gradient-to-b from-white/20 via-white/5 to-transparent pointer-events-none" />
 
-              {/* 5. CÁC BÓNG ĐÈN LED (24 bóng nhấp nháy theo trạng thái) */}
-              {Array.from({ length: LED_COUNT }).map((_, i) => {
-                const isBulbOn = isWinningFlash
-                  ? ledStep === 0
-                  : i % 2 === ledStep;
-
-                return (
-                  <div
-                    key={i}
-                    className="absolute inset-0 pointer-events-none"
-                    style={{
-                      transform: `rotate(${i * (360 / LED_COUNT)}deg)`,
-                    }}
-                  >
-                    <div
-                      className="absolute left-1/2 top-[2.2%] -translate-x-1/2 w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 rounded-full p-[1px] flex items-center justify-center shadow-[0_1.5px_3px_rgba(0,0,0,0.6)]"
-                      style={{
-                        background: `linear-gradient(to bottom, ${WHEEL_THEME.rim.from}, ${WHEEL_THEME.rim.edge})`,
-                      }}
-                    >
-                      <span
-                        className="w-full h-full rounded-full transition-all duration-200"
-                        style={{
-                          backgroundColor: isBulbOn
-                            ? WHEEL_THEME.bulb.on
-                            : WHEEL_THEME.bulb.off,
-                          boxShadow: isBulbOn
-                            ? `0 0 8px 3px ${WHEEL_THEME.bulb.glow}, 0 0 14px 5px rgba(255, 201, 60, 0.65)`
-                            : "inset 0 1px 2px rgba(0,0,0,0.5)",
-                          opacity: isBulbOn ? 1 : 0.65,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+              {/* 5. CÁC BÓNG ĐÈN LED (24 bóng nhấp nháy cô lập) */}
+              <WheelLedRing
+                isSpinning={isCurrentlySpinning}
+                isWinningFlash={isWinningFlash}
+                isMaintenance={isMaintenance}
+              />
 
               {/* 6. VÒNG ĐỆM GỜ KIM LOẠI ÔM ĐĨA QUAY */}
               <div
@@ -971,11 +1016,13 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
               <button
                 type="button"
                 data-tour="wheel-spin-button"
-                onClick={!isCurrentlySpinning ? handleCenterButtonClick : undefined}
-                disabled={isCurrentlySpinning || prizes.length === 0}
-                aria-disabled={isCurrentlySpinning || effectiveOutOfCoins}
+                onClick={!isButtonDisabled ? handleCenterButtonClick : undefined}
+                disabled={isButtonDisabled}
+                aria-disabled={isButtonDisabled || effectiveOutOfCoins}
                 aria-label={
-                  isCurrentlySpinning
+                  isMaintenance
+                    ? "Vòng quay đang tạm dừng bảo trì"
+                    : isCurrentlySpinning
                     ? "Đang quay vòng quay may mắn"
                     : isDemoSpinStep
                     ? "Bấm để quay thử miễn phí"
@@ -988,7 +1035,9 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                     : `Nhấn để quay, chi phí ${spinCost.toLocaleString("vi-VN")} xu`
                 }
                 title={
-                  effectiveOutOfCoins && !isCurrentlySpinning
+                  isMaintenance
+                    ? "Vòng quay may mắn hiện đang tạm dừng bảo trì. Bé vui lòng quay lại sau nhé!"
+                    : effectiveOutOfCoins && !isCurrentlySpinning
                     ? `Cần ${spinCost.toLocaleString("vi-VN")} xu để quay`
                     : isDemoSpinStep
                     ? "Bấm để quay thử miễn phí"
@@ -999,17 +1048,19 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                     : undefined
                 }
                 className={`group absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[21%] h-[21%] rounded-full p-[2px] sm:p-[2.5px] md:p-1 flex items-center justify-center select-none focus:outline-none transition-transform duration-100 ease-out ${
-                  isCurrentlySpinning
+                  isMaintenance
+                    ? "cursor-not-allowed opacity-95"
+                    : isCurrentlySpinning
                     ? "cursor-not-allowed opacity-90"
                     : effectiveOutOfCoins
                     ? "cursor-not-allowed filter grayscale"
                     : "cursor-pointer hover:scale-[1.03] active:scale-[0.985]"
                 }`}
                 style={{
-                  background: effectiveOutOfCoins
+                  background: isMaintenance || effectiveOutOfCoins
                     ? "linear-gradient(to bottom, #E5E7EB, #9CA3AF)"
                     : `linear-gradient(to bottom, #FFFFFF, ${WHEEL_THEME.action.ring})`,
-                  boxShadow: isCurrentlySpinning
+                  boxShadow: isMaintenance || isCurrentlySpinning
                     ? "0 4px 12px rgba(0,0,0,0.3)"
                     : effectiveOutOfCoins
                     ? "0 4px 12px rgba(0,0,0,0.25)"
@@ -1019,7 +1070,9 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                 <div
                   className="relative w-full h-full rounded-full flex flex-col items-center justify-center overflow-hidden"
                   style={{
-                    background: isCurrentlySpinning
+                    background: isMaintenance
+                      ? "linear-gradient(to bottom, #64748B, #475569)"
+                      : isCurrentlySpinning
                       ? "linear-gradient(to bottom, #9CA3AF, #6B7280)"
                       : effectiveOutOfCoins
                       ? "linear-gradient(to bottom, #6B7280, #4B5563)"
@@ -1032,7 +1085,14 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                   <div className="absolute top-0.5 left-1/2 -translate-x-1/2 w-[76%] h-[42%] rounded-full bg-gradient-to-b from-white/45 via-white/10 to-transparent pointer-events-none" />
 
                   <div className="relative z-10 flex flex-col items-center justify-center">
-                    {isCurrentlySpinning && isSimulator ? (
+                    {isMaintenance ? (
+                      <>
+                        <Wrench className="w-4 h-4 sm:w-5 sm:h-5 text-amber-200 stroke-[2.5] mb-0.5" />
+                        <span className="font-heading font-black text-[8.5px] min-[360px]:text-[10px] sm:text-[12px] md:text-[13px] tracking-wide uppercase leading-tight text-white">
+                          BẢO TRÌ
+                        </span>
+                      </>
+                    ) : isCurrentlySpinning && isSimulator ? (
                       <RotateCw className="w-5 h-5 sm:w-6 sm:h-6 text-white animate-spin stroke-[2.5]" />
                     ) : (
                       <>

@@ -7,7 +7,6 @@ export function ReportConfigSkeleton() {
           <div className="h-4 w-96 max-w-full rounded bg-slate-100" />
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-10 w-32 rounded-xl bg-slate-200" />
           <div className="h-10 w-44 rounded-xl bg-slate-200" />
         </div>
       </div>

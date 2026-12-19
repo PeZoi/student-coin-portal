@@ -1,4 +1,6 @@
+import { unstable_rethrow } from "next/navigation";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { validateRequestBody } from "@/lib/api/validation";
 import { scheduleAuditLog } from "@/lib/audit/auditLogger";
 import { authorizeRequest } from "@/lib/auth/guard";
 import { HttpStatus, UserRole } from "@/constants";
@@ -24,15 +26,20 @@ export async function GET(req: Request) {
     }
 
     const payload = await getLeaderboardConfigServer();
-    return apiSuccess(payload, "Tải cấu hình bảng xếp hạng thành công.");
+    const res = apiSuccess(payload, "Tải cấu hình bảng xếp hạng thành công.");
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
   } catch (err: unknown) {
+    unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(
       "Lỗi máy chủ tại GET /api/teacher/leaderboard-config:",
       error.message
     );
     return apiError(
-      "Đã xảy ra lỗi máy chủ khi tải cấu hình bảng xếp hạng.", { cause: err }
+      "Đã xảy ra lỗi máy chủ khi tải cấu hình bảng xếp hạng.",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      { cause: err }
     );
   }
 }
@@ -48,21 +55,16 @@ export async function PUT(req: Request) {
       return auth.response;
     }
 
-    const rawBody: unknown = await req.json();
-    const parsed = leaderboardConfigSchema.safeParse(rawBody);
-
-    if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0];
-      return apiError(
-        firstIssue?.message || "Dữ liệu cấu hình bảng xếp hạng không hợp lệ.",
-        HttpStatus.BAD_REQUEST
-      );
+    const bodyResult = await validateRequestBody(req, leaderboardConfigSchema);
+    if (!bodyResult.success) {
+      return bodyResult.response;
     }
 
     const previousPayload = await getLeaderboardConfigServer();
     const updatedPayload = await updateLeaderboardConfigServer(
-      parsed.data,
-      auth.session.userId
+      bodyResult.data,
+      auth.session.userId,
+      previousPayload
     );
 
     scheduleAuditLog({
@@ -70,9 +72,10 @@ export async function PUT(req: Request) {
       role: auth.session.role,
       action: "Cập nhật cấu hình Bảng xếp hạng",
       entityType: "monthly_reward_configs",
-      description: "Cập nhật cấu hình thời gian chốt sổ và mức thưởng xu Bảng xếp hạng.",
-      oldValues: previousPayload as unknown as Record<string, unknown>,
-      newValues: parsed.data as unknown as Record<string, unknown>,
+      description:
+        "Cập nhật cấu hình thời gian chốt sổ và mức thưởng xu Bảng xếp hạng.",
+      oldValues: previousPayload.config as unknown as Record<string, unknown>,
+      newValues: bodyResult.data as unknown as Record<string, unknown>,
       req,
     });
 
@@ -81,13 +84,16 @@ export async function PUT(req: Request) {
       "Đã lưu cấu hình bảng xếp hạng thành công."
     );
   } catch (err: unknown) {
+    unstable_rethrow(err);
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(
       "Lỗi máy chủ tại PUT /api/teacher/leaderboard-config:",
       error.message
     );
     return apiError(
-      error.message || "Đã xảy ra lỗi máy chủ khi lưu cấu hình bảng xếp hạng.", { cause: err }
+      "Đã xảy ra lỗi máy chủ khi lưu cấu hình bảng xếp hạng.",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      { cause: err }
     );
   }
 }

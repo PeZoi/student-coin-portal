@@ -12,18 +12,26 @@ export const WHEEL_CONSTANTS = {
   SPIN_DURATION_MS: 5400,
   SIMULATOR_SPIN_DURATION_MS: 4200,
   DEFAULT_SPIN_COST: 500,
-  TOTAL_SEGMENTS: 8,
-  SEGMENT_ANGLE: 45, // 360 / 8
-  MIN_EXTRA_ROUNDS: 5,
-  MAX_EXTRA_ROUNDS: 7,
-  JITTER_ANGLE_RANGE: 20, // Biên độ lệch ngẫu nhiên tâm múi (-10° đến +10°)
+  DIVIDER_SAFETY_MARGIN_DEG: 2, // Khoảng hở tối thiểu (2°) để kim không đè đúng chính giữa nét vạch chia trắng
   MIN_SLOTS: 4, // Số lượng ô tối thiểu trên vòng quay
+  MAX_SLOTS: 24, // Số lượng ô tối đa trên vòng quay
   TARGET_TOTAL_WEIGHT: 100, // Tổng trọng số chuẩn 100%
   MIN_SLOT_WEIGHT: 1, // Trọng số tối thiểu của 1 ô
   MAX_SLOT_WEIGHT: 50, // Trọng số tối đa trên thanh trượt của 1 ô
+  MAX_LABEL_LENGTH: 100,
+  MAX_SHORT_LABEL_LENGTH: 12,
+  MAX_SPIN_COST: 100_000,
+  MAX_REWARD_COINS: 100_000,
   MAX_REWARD_FREE_SPINS: 10, // Số lượt quay miễn phí tặng kèm tối đa cho 1 ô thưởng
-  RECENT_WINNERS_LIMIT: 20, // Số lượng lịch sử lượt quay gần nhất tải cho học sinh
+  RECENT_WINNERS_LIMIT: 20, // Số lượng lịch sử lượt quay mặc định mỗi trang
+  MAX_SPINS_PAGE_LIMIT: 50, // Số lượng bản ghi tối đa mỗi trang lịch sử
   SYSTEM_SETTING_KEY: "wheel_setting", // Key lưu trong bảng system_settings
+} as const;
+
+export const DEFAULT_WHEEL_SETTING_VALUES = {
+  spin_cost: WHEEL_CONSTANTS.DEFAULT_SPIN_COST,
+  allow_free_spin: true,
+  is_maintenance: false,
 } as const;
 
 /**
@@ -36,6 +44,9 @@ export const WHEEL_PRIZE_TYPES = {
   GIFT: "gift",
   LUCK: "luck",
 } as const;
+
+export type WheelPrizeTypeValue =
+  (typeof WHEEL_PRIZE_TYPES)[keyof typeof WHEEL_PRIZE_TYPES];
 
 /**
  * Đường dẫn hình ảnh tập trung dùng cho toàn bộ tính năng Vòng Quay May Mắn

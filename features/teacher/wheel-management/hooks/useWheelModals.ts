@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { WheelSlotItem } from "../types";
 import { BalanceMode } from "../components/modals/ConfirmBalanceModal";
 
@@ -17,16 +17,19 @@ export function useWheelModals() {
     useState<BalanceMode | null>(null);
   const [slotToDelete, setSlotToDelete] = useState<WheelSlotItem | null>(null);
 
-  return {
-    activeTab,
-    setActiveTab,
-    editingSlot,
-    setEditingSlot,
-    isAddModalOpen,
-    setIsAddModalOpen,
-    confirmBalanceMode,
-    setConfirmBalanceMode,
-    slotToDelete,
-    setSlotToDelete,
-  };
+  return useMemo(
+    () => ({
+      activeTab,
+      setActiveTab,
+      editingSlot,
+      setEditingSlot,
+      isAddModalOpen,
+      setIsAddModalOpen,
+      confirmBalanceMode,
+      setConfirmBalanceMode,
+      slotToDelete,
+      setSlotToDelete,
+    }),
+    [activeTab, editingSlot, isAddModalOpen, confirmBalanceMode, slotToDelete]
+  );
 }

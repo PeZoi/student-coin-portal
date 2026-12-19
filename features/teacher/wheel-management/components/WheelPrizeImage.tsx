@@ -9,7 +9,6 @@ interface WheelPrizeImageProps {
   alt?: string;
   size?: number;
   className?: string;
-  hasShadow?: boolean;
 }
 
 /**

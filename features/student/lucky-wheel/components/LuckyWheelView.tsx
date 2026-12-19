@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, Gift, History } from "lucide-react";
+import { ArrowLeft, Gift, History, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Button3D } from "@/components/ui/Button3D";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,7 @@ function LuckyWheelContent({
   initialExchangeConfig?: ExchangeSettingConfig;
 }) {
   const {
+    isMaintenance,
     winningPrize,
     showPrizeModal,
     currentCoins,
@@ -169,6 +170,14 @@ function LuckyWheelContent({
       {/* VÒNG QUAY MAY MẮN Ở TRUNG TÂM TO HẾT CỠ */}
       {/* ======================================================== */}
       <div className="relative z-10 w-full max-w-full flex-1 flex flex-col items-center justify-center min-h-0 py-1 overflow-visible">
+        {isMaintenance && (
+          <div className="mb-2 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/75 backdrop-blur-xs border border-amber-300/60 text-amber-100 text-xs sm:text-sm font-bold shadow-md">
+            <Wrench className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>
+              Vòng quay đang tạm dừng bảo trì. Bé vui lòng quay lại sau nhé!
+            </span>
+          </div>
+        )}
         <WheelSpinner />
       </div>
 

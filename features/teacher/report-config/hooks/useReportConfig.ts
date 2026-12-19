@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { DEFAULT_REPORT_RULE_FORM } from "../constants";
+import { DEFAULT_REPORT_RULE_FORM, PREVIEW_DRAFT_RULE_ID } from "../constants";
 import { reportConfigService } from "../services/reportConfigService";
 import {
   ReportClassOption,
@@ -70,6 +70,25 @@ export function useReportConfig(
     setIsFormOpen(true);
   }, []);
 
+  const handleDuplicateRule = useCallback((rule: ReportRecipientRule) => {
+    setEditingRuleId(null);
+    setInitialFormState({
+      reportName: `${rule.reportName} (Bản sao)`.slice(0, 150),
+      emails: [...rule.emails],
+      classIds: [...rule.classIds],
+      frequency: rule.frequency,
+      daysOfWeek: [...rule.daysOfWeek],
+      daysOfMonth: [...rule.daysOfMonth],
+      includeLastDayOfMonth: rule.includeLastDayOfMonth,
+      sendHour: rule.sendHour,
+      sendMinute: rule.sendMinute,
+      timezone: rule.timezone,
+      section: rule.section,
+      enabled: true,
+    });
+    setIsFormOpen(true);
+  }, []);
+
   const handleCloseForm = useCallback(() => {
     if (data.isSavingRule) return;
     setIsFormOpen(false);
@@ -95,7 +114,7 @@ export function useReportConfig(
       setTestingDraft(form);
       setTestingRule({
         ...form,
-        id: editingRuleId ?? "preview-draft",
+        id: editingRuleId ?? PREVIEW_DRAFT_RULE_ID,
         lastSentAt: null,
       });
     },
@@ -108,35 +127,56 @@ export function useReportConfig(
     setTestingDraft(null);
   }, [isSendingTest]);
 
-  const handleSendTestEmail = useCallback(async () => {
-    if (!testingRule || isSendingTest) return;
-    setIsSendingTest(true);
-    try {
-      const { result, message } = await reportConfigService.sendTestEmail(
-        testingRule.id,
-        testingDraft ?? undefined
-      );
+  const handleSendTestEmail = useCallback(
+    async (overrideTestEmail?: string) => {
+      if (!testingRule || isSendingTest) return;
+      const isDraft = Boolean(testingDraft);
+      const isSavedRuleTest =
+        !isDraft &&
+        !overrideTestEmail?.trim() &&
+        testingRule.id !== PREVIEW_DRAFT_RULE_ID;
 
-      if (result.skippedEmpty) {
-        toast.info(result.reason || message);
-      } else if (result.sent) {
-        if (testingRule.id !== "preview-draft" && result.lastSentAt) {
-          await data.handleSyncRuleAfterTest(testingRule.id, result.lastSentAt);
+      setIsSendingTest(true);
+      try {
+        const { result, message } = await reportConfigService.sendTestEmail(
+          testingRule.id,
+          {
+            draft: testingDraft ?? undefined,
+            overrideTestEmail: overrideTestEmail?.trim() || undefined,
+          }
+        );
+
+        if (result.skippedEmpty) {
+          toast.info(result.reason || message);
+        } else if (result.sent) {
+          if (isSavedRuleTest && result.lastSentAt) {
+            await data.handleSyncRuleAfterTest(
+              testingRule.id,
+              result.lastSentAt
+            );
+          }
+          toast.success(message);
+        } else {
+          toast.info(message);
         }
-        toast.success(message);
-      } else {
-        toast.info(message);
-      }
 
-      setTestingRule(null);
-      setTestingDraft(null);
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể gửi email test.");
-    } finally {
-      setIsSendingTest(false);
-    }
-  }, [data, isSendingTest, testingDraft, testingRule]);
+        setTestingRule(null);
+        setTestingDraft(null);
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        if (isSavedRuleTest) {
+          await data.handleSyncRuleErrorAfterTest(
+            testingRule.id,
+            error.message || "Lỗi gửi email test"
+          );
+        }
+        toast.error(error.message || "Không thể gửi email test.");
+      } finally {
+        setIsSendingTest(false);
+      }
+    },
+    [data, isSendingTest, testingDraft, testingRule]
+  );
 
   const handleConfirmDelete = useCallback(async () => {
     if (!deletingRule) return;
@@ -146,25 +186,49 @@ export function useReportConfig(
     }
   }, [data, deletingRule]);
 
-  return {
-    ...data,
-    ...filters,
-    emailPreviewMeta,
-    isFormOpen,
-    editingRuleId,
-    initialFormState,
-    testingRule,
-    isSendingTest,
-    deletingRule,
-    setDeletingRule,
-    handleOpenCreate,
-    handleOpenEdit,
-    handleCloseForm,
-    handleSaveForm,
-    handleOpenTestRule,
-    handleOpenTestFromForm,
-    handleCloseTest,
-    handleSendTestEmail,
-    handleConfirmDelete,
-  };
+  return useMemo(
+    () => ({
+      ...data,
+      ...filters,
+      emailPreviewMeta,
+      isFormOpen,
+      editingRuleId,
+      initialFormState,
+      testingRule,
+      isSendingTest,
+      deletingRule,
+      setDeletingRule,
+      handleOpenCreate,
+      handleOpenEdit,
+      handleDuplicateRule,
+      handleCloseForm,
+      handleSaveForm,
+      handleOpenTestRule,
+      handleOpenTestFromForm,
+      handleCloseTest,
+      handleSendTestEmail,
+      handleConfirmDelete,
+    }),
+    [
+      data,
+      filters,
+      emailPreviewMeta,
+      isFormOpen,
+      editingRuleId,
+      initialFormState,
+      testingRule,
+      isSendingTest,
+      deletingRule,
+      handleOpenCreate,
+      handleOpenEdit,
+      handleDuplicateRule,
+      handleCloseForm,
+      handleSaveForm,
+      handleOpenTestRule,
+      handleOpenTestFromForm,
+      handleCloseTest,
+      handleSendTestEmail,
+      handleConfirmDelete,
+    ]
+  );
 }
