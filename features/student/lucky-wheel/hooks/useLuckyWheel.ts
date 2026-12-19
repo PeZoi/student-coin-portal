@@ -1,12 +1,11 @@
 import { useState, useRef, useCallback, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { CACHE_KEYS } from "@/constants";
 import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
 import {
   WHEEL_CONSTANTS,
-  WHEEL_PRIZE_TYPES,
   WHEEL_ASSETS,
 } from "@/constants/wheel";
 import {
@@ -105,26 +104,30 @@ export function useLuckyWheel(
 
     if (config.is_maintenance) {
       wheelAudio.playError();
-      toast.error(
-        "Vòng quay may mắn hiện đang tạm dừng bảo trì. Bé vui lòng quay lại sau nhé!"
-      );
+      studentFeedback.info({
+        title: "Vòng quay đang tạm nghỉ",
+        message: "Vòng quay đang bảo trì một chút. Con quay lại chơi sau nhé!",
+      });
       return null;
     }
 
     if (config.prizes.length < WHEEL_CONSTANTS.MIN_SLOTS) {
       wheelAudio.playError();
-      toast.error(
-        "Vòng quay hiện đang được giáo viên cập nhật phần thưởng. Bé vui lòng quay lại sau nhé!"
-      );
+      studentFeedback.info({
+        title: "Cô đang cập nhật quà",
+        message:
+          "Vòng quay đang được cô thêm phần thưởng mới. Con quay lại sau một chút nhé!",
+      });
       return null;
     }
 
     const isFree = Boolean(config.allow_free_spin) && freeSpinsLeft > 0;
     if (!isFree && currentCoins < config.spin_cost) {
       wheelAudio.playError();
-      toast.error(
-        `Bạn cần ít nhất ${config.spin_cost.toLocaleString("vi-VN")} xu để quay lượt này! Hãy làm bài tập để tích lũy thêm xu nhé!`
-      );
+      studentFeedback.warning({
+        title: "Chưa đủ xu để quay rồi",
+        message: `Lượt này cần ${config.spin_cost.toLocaleString("vi-VN")} xu. Con làm thêm bài tập để tích thêm xu nhé!`,
+      });
       return null;
     }
 
@@ -160,9 +163,12 @@ export function useLuckyWheel(
         isProcessingSpinRef.current = false;
         setIsSpinning(false);
         await mutate(response.updated_data, false);
-        toast.info(
-          "Giáo viên vừa cập nhật cơ cấu giải thưởng mới! Đĩa quay đã được làm mới, bé hãy bấm quay lại nhé!"
-        );
+        studentFeedback.info({
+          title: "Vòng quay vừa có quà mới!",
+          message:
+            "Cô vừa cập nhật phần thưởng trên đĩa quay. Mình đã làm mới giúp con rồi, con bấm quay lại nhé!",
+          confirmLabel: "Quay lại ngay",
+        });
         return { prizeIndex: 0, configChanged: true };
       }
 
@@ -172,7 +178,7 @@ export function useLuckyWheel(
       const spinResult = response.spin_result;
 
       if (!selectedPrize || !spinResult) {
-        throw new Error("Không thể lấy kết quả vòng quay. Vui lòng thử lại!");
+        throw new Error("Chưa lấy được kết quả vòng quay. Con thử lại nhé!");
       }
 
       return {
@@ -191,7 +197,11 @@ export function useLuckyWheel(
         setStudent({ current_coins: currentCoins });
       }
       const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể thực hiện lượt quay lúc này.");
+      studentFeedback.error({
+        title: "Chưa quay được rồi",
+        message:
+          error.message || "Mạng đang hơi trục trặc nên chưa quay được. Con thử bấm lại nhé!",
+      });
       throw error;
     }
   }, [
@@ -247,20 +257,9 @@ export function useLuckyWheel(
         );
       }
 
-      // Thông báo toast theo loại giải thưởng
-      if (selectedPrize.prize_type === WHEEL_PRIZE_TYPES.LUCK) {
-        toast.info(
-          "Lần này may mắn chưa mỉm cười, chúc bạn may mắn ở lượt tiếp theo nhé!"
-        );
-      } else if (selectedPrize.prize_type === WHEEL_PRIZE_TYPES.DEDUCT_COIN) {
-        toast.warning(`Ôi tiếc quá! Bạn quay vào ô "${selectedPrize.label}".`);
-      } else {
-        toast.success(`🎉 Chúc mừng bạn đã trúng ${selectedPrize.label}!`);
-      }
-
       const newWinner: WheelWinner = {
         id: spinResult.spin_id,
-        student_name: student?.display_name || "Bạn",
+        student_name: student?.display_name || "Con",
         class_name: student?.class_name || "Lớp học",
         avatar_url: student?.avatar_url || WHEEL_ASSETS.DEFAULT_AVATAR,
         prize_label_snapshot: selectedPrize.label,
@@ -326,19 +325,26 @@ export function useLuckyWheel(
           );
         }
 
-        toast.success(
-          "🎉 Đã gửi link món quà thành công! Cô sẽ kiểm tra và trao quà cho con nhé!"
-        );
+        setShowGiftClaimModal(false);
+        studentFeedback.success({
+          title: "Gửi link quà xong rồi!",
+          message:
+            "Cô đã nhận được link món quà con chọn. Con đợi cô kiểm tra và trao quà nhé!",
+          confirmLabel: "Xong rồi",
+        });
         void invalidateSwrKeys(globalMutate, [
           matchKeyPrefix(CACHE_KEYS.REWARDS.LIST_PREFIX),
           matchKeyPrefix(CACHE_KEYS.SIDEBAR.TEACHER_BADGES_PREFIX),
           matchKeyPrefix(CACHE_KEYS.DASHBOARD.TEACHER_PREFIX),
         ]);
-        setShowGiftClaimModal(false);
         return true;
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
-        toast.error(error.message || "Không thể gửi yêu cầu nhận quà lúc này.");
+        studentFeedback.error({
+          title: "Chưa gửi được link quà",
+          message:
+            error.message || "Mạng đang hơi trục trặc. Con thử gửi lại một lần nữa nhé!",
+        });
         return false;
       } finally {
         setIsClaimingGift(false);

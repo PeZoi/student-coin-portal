@@ -60,7 +60,7 @@ function mapApproveRpcError(
 
 /**
  * POST /api/teacher/submissions/[id]/approve
- * Duyệt 1 bài nộp & cộng xu Heo Đất (gọi RPC Atomic ACID Transaction)
+ * Duyệt 1 bài nộp & cộng xu (gọi RPC Atomic ACID Transaction)
  * - Response rút gọn chỉ trả các trường Client dùng để patch SWR cache tức thì
  */
 export async function POST(req: Request, { params }: RouteParams) {
@@ -122,7 +122,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     return apiSuccess(
       result,
-      `Đã duyệt bài nộp và cộng +${final_coins} xu Heo Đất thành công!`
+      `Đã duyệt bài nộp và cộng +${final_coins} xu thành công!`
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));

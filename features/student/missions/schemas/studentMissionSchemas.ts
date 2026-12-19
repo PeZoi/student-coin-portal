@@ -11,7 +11,7 @@ export function createSubmitStudentMissionSchema(
   return z.object({
     proofImageUrls: z
       .array(z.string().trim().url("Đường dẫn ảnh minh chứng không hợp lệ."))
-      .min(1, "Vui lòng tải lên ít nhất 1 ảnh minh chứng.")
+      .min(1, "Con chọn ít nhất 1 ảnh bài làm nhé.")
       .max(safeMax, `Chỉ được nộp tối đa ${safeMax} ảnh minh chứng.`),
     studentNote: z
       .string()

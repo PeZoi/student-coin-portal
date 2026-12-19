@@ -10,7 +10,6 @@ import {
   ZoomIn,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { toast } from "sonner";
 import { ImageLightbox, ImageLightboxItem } from "@/components/ui/ImageLightbox";
 import { MissionUploadConfig } from "@/constants/missions";
 import { cn } from "@/lib/utils";
@@ -96,25 +95,24 @@ export function EvidenceUploader({
 
     const newFilesArray = Array.from(newFileList);
     const validFiles: File[] = [];
-    let hasSizeError = false;
+    const errorNotes: string[] = [];
 
     for (const file of newFilesArray) {
       if (!file.type.startsWith("image/")) {
-        toast.error(`Tệp "${file.name}" không phải là hình ảnh! Vui lòng chỉ chọn ảnh chụp bài làm.`);
+        errorNotes.push(
+          `File "${file.name}" không phải hình ảnh rồi. Con chỉ chọn ảnh chụp bài làm nhé.`
+        );
         continue;
       }
 
       // Kiểm tra dung lượng theo cấu hình hệ thống
       if (file.size > maxSizeMB * 1024 * 1024) {
-        hasSizeError = true;
-        toast.error(`Ảnh "${file.name}" vượt quá dung lượng ${maxSizeMB}MB cho phép!`);
+        errorNotes.push(
+          `Ảnh "${file.name}" hơi nặng (hơn ${maxSizeMB}MB). Con chọn ảnh nhẹ hơn hoặc chụp lại nhé.`
+        );
         continue;
       }
       validFiles.push(file);
-    }
-
-    if (hasSizeError) {
-      setErrorMessage(`Một số tệp có dung lượng vượt quá ${maxSizeMB}MB và đã bị bỏ qua.`);
     }
 
     // Kiểm tra giới hạn số lượng tối đa 5 tệp
@@ -122,13 +120,16 @@ export function EvidenceUploader({
     if (totalCount > maxFiles) {
       const allowedCount = Math.max(0, maxFiles - files.length);
       const trimmedFiles = validFiles.slice(0, allowedCount);
-      toast.warning(`Chỉ được chọn tối đa ${maxFiles} tệp. Đã thêm ${allowedCount} tệp đầu tiên.`);
+      errorNotes.push(
+        `Con chỉ gửi được tối đa ${maxFiles} ảnh thôi. Mình đã giữ lại ${allowedCount} ảnh đầu tiên cho con rồi.`
+      );
       onFilesChange([...files, ...trimmedFiles]);
     } else {
-      if (validFiles.length > 0) {
-        toast.success(`Đã thêm ${validFiles.length} tệp minh chứng.`);
-      }
       onFilesChange([...files, ...validFiles]);
+    }
+
+    if (errorNotes.length > 0) {
+      setErrorMessage(errorNotes[0]);
     }
 
     // Reset input value để có thể chọn lại cùng một tệp
@@ -138,10 +139,9 @@ export function EvidenceUploader({
 
   // Xóa một tệp
   const handleRemoveFile = (indexToRemove: number) => {
-    const fileToRemove = files[indexToRemove];
     const updated = files.filter((_, idx) => idx !== indexToRemove);
     onFilesChange(updated);
-    toast.info(`Đã bỏ tệp: ${fileToRemove.name}`);
+    setErrorMessage(null);
   };
 
   return (

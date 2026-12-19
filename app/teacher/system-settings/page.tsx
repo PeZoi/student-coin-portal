@@ -9,7 +9,7 @@ import { SystemSettingsSkeleton } from "@/features/admin/system-settings/compone
 export const metadata: Metadata = {
   title: "Cài đặt hệ thống | Góc Giáo Viên",
   description:
-    "Thiết lập bảo mật đăng nhập, quy đổi xu Heo Đất, lịch mở đổi quà và hỗ trợ chấm bài AI.",
+    "Thiết lập bảo mật đăng nhập, quy đổi xu, lịch mở đổi quà và hỗ trợ chấm bài AI.",
 };
 
 /**

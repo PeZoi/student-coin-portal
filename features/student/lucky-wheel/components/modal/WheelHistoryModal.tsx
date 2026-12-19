@@ -369,7 +369,7 @@ export function WheelHistoryModal({
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <p className="font-heading font-black text-slate-700 text-sm">
-                  Bạn chưa có lượt quay nào!
+                  Con chưa có lượt quay nào!
                 </p>
                 <p className="font-heading font-medium text-slate-500 text-xs mt-0.5">
                   Chạm vào vòng quay để thử vận may ngay nhé!

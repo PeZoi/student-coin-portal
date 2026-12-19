@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, KeyRound, X } from "lucide-react";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal, ModalBody } from "@/components/ui/modal";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
@@ -54,12 +54,20 @@ function ChangePinModalInner({ onClose }: { onClose: () => void }) {
 
   const onSubmit = async (values: ChangePinFormValues) => {
     try {
-      const msg = await accountSecurityService.changePin(values);
-      toast.success(msg);
+      await accountSecurityService.changePin(values);
       onClose();
+      studentFeedback.success({
+        title: "Đổi mã PIN xong rồi!",
+        message: "Con nhớ kỹ mã PIN mới để lần sau đăng nhập nhé.",
+        confirmLabel: "Nhớ rồi",
+      });
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
-      toast.error(error.message || "Không thể đổi mã PIN.");
+      studentFeedback.error({
+        title: "Chưa đổi được mã PIN",
+        message:
+          error.message || "Con kiểm tra lại mã PIN cũ rồi thử lại nhé.",
+      });
     }
   };
 
@@ -82,7 +90,7 @@ function ChangePinModalInner({ onClose }: { onClose: () => void }) {
               Đổi mã PIN bí mật
             </h2>
             <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
-              Nhập mã PIN 4 chữ số hiện tại và mã PIN mới của bé.
+              Nhập mã PIN 4 chữ số hiện tại và mã PIN mới của con.
             </p>
           </div>
         </div>

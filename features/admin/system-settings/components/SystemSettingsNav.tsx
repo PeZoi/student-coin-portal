@@ -184,7 +184,7 @@ export function SystemSettingsNav() {
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500">Tỷ giá Heo Đất</span>
+            <span className="text-slate-500">Tỷ giá</span>
             <span className="font-bold text-amber-700 tabular-nums">
               {stepCoins.toLocaleString("vi-VN")} xu ={" "}
               {vndPerStep.toLocaleString("vi-VN")}đ

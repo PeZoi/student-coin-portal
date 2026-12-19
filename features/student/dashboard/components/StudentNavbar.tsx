@@ -93,7 +93,7 @@ export function StudentNavbar() {
     "text-sky-100 hover:text-white font-heading font-bold text-xs md:text-xs lg:text-base tracking-wide px-2 md:px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-full hover:bg-white/15 whitespace-nowrap transition-all hover:scale-105";
 
   const studentDisplayName = student
-    ? `${student.display_name || "Bé"} - ${student.class_name || "Lớp"}`
+    ? `${student.display_name || "Con"} - ${student.class_name || "Lớp"}`
     : isLoading
       ? "Đang tải..."
       : "Chưa đăng nhập";

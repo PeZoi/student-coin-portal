@@ -130,7 +130,7 @@ function UploadProgressBanner({
       ? `Đang tối ưu ảnh ${currentFileNumber}/${total}...`
       : submissionPhase === "uploading"
       ? `Đang tải ảnh ${currentFileNumber}/${total} lên máy chủ...`
-      : "Đang lưu bài làm của em...";
+      : "Đang lưu bài làm của con...";
 
   return (
     <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5 shadow-2xs">
@@ -195,11 +195,11 @@ export function MissionSubmissionPanel({
               <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0" />
             </h4>
             <p className="font-heading font-semibold text-emerald-800 text-[11px] sm:text-xs">
-              Em đã nhận{" "}
+              Con đã nhận{" "}
               <strong className="text-amber-600 font-black">
                 +{mission.rewardCoins} xu
               </strong>{" "}
-              vào Heo Đất!
+              vào ví!
             </p>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
@@ -241,7 +241,7 @@ export function MissionSubmissionPanel({
 
         {latest?.studentNote && (
           <div className="p-2 rounded-xl bg-white/70 border border-emerald-200/70 text-[11px] text-emerald-900 font-heading">
-            <span className="font-bold">Ghi chú của em: </span>
+            <span className="font-bold">Ghi chú của con: </span>
             <span>{latest.studentNote}</span>
           </div>
         )}
@@ -300,7 +300,7 @@ export function MissionSubmissionPanel({
 
         {latest?.studentNote && (
           <div className="p-2 rounded-xl bg-white/80 border border-sky-200 text-[11px] text-sky-950 font-heading">
-            <span className="font-bold text-sky-800">Ghi chú của em: </span>
+            <span className="font-bold text-sky-800">Ghi chú của con: </span>
             <span>{latest.studentNote}</span>
           </div>
         )}
@@ -424,7 +424,7 @@ export function MissionSubmissionPanel({
           disabled={isSubmitting}
           value={studentNote}
           onChange={(e) => onStudentNoteChange(e.target.value)}
-          placeholder="VD: Em gửi cô bài làm trang 12, có câu 3 em hơi phân vân..."
+          placeholder="VD: Con gửi cô bài làm trang 12, có câu 3 con hơi phân vân..."
           className="w-full px-3 py-2 rounded-xl bg-[#FFFDF7] border border-amber-300/80 text-xs font-heading text-amber-950 placeholder:text-amber-800/45 focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20 resize-none disabled:opacity-60 transition-all"
         />
       </div>

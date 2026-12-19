@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { useSWRConfig } from "swr";
 import { CACHE_KEYS } from "@/constants";
 import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
@@ -34,15 +34,19 @@ export function usePetShopPurchase() {
       if (isPurchasing) return;
 
       if (shopData.ownedPetIds.includes(pet.id)) {
-        toast.info(`Bạn đã sở hữu ${pet.name} rồi!`);
+        studentFeedback.info({
+          title: "Con đã có bạn này rồi",
+          message: `Con đã có ${pet.name} trong Túi Thú Cưng rồi nhé.`,
+        });
         return;
       }
 
       if (currentCoins < pet.priceCoins) {
         const missing = pet.priceCoins - currentCoins;
-        toast.error(
-          `Bé cần thêm ${missing.toLocaleString("vi-VN")} xu để đón ${pet.name} về đội!`
-        );
+        studentFeedback.warning({
+          title: "Chưa đủ xu rồi",
+          message: `Con cần thêm ${missing.toLocaleString("vi-VN")} xu nữa để đón ${pet.name} về đội nhé.`,
+        });
         return;
       }
 
@@ -81,7 +85,11 @@ export function usePetShopPurchase() {
       } catch (error: unknown) {
         setIsPurchasing(false);
         const err = error instanceof Error ? error : new Error(String(error));
-        toast.error(err.message);
+        studentFeedback.error({
+          title: "Chưa đón được thú cưng",
+          message:
+            err.message || "Mạng đang hơi trục trặc. Con thử lại một chút nhé.",
+        });
       }
     },
     [
@@ -107,9 +115,10 @@ export function usePetShopPurchase() {
 
       if (currentCoins < totalCost) {
         const missing = totalCost - currentCoins;
-        toast.error(
-          `Bé cần thêm ${missing.toLocaleString("vi-VN")} xu để mua ${safeQuantity} ${food.name}!`
-        );
+        studentFeedback.warning({
+          title: "Chưa đủ xu rồi",
+          message: `Con cần thêm ${missing.toLocaleString("vi-VN")} xu nữa để mua ${safeQuantity} ${food.name} nhé.`,
+        });
         return;
       }
 
@@ -141,13 +150,19 @@ export function usePetShopPurchase() {
 
         setIsPurchasing(false);
         closeFoodModal(true);
-        toast.success(
-          `Đã mua ${safeQuantity} ${food.name} và cất vào Túi đồ!`
-        );
+        studentFeedback.success({
+          title: "Mua đồ ăn xong rồi!",
+          message: `Mình đã cất ${safeQuantity} ${food.name} vào Túi đồ rồi. Con vào cho thú cưng ăn nhé!`,
+          confirmLabel: "Xong rồi",
+        });
       } catch (error: unknown) {
         setIsPurchasing(false);
         const err = error instanceof Error ? error : new Error(String(error));
-        toast.error(err.message);
+        studentFeedback.error({
+          title: "Chưa mua được đồ ăn",
+          message:
+            err.message || "Mạng đang hơi trục trặc. Con thử lại một chút nhé.",
+        });
       }
     },
     [

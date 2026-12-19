@@ -9,7 +9,7 @@ import { TeacherDashboardSkeleton } from "@/features/teacher/dashboard/component
 export const metadata: Metadata = {
   title: "Tổng quan | Góc Giáo Viên",
   description:
-    "Theo dõi tiến độ nộp bài tập, yêu cầu đổi quà Heo Đất và bảng xếp hạng thi đua tích xu.",
+    "Theo dõi tiến độ nộp bài tập, yêu cầu đổi quà và bảng xếp hạng thi đua tích xu.",
 };
 
 /**

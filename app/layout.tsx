@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   applicationName: "Spark the Present",
   title: "Spark the Present",
   description:
-    "Cổng học tập, tích xu Heo Đất, chăm sóc thú cưng và đổi quà dành cho học sinh và giáo viên.",
+    "Cổng học tập, tích xu, chăm sóc thú cưng và đổi quà dành cho học sinh và giáo viên.",
   appleWebApp: {
     capable: true,
     title: "Spark the Present",

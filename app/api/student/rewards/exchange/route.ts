@@ -16,7 +16,7 @@ import { SubmitRewardExchangeResponseData } from "@/features/student/rewards/typ
 
 /**
  * POST /api/student/rewards/exchange
- * Học sinh gửi yêu cầu đổi xu Heo Đất lấy Tiền mặt hoặc Tự chọn quà
+ * Học sinh gửi yêu cầu đổi xu lấy Tiền mặt hoặc Tự chọn quà
  * - Tính toán lại số xu & VNĐ trên Server từ cấu hình exchange_setting (tránh gian lận từ client)
  * - Khóa dòng FOR UPDATE, trừ xu, tạo đơn pending và ghi sổ cái EXCHANGE_HOLD qua RPC submit_reward_exchange
  */
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     if (!isWithinExchangeWindow(exchangeConfig)) {
       const windowLabel = formatExchangeWindowLabel(exchangeConfig);
       return apiError(
-        `Cổng đổi quà hiện đang đóng! Con hãy quay lại vào ${windowLabel} nhé.`,
+        `Cổng đổi quà hiện đang đóng. Con quay lại vào ${windowLabel} nhé.`,
         HttpStatus.FORBIDDEN
       );
     }
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
     if (studentBalanceError || !studentBalanceRow) {
       return apiError(
-        "Không thể kiểm tra số dư Heo Đất hiện tại của học sinh.",
+        "Không thể kiểm tra số dư hiện tại của học sinh.",
         HttpStatus.BAD_REQUEST
       );
     }
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     const currentStudentCoins = Number(studentBalanceRow.current_coins ?? 0);
     if (currentStudentCoins < min_exchange_coins) {
       return apiError(
-        `Cổng đổi quà yêu cầu tối thiểu ${min_exchange_coins.toLocaleString("vi-VN")} xu trong Heo Đất! Hiện tại con đang có ${currentStudentCoins.toLocaleString("vi-VN")} xu.`,
+        `Cổng đổi quà cần tối thiểu ${min_exchange_coins.toLocaleString("vi-VN")} xu. Hiện con đang có ${currentStudentCoins.toLocaleString("vi-VN")} xu.`,
         HttpStatus.BAD_REQUEST
       );
     }
@@ -140,7 +140,7 @@ export async function POST(req: Request) {
     if (rpcError) {
       if (rpcError.message.includes("INSUFFICIENT_COINS")) {
         return apiError(
-          `Con không đủ ${coinsToExchange.toLocaleString("vi-VN")} xu để thực hiện đổi thưởng này!`,
+          `Con chưa đủ ${coinsToExchange.toLocaleString("vi-VN")} xu để đổi phần quà này rồi!`,
           HttpStatus.BAD_REQUEST
         );
       }

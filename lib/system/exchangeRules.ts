@@ -169,9 +169,9 @@ export function evaluateExchangeEligibility(
 
   let blockReason: string | null = null;
   if (!isWindowOpen) {
-    blockReason = `Cổng đổi quà hiện đang đóng. Con hãy quay lại vào ${windowLabel} nhé!`;
+    blockReason = `Cổng đổi quà hiện đang đóng. Con quay lại vào ${windowLabel} nhé!`;
   } else if (!hasEnoughCoins) {
-    blockReason = `Con cần tích thêm ${missingCoins.toLocaleString("vi-VN")} xu nữa để đạt mốc tối thiểu ${config.min_exchange_coins.toLocaleString("vi-VN")} xu mở cổng đổi quà nhé!`;
+    blockReason = `Con tích thêm ${missingCoins.toLocaleString("vi-VN")} xu nữa là đủ mốc ${config.min_exchange_coins.toLocaleString("vi-VN")} xu để mở cổng đổi quà rồi!`;
   }
 
   return {

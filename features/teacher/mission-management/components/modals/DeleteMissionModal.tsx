@@ -26,7 +26,7 @@ export function DeleteMissionModal() {
       confirmLabel={hasSubmissions ? "Chuyển thùng rác" : "Xóa vĩnh viễn"}
       warningText={
         hasSubmissions
-          ? `Bài tập này đã có ${deletingMission.submitted_count} học sinh nộp bài (${deletingMission.total_coins_awarded.toLocaleString("vi-VN")} xu đã thưởng). Hệ thống sẽ chuyển bài tập vào thùng rác để bảo toàn 100% lịch sử bài nộp và số dư Heo Đất.`
+          ? `Bài tập này đã có ${deletingMission.submitted_count} học sinh nộp bài (${deletingMission.total_coins_awarded.toLocaleString("vi-VN")} xu đã thưởng). Hệ thống sẽ chuyển bài tập vào thùng rác để bảo toàn 100% lịch sử bài nộp và số dư.`
           : "Bài tập này chưa có học sinh nào nộp bài nên hệ thống sẽ xóa vĩnh viễn khỏi cơ sở dữ liệu ngay lập tức (không thể khôi phục)."
       }
     >

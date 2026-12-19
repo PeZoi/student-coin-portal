@@ -72,7 +72,7 @@ export function PiggyBankCard({
   activePet = null,
 }: PiggyBankCardProps = {}) {
   const { student } = useUserStore();
-  const piggyTitle = student?.piggy_title || "HEO ĐẤT CỦA BẠN";
+  const piggyTitle = student?.piggy_title || "VÍ CỦA CON";
   const currentCoins = student?.current_coins ?? 0;
   const cardTheme = activePet
     ? ELEMENT_CARD_THEMES[activePet.element]
@@ -346,7 +346,7 @@ export function PiggyBankCard({
             ) : (
               <Image
                 src="/pig.webp"
-                alt="Heo Đất"
+                alt="Ví"
                 fill
                 sizes="(max-width: 640px) 176px, (max-width: 768px) 192px, (max-width: 1024px) 208px, 224px"
                 priority
@@ -368,7 +368,7 @@ export function PiggyBankCard({
         )}
       </div>
 
-      {/* Gamified 3D Gold Coin Vault Card at Bottom - cách đều heo đất như màn hình lớn */}
+      {/* Gamified 3D Gold Coin Vault Card at Bottom - cách đều như màn hình lớn */}
       <div
         className="w-full max-w-sm sm:max-w-md relative z-20 mt-5 sm:mt-6 lg:mt-3"
         style={{ transform: "translateZ(36px)", transformStyle: "preserve-3d" }}

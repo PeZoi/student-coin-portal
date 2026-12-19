@@ -118,13 +118,13 @@ export const REWARD_REJECT_QUICK_REASONS = {
  * 4. Cấu hình xuất file Excel danh sách chi trả thưởng
  */
 export const REWARD_EXCEL_CONFIG = {
-  ORG_TITLE: "HỆ THỐNG QUẢN LÝ ĐỔI THƯỞNG HEO ĐẤT - SPARK THE PRESENT",
-  REPORT_TITLE: "DANH SÁCH CHI TRẢ THƯỞNG HEO ĐẤT (ĐÃ DUYỆT)",
+  ORG_TITLE: "HỆ THỐNG QUẢN LÝ ĐỔI THƯỞNG - SPARK THE PRESENT",
+  REPORT_TITLE: "DANH SÁCH CHI TRẢ THƯỞNG (ĐÃ DUYỆT)",
   REPORT_TITLES: {
-    all: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (TẤT CẢ ĐANG LỌC)",
-    completed: "DANH SÁCH CHI TRẢ THƯỞNG HEO ĐẤT (ĐÃ DUYỆT)",
-    pending: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (CHỜ DUYỆT)",
-    rejected: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (ĐÃ TỪ CHỐI)",
+    all: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG (TẤT CẢ ĐANG LỌC)",
+    completed: "DANH SÁCH CHI TRẢ THƯỞNG (ĐÃ DUYỆT)",
+    pending: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG (CHỜ DUYỆT)",
+    rejected: "DANH SÁCH YÊU CẦU ĐỔI THƯỞNG (ĐÃ TỪ CHỐI)",
   },
   FILE_SUFFIX_BY_SCOPE: {
     all: "Tat_ca",

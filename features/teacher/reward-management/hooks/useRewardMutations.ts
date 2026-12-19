@@ -209,7 +209,7 @@ export function useRewardMutations({
             ? `Đã từ chối yêu cầu của học sinh ${req.student_name} và hoàn lại 1 lượt mở Hộp quà (Spin).`
             : `Đã từ chối yêu cầu của học sinh ${req.student_name} và hoàn lại ${req.coins_to_exchange.toLocaleString(
                 "vi-VN"
-              )} xu vào Heo Đất.`
+              )} xu vào ví.`
         );
 
         onCloseRejectModal?.();

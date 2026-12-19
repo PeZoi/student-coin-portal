@@ -12,7 +12,7 @@ const markReadSchema = z
     markAll: z.boolean().optional(),
   })
   .refine((val) => Boolean(val.notificationId) || Boolean(val.markAll), {
-    message: "Vui lòng chọn thông báo cần đánh dấu đã đọc.",
+    message: "Con chọn thông báo muốn đánh dấu đã đọc nhé.",
   });
 
 export async function POST(req: Request) {

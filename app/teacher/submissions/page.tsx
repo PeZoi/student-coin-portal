@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: "Duyệt Bài Tập | Góc Giáo Viên",
   description:
-    "Không gian soi ảnh bài tập đa trang, đối chiếu kết quả AI và duyệt thưởng xu Heo Đất",
+    "Không gian soi ảnh bài tập đa trang, đối chiếu kết quả AI và duyệt thưởng xu",
 };
 
 interface SubmissionsPageProps {

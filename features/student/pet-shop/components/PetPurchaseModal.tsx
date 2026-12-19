@@ -137,7 +137,7 @@ export function PetPurchaseModal({
             <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 flex items-center justify-center gap-2.5 text-emerald-700">
               <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
               <span className="text-sm sm:text-base font-black">
-                Bạn đã sở hữu {pet.name} trong đội thú cưng!
+                Con đã có {pet.name} trong đội thú cưng rồi!
               </span>
             </div>
           ) : (

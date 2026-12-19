@@ -263,7 +263,7 @@ export async function getStudentLeaderboardServer(
 
   let availableClasses: StudentClassOption[] = [];
   let targetClassId = "";
-  let selectedClassLabel = "Lớp của bạn";
+  let selectedClassLabel = "Lớp của con";
 
   try {
     // 1. Xác định phạm vi lớp theo đúng quyền của tài khoản đang đăng nhập
@@ -365,7 +365,7 @@ export async function getStudentLeaderboardServer(
 
       selectedClassLabel =
         (classInfo as { class_name: string } | null)?.class_name ||
-        "Lớp của bạn";
+        "Lớp của con";
     }
 
     // 2. Ưu tiên đọc Snapshot bất biến nếu lớp & tháng này đã được chốt sổ

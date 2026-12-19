@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       result,
-      `Chúc mừng bé đã nhận được ${result.pet.name}!`
+      `Chúc mừng con đã nhận được ${result.pet.name}!`
     );
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

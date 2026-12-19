@@ -15,7 +15,7 @@ export const studentCoinHistoryService = {
       { params: { page, limit } }
     );
     if (!res.success || !res.data) {
-      throw new Error(res.message || "Không thể tải nhật ký xu Heo Đất.");
+      throw new Error(res.message || "Không thể tải nhật ký xu.");
     }
     return res.data;
   },

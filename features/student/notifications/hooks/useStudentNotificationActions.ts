@@ -2,37 +2,41 @@
 
 import { useCallback } from "react";
 import { useSWRConfig } from "swr";
-import { toast } from "sonner";
+import type { SWRInfiniteKeyedMutator } from "swr/infinite";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { CACHE_KEYS } from "@/constants";
 import { notificationService } from "../services/notificationService";
 import { StudentNotificationsPageData } from "../types";
 
-function isStudentListCacheKey(key: unknown): boolean {
-  if (Array.isArray(key)) {
-    return key[0] === CACHE_KEYS.NOTIFICATIONS.STUDENT_LIST_PREFIX;
-  }
-  if (typeof key === "string") {
-    return key.includes(CACHE_KEYS.NOTIFICATIONS.STUDENT_LIST_PREFIX);
-  }
-  return false;
+interface UseStudentNotificationActionsParams {
+  currentUnreadCount: number;
+  mutatePages: SWRInfiniteKeyedMutator<StudentNotificationsPageData[]>;
+  fallbackPages: StudentNotificationsPageData[];
 }
 
 /**
  * Micro-Hook 2: Optimistic UI đánh dấu đã đọc tức thì (0ms) cho Học sinh
- * - Cập nhật giao diện & badge chuông header ngay lập tức, API chạy nền, tự rollback nếu lỗi
+ * - Cập nhật trực tiếp bound mutate của useSWRInfinite (kể cả khi đang dùng fallbackData SSR chưa ghi cache)
+ * - Đồng bộ badge chuông header tức thì, API chạy nền, tự rollback nếu lỗi
  */
-export function useStudentNotificationActions(currentUnreadCount: number) {
+export function useStudentNotificationActions({
+  currentUnreadCount,
+  mutatePages,
+  fallbackPages,
+}: UseStudentNotificationActionsParams) {
   const { cache, mutate: globalMutate } = useSWRConfig();
 
   const applyOptimisticRead = useCallback(
     async (targetId: string | "all", nextUnreadOverride?: number) => {
-      await globalMutate(
-        isStudentListCacheKey,
-        (current: StudentNotificationsPageData[] | undefined) => {
-          if (!Array.isArray(current)) return current;
+      await mutatePages(
+        (current) => {
+          const basePages =
+            Array.isArray(current) && current.length > 0
+              ? current
+              : fallbackPages;
 
           let newlyMarked = 0;
-          const nextPages = current.map((page) => ({
+          const nextPages = basePages.map((page) => ({
             ...page,
             items: page.items.map((item) => {
               const shouldMark =
@@ -68,11 +72,12 @@ export function useStudentNotificationActions(currentUnreadCount: number) {
         { revalidate: false }
       );
     },
-    [globalMutate]
+    [fallbackPages, mutatePages]
   );
 
   const handleMarkAsRead = useCallback(
     async (notificationId: string) => {
+      const prevPages = fallbackPages;
       const prevBadgeUnread =
         (cache.get(CACHE_KEYS.NOTIFICATIONS.STUDENT_UNREAD_COUNT)
           ?.data as number | undefined) ?? currentUnreadCount;
@@ -100,19 +105,29 @@ export function useStudentNotificationActions(currentUnreadCount: number) {
           prevBadgeUnread,
           { revalidate: false }
         );
-        void globalMutate(isStudentListCacheKey, undefined, {
-          revalidate: true,
-        });
+        void mutatePages(prevPages, { revalidate: false });
         const err = error instanceof Error ? error : new Error(String(error));
-        toast.error(err.message || "Không thể cập nhật trạng thái thông báo.");
+        studentFeedback.error({
+          title: "Chưa cập nhật được thông báo",
+          message:
+            err.message || "Mạng đang hơi trục trặc. Con thử lại sau một chút nhé.",
+        });
       }
     },
-    [applyOptimisticRead, cache, currentUnreadCount, globalMutate]
+    [
+      applyOptimisticRead,
+      cache,
+      currentUnreadCount,
+      fallbackPages,
+      globalMutate,
+      mutatePages,
+    ]
   );
 
   const handleMarkAllAsRead = useCallback(async () => {
     if (currentUnreadCount <= 0) return;
 
+    const prevPages = fallbackPages;
     const prevBadgeUnread =
       (cache.get(CACHE_KEYS.NOTIFICATIONS.STUDENT_UNREAD_COUNT)
         ?.data as number | undefined) ?? currentUnreadCount;
@@ -122,7 +137,6 @@ export function useStudentNotificationActions(currentUnreadCount: number) {
       revalidate: false,
     });
     void applyOptimisticRead("all", 0);
-    toast.success("Đã đánh dấu tất cả thông báo là đã đọc!");
 
     // 2. Gọi API nền
     try {
@@ -138,13 +152,22 @@ export function useStudentNotificationActions(currentUnreadCount: number) {
         prevBadgeUnread,
         { revalidate: false }
       );
-      void globalMutate(isStudentListCacheKey, undefined, {
-        revalidate: true,
-      });
+      void mutatePages(prevPages, { revalidate: false });
       const err = error instanceof Error ? error : new Error(String(error));
-      toast.error(err.message || "Không thể đánh dấu tất cả thông báo.");
+      studentFeedback.error({
+        title: "Chưa đánh dấu được",
+        message:
+          err.message || "Mạng đang hơi trục trặc. Con thử bấm lại nhé.",
+      });
     }
-  }, [applyOptimisticRead, cache, currentUnreadCount, globalMutate]);
+  }, [
+    applyOptimisticRead,
+    cache,
+    currentUnreadCount,
+    fallbackPages,
+    globalMutate,
+    mutatePages,
+  ]);
 
   return {
     handleMarkAsRead,

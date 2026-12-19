@@ -90,7 +90,7 @@ function NotificationsContent() {
                 Hộp Thư Thông Báo
               </h1>
               <p className="text-xs sm:text-sm font-semibold text-sky-100/90">
-                Cập nhật kết quả bài tập, đổi quà và hành trình thú cưng của bạn
+                Cập nhật kết quả bài tập, đổi quà và hành trình thú cưng của con
               </p>
             </div>
           </div>

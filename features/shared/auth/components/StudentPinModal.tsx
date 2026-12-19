@@ -402,7 +402,7 @@ export function StudentPinModal({
                   </span>
                 </div>
 
-                {/* Badge cam 3D Heo Đất & Xu Vàng (chữ tăng lên 13-14px rõ ràng, chuẩn LuckyWheelView) */}
+                {/* Badge cam 3D & Xu Vàng (chữ tăng lên 13-14px rõ ràng, chuẩn LuckyWheelView) */}
                 <div className="mt-3.5 [@media(max-height:700px)]:mt-1.5 flex items-center justify-center [@media(max-height:700px)]:justify-start gap-2 [@media(max-height:700px)]:gap-1.5 px-3.5 sm:px-4 [@media(max-height:700px)]:px-2.5 py-1.5 sm:py-2 [@media(max-height:700px)]:py-1 rounded-full bg-gradient-to-b from-[#FFA238] via-[#FF6A00] to-[#E04F00] border-2 border-white/95 shadow-[0_4px_12px_rgba(224,79,0,0.35),0_1.5px_0_#8F2800,inset_0_1.5px_2px_rgba(255,255,255,0.85),inset_0_-1.5px_2px_rgba(143,40,0,0.4)] select-none">
                   <div className="relative w-5 h-5 sm:w-6 sm:h-6 [@media(max-height:700px)]:w-4.5 [@media(max-height:700px)]:h-4.5 flex-shrink-0 drop-shadow-[0_1.5px_2px_rgba(100,25,0,0.45)]">
                     <Image
@@ -417,7 +417,7 @@ export function StudentPinModal({
                   </div>
                   <div className="flex items-baseline gap-1 font-heading leading-none">
                     <span className="text-[13px] sm:text-[14px] font-bold text-amber-100 [text-shadow:0_1px_2px_rgba(100,20,0,0.9)]">
-                      Heo đất của con:
+                      Xu của con:
                     </span>
                     <span className="font-heading font-black text-lg sm:text-xl [@media(max-height:700px)]:text-base text-white tracking-tight drop-shadow-[0_1.5px_2px_rgba(100,20,0,0.9)]">
                       {student.current_coins.toLocaleString("vi-VN")}

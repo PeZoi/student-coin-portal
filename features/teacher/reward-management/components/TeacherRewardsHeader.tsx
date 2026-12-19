@@ -97,7 +97,7 @@ export const TeacherRewardsHeader = memo(function TeacherRewardsHeader() {
           Đổi quà
         </h1>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Xét duyệt và theo dõi các yêu cầu quy đổi xu Heo Đất thành Tiền mặt hoặc Quà tự chọn của học sinh.
+          Xét duyệt và theo dõi các yêu cầu quy đổi xu thành Tiền mặt hoặc Quà tự chọn của học sinh.
         </p>
       </div>
 

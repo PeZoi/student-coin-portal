@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { KeyedMutator } from "swr";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { DEMO_TOUR_MISSION_ID } from "@/features/student/onboarding/constants/mockTourData";
 import { compressImageClient } from "@/lib/media/compressImage";
 import { studentMissionService } from "../services/studentMissionService";
@@ -89,20 +89,31 @@ export function useMissionSubmission({
     if (!mission || isSubmitting) return;
 
     if (mission.id === DEMO_TOUR_MISSION_ID) {
-      toast.info(
-        "Đây là bài mẫu hướng dẫn! Khi cô giao bài thật, bé chọn ảnh bài làm rồi bấm Nộp bài nhé!"
-      );
+      studentFeedback.info({
+        title: "Đây là bài mẫu thôi",
+        message:
+          "Khi nào cô giao bài thật, con chọn ảnh chụp bài làm rồi bấm Nộp bài ở đây nhé.",
+      });
       return;
     }
 
     if (!mission.canSubmit && !mission.canResubmit) {
-      toast.error("Bài tập này hiện không thể nộp hoặc chỉnh sửa.");
+      studentFeedback.warning({
+        title: "Chưa nộp bài được",
+        message: "Bài tập này hiện không thể nộp hoặc sửa lại rồi con ơi.",
+      });
       return;
     }
 
     if (files.length === 0) {
-      toast.warning("Vui lòng chọn ít nhất một ảnh chụp bài làm trước khi nộp nhé!");
-      fileInputRef?.current?.click();
+      studentFeedback.warning({
+        title: "Con quên chọn ảnh rồi",
+        message: "Con chọn ít nhất 1 ảnh chụp bài làm rồi bấm Nộp bài nhé.",
+        onConfirm: () => {
+          fileInputRef?.current?.click();
+        },
+        confirmLabel: "Chọn ảnh ngay",
+      });
       return;
     }
 
@@ -199,7 +210,13 @@ export function useMissionSubmission({
       setIsResubmittingMode(false);
       setCurrentFileNumber(0);
 
-      toast.success(result.message);
+      studentFeedback.success({
+        title: "Nộp bài xong rồi!",
+        message:
+          result.message ||
+          "Cô đã nhận được bài làm của con rồi. Con đợi cô chấm điểm và cộng xu nhé.",
+        confirmLabel: "Xong rồi",
+      });
       onSubmittedSuccess?.(mission.id);
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
@@ -213,7 +230,11 @@ export function useMissionSubmission({
         )
       );
 
-      toast.error(error.message || "Không thể nộp bài tập. Vui lòng thử lại!");
+      studentFeedback.error({
+        title: "Chưa nộp được bài",
+        message:
+          error.message || "Mạng đang hơi trục trặc. Con thử bấm Nộp bài lại nhé.",
+      });
     } finally {
       setSubmissionPhase("idle");
     }

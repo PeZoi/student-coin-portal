@@ -27,7 +27,7 @@ export function TeacherDashboardHeader() {
           )}
         </div>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Theo dõi tiến độ nộp bài tập, yêu cầu đổi quà Heo Đất và bảng xếp hạng thi đua tích xu.
+          Theo dõi tiến độ nộp bài tập, yêu cầu đổi quà và bảng xếp hạng thi đua tích xu.
         </p>
       </div>
 

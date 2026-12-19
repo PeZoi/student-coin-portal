@@ -45,7 +45,7 @@ const RPC_ERROR_MAP: Record<
     status: HttpStatus.BAD_REQUEST,
   },
   PET_ALREADY_OWNED: {
-    message: "Bé đã sở hữu thú cưng này rồi!",
+    message: "Con đã sở hữu thú cưng này rồi!",
     status: HttpStatus.CONFLICT,
   },
   FOOD_NOT_FOUND: {
@@ -57,7 +57,7 @@ const RPC_ERROR_MAP: Record<
     status: HttpStatus.BAD_REQUEST,
   },
   INSUFFICIENT_COINS: {
-    message: "Số xu Heo Đất của bé không đủ để thực hiện giao dịch này.",
+    message: "Số xu Heo Đất của con không đủ để thực hiện giao dịch này.",
     status: HttpStatus.BAD_REQUEST,
   },
   INVALID_QUANTITY: {
@@ -65,7 +65,7 @@ const RPC_ERROR_MAP: Record<
     status: HttpStatus.BAD_REQUEST,
   },
   STUDENT_PET_NOT_FOUND: {
-    message: "Bé chưa sở hữu thú cưng này trong Túi đồ.",
+    message: "Con chưa sở hữu thú cưng này trong Túi đồ.",
     status: HttpStatus.NOT_FOUND,
   },
   PET_ALREADY_MAX_STAGE: {
@@ -73,11 +73,11 @@ const RPC_ERROR_MAP: Record<
     status: HttpStatus.BAD_REQUEST,
   },
   FOOD_OUT_OF_STOCK: {
-    message: "Món thực phẩm này trong túi đồ của bé đã hết.",
+    message: "Món thực phẩm này trong túi đồ của con đã hết.",
     status: HttpStatus.BAD_REQUEST,
   },
   STARTER_PET_ALREADY_CLAIMED: {
-    message: "Bé đã nhận thú cưng khởi đầu rồi!",
+    message: "Con đã nhận thú cưng khởi đầu rồi!",
     status: HttpStatus.CONFLICT,
   },
   STARTER_PET_GACHA_DISABLED: {

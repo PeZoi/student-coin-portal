@@ -15,7 +15,7 @@ import { SettingsSectionRow } from "./SettingsSectionRow";
 import { SettingsToggleRow } from "./SettingsToggleRow";
 
 /**
- * Panel Quy đổi xu & Điều kiện mở cổng đổi quà Heo Đất (đọc trực tiếp từ Context)
+ * Panel Quy đổi xu & Điều kiện mở cổng đổi quà (đọc trực tiếp từ Context)
  */
 export function ExchangeSettingsCard() {
   const { formState, updateSection } = useSystemSettingsContext();
@@ -36,7 +36,7 @@ export function ExchangeSettingsCard() {
             Quy đổi xu &amp; Điều kiện mở đổi quà
           </h2>
           <p className="text-xs text-[#64748B] mt-0.5">
-            Thiết lập tỷ giá quy đổi Heo Đất, hạn mức quà tặng và điều kiện mở cổng đổi quà cho học sinh.
+            Thiết lập tỷ giá quy đổi, hạn mức quà tặng và điều kiện mở cổng đổi quà cho học sinh.
           </p>
         </div>
       </div>
@@ -180,7 +180,7 @@ export function ExchangeSettingsCard() {
             >
               <span>Số xu tối thiểu để mở cổng đổi quà</span>
               <Tooltip
-                content="Học sinh phải tích lũy đạt ít nhất số xu này trong Heo Đất thì cổng đổi quà mới được mở khóa."
+                content="Học sinh phải tích lũy đạt ít nhất số xu này trong thì cổng đổi quà mới được mở khóa."
                 side="top"
               >
                 <Info className="w-3.5 h-3.5 text-slate-400 cursor-help" />

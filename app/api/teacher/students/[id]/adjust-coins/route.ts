@@ -37,7 +37,7 @@ interface AdjustCoinsRpcResult {
 
 /**
  * POST /api/teacher/students/[id]/adjust-coins
- * Thưởng hoặc trừ xu Heo Đất & lượt quay may mắn nguyên tử qua 1 Postgres RPC (FOR UPDATE + chống IDOR)
+ * Thưởng hoặc trừ xu & lượt quay may mắn nguyên tử qua 1 Postgres RPC (FOR UPDATE + chống IDOR)
  */
 export async function POST(req: Request, { params }: RouteParams) {
   try {

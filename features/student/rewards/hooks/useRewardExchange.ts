@@ -3,7 +3,7 @@
 import { useUserStore } from "@/stores/useUserStore";
 import { useConfigStore } from "@/stores/useConfigStore";
 import { useCallback, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import {
   COIN_STEP,
   VND_PER_STEP,
@@ -76,30 +76,35 @@ export function useRewardExchange(options: UseRewardExchangeOptions = {}) {
   const handleConfirmCashExchange = useCallback(
     async (coinsToExchange: number) => {
       if (!eligibility.isWindowOpen) {
-        toast.error(
-          eligibility.blockReason || "Cổng đổi quà hiện đang đóng!"
-        );
+        studentFeedback.warning({
+          title: "Cổng đổi quà đang đóng",
+          message:
+            eligibility.blockReason || "Cổng đổi quà hiện đang tạm đóng. Con quay lại sau nhé.",
+        });
         return false;
       }
 
       if (currentCoins < minExchangeCoins || coinsToExchange < minExchangeCoins) {
-        toast.error(
-          `Số xu tối thiểu để mở cổng đổi quà là ${minExchangeCoins.toLocaleString("vi-VN")} xu!`
-        );
+        studentFeedback.warning({
+          title: "Chưa đủ xu tối thiểu",
+          message: `Con cần có ít nhất ${minExchangeCoins.toLocaleString("vi-VN")} xu để đổi quà nhé.`,
+        });
         return false;
       }
 
       if (coinsToExchange % stepCoins !== 0) {
-        toast.error(
-          `Số xu đổi tiền mặt phải là bội số của ${stepCoins.toLocaleString("vi-VN")} xu!`
-        );
+        studentFeedback.warning({
+          title: "Số xu chưa đúng mốc",
+          message: `Số xu đổi tiền mặt cần chia hết cho ${stepCoins.toLocaleString("vi-VN")} xu. Con chọn lại nhé.`,
+        });
         return false;
       }
 
       if (currentCoins < coinsToExchange) {
-        toast.error(
-          `Con không đủ ${coinsToExchange.toLocaleString("vi-VN")} xu. Hiện tại con đang có ${currentCoins.toLocaleString("vi-VN")} xu!`
-        );
+        studentFeedback.warning({
+          title: "Chưa đủ xu rồi",
+          message: `Con đang có ${currentCoins.toLocaleString("vi-VN")} xu, chưa đủ ${coinsToExchange.toLocaleString("vi-VN")} xu để đổi mốc này.`,
+        });
         return false;
       }
 
@@ -112,16 +117,36 @@ export function useRewardExchange(options: UseRewardExchangeOptions = {}) {
 
         setStudent({ current_coins: result.current_coins });
 
-        toast.success(
-          `🎉 Đã gửi yêu cầu đổi ${result.amount_vnd.toLocaleString("vi-VN")}đ tiền mặt thành công! Cô sẽ sớm trao cho con nhé!`
-        );
         setIsCashModalOpen(false);
+        studentFeedback.success({
+          title: "Gửi yêu cầu đổi quà rồi!",
+          message:
+            "Cô đã nhận được yêu cầu của con. Con đợi cô kiểm tra và trao tiền mặt sớm nhé.",
+          details: [
+            {
+              label: "Số xu đã đổi",
+              value: `-${coinsToExchange.toLocaleString("vi-VN")} xu`,
+              highlight: true,
+            },
+            {
+              label: "Tiền mặt nhận được",
+              value: `${result.amount_vnd.toLocaleString("vi-VN")}đ`,
+            },
+            {
+              label: "Trạng thái",
+              value: "Chờ cô trao",
+            },
+          ],
+          confirmLabel: "Xong rồi",
+        });
         return true;
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
-        toast.error(
-          error.message || "Không thể gửi yêu cầu lúc này, vui lòng thử lại!"
-        );
+        studentFeedback.error({
+          title: "Chưa gửi được yêu cầu",
+          message:
+            error.message || "Mạng đang hơi trục trặc. Con thử gửi lại một lần nữa nhé.",
+        });
         return false;
       } finally {
         setIsSubmitting(false);
@@ -146,29 +171,39 @@ export function useRewardExchange(options: UseRewardExchangeOptions = {}) {
       coinsToExchange?: number
     ) => {
       if (!eligibility.isWindowOpen) {
-        toast.error(
-          eligibility.blockReason || "Cổng đổi quà hiện đang đóng!"
-        );
+        studentFeedback.warning({
+          title: "Cổng đổi quà đang đóng",
+          message:
+            eligibility.blockReason || "Cổng đổi quà hiện đang tạm đóng. Con quay lại sau nhé.",
+        });
         return false;
       }
 
       if (!eligibility.hasEnoughCoins) {
-        toast.error(
-          eligibility.blockReason ||
-            `Con cần có ít nhất ${minExchangeCoins.toLocaleString("vi-VN")} xu để mở cổng đổi quà!`
-        );
+        studentFeedback.warning({
+          title: "Chưa đủ xu tối thiểu",
+          message:
+            eligibility.blockReason ||
+            `Con cần có ít nhất ${minExchangeCoins.toLocaleString("vi-VN")} xu để mở cổng đổi quà nhé.`,
+        });
         return false;
       }
 
       const trimmedLink = link.trim();
 
       if (!trimmedLink) {
-        toast.warning("Con hãy dán link món quà con muốn đổi nhé!");
+        studentFeedback.warning({
+          title: "Con quên dán link rồi",
+          message: "Con dán link món quà mình thích rồi gửi lại nhé.",
+        });
         return false;
       }
 
       if (!itemPriceVnd || itemPriceVnd <= 0) {
-        toast.warning("Con hãy nhập giá tiền hợp lệ của món quà nhé!");
+        studentFeedback.warning({
+          title: "Giá tiền chưa đúng",
+          message: "Con nhập giá tiền của món quà để mình tính số xu nhé.",
+        });
         return false;
       }
 
@@ -179,9 +214,10 @@ export function useRewardExchange(options: UseRewardExchangeOptions = {}) {
           : Math.ceil((itemPriceVnd * stepCoins) / vndPerStep);
 
       if (currentCoins < coinsNeeded) {
-        toast.error(
-          `Con không đủ ${coinsNeeded.toLocaleString("vi-VN")} xu để đổi món quà này! Con đang có ${currentCoins.toLocaleString("vi-VN")} xu.`
-        );
+        studentFeedback.warning({
+          title: "Chưa đủ xu rồi",
+          message: `Con đang có ${currentCoins.toLocaleString("vi-VN")} xu, chưa đủ ${coinsNeeded.toLocaleString("vi-VN")} xu để đổi món quà này.`,
+        });
         return false;
       }
 
@@ -197,19 +233,41 @@ export function useRewardExchange(options: UseRewardExchangeOptions = {}) {
 
         setStudent({ current_coins: result.current_coins });
 
-        const priceInfo = ` (trị giá ${result.amount_vnd.toLocaleString("vi-VN")}đ)`;
-        const noteInfo = trimmedNote ? ` - Ghi chú: ${trimmedNote}` : "";
+        const details = [
+          {
+            label: "Số xu đã đổi",
+            value: `-${result.coins_to_exchange.toLocaleString("vi-VN")} xu`,
+            highlight: true,
+          },
+          {
+            label: "Giá trị món quà",
+            value: `${result.amount_vnd.toLocaleString("vi-VN")}đ`,
+          },
+          ...(trimmedNote
+            ? [{ label: "Ghi chú của con", value: trimmedNote }]
+            : []),
+          {
+            label: "Trạng thái",
+            value: "Chờ cô xem quà",
+          },
+        ];
 
-        toast.success(
-          `🎉 Đã đổi ${result.coins_to_exchange.toLocaleString("vi-VN")} xu thành quà${priceInfo} thành công! Cô sẽ kiểm tra và trao quà cho con nhé!${noteInfo}`
-        );
         setIsShopeeModalOpen(false);
+        studentFeedback.success({
+          title: "Gửi link quà xong rồi!",
+          message:
+            "Cô đã nhận được link món quà con thích. Cô sẽ xem qua và chuẩn bị trao quà cho con nhé.",
+          details,
+          confirmLabel: "Xong rồi",
+        });
         return true;
       } catch (err: unknown) {
         const error = err instanceof Error ? err : new Error(String(err));
-        toast.error(
-          error.message || "Không thể gửi yêu cầu lúc này, vui lòng thử lại!"
-        );
+        studentFeedback.error({
+          title: "Chưa gửi được yêu cầu",
+          message:
+            error.message || "Mạng đang hơi trục trặc. Con thử gửi lại một lần nữa nhé.",
+        });
         return false;
       } finally {
         setIsSubmitting(false);

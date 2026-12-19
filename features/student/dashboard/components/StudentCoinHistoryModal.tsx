@@ -62,10 +62,10 @@ export function StudentCoinHistoryModal({
           </div>
           <div className="min-w-0">
             <h2 className={cn(STUDENT_MODAL_THEME.title, "uppercase truncate")}>
-              Nhật ký xu Heo Đất
+              Nhật ký xu
             </h2>
             <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
-              Theo dõi chi tiết các lượt cộng xu làm bài, nhận thưởng và đổi quà của bé
+              Theo dõi chi tiết các lượt cộng xu làm bài, nhận thưởng và đổi quà của con
             </p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export function StudentCoinHistoryModal({
             <div className="w-11 h-11 rounded-2xl bg-white border border-amber-200 flex items-center justify-center shrink-0 shadow-xs">
               <Image
                 src="/pig.webp"
-                alt="Số dư Heo Đất"
+                alt="Số dư"
                 width={30}
                 height={30}
                 unoptimized
@@ -153,7 +153,7 @@ export function StudentCoinHistoryModal({
             ) : isError ? (
               <div className="py-10 px-4 text-center space-y-2">
                 <p className="text-xs font-bold text-rose-600">
-                  Không thể tải nhật ký xu Heo Đất lúc này.
+                  Không thể tải nhật ký xu lúc này.
                 </p>
                 <Button3D
                   variant="blue"
@@ -169,7 +169,7 @@ export function StudentCoinHistoryModal({
                   Chưa có giao dịch xu nào
                 </p>
                 <p className="text-xs text-slate-500">
-                  Hãy hoàn thành bài tập hoặc tham gia vòng quay để tích xu vào Heo Đất nhé!
+                  Hãy hoàn thành bài tập hoặc tham gia vòng quay để tích xu vào nhé!
                 </p>
               </div>
             ) : (

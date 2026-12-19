@@ -111,7 +111,7 @@ export function CloseLeaderboardModal({
                 Thứ hạng kỳ {currentMonthLabel} sẽ được đóng băng vĩnh viễn sau khi chốt.
               </p>
               <p>
-                Hệ thống sẽ tự động cộng xu thưởng vào tài khoản Heo Đất và ghi lịch sử giao dịch cho học sinh đạt Top 1, 2, 3 của cả 3 bảng theo mức thưởng đã thiết lập.
+                Hệ thống sẽ tự động cộng xu thưởng vào ví và ghi lịch sử giao dịch cho học sinh đạt Top 1, 2, 3 của cả 3 bảng theo mức thưởng đã thiết lập.
               </p>
               {isCurrentMonth && (
                 <p className="font-semibold text-rose-700 pt-0.5">

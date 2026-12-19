@@ -132,7 +132,7 @@ export function TelegramSettingsCard() {
 
           <SettingsToggleRow
             label="Sự kiện vận hành: Đổi quà mới & Chốt BXH tháng"
-            description="Nhận thông báo khi học sinh gửi yêu cầu đổi quà Heo Đất mới hoặc khi hệ thống hoàn tất chốt sổ Bảng xếp hạng tháng."
+            description="Nhận thông báo khi học sinh gửi yêu cầu đổi quà mới hoặc khi hệ thống hoàn tất chốt sổ Bảng xếp hạng tháng."
             checked={value.notifyBusinessEvents}
             onChange={(next) =>
               onChange({ ...value, notifyBusinessEvents: next })

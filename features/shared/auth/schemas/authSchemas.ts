@@ -15,10 +15,10 @@ import { z } from "zod";
 export const studentLoginSchema = z.object({
   phone_zalo: z
     .string({
-      error: "Bé hãy nhập Số điện thoại nhé!",
+      error: "Con hãy nhập Số điện thoại nhé!",
     })
     .trim()
-    .min(1, "Bé hãy nhập Số điện thoại nhé!")
+    .min(1, "Con hãy nhập Số điện thoại nhé!")
     .regex(
       /^[0-9]+$/,
       "Số điện thoại chỉ được chứa chữ số, không được nhập chữ cái."
@@ -42,10 +42,10 @@ export const studentPinVerificationSchema = z.object({
     .regex(/^0[0-9]{9}$/, "Số điện thoại không đúng định dạng."),
   pin_number: z
     .string({
-      error: "Bé hãy nhập đủ 4 số PIN nhé!",
+      error: "Con hãy nhập đủ 4 số PIN nhé!",
     })
     .trim()
-    .min(1, "Bé hãy nhập đủ 4 số PIN nhé!")
+    .min(1, "Con hãy nhập đủ 4 số PIN nhé!")
     .regex(/^\d{4}$/, "Mã PIN phải gồm đúng 4 chữ số bí mật (ví dụ: 1234)."),
 });
 
@@ -62,12 +62,12 @@ export const studentRegisterSchema = z
     full_name: z
       .string()
       .trim()
-      .min(2, "Bé hãy nhập đầy đủ họ và tên nhé!")
+      .min(2, "Con hãy nhập đầy đủ họ và tên nhé!")
       .max(100, "Họ và tên không vượt quá 100 ký tự."),
     phone_zalo: z
       .string()
       .trim()
-      .min(1, "Vui lòng nhập Số điện thoại Zalo của bố mẹ hoặc bé!")
+      .min(1, "Vui lòng nhập Số điện thoại Zalo của bố mẹ hoặc con!")
       .regex(
         /^[0-9]+$/,
         "Số điện thoại chỉ được chứa chữ số, không được nhập chữ cái."
@@ -79,7 +79,7 @@ export const studentRegisterSchema = z
     class_id: z
       .string()
       .trim()
-      .min(1, "Bé hãy chọn lớp học của mình nhé!"),
+      .min(1, "Con hãy chọn lớp học của mình nhé!"),
     pin_number: z
       .string()
       .trim()
@@ -87,11 +87,11 @@ export const studentRegisterSchema = z
     confirm_pin_number: z
       .string()
       .trim()
-      .min(1, "Bé hãy nhập lại mã PIN một lần nữa nhé!"),
+      .min(1, "Con hãy nhập lại mã PIN một lần nữa nhé!"),
     avatar_url: z.string().optional(),
   })
   .refine((data) => data.pin_number === data.confirm_pin_number, {
-    message: "Mã PIN xác nhận chưa trùng khớp, bé kiểm tra lại nhé!",
+    message: "Mã PIN xác nhận chưa trùng khớp, con kiểm tra lại nhé!",
     path: ["confirm_pin_number"],
   });
 
@@ -154,10 +154,10 @@ export const changePinSchema = z
     confirmNewPin: z
       .string()
       .trim()
-      .min(1, "Bé hãy nhập lại mã PIN mới nhé!"),
+      .min(1, "Con hãy nhập lại mã PIN mới nhé!"),
   })
   .refine((data) => data.newPin === data.confirmNewPin, {
-    message: "Mã PIN xác nhận chưa trùng khớp, bé kiểm tra lại nhé!",
+    message: "Mã PIN xác nhận chưa trùng khớp, con kiểm tra lại nhé!",
     path: ["confirmNewPin"],
   });
 

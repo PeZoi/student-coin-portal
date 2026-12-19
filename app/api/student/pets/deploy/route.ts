@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       result,
-      `${result.pet_name} đã sẵn sàng xuất trận đồng hành cùng bé!`
+      `${result.pet_name} đã sẵn sàng xuất trận đồng hành cùng con!`
     );
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

@@ -172,7 +172,7 @@ export function PetFoodModal({
 
           {!canAfford && (
             <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-center text-xs text-amber-800 font-bold">
-              Bé còn thiếu{" "}
+              Con còn thiếu{" "}
               {(totalCoins - currentCoins).toLocaleString("vi-VN")} xu nữa
               để mua {quantity} phần thực phẩm này!
             </div>

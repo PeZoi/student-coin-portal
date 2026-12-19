@@ -52,7 +52,7 @@ function mapSpinRowToWinner(row: SpinHistoryRow): WheelWinner {
     id: row.id,
     student_name: userObj?.full_name
       ? getDisplayName(userObj.full_name)
-      : "Bạn nhỏ",
+      : "Con",
     class_name: classObj?.class_name || "Lớp học",
     avatar_url: userObj?.avatar_url || WHEEL_ASSETS.DEFAULT_AVATAR,
     prize_label_snapshot: row.prize_label_snapshot,
@@ -203,7 +203,7 @@ export async function getStudentWheelHistoryPageServer({
       const items: WheelWinner[] = ((data as SpinHistoryRow[]) || []).map(
         (row) => ({
           id: row.id,
-          student_name: "Bạn",
+          student_name: "Con",
           class_name: "Lớp học",
           avatar_url: WHEEL_ASSETS.DEFAULT_AVATAR,
           prize_label_snapshot: row.prize_label_snapshot,

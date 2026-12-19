@@ -4,7 +4,6 @@ import { useUserStore } from "@/stores/useUserStore";
 import { ONBOARDING_TOUR_STEPS } from "@/features/student/onboarding/constants/tourSteps";
 import { useStudentOnboardingStore } from "@/features/student/onboarding/stores/useStudentOnboardingStore";
 import { Star, RotateCw, Wrench } from "lucide-react";
-import { toast } from "sonner";
 import Image from "next/image";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PrizeType, SpinWheelPayload } from "../types";
@@ -605,9 +604,6 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
               setIsWinningFlash(true);
               setTimeout(() => setIsWinningFlash(false), 1400);
               useStudentOnboardingStore.getState().setDemoSpinState(false, true);
-              toast.success(
-                "Quay thử thành công! Khi có xu hoặc lượt miễn phí, bé bấm QUAY cũng mượt như vậy nhé!"
-              );
             } else {
               setIsWinningFlash(true);
               setTimeout(() => setIsWinningFlash(false), 1800);
@@ -1036,7 +1032,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                 }
                 title={
                   isMaintenance
-                    ? "Vòng quay may mắn hiện đang tạm dừng bảo trì. Bé vui lòng quay lại sau nhé!"
+                    ? "Vòng quay đang tạm nghỉ bảo trì. Con quay lại sau nhé!"
                     : effectiveOutOfCoins && !isCurrentlySpinning
                     ? `Cần ${spinCost.toLocaleString("vi-VN")} xu để quay`
                     : isDemoSpinStep
@@ -1044,7 +1040,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
                     : isSimulator
                     ? "Bấm để quay thử nghiệm"
                     : hasFreeSpin && !isCurrentlySpinning
-                    ? `Bạn có ${freeSpins} lượt quay miễn phí!`
+                    ? `Con có ${freeSpins} lượt quay miễn phí!`
                     : undefined
                 }
                 className={`group absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[21%] h-[21%] rounded-full p-[2px] sm:p-[2.5px] md:p-1 flex items-center justify-center select-none focus:outline-none transition-transform duration-100 ease-out ${

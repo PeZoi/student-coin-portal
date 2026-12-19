@@ -180,7 +180,7 @@ export function QuickFeedPetModal({
                   ) : (
                     <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 p-4 text-center space-y-2.5">
                       <p className="text-xs sm:text-sm font-bold text-slate-500">
-                        Bé chưa có thú cưng nào trong Túi đồ!
+                        Con chưa có thú cưng nào trong Túi đồ!
                       </p>
                       <Button3D
                         href={AppRoutes.STUDENT.PET_SHOP}

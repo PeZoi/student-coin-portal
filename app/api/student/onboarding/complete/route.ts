@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       { has_completed_onboarding: true },
-      "Chúc mừng bé đã hoàn thành hướng dẫn tân thủ!"
+      "Chúc mừng con đã hoàn thành hướng dẫn tân thủ!"
     );
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

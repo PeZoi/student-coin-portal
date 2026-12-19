@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     if (error) {
       const mapped = mapPetRpcError(
         error.message,
-        "Không thể mua thực phẩm. Vui lòng thử lại."
+        "Chưa mua được đồ ăn. Con thử lại nhé."
       );
       return apiError(mapped.message, mapped.status);
     }

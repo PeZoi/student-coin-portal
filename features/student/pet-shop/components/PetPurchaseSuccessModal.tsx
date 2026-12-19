@@ -40,7 +40,7 @@ export function PetPurchaseSuccessModal({
                   Mua Thú Cưng Thành Công!
                 </h2>
                 <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
-                  Chúc mừng bạn đã có thêm một người bạn đồng hành mới
+                  Con vừa có thêm một người bạn đồng hành mới rồi
                 </p>
               </div>
             </div>
@@ -75,8 +75,8 @@ export function PetPurchaseSuccessModal({
               </h3>
               <p className="text-xs sm:text-sm font-medium text-slate-500 max-w-sm">
                 {purchasedPet.isActive
-                  ? `${purchasedPet.pet.name} đã sẵn sàng đồng hành cùng bạn trong mọi bài tập nhận xu.`
-                  : `${purchasedPet.pet.name} đang nghỉ ngơi trong Túi Thú Cưng. Bạn có thể chọn xuất trận bất cứ lúc nào!`}
+                  ? `${purchasedPet.pet.name} đã sẵn sàng đồng hành cùng con trong mọi bài tập nhận xu.`
+                  : `${purchasedPet.pet.name} đang nghỉ ngơi trong Túi Thú Cưng. Con có thể chọn xuất trận bất cứ lúc nào!`}
               </p>
             </div>
 

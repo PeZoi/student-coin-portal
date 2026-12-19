@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Danh Sách Học Sinh | Duyệt Bài Tập | Góc Giáo Viên",
   description:
-    "Danh sách học sinh nộp bài, theo dõi trạng thái chấm điểm AI và duyệt thưởng xu Heo Đất theo từng bài tập",
+    "Danh sách học sinh nộp bài, theo dõi trạng thái chấm điểm AI và duyệt thưởng xu theo từng bài tập",
 };
 
 interface SubmissionDetailPageProps {

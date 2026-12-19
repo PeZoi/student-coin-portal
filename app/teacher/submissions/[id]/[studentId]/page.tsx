@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Studio Chấm Bài Học Sinh | Duyệt Bài Tập | Góc Giáo Viên",
   description:
-    "Chấm điểm AI, soi ảnh bài làm và thưởng xu Heo Đất cho học sinh theo từng bài tập",
+    "Chấm điểm AI, soi ảnh bài làm và thưởng xu cho học sinh theo từng bài tập",
 };
 
 interface StudentGradingPageProps {

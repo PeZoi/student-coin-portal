@@ -13,7 +13,7 @@ import { ClaimWheelGiftResponseData } from "@/features/student/lucky-wheel/types
  * POST /api/student/wheel/claim-gift
  * Học sinh mở Hộp quà trúng thưởng Vòng quay để gửi link món quà tuỳ chọn (Spin)
  * - Giới hạn giá trị tối đa theo MAX_SPIN_GIFT_VND (25.000đ)
- * - Không trừ xu trong ví Heo Đất (coins_to_exchange = 0)
+ * - Không trừ xu trong ví (coins_to_exchange = 0)
  * - Trừ 1 lượt mở Hộp quà (unclaimed_gifts) và tạo đơn monthly_exchange_requests loại 'spin_gift'
  */
 export async function POST(req: Request) {
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     if (rpcError) {
       if (rpcError.message.includes("NO_UNCLAIMED_GIFTS")) {
         return apiError(
-          "Bé hiện không còn hộp quà nào chưa mở. Hãy quay trúng ô Hộp quà để nhận thêm nhé!",
+          "Con hiện không còn hộp quà nào chưa mở. Hãy quay trúng ô Hộp quà để nhận thêm nhé!",
           HttpStatus.BAD_REQUEST
         );
       }
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
 
     return apiSuccess(
       result,
-      "Đã gửi yêu cầu nhận quà thành công! Cô sẽ kiểm tra và duyệt quà cho con nhé!"
+      "Cô đã nhận được link quà con chọn rồi. Cô sẽ xem và trao quà cho con nhé!"
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));

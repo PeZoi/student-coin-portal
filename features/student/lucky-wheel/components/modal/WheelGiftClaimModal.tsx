@@ -200,7 +200,7 @@ function WheelGiftClaimForm({
               </div>
 
               <div className="flex items-center justify-between text-[11px] sm:text-xs font-heading font-semibold text-slate-600 bg-white/85 py-1.5 px-2.5 rounded-xl border border-purple-200/60">
-                <span>Chi phí xu Heo Đất:</span>
+                <span>Chi phí xu:</span>
                 <span className="font-bold text-emerald-700">
                   Miễn phí 0 xu (Hạn mức tối đa{" "}
                   {maxSpinGiftVnd.toLocaleString("vi-VN")}đ ={" "}
@@ -213,7 +213,7 @@ function WheelGiftClaimForm({
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <span>
                     Món quà vượt quá hạn mức{" "}
-                    {maxSpinGiftVnd.toLocaleString("vi-VN")}đ của Hộp quà vòng quay! Con vui lòng chọn món quà có giá từ{" "}
+                    {maxSpinGiftVnd.toLocaleString("vi-VN")}đ của Hộp quà vòng quay! Con chọn món quà có giá từ{" "}
                     {maxSpinGiftVnd.toLocaleString("vi-VN")}đ trở xuống nhé.
                   </span>
                 </div>

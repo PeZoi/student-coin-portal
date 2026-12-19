@@ -158,7 +158,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       },
       isSpinGift
         ? `Đã từ chối yêu cầu của học sinh ${studentName} và hoàn lại 1 lượt mở Hộp quà (Spin)!`
-        : `Đã từ chối yêu cầu của học sinh ${studentName} và hoàn lại ${refundedCoins.toLocaleString("vi-VN")} xu vào Heo Đất!`
+        : `Đã từ chối yêu cầu của học sinh ${studentName} và hoàn lại ${refundedCoins.toLocaleString("vi-VN")} xu!`
     );
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));

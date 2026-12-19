@@ -184,7 +184,7 @@ export function ShopeeExchangeModal({
                     style={{ height: "auto" }}
                     className="w-4 h-4 object-contain"
                   />
-                  <span>Số xu Heo Đất cần đổi:</span>
+                  <span>Số xu cần đổi:</span>
                 </span>
                 <span className="text-sm sm:text-base font-black text-[#E65100] tabular-nums">
                   -{requiredCoins.toLocaleString("vi-VN")} xu
@@ -220,7 +220,7 @@ export function ShopeeExchangeModal({
                 <div className="flex items-start gap-1.5 text-[11px] font-heading font-semibold text-rose-700 bg-rose-50/90 p-2 rounded-xl border border-rose-200">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <span>
-                    Con hiện có {currentCoins.toLocaleString("vi-VN")} xu, chưa đủ {requiredCoins.toLocaleString("vi-VN")} xu để đổi món quà {numericPrice.toLocaleString("vi-VN")}đ này. Con hãy làm thêm bài tập nhé!
+                    Con hiện có {currentCoins.toLocaleString("vi-VN")} xu, chưa đủ {requiredCoins.toLocaleString("vi-VN")} xu để đổi món quà {numericPrice.toLocaleString("vi-VN")}đ này. Con làm thêm bài tập để tích thêm xu nhé!
                   </span>
                 </div>
               )}

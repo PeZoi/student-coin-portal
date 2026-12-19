@@ -327,7 +327,7 @@ export const StudentCoinsBadge = memo(function StudentCoinsBadge({
 
   if (onClick) {
     return (
-      <Tooltip content="Click để xem lịch sử giao dịch ví xu Heo Đất" side="top">
+      <Tooltip content="Click để xem lịch sử giao dịch ví xu" side="top">
         {content}
       </Tooltip>
     );

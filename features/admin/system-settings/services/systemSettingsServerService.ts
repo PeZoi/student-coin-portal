@@ -546,7 +546,7 @@ export async function updateAdminSystemSettingsServer(
         exchange_close_day: settings.exchange.exchangeCloseDay,
       },
       description:
-        "Cấu hình quy đổi Heo Đất sang tiền mặt, quà tự chọn và điều kiện mở cổng đổi quà",
+        "Cấu hình quy đổi sang tiền mặt, quà tự chọn và điều kiện mở cổng đổi quà",
       is_public: true,
       updated_at: nowIso,
       updated_by: updatedByUserId,

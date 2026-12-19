@@ -132,7 +132,7 @@ export function MissionListMobile({
           {missions.length === 0 ? (
             <div className="py-12 text-center text-amber-800/70 font-heading font-bold text-xs sm:text-sm">
               {selectedFilter === "pending" &&
-                "Tuyệt vời! Bạn không còn bài tập nào cần làm."}
+                "Con làm xong hết bài tập rồi!"}
               {selectedFilter === "completed" &&
                 "Chưa có bài tập nào được hoàn thành."}
               {selectedFilter === "overdue" &&

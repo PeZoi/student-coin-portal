@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, Gift, History, Wrench } from "lucide-react";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { Button3D } from "@/components/ui/Button3D";
 import { cn } from "@/lib/utils";
 import { WHEEL_ASSETS } from "@/constants/wheel";
@@ -124,9 +124,11 @@ function LuckyWheelContent({
                 if (unclaimedGiftsLeft > 0) {
                   handleOpenGiftClaimModal();
                 } else {
-                  toast.info(
-                    "Bé hiện chưa có hộp quà nào chưa mở. Hãy quay trúng ô Hộp quà để nhận quà nhé!"
-                  );
+                  studentFeedback.info({
+                    title: "Chưa có hộp quà nào",
+                    message:
+                      "Con chưa có hộp quà nào để mở. Khi nào quay trúng ô Hộp quà thì quay lại đây nhận quà nhé!",
+                  });
                 }
               }}
               className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 text-xs sm:text-sm tracking-wide shadow-sm whitespace-nowrap flex-shrink-0 inline-flex items-center justify-center"
@@ -174,7 +176,7 @@ function LuckyWheelContent({
           <div className="mb-2 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/75 backdrop-blur-xs border border-amber-300/60 text-amber-100 text-xs sm:text-sm font-bold shadow-md">
             <Wrench className="w-4 h-4 text-amber-300 shrink-0" />
             <span>
-              Vòng quay đang tạm dừng bảo trì. Bé vui lòng quay lại sau nhé!
+              Vòng quay đang tạm nghỉ bảo trì. Con quay lại sau nhé!
             </span>
           </div>
         )}

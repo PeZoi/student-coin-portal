@@ -96,7 +96,7 @@ const META_BY_TYPE: Record<string, NotificationVisualMeta> = {
     iconKind: "coins",
     iconBgClass: "bg-amber-50 text-amber-600 border-amber-200",
     badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
-    ctaLabel: "Xem Heo Đất",
+    ctaLabel: "Xem",
     ctaHref: AppRoutes.STUDENT.DASHBOARD,
   },
   coin_deducted: {

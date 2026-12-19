@@ -50,7 +50,7 @@ student-coin-portal/
 │   │   ├── dashboard/          # Trang chủ học sinh
 │   │   ├── missions/           # Sách bài tập / Nhiệm vụ ma thuật tích xu
 │   │   ├── lucky-wheel/        # Vòng quay may mắn
-│   │   ├── rewards/            # Đổi quà Heo Đất
+│   │   ├── rewards/            # Đổi quà
 │   │   ├── leaderboard/        # Bảng xếp hạng học sinh
 │   │   └── test-ai/            # Thử nghiệm tính năng AI
 │   ├── teacher/                # PHÂN HỆ DÀNH CHO GIÁO VIÊN
@@ -63,7 +63,7 @@ student-coin-portal/
 │   │   ├── teacher-management/ # Quản lý Giáo viên / Nhân sự (Admin & Super Teacher)
 │   │   ├── mission-management/ # Giao bài tập & cấu hình tiêu chí AI
 │   │   ├── submission-management/ # Chấm bài & duyệt bài tập học sinh
-│   │   ├── reward-management/  # Quản lý Đổi quà & Trả thưởng Heo Đất
+│   │   ├── reward-management/  # Quản lý Đổi quà & Trả thưởng
 │   │   └── wheel-management/   # Quản lý cấu hình Vòng quay may mắn
 │   ├── admin/                  # PHÂN HỆ DÀNH RIÊNG CHO QUẢN TRỊ VIÊN
 │   │   ├── audit-logs/         # Nhật ký hệ thống / An ninh

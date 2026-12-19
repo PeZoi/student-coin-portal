@@ -11,7 +11,7 @@ import { TEACHER_WORKSPACE_COOKIE_NAME } from "@/stores/useTeacherWorkspaceStore
 
 export const metadata: Metadata = {
   title: "Hồ Sơ Học Sinh | Góc Giáo Viên",
-  description: "Quản lý danh sách học sinh theo lớp, tiến độ bài tập, Heo Đất và mã PIN",
+  description: "Quản lý danh sách học sinh theo lớp, tiến độ bài tập và mã PIN",
 };
 
 /**

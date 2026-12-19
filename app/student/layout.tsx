@@ -4,6 +4,7 @@ import { StudentNavbar } from "@/features/student/dashboard/components/StudentNa
 import { StudentMaintenanceView } from "@/features/student/dashboard/components/StudentMaintenanceView";
 import { StudentOnboardingController } from "@/features/student/onboarding/components/StudentOnboardingController";
 import { StudentPetEventOverlays } from "@/features/student/pets/components/StudentPetEventOverlays";
+import { StudentFeedbackModal } from "@/features/student/feedback/components/StudentFeedbackModal";
 import { getMaintenanceSettingConfig } from "@/lib/system/serverConfig";
 
 /**
@@ -61,6 +62,9 @@ export default function StudentLayout({
       <Suspense fallback={null}>
         <StudentPetEventOverlays />
       </Suspense>
+
+      {/* Modal thông báo dùng chung toàn cổng học sinh */}
+      <StudentFeedbackModal />
     </div>
   );
 }

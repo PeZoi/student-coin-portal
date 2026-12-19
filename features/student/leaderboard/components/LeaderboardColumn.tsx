@@ -262,7 +262,7 @@ export function LeaderboardColumn({
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF8C00] via-[#FFA500] to-[#FF7700] text-white font-heading font-black text-xs shadow-[0_4px_14px_rgba(255,120,0,0.45)] border-2 border-white hover:scale-105 active:scale-95 transition-all cursor-pointer select-none"
           >
             <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-            <span>Vị trí của bạn: Hạng #{currentUserItem.rank}</span>
+            <span>Vị trí của con: Hạng #{currentUserItem.rank}</span>
             <span className="bg-white/25 px-1.5 py-0.5 rounded-md text-[11px]">
               {isCoins
                 ? `${(currentUserItem as TopCoinStudent).coins.toLocaleString("vi-VN")} xu`

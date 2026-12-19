@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { PetElementEnum } from "@/constants";
 import { studentPetService } from "../services/studentPetService";
 import { StarterGachaResult } from "../types";
@@ -67,13 +67,14 @@ export function useStarterPetGacha({ onClaimed }: UseStarterPetGachaParams) {
 
       setClaimedResult(result);
       setStep("revealed");
-      toast.success(
-        `Chúc mừng! Bạn đã nhận được bạn đồng hành ${result.pet.name}!`
-      );
       onClaimed(result);
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
-      toast.error(err.message || "Không thể mở hộp quà lúc này.");
+      studentFeedback.error({
+        title: "Chưa mở được hộp quà",
+        message:
+          err.message || "Mạng đang hơi trục trặc. Con bấm mở lại hộp quà nhé.",
+      });
       setSelectedBox(null);
       setStep("pick");
     }

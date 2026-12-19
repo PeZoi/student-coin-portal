@@ -82,7 +82,7 @@ export async function POST(req: Request) {
 
     if (prizesRes.error) {
       return apiError(
-        "Lỗi truy xuất danh sách giải thưởng. Vui lòng thử lại sau.",
+        "Chưa tải được danh sách giải thưởng. Con thử lại sau nhé.",
         HttpStatus.INTERNAL_SERVER_ERROR,
         { cause: prizesRes.error }
       );
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     const activePrizes = prizesRes.data || [];
     if (activePrizes.length < WHEEL_CONSTANTS.MIN_SLOTS) {
       return apiError(
-        "Vòng quay hiện đang được giáo viên cập nhật cơ cấu giải thưởng. Bé vui lòng thử lại sau ít phút nhé!",
+        "Vòng quay đang được cô cập nhật phần thưởng mới. Con quay lại sau một chút nhé!",
         HttpStatus.BAD_REQUEST
       );
     }
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
 
     if (isMaintenance) {
       return apiError(
-        "Vòng quay may mắn hiện đang tạm dừng bảo trì để nâng cấp phần thưởng. Bé vui lòng quay lại sau nhé!",
+        "Vòng quay đang tạm nghỉ bảo trì để thêm phần thưởng mới. Con quay lại sau nhé!",
         HttpStatus.FORBIDDEN
       );
     }
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
           config_changed: true,
           updated_data: latestData,
         },
-        "Giáo viên vừa cập nhật cơ cấu giải thưởng mới! Đĩa quay đã được làm mới, bé hãy bấm quay lại nhé!"
+        "Giáo viên vừa cập nhật cơ cấu giải thưởng mới! Đĩa quay đã được làm mới, con hãy bấm quay lại nhé!"
       );
     }
 
@@ -199,7 +199,7 @@ export async function POST(req: Request) {
     if (rpcError) {
       if (rpcError.message.includes("INSUFFICIENT_COINS")) {
         return apiError(
-          `Bé cần ít nhất ${spinCost.toLocaleString("vi-VN")} xu để quay lượt này! Hãy làm bài tập để tích lũy thêm xu nhé!`,
+          `Con cần ít nhất ${spinCost.toLocaleString("vi-VN")} xu để quay lượt này! Hãy làm bài tập để tích lũy thêm xu nhé!`,
           HttpStatus.BAD_REQUEST
         );
       }

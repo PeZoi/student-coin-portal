@@ -136,7 +136,7 @@ export function StudentAiErrorsSection({
           {showSuggestedRevision && (
             <div className="px-3 pb-3 pt-1 border-t border-teal-100 space-y-1">
               <p className="text-[10px] font-heading font-semibold text-teal-700">
-                Em tham khảo bản đã sửa lỗi bên dưới để rút kinh nghiệm cho bài sau nhé:
+                Con xem bản sửa bên dưới để rút kinh nghiệm cho bài sau nhé:
               </p>
               <p className="text-xs font-heading text-slate-800 leading-relaxed bg-teal-50/50 p-2.5 rounded-lg border border-teal-100 whitespace-pre-line break-words">
                 {trimmedRevision}

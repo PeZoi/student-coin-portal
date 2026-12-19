@@ -6,7 +6,7 @@ import { z } from "zod";
 export const httpUrlSchema = z
   .string()
   .trim()
-  .min(1, "Con hãy dán link món quà muốn đổi nhé!")
+  .min(1, "Con dán link món quà muốn đổi nhé!")
   .refine((val) => {
     try {
       const parsed = new URL(val);

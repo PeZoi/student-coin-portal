@@ -88,7 +88,7 @@ export const COIN_TX_DESCRIPTIONS = {
  * CẤU HÌNH CÁC NGUỒN XU / TRANSACTION SOURCES (Single Source of Truth)
  * - Quản lý tập trung: mã nguồn, tên nhãn, icon đại diện, màu sắc visual.
  * - Hỗ trợ nhận diện các nguồn: Làm bài tập, Quay thưởng, Thưởng phát biểu,
- *   Điều chỉnh thủ công, Đổi quà Heo Đất, Đua top, Phí quay...
+ *   Điều chỉnh thủ công, Đổi quà, Đua top, Phí quay...
  * ==============================================================================
  */
 
@@ -97,7 +97,7 @@ export const CoinSourceKey = {
   WHEEL: "WHEEL", // Trúng thưởng vòng quay
   SPEAKING: "SPEAKING", // Thưởng phát biểu xây dựng bài
   MANUAL: "MANUAL", // Điều chỉnh thủ công
-  EXCHANGE: "EXCHANGE", // Đổi quà Heo Đất
+  EXCHANGE: "EXCHANGE", // Đổi quà
   LEADERBOARD: "LEADERBOARD", // Đua top bảng xếp hạng
   SPIN_FEE: "SPIN_FEE", // Phí quay vòng quay
   PET_SHOP: "PET_SHOP", // Mua thú cưng & thực phẩm bổ sung
@@ -188,7 +188,7 @@ export const COIN_SOURCE_CONFIG: Record<CoinSourceKeyValue, CoinSourceItemConfig
     badgeBg: "bg-indigo-50/80",
     badgeBorder: "border-indigo-200",
     badgeText: "text-indigo-700",
-    defaultActor: "Cửa hàng Heo Đất",
+    defaultActor: "Cửa hàng",
   },
   [CoinSourceKey.LEADERBOARD]: {
     key: CoinSourceKey.LEADERBOARD,
@@ -322,7 +322,7 @@ export function formatWheelPrizeTxDescription(
 }
 
 /**
- * Helper tạo mô tả chuẩn cho giao dịch giữ xu khi học sinh gửi yêu cầu đổi quà Heo Đất
+ * Helper tạo mô tả chuẩn cho giao dịch giữ xu khi học sinh gửi yêu cầu đổi quà
  */
 export function formatExchangeHoldTxDescription(
   choiceType: "cash" | "gift",

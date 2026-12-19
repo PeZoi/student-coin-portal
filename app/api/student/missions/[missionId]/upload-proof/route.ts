@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     if (!(rawFile instanceof File) || rawFile.size <= 0) {
       return apiError(
-        "Vui lòng chọn một tệp ảnh minh chứng hợp lệ.",
+        "Con chọn một ảnh chụp bài làm hợp lệ nhé.",
         HttpStatus.BAD_REQUEST
       );
     }

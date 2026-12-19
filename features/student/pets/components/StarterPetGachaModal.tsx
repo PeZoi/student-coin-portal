@@ -112,7 +112,7 @@ export function StarterPetGachaModal({
             </h2>
             <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
               {isRevealed
-                ? "Người bạn đồng hành đầu tiên của bạn đã sẵn sàng ra trận"
+                ? "Người bạn đồng hành đầu tiên của con đã sẵn sàng ra trận"
                 : "Chọn 1 hộp quà bí ẩn để nhận Thú cưng đầu tiên hoàn toàn miễn phí"}
             </p>
           </div>
@@ -146,7 +146,7 @@ export function StarterPetGachaModal({
               </div>
               <p className="text-xs sm:text-sm font-semibold text-amber-950/80 max-w-md mx-auto leading-relaxed">
                 Chạm vào 1 trong 3 hộp quà bí mật bên dưới để khám phá người bạn
-                đồng hành dành riêng cho bạn nhé!
+                đồng hành dành riêng cho con nhé!
               </p>
             </div>
 
@@ -228,7 +228,7 @@ export function StarterPetGachaModal({
             <div className="flex items-center justify-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50/90 border border-amber-200/80 text-amber-900 text-xs font-bold text-center">
               <PawPrint className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
-                100% nhận thú cưng miễn phí và tự động ra trận cùng bạn!
+                100% nhận thú cưng miễn phí và tự động ra trận cùng con!
               </span>
             </div>
           </div>
@@ -319,7 +319,7 @@ export function StarterPetGachaModal({
               <div className="flex items-start gap-2 text-left px-3.5 py-2.5 rounded-2xl bg-amber-50/90 border border-amber-200/80 max-w-md mx-auto mt-1">
                 <PawPrint className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-xs sm:text-[13px] font-semibold text-amber-900/85 leading-relaxed">
-                  Mỗi khi bạn làm bài tập hoặc phát biểu nhận xu, thú cưng ra
+                  Mỗi khi con làm bài tập hoặc phát biểu nhận xu, thú cưng ra
                   trận sẽ được tích lũy thêm EXP để lớn lên và tiến hóa!
                 </p>
               </div>

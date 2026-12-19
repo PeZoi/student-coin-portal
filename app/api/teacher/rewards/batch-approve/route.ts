@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       role: session.role,
       action: "Duyệt hàng loạt đơn đổi quà",
       entityType: "monthly_exchange_requests",
-      description: `Duyệt hàng loạt ${approvedCount} đơn đổi quà Heo Đất.`,
+      description: `Duyệt hàng loạt ${approvedCount} đơn đổi quà.`,
       newValues: { approved_count: approvedCount, approved_ids: approvedIds },
       req,
     });

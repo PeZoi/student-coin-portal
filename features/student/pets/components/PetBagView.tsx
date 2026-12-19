@@ -119,7 +119,7 @@ function PetBagContent() {
           <p className="mt-1 sm:mt-1.5 font-heading font-bold text-sky-100 text-xs sm:text-[13px] lg:text-sm tracking-wide drop-shadow-[0_1.5px_2px_rgba(0,20,60,0.5)] max-w-xl">
             {activeTab === "pets"
               ? "Chỉ thú cưng xuất trận mới nhận được EXP khi làm bài tập hoặc phát biểu"
-              : "Chọn thực phẩm bổ sung để bồi bổ ngay cho thú cưng của bé"}
+              : "Chọn thực phẩm bổ sung để bồi bổ ngay cho thú cưng của con"}
           </p>
 
           {/* Thanh Tab Chuyển đổi: Thú Cưng vs Thực Phẩm */}
@@ -166,8 +166,8 @@ function PetBagContent() {
                 <strong>{activePet.currentEvolution.name}</strong> đang xuất
                 trận đã đạt cấp tối đa nên sẽ không nhận thêm EXP.{" "}
                 {hasTrainableSparePet
-                  ? "Bé hãy bấm Xuất trận một thú cưng khác để tiếp tục tích lũy EXP nhé!"
-                  : "Bé hãy ghé Cửa hàng đón thêm thú cưng mới để luyện cấp tiếp nhé!"}
+                  ? "Con hãy bấm Xuất trận một thú cưng khác để tiếp tục tích lũy EXP nhé!"
+                  : "Con hãy ghé Cửa hàng đón thêm thú cưng mới để luyện cấp tiếp nhé!"}
               </span>
             </div>
             {!hasTrainableSparePet && (

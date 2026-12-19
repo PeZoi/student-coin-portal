@@ -24,8 +24,7 @@ export const StudentsHeader = memo(function StudentsHeader() {
           Quản lý học sinh
         </h1>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Danh sách học sinh, phân bổ lớp học, bảo mật mã PIN và quản lý số dư
-          Heo Đất xu.
+          Danh sách học sinh, phân bổ lớp học, bảo mật mã PIN và quản lý số dư.
         </p>
       </div>
 

@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       const { error: notifErr } = await supabase.from("notifications").insert({
         user_id: auth.session.userId,
         title: `${result.previous_name} đã tiến hóa lên Cấp ${result.new_stage}!`,
-        content: `Nhờ được bạn chăm sóc chu đáo, ${result.previous_name} đã tiến hóa thành ${result.new_name}!`,
+        content: `Nhờ được con chăm sóc chu đáo, ${result.previous_name} đã tiến hóa thành ${result.new_name}!`,
         type: "pet_evolved",
         icon_type: "sparkles",
         reference_type: "student_pets",

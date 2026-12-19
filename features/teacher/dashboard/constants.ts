@@ -32,7 +32,7 @@ export const DASHBOARD_TEXTS = {
   FALLBACK_MISSION_TITLE: "Bài tập lớp học",
   FALLBACK_STUDENT_NAME: "Học sinh",
   REWARD_SPIN_GIFT_NAME: "Quà tặng Vòng quay may mắn",
-  REWARD_CUSTOM_GIFT_NAME: "Quà tặng tự chọn Heo Đất",
+  REWARD_CUSTOM_GIFT_NAME: "Quà tặng tự chọn",
   REWARD_CASH_NAME: (amountVnd: number) =>
     `Đổi tiền mặt ${amountVnd.toLocaleString("vi-VN")}đ`,
   ATTENTION_BADGE: {

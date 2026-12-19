@@ -25,7 +25,7 @@ export function SystemSettingsHeader() {
           )}
         </div>
         <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-          Thiết lập quy đổi xu Heo Đất, trợ lý chấm bài AI, bảo mật đăng nhập, lưu trữ dữ liệu, mẫu email báo cáo và cảnh báo Telegram.
+          Thiết lập quy đổi xu, trợ lý chấm bài AI, bảo mật đăng nhập, lưu trữ dữ liệu, mẫu email báo cáo và cảnh báo Telegram.
         </p>
       </div>
 

@@ -84,7 +84,7 @@ export function TeacherRewardRejectModal() {
                   <strong className="text-amber-700 font-extrabold">
                     +{request.coins_to_exchange.toLocaleString("vi-VN")} xu
                   </strong>{" "}
-                  vào Heo Đất của bé (
+                  vào của bé (
                   {isCash ? "quy đổi tiền mặt" : "quà tặng tự chọn"}{" "}
                   {request.amount_vnd.toLocaleString("vi-VN")} đ).
                 </p>

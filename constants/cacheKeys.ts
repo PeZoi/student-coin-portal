@@ -134,7 +134,7 @@ export const CACHE_KEYS = {
     CONFIG: "teacher-leaderboard-config",
   },
 
-  // 9. Quản lý Đổi quà & Heo Đất (Reward Management)
+  // 9. Quản lý Đổi quà (Reward Management)
   REWARDS: {
     /** Prefix định danh cache danh sách yêu cầu đổi quà (dùng cho globalMutate) */
     LIST_PREFIX: "teacher-rewards",
@@ -156,7 +156,7 @@ export const CACHE_KEYS = {
   SYSTEM: {
     /** Phiên đăng nhập người dùng hiện tại */
     CURRENT_USER: "auth-me",
-    /** Cấu hình hệ thống chung (Heo đất, tỷ giá xu, bảo trì) */
+    /** Cấu hình hệ thống chung (tỷ giá xu, bảo trì) */
     CONFIG: "system-config",
     /** Toàn bộ cấu hình quản trị hệ thống (bao gồm cả cấu hình nội bộ) */
     ADMIN_SETTINGS: "admin-system-settings",
@@ -301,7 +301,7 @@ export const CACHE_KEYS = {
     LIST: "teacher-report-configs",
   },
 
-  // 16. Nhật ký giao dịch xu Heo Đất (Học sinh)
+  // 16. Nhật ký giao dịch xu (Học sinh)
   COIN_TRANSACTIONS: {
     STUDENT_HISTORY: "student-coin-transactions-history",
   },

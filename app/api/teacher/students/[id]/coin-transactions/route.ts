@@ -10,7 +10,7 @@ interface RouteParams {
 
 /**
  * GET /api/teacher/students/[id]/coin-transactions
- * Lấy lịch sử biến động sổ cái xu Heo Đất phân trang (chống IDOR, bỏ COUNT(*) từ trang 2, rút gọn payload)
+ * Lấy lịch sử biến động sổ cái xu phân trang (chống IDOR, bỏ COUNT(*) từ trang 2, rút gọn payload)
  */
 export async function GET(req: Request, { params }: RouteParams) {
   try {

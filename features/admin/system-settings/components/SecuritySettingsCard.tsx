@@ -24,7 +24,7 @@ export function SecuritySettingsCard() {
             Bảo mật đăng nhập học sinh
           </h2>
           <p className="text-xs text-[#64748B] mt-0.5">
-            Giới hạn số lần nhập sai mã PIN để bảo vệ tài khoản và số dư Heo Đất của các em.
+            Giới hạn số lần nhập sai mã PIN để bảo vệ tài khoản và số dư của các em.
           </p>
         </div>
       </div>

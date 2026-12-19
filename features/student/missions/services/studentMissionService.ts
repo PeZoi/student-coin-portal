@@ -66,7 +66,7 @@ export const studentMissionService = {
     );
 
     if (!res.success || !res.data) {
-      throw new Error(res.message || "Không thể lưu bài nộp. Vui lòng thử lại.");
+      throw new Error(res.message || "Chưa lưu được bài làm. Con thử lại nhé.");
     }
 
     return {

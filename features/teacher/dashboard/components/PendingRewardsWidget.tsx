@@ -75,7 +75,7 @@ export function PendingRewardsWidget() {
               Quà chờ duyệt ({kpis.pending_rewards_count})
             </h2>
             <p className="text-[11px] text-slate-500">
-              Đổi quà Heo Đất & phần thưởng vòng quay
+              Đổi quà & phần thưởng vòng quay
             </p>
           </div>
         </div>

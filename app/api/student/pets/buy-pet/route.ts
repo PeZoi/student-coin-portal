@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     if (error) {
       const mapped = mapPetRpcError(
         error.message,
-        "Không thể mua thú cưng. Vui lòng thử lại."
+        "Chưa đón được thú cưng. Con thử lại nhé."
       );
       return apiError(mapped.message, mapped.status);
     }
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     revalidatePath(AppRoutes.STUDENT.DASHBOARD);
     return apiSuccess(
       result,
-      `Chúc mừng! Bé đã đón ${result.pet_name} về Túi đồ thành công!`
+      `Chúc mừng! Con đã đón ${result.pet_name} về Túi đồ thành công!`
     );
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error));

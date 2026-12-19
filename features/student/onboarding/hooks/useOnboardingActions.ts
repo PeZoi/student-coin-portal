@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { AppRoutes } from "@/constants";
 import { useUserStore } from "@/stores/useUserStore";
 import { ONBOARDING_SPECIAL_SELECTORS } from "../constants/tourConfig";
@@ -122,7 +122,11 @@ export function useOnboardingActions({
       markOnboardingCompletedFirstTime();
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
-      toast.error(err.message || ONBOARDING_UI_COPY.errors.completeFailed);
+      studentFeedback.error({
+        title: "Chưa lưu được",
+        message:
+          err.message || ONBOARDING_UI_COPY.errors.completeFailed,
+      });
       setIsCompleting(false);
     }
   }, [

@@ -48,7 +48,7 @@ export const SAMPLE_REPORT_META: Record<
     sampleReportName: "Báo cáo tiến độ đầu tuần",
   },
   rewards: {
-    sampleReportName: "Tổng hợp đổi quà Heo Đất",
+    sampleReportName: "Tổng hợp đổi quà",
   },
 };
 

@@ -503,7 +503,7 @@ export async function validateStudentMissionSubmissionServer(
   if (assignmentRes.error || !assignmentRes.data) {
     return {
       success: false,
-      message: "Không tìm thấy bài tập được giao cho bạn.",
+      message: "Không tìm thấy bài tập này của con.",
       status: HttpStatus.NOT_FOUND,
     };
   }
@@ -533,7 +533,7 @@ export async function validateStudentMissionSubmissionServer(
   if (studentStatus === StudentMissionStatus.EXEMPT) {
     return {
       success: false,
-      message: "Bạn được miễn thực hiện bài tập này.",
+      message: "Con được miễn bài tập này rồi.",
       status: HttpStatus.FORBIDDEN,
     };
   }

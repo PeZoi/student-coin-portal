@@ -57,7 +57,7 @@ export const REPORT_TEMPLATE_META: Record<
     label: "Yêu cầu đổi quà & trả thưởng",
     shortLabel: "Yêu cầu đổi quà",
     description:
-      "Tổng hợp yêu cầu đổi quà Heo Đất mới phát sinh, tổng xu quy đổi và đơn chờ giáo viên xác nhận.",
+      "Tổng hợp yêu cầu đổi quà mới phát sinh, tổng xu quy đổi và đơn chờ giáo viên xác nhận.",
     defaultPath: AppRoutes.TEACHER.REWARDS,
   },
 };
@@ -83,7 +83,7 @@ export const DEFAULT_REPORT_EMAIL_SETTINGS: ReportEmailSettingsFormState = {
     rewards: {
       subjectTemplate:
         "[{{brandName}}] {{reportName}} — Yêu cầu đổi quà ngày {{date}}",
-      heading: "Báo cáo Yêu cầu đổi quà & trả thưởng Heo Đất",
+      heading: "Báo cáo Yêu cầu đổi quà & trả thưởng",
       introText:
         "Kính gửi Quý Thầy/Cô, dưới đây là danh sách các yêu cầu đổi quà mới phát sinh và các đơn đang chờ xác nhận trao thưởng của {{classCount}} lớp học.",
       ctaLabel: "Mở trang Quản lý Đổi quà",

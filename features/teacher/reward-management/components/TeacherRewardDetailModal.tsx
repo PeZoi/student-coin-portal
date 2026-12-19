@@ -211,7 +211,7 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
             <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block">
-                  Xu Heo Đất khấu trừ
+                  Xu khấu trừ
                 </span>
                 <span className="text-xl sm:text-2xl font-black text-amber-900 font-heading">
                   -{request.coins_to_exchange.toLocaleString("vi-VN")}

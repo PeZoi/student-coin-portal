@@ -95,7 +95,7 @@ export async function POST(req: Request, { params }: RouteParams) {
           cancelError.message
         );
         return apiError(
-          "Không thể hủy bài nộp cũ trước khi nộp lại. Vui lòng thử lại.",
+          "Chưa xóa được bài nộp cũ để nộp lại. Con thử lại nhé.",
           HttpStatus.BAD_REQUEST
         );
       }
@@ -127,7 +127,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       console.error("Lỗi lưu bài nộp mới:", insertError?.message);
       await deleteR2Objects(validatedProofUrls).catch(() => {});
       return apiError(
-        "Không thể lưu bài làm vào hệ thống. Vui lòng thử lại!",
+        "Chưa lưu được bài làm. Con thử lại nhé!",
         HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: insertError }
       );
     }
@@ -165,7 +165,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     const updatedPayload = await getStudentMissionsServer(studentId);
     const successMessage = previousPending
-      ? "Đã nộp lại bài tập mới thành công! Cô giáo sẽ xem bài mới nhất của em nhé."
+      ? "Đã nộp lại bài mới rồi! Cô sẽ xem bài mới nhất của con nhé."
       : context.isLate
       ? "Đã nộp bài bù thành công! Chờ cô giáo chấm và cộng xu nhé."
       : "Nộp bài tập thành công! Chờ cô giáo chấm và cộng xu nhé.";

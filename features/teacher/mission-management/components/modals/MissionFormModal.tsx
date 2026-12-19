@@ -341,7 +341,7 @@ function MissionFormDialogContent({
         {/* 4. Mức thưởng Xu Heo Đất */}
         <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2.5">
           <label className="block text-xs font-bold text-amber-900 uppercase tracking-wider">
-            Khung thưởng Heo Đất (Số xu học sinh nhận được)
+            Khung thưởng (Số xu học sinh nhận được)
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { ArrowRight, Sparkles, Trophy } from "lucide-react";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
 import { AppRoutes, getPetSpriteUrl } from "@/constants";
@@ -38,7 +38,11 @@ export function PetEvolutionCelebrationModal({
       }
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
-      toast.error(err.message || "Không thể xác nhận tiến hóa lúc này.");
+      studentFeedback.error({
+        title: "Chưa lưu được",
+        message:
+          err.message || "Mạng đang hơi trục trặc. Con thử bấm lại nhé.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -66,7 +70,7 @@ export function PetEvolutionCelebrationModal({
                   Chúc Mừng Thú Cưng Tiến Hóa!
                 </h2>
                 <p className={cn(STUDENT_MODAL_THEME.subtitle, "truncate")}>
-                  Nỗ lực tích lũy EXP của bạn đã giúp thú cưng lột xác ngoạn mục
+                  Nhờ con chăm tích lũy EXP mà thú cưng đã tiến hóa rồi!
                 </p>
               </div>
             </div>

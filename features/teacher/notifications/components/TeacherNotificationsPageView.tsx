@@ -83,7 +83,7 @@ function TeacherNotificationsContent() {
             Thông báo của tôi
           </h1>
           <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-            Theo dõi cập nhật bài nộp mới, yêu cầu đổi quà Heo Đất, bảng xếp hạng và thông báo hệ thống.
+            Theo dõi cập nhật bài nộp mới, yêu cầu đổi quà, bảng xếp hạng và thông báo hệ thống.
           </p>
         </div>
 

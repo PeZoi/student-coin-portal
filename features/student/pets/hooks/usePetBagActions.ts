@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { useSWRConfig } from "swr";
 import { CACHE_KEYS } from "@/constants";
 import { invalidateSwrKeys } from "@/lib/cache/swrCache";
@@ -36,7 +36,10 @@ export function usePetBagActions() {
       if (!target) return;
 
       if (target.isActive) {
-        toast.info(`${target.currentEvolution.name} đang xuất trận rồi!`);
+        studentFeedback.info({
+          title: "Bạn này đang ra trận rồi",
+          message: `${target.currentEvolution.name} đang đồng hành cùng con rồi nhé.`,
+        });
         return;
       }
 
@@ -58,10 +61,18 @@ export function usePetBagActions() {
         );
         void invalidateSwrKeys(globalMutate, [CACHE_KEYS.PETS.STUDENT_SHOP]);
         router.refresh();
-        toast.success(`${target.currentEvolution.name} đã sẵn sàng xuất trận!`);
+        studentFeedback.success({
+          title: "Sẵn sàng xuất trận!",
+          message: `${target.currentEvolution.name} đã ra trận cùng con rồi.`,
+          confirmLabel: "Xong rồi",
+        });
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
-        toast.error(err.message);
+        studentFeedback.error({
+          title: "Chưa đổi thú cưng được",
+          message:
+            err.message || "Mạng đang hơi trục trặc. Con thử lại sau một chút nhé.",
+        });
       } finally {
         setIsBusy(false);
       }
@@ -122,18 +133,20 @@ export function usePetBagActions() {
         }
 
         if (res.evolved) {
-          toast.success(
-            `Tuyệt vời! ${res.previous_name} đã tiến hóa lên Cấp ${res.new_stage}: ${res.new_name}!`
-          );
-        } else {
-          toast.success(
-            `${res.new_name} đã thưởng thức ngon lành (+${res.exp_gained} EXP)!`
-          );
+          studentFeedback.success({
+            title: "Thú cưng tiến hóa rồi!",
+            message: `${res.previous_name} đã lên Cấp ${res.new_stage} và biến thành ${res.new_name} rồi con ơi!`,
+            confirmLabel: "Tuyệt quá",
+          });
         }
         router.refresh();
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
-        toast.error(err.message);
+        studentFeedback.error({
+          title: "Chưa cho ăn được rồi",
+          message:
+            err.message || "Mạng đang hơi trục trặc. Con thử lại sau một chút nhé.",
+        });
       } finally {
         setIsBusy(false);
       }

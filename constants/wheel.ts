@@ -128,7 +128,7 @@ export const getSliceTheme = (i: number) => WHEEL_THEME.slices[i % 2];
  */
 export const WHEEL_PRIZE_MODAL_TEXTS = {
   BADGE: {
-    COIN: "TIỀN VỀ HEO ĐẤT!",
+    COIN: "TIỀN VỀ!",
     DEDUCT: "ỐI! RƠI MẤT XU RỒI",
     FREE_SPIN: "THƯỞNG LƯỢT QUAY!",
     GIFT: "HỘP QUÀ BÍ ẨN!",
@@ -136,7 +136,7 @@ export const WHEEL_PRIZE_MODAL_TEXTS = {
     WIN: "CHÚC MỪNG CHIẾN THẮNG!",
   },
   BUTTON: {
-    COIN: "Bỏ vào Heo Đất ngay!",
+    COIN: "Bỏ vào ngay!",
     DEDUCT: "Không sao, quay gỡ lại!",
     FREE_SPIN: "Quay miễn phí ngay!",
     GIFT: "Mở quà ngay thôi!",
@@ -147,15 +147,15 @@ export const WHEEL_PRIZE_MODAL_TEXTS = {
   DESCRIPTION: {
     COIN: (coins: number, label: string) =>
       coins > 0
-        ? `Tuyệt vời! +${coins.toLocaleString("vi-VN")} xu đã được chuyển thẳng vào ví Heo Đất của bạn!`
-        : `Tuyệt vời! Phần thưởng ${label} đã sẵn sàng trong Heo Đất của bạn!`,
+        ? `Tuyệt vời! +${coins.toLocaleString("vi-VN")} xu đã được chuyển thẳng vào ví của con!`
+        : `Tuyệt vời! Phần thưởng ${label} đã sẵn sàng trong của con!`,
     DEDUCT: (label: string) =>
-      `Bạn vừa quay vào ô "${label}". Đừng buồn nhé, hãy thử lại ở lượt sau để gỡ gạc gấp đôi nha!`,
+      `Con vừa quay vào ô "${label}". Đừng buồn nhé, hãy thử lại ở lượt sau để gỡ gạc gấp đôi nha!`,
     FREE_SPIN: (spins: number) =>
-      `Tuyệt cú mèo! Bạn vừa nhận thêm +${spins || 1} lượt quay miễn phí để tiếp tục săn quà!`,
+      `Tuyệt cú mèo! Con vừa nhận thêm +${spins || 1} lượt quay miễn phí để tiếp tục săn quà!`,
     GIFT: (label: string) =>
-      `Chúc mừng bạn đã quay trúng phần quà đặc biệt "${label}"! Hãy gặp thầy cô để nhận quà nhé!`,
-    LUCK: "Đừng nản lòng nhé! Vận may lớn đang chờ bạn ở những lượt quay tiếp theo đó!",
+      `Chúc mừng con đã quay trúng phần quà đặc biệt "${label}"! Hãy gặp thầy cô để nhận quà nhé!`,
+    LUCK: "Đừng nản lòng nhé! Vận may lớn đang chờ con ở những lượt quay tiếp theo đó!",
   },
 } as const;
 

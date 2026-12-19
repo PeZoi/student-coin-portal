@@ -27,7 +27,7 @@ export interface StudentCoinHistoryPageData {
 
 /**
  * GET /api/student/coin-transactions
- * Lấy lịch sử biến động xu Heo Đất của học sinh đang đăng nhập (phân trang Infinite Scroll)
+ * Lấy lịch sử biến động xu của học sinh đang đăng nhập (phân trang Infinite Scroll)
  */
 export async function GET(req: Request) {
   try {
@@ -65,7 +65,7 @@ export async function GET(req: Request) {
     if (txRes.error) {
       console.error("GET /api/student/coin-transactions error:", txRes.error.message);
       return apiError(
-        "Không thể tải nhật ký xu Heo Đất.",
+        "Không thể tải nhật ký xu.",
         HttpStatus.INTERNAL_SERVER_ERROR, undefined, { cause: txRes.error }
       );
     }

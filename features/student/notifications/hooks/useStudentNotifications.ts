@@ -19,7 +19,11 @@ export function useStudentNotifications(
     DEFAULT_STUDENT_NOTIFICATION_TAB,
     initialData
   );
-  const actions = useStudentNotificationActions(infinite.unreadCount);
+  const actions = useStudentNotificationActions({
+    currentUnreadCount: infinite.unreadCount,
+    mutatePages: infinite.mutatePages,
+    fallbackPages: infinite.pages ?? [initialData],
+  });
 
   return {
     filteredItems: infinite.items,

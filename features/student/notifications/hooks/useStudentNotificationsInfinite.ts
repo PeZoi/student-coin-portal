@@ -101,6 +101,7 @@ export function useStudentNotificationsInfinite(
   }, [hasMore, isLoadingMore, setSize]);
 
   return {
+    pages: data,
     items,
     counts,
     unreadCount,

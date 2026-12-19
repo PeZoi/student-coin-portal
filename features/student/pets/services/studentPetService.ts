@@ -10,7 +10,7 @@ import {
 async function parseStudentApi<T>(res: Response): Promise<T> {
   const json = (await res.json()) as ApiResponse<T>;
   if (!res.ok || !json.success) {
-    throw new Error(json.error || "Có lỗi xảy ra, vui lòng thử lại.");
+    throw new Error(json.error || "Mạng đang hơi trục trặc, con thử lại nhé.");
   }
   return json.data as T;
 }
