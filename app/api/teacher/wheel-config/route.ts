@@ -145,26 +145,27 @@ export async function POST(req: Request) {
       deleted_count?: number;
     } | null) ?? { updated_count: normalizedSlots.length, deleted_count: 0 };
 
+    const formatSlotAudit = (s: {
+      slot_order: number;
+      label: string;
+      probability_weight: number;
+      is_active: boolean;
+    }) =>
+      `#${s.slot_order} ${s.label} — ${s.probability_weight}%${s.is_active === false ? " (ẩn)" : ""}`;
+
     scheduleAuditLog({
       userId: auth.session.userId,
       role: auth.session.role,
       action: "Cập nhật ô giải thưởng vòng quay",
       entityType: "wheel_prizes",
       description: `Lưu cấu hình ${normalizedSlots.length} ô giải thưởng vòng quay may mắn (ẩn ${result.deleted_count ?? 0} ô cũ).`,
-      oldValues: { slots: previousSlots ?? [] },
+      oldValues: {
+        slots: (previousSlots ?? []).map(formatSlotAudit),
+      },
       newValues: {
         updated_count: normalizedSlots.length,
         deleted_count: result.deleted_count ?? 0,
-        slots: normalizedSlots.map((s) => ({
-          id: s.id,
-          slot_order: s.slot_order,
-          label: s.label,
-          prize_type: s.prize_type,
-          reward_coins: s.reward_coins,
-          reward_free_spins: s.reward_free_spins,
-          probability_weight: s.probability_weight,
-          is_active: s.is_active,
-        })),
+        slots: normalizedSlots.map(formatSlotAudit),
       },
       req,
     });

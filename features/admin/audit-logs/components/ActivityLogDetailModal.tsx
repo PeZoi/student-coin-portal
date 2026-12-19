@@ -67,21 +67,51 @@ const FIELD_LABELS: Record<string, string> = {
   totalRewardedStudents: "Số học sinh nhận thưởng",
   updated_count: "Số ô cập nhật",
   deleted_count: "Số ô đã ẩn",
+  slots: "Danh sách ô vòng quay",
 };
 
-function formatSnapshotValue(value: unknown): string {
+function formatObjectSummary(obj: Record<string, unknown>): string {
+  // Định dạng dễ đọc cho snapshot ô vòng quay may mắn (tương thích ngược cả bản ghi cũ đã lưu)
+  if (
+    typeof obj.label === "string" &&
+    typeof obj.probability_weight === "number"
+  ) {
+    const order =
+      typeof obj.slot_order === "number" ? `#${obj.slot_order} ` : "";
+    const status = obj.is_active === false ? " (ẩn)" : "";
+    return `${order}${obj.label} — ${obj.probability_weight}%${status}`;
+  }
+  try {
+    return JSON.stringify(obj);
+  } catch {
+    return String(obj);
+  }
+}
+
+function formatSnapshotValue(value: unknown, fieldKey?: string): string {
   if (value === undefined || value === null) return "—";
   if (typeof value === "boolean") return value ? "Có / Bật" : "Không / Tắt";
   if (typeof value === "number") return value.toLocaleString("vi-VN");
   if (typeof value === "string") return value.trim() ? value : "—";
   if (Array.isArray(value)) {
-    return value.length === 0 ? "[]" : value.map((v) => String(v)).join(", ");
+    if (value.length === 0) return "[]";
+    const formattedItems = value.map((item) => {
+      if (item !== null && typeof item === "object" && !Array.isArray(item)) {
+        return formatObjectSummary(item as Record<string, unknown>);
+      }
+      return formatSnapshotValue(item);
+    });
+    const hasObjectItem = value.some(
+      (item) => item !== null && typeof item === "object" && !Array.isArray(item)
+    );
+    return hasObjectItem || fieldKey === "slots"
+      ? formattedItems.join("\n")
+      : formattedItems.join(", ");
   }
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
+  if (typeof value === "object") {
+    return formatObjectSummary(value as Record<string, unknown>);
   }
+  return String(value);
 }
 
 export function ActivityLogDetailModal({
@@ -197,10 +227,10 @@ export function ActivityLogDetailModal({
                       key
                     );
                     const oldText = hasOld
-                      ? formatSnapshotValue(oldEntries[key])
+                      ? formatSnapshotValue(oldEntries[key], key)
                       : "—";
                     const newText = hasNew
-                      ? formatSnapshotValue(newEntries[key])
+                      ? formatSnapshotValue(newEntries[key], key)
                       : "—";
                     const isChanged = hasOld && hasNew && oldText !== newText;
 
@@ -222,7 +252,7 @@ export function ActivityLogDetailModal({
                         <td className="py-2.5 px-3.5 text-slate-600 break-words align-top">
                           <span
                             className={cn(
-                              "inline-block rounded-md px-2 py-0.5",
+                              "inline-block rounded-md px-2 py-0.5 whitespace-pre-line",
                               hasOld && isChanged
                                 ? "bg-rose-50 text-rose-700 line-through"
                                 : "bg-slate-100 text-slate-700"
@@ -237,7 +267,7 @@ export function ActivityLogDetailModal({
                         <td className="py-2.5 px-3.5 text-slate-800 font-semibold break-words align-top">
                           <span
                             className={cn(
-                              "inline-block rounded-md px-2 py-0.5",
+                              "inline-block rounded-md px-2 py-0.5 whitespace-pre-line",
                               hasNew
                                 ? "bg-emerald-50 text-emerald-700"
                                 : "bg-slate-100 text-slate-500"

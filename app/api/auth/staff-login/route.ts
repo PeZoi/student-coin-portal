@@ -145,7 +145,6 @@ export async function POST(
     }
 
     if (!data) {
-      logFail(AuthFailureReason.USER_NOT_FOUND);
       return apiError(
         "Tên đăng nhập hoặc mật khẩu không chính xác.",
         HttpStatus.UNAUTHORIZED

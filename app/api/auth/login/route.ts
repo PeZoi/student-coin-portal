@@ -136,7 +136,6 @@ export async function POST(
     }
 
     if (!data) {
-      logFail(AuthFailureReason.USER_NOT_FOUND);
       return apiError(
         "Không tìm thấy tài khoản học sinh với số điện thoại này.",
         HttpStatus.NOT_FOUND
