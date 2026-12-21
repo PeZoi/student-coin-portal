@@ -33,7 +33,7 @@ export const STAFF_ROLE_CONFIG: Record<
     dotColor: "#0A62D6",
   },
   super_teacher: {
-    label: "Tổ trưởng chuyên môn",
+    label: "Giáo viên chính",
     shortLabel: "Tổ trưởng",
     description:
       "Quản lý danh sách lớp học, học sinh, nhân sự giáo viên và thú cưng toàn trung tâm.",

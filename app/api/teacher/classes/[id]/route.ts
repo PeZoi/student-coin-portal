@@ -163,7 +163,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
       isPermanent ? [UserRole.ADMIN] : MANAGE_CLASS_ROLES,
       isPermanent
         ? "Chỉ Quản trị viên tối cao (Admin) mới có quyền xóa vĩnh viễn lớp học."
-        : "Chỉ Tổ trưởng chuyên môn hoặc Quản trị viên mới có quyền xóa lớp học."
+        : "Chỉ Giáo viên chính hoặc Quản trị viên mới có quyền xóa lớp học."
     );
     if (!auth.success) {
       return auth.response;

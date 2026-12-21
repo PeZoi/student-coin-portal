@@ -158,7 +158,7 @@ export function LeaderboardRowItem({
       {isCurrentUser && (
         <div className="absolute -top-2.5 sm:-top-3 right-6 sm:right-8 z-20">
           <span className="bg-gradient-to-r from-[#FF6A00] to-[#FF8C00] text-white text-[11px] sm:text-xs font-heading font-black px-2.5 sm:px-3 py-0.5 rounded-full shadow-md border border-white/90 select-none tracking-wide">
-            Con
+            Bạn
           </span>
         </div>
       )}

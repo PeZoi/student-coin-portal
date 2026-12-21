@@ -122,7 +122,7 @@ export function useStudentModals({
     (item: StudentItem) => {
       if (!canSoftDelete) {
         toast.error(
-          "Chỉ Tổ trưởng chuyên môn hoặc Quản trị viên mới có quyền xóa học sinh."
+          "Chỉ Giáo viên chính hoặc Quản trị viên mới có quyền xóa học sinh."
         );
         return;
       }

@@ -21,9 +21,9 @@ import { formatDate } from "@/lib/date";
 
 const ALLOWED_MANAGE_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
 const FORBIDDEN_READ_MSG =
-  "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền quản lý danh sách học sinh toàn trường.";
+  "Chỉ Quản trị viên hoặc Giáo viên chính mới có quyền quản lý danh sách học sinh toàn trường.";
 const FORBIDDEN_CREATE_MSG =
-  "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền tạo hồ sơ học sinh mới.";
+  "Chỉ Quản trị viên hoặc Giáo viên chính mới có quyền tạo hồ sơ học sinh mới.";
 
 /**
  * GET /api/teacher/students

@@ -40,11 +40,11 @@ export async function GET(req: Request) {
     const res =
       scope === "manage"
         ? apiSuccess<TeacherStaffItem[]>(
-            await getManageTeachersServer(auth.session)
-          )
+          await getManageTeachersServer(auth.session)
+        )
         : apiSuccess<AvailableTeacherItem[]>(
-            await getAvailableTeachersServer(auth.session)
-          );
+          await getAvailableTeachersServer(auth.session)
+        );
     res.headers.set("Cache-Control", "private, no-store");
     return res;
   } catch (err: unknown) {
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       session.role !== UserRole.ADMIN
     ) {
       return apiError(
-        "Chỉ Quản trị viên tối cao (Admin) mới có quyền tạo tài khoản Tổ trưởng chuyên môn.",
+        "Chỉ Quản trị viên tối cao (Admin) mới có quyền tạo tài khoản Giáo viên chính.",
         HttpStatus.FORBIDDEN
       );
     }
@@ -107,17 +107,17 @@ export async function POST(req: Request) {
           .maybeSingle(),
         trimmedPhone
           ? supabase
-              .from("users")
-              .select("id")
-              .eq("phone_zalo", trimmedPhone)
-              .maybeSingle()
+            .from("users")
+            .select("id")
+            .eq("phone_zalo", trimmedPhone)
+            .maybeSingle()
           : Promise.resolve({ data: null }),
         trimmedEmail
           ? supabase
-              .from("users")
-              .select("id")
-              .ilike("email", escapeSqlWildcards(trimmedEmail))
-              .maybeSingle()
+            .from("users")
+            .select("id")
+            .ilike("email", escapeSqlWildcards(trimmedEmail))
+            .maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
 

@@ -11,7 +11,7 @@ import { petManagementService } from "../services/petManagementService";
 import { FoodSize, ManagedFoodFormInput, ManagedFoodItem } from "../types";
 
 const NO_PERMISSION_MSG =
-  "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn (Super Teacher) mới có quyền thực hiện.";
+  "Chỉ Quản trị viên (Admin) hoặc Giáo viên chính (Super Teacher) mới có quyền thực hiện.";
 
 export function useFoodCatalog() {
   const { mutate: globalMutate } = useSWRConfig();

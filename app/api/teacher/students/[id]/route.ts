@@ -33,7 +33,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     const auth = await authorizeRequest(
       req,
       ALLOWED_MANAGE_ROLES,
-      "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền chỉnh sửa hồ sơ học sinh."
+      "Chỉ Quản trị viên hoặc Giáo viên chính mới có quyền chỉnh sửa hồ sơ học sinh."
     );
     if (!auth.success) {
       return auth.response;

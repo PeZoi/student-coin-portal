@@ -147,12 +147,12 @@ export function useStudentMutations({
               (prev ?? latestStudentsRef.current).map((s) =>
                 s.id === editingStudent.id
                   ? {
-                      ...s,
-                      ...updated,
-                      last_login_at: updated.last_login_at ?? s.last_login_at,
-                      last_login_at_iso:
-                        updated.last_login_at_iso ?? s.last_login_at_iso,
-                    }
+                    ...s,
+                    ...updated,
+                    last_login_at: updated.last_login_at ?? s.last_login_at,
+                    last_login_at_iso:
+                      updated.last_login_at_iso ?? s.last_login_at_iso,
+                  }
                   : s
               ),
             false
@@ -204,16 +204,16 @@ export function useStudentMutations({
             (prev ?? latestStudentsRef.current).map((s) =>
               s.id === studentId
                 ? {
-                    ...s,
-                    class_id: res.new_class_id,
-                    class_name: resolvedClassName,
-                    current_coins: resetProgress ? 0 : s.current_coins,
-                    total_earned_coins: resetProgress ? 0 : s.total_earned_coins,
-                    free_spins: resetProgress ? 0 : s.free_spins,
-                    monthly_leaderboard: resetProgress
-                      ? null
-                      : s.monthly_leaderboard,
-                  }
+                  ...s,
+                  class_id: res.new_class_id,
+                  class_name: resolvedClassName,
+                  current_coins: resetProgress ? 0 : s.current_coins,
+                  total_earned_coins: resetProgress ? 0 : s.total_earned_coins,
+                  free_spins: resetProgress ? 0 : s.free_spins,
+                  monthly_leaderboard: resetProgress
+                    ? null
+                    : s.monthly_leaderboard,
+                }
                 : s
             ),
           false
@@ -261,16 +261,16 @@ export function useStudentMutations({
             (prev ?? latestStudentsRef.current).map((s) =>
               targetSet.has(s.id)
                 ? {
-                    ...s,
-                    class_id: res.new_class_id,
-                    class_name: resolvedClassName,
-                    current_coins: resetProgress ? 0 : s.current_coins,
-                    total_earned_coins: resetProgress ? 0 : s.total_earned_coins,
-                    free_spins: resetProgress ? 0 : s.free_spins,
-                    monthly_leaderboard: resetProgress
-                      ? null
-                      : s.monthly_leaderboard,
-                  }
+                  ...s,
+                  class_id: res.new_class_id,
+                  class_name: resolvedClassName,
+                  current_coins: resetProgress ? 0 : s.current_coins,
+                  total_earned_coins: resetProgress ? 0 : s.total_earned_coins,
+                  free_spins: resetProgress ? 0 : s.free_spins,
+                  monthly_leaderboard: resetProgress
+                    ? null
+                    : s.monthly_leaderboard,
+                }
                 : s
             ),
           false
@@ -305,11 +305,11 @@ export function useStudentMutations({
             (prev ?? latestStudentsRef.current).map((s) =>
               s.id === studentId
                 ? {
-                    ...s,
-                    failed_login_attempts: 0,
-                    locked_until: null,
-                    lock_remaining_text: null,
-                  }
+                  ...s,
+                  failed_login_attempts: 0,
+                  locked_until: null,
+                  lock_remaining_text: null,
+                }
                 : s
             ),
           false
@@ -449,11 +449,11 @@ export function useStudentMutations({
             (prev ?? snapshot).map((s) =>
               s.id === item.id
                 ? {
-                    ...s,
-                    failed_login_attempts: 0,
-                    locked_until: null,
-                    lock_remaining_text: null,
-                  }
+                  ...s,
+                  failed_login_attempts: 0,
+                  locked_until: null,
+                  lock_remaining_text: null,
+                }
                 : s
             ),
           false
@@ -479,7 +479,7 @@ export function useStudentMutations({
     if (!deletingStudent) return false;
     if (!canSoftDelete) {
       toast.error(
-        "Chỉ Tổ trưởng chuyên môn hoặc Quản trị viên mới có quyền xóa học sinh."
+        "Chỉ Giáo viên chính hoặc Quản trị viên mới có quyền xóa học sinh."
       );
       return false;
     }
@@ -585,7 +585,7 @@ export function useStudentMutations({
 
       if (action === "soft_delete" && !canSoftDelete) {
         toast.error(
-          "Chỉ Tổ trưởng chuyên môn hoặc Quản trị viên mới có quyền xóa học sinh."
+          "Chỉ Giáo viên chính hoặc Quản trị viên mới có quyền xóa học sinh."
         );
         return false;
       }

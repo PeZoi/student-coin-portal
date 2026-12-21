@@ -151,7 +151,7 @@ export function usePetLevelConfig() {
   const handleSaveLevelConfig = useCallback(async () => {
     if (!canManage) {
       toast.error(
-        "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn mới có quyền lưu cấu hình."
+        "Chỉ Quản trị viên (Admin) hoặc Giáo viên chính mới có quyền lưu cấu hình."
       );
       return;
     }
@@ -163,9 +163,9 @@ export function usePetLevelConfig() {
     ) {
       toast.error(
         levelConfigErrors.twoLevel ||
-          levelConfigErrors.threeLevel ||
-          levelConfigErrors.ratio ||
-          "Cấu hình Level chưa hợp lệ."
+        levelConfigErrors.threeLevel ||
+        levelConfigErrors.ratio ||
+        "Cấu hình Level chưa hợp lệ."
       );
       return;
     }

@@ -236,7 +236,7 @@ BEGIN
     RETURN jsonb_build_object(
       'ok', false,
       'status', 403,
-      'error', 'Chỉ Tổ trưởng chuyên môn hoặc Quản trị viên mới có quyền xóa mềm học sinh.'
+      'error', 'Chỉ Giáo viên chính hoặc Quản trị viên mới có quyền xóa mềm học sinh.'
     );
   END IF;
 

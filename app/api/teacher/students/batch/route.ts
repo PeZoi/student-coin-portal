@@ -9,7 +9,7 @@ import { StudentBatchAction } from "@/features/teacher/student-management/types"
 
 const ALLOWED_MANAGE_ROLES = [UserRole.ADMIN, UserRole.SUPER_TEACHER];
 const FORBIDDEN_MSG =
-  "Chỉ Quản trị viên hoặc Tổ trưởng chuyên môn mới có quyền thao tác hàng loạt trên học sinh.";
+  "Chỉ Quản trị viên hoặc Giáo viên chính mới có quyền thao tác hàng loạt trên học sinh.";
 
 interface BatchRpcResult {
   ok: boolean;

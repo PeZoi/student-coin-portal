@@ -10,7 +10,7 @@ import { petManagementService } from "../services/petManagementService";
 import { ManagedPetFormInput, ManagedPetItem } from "../types";
 
 const NO_PERMISSION_MSG =
-  "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn (Super Teacher) mới có quyền thực hiện.";
+  "Chỉ Quản trị viên (Admin) hoặc Giáo viên chính (Super Teacher) mới có quyền thực hiện.";
 
 export function usePetCatalog() {
   const { mutate: globalMutate } = useSWRConfig();

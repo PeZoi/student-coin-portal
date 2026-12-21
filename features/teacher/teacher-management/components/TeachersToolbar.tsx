@@ -58,7 +58,7 @@ export const TeachersToolbar = memo(function TeachersToolbar() {
     () => [
       { label: "Tất cả vai trò", value: "all" },
       { label: "Giáo viên", value: "teacher" },
-      { label: "Tổ trưởng chuyên môn", value: "super_teacher" },
+      { label: "Giáo viên chính", value: "super_teacher" },
     ],
     []
   );

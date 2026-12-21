@@ -31,7 +31,7 @@ export interface FoodModalState {
 }
 
 const MANAGE_ONLY_MESSAGE =
-  "Chỉ Quản trị viên (Admin) hoặc Tổ trưởng chuyên môn (Super Teacher) mới có quyền thêm, chỉnh sửa hoặc xóa.";
+  "Chỉ Quản trị viên (Admin) hoặc Giáo viên chính (Super Teacher) mới có quyền thêm, chỉnh sửa hoặc xóa.";
 
 interface PetManagementContextValue {
   initialData: PetManagementInitialData;
