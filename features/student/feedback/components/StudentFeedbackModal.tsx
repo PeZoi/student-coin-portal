@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useEffect, useSyncExternalStore } from "react";
+import Image from "next/image";
 import { createPortal } from "react-dom";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Info,
+  Sparkles,
   X,
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
@@ -139,14 +142,69 @@ export function StudentFeedbackModal() {
             STUDENT_MODAL_THEME.bodyBg
           )}
         >
-          <div
-            className={cn(
-              "w-14 h-14 rounded-2xl border-2 flex items-center justify-center shadow-xs",
-              config.iconBgClass
-            )}
-          >
-            <IconComponent className="w-7 h-7 stroke-[2.5]" />
-          </div>
+          {current.evolution ? (
+            <div className="w-full flex flex-col items-center gap-3 pt-1">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold border border-sky-200/80">
+                <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                <span>
+                  Cấp {current.evolution.previousStage} → Cấp{" "}
+                  {current.evolution.newStage}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-center gap-3 sm:gap-5 w-full">
+                {/* Thú cưng cấp cũ */}
+                <div className="flex flex-col items-center gap-1.5 min-w-0">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2.5">
+                    <Image
+                      src={current.evolution.previousSpriteUrl}
+                      alt={current.evolution.previousName}
+                      width={76}
+                      height={76}
+                      unoptimized
+                      style={{ height: "auto" }}
+                      className="w-16 sm:w-18 object-contain opacity-90"
+                    />
+                  </div>
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-500 max-w-24 truncate">
+                    {current.evolution.previousName}
+                  </span>
+                </div>
+
+                {/* Mũi tên tiến hóa */}
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-100 text-amber-600 border border-amber-200/90 flex items-center justify-center shrink-0">
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+                </div>
+
+                {/* Thú cưng cấp mới */}
+                <div className="flex flex-col items-center gap-1.5 min-w-0">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-amber-50/90 border-2 border-amber-300 shadow-sm flex items-center justify-center p-2.5">
+                    <Image
+                      src={current.evolution.newSpriteUrl}
+                      alt={current.evolution.newName}
+                      width={92}
+                      height={92}
+                      unoptimized
+                      style={{ height: "auto" }}
+                      className="w-20 sm:w-22 object-contain will-change-transform animate-[floatSlow_3s_ease-in-out_infinite]"
+                    />
+                  </div>
+                  <span className="text-xs sm:text-sm font-black text-amber-950 max-w-28 truncate">
+                    {current.evolution.newName}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "w-14 h-14 rounded-2xl border-2 flex items-center justify-center shadow-xs",
+                config.iconBgClass
+              )}
+            >
+              <IconComponent className="w-7 h-7 stroke-[2.5]" />
+            </div>
+          )}
 
           <div className="space-y-1.5 px-2">
             <h2

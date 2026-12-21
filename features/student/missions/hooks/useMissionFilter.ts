@@ -27,7 +27,7 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
         return missionIdInUrl;
       }
     }
-    return initialMissions[0]?.id || "";
+    return "";
   });
   const [isDetailSheetOpen, setIsDetailSheetOpen] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
@@ -106,16 +106,11 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
     };
   }, [initialMissions]);
 
-  // Nhiệm vụ đang được kích hoạt (active)
+  // Nhiệm vụ đang được kích hoạt (mặc định không chọn bài nào cho tới khi học sinh bấm)
   const activeMission = useMemo(() => {
-    const foundInFiltered = filteredMissions.find((m) => m.id === selectedMissionId);
-    if (foundInFiltered) return foundInFiltered;
-    return (
-      filteredMissions[0] ||
-      initialMissions.find((m) => m.id === selectedMissionId) ||
-      initialMissions[0]
-    );
-  }, [filteredMissions, initialMissions, selectedMissionId]);
+    if (!selectedMissionId) return undefined;
+    return initialMissions.find((m) => m.id === selectedMissionId);
+  }, [initialMissions, selectedMissionId]);
 
   // Đổi tab lọc
   const handleSelectFilter = (filter: MissionFilter) => {
@@ -176,6 +171,7 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
           setMobileTab("detail");
         }
       } else {
+        setSelectedMissionId("");
         setIsDetailSheetOpen(false);
         setMobileTab("list");
       }

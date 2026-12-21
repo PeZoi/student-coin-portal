@@ -333,40 +333,58 @@ export interface StudentActivePetPreview {
   element: PetElementValue;
   spriteId: number;
   currentStage: 1 | 2 | 3;
+  evolutionStages: 2 | 3;
+  totalExp: number;
+  currentStageExp: number;
+  expNeededForNextStage: number | null;
+  expPercent: number;
+  isMaxStage: boolean;
 }
 
 const VALID_PET_ELEMENTS = new Set<string>(Object.values(PetElementEnum));
 
 /**
  * Lấy thông tin thú cưng đang được học sinh chọn xuất trận (hiển thị ngoài Dashboard)
+ * kèm tiến độ EXP tiến hóa theo cấu hình `pet_level_configs`
  */
 export async function getStudentActivePetServer(
   studentId: string
 ): Promise<StudentActivePetPreview | null> {
-  const { data } = await supabase
-    .from("student_pets")
-    .select(
-      "id, pet_id, current_stage, pets(name, element, pet_evolutions(stage, name, sprite_id))"
-    )
-    .eq("student_id", studentId)
-    .eq("is_active", true)
-    .maybeSingle();
+  const [petRes, levelsRes] = await Promise.all([
+    supabase
+      .from("student_pets")
+      .select(
+        "id, pet_id, current_stage, total_exp, pets(name, element, evolution_stages, pet_evolutions(stage, name, sprite_id))"
+      )
+      .eq("student_id", studentId)
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabase
+      .from("pet_level_configs")
+      .select("evolution_stages, level, required_exp")
+      .order("evolution_stages", { ascending: true })
+      .order("level", { ascending: true }),
+  ]);
 
+  const data = petRes.data;
   if (!data) return null;
 
   const row = data as unknown as {
     id: string;
     pet_id: string;
     current_stage: number;
+    total_exp: number;
     pets:
       | {
           name: string;
           element: string;
+          evolution_stages: number;
           pet_evolutions: { stage: number; name: string; sprite_id: number }[] | null;
         }
       | {
           name: string;
           element: string;
+          evolution_stages: number;
           pet_evolutions: { stage: number; name: string; sprite_id: number }[] | null;
         }[]
       | null;
@@ -386,6 +404,40 @@ export async function getStudentActivePetServer(
     row.current_stage === 3 ? 3 : row.current_stage === 2 ? 2 : 1
   ) as 1 | 2 | 3;
 
+  const evolutionStages = (petRow.evolution_stages === 3 ? 3 : 2) as 2 | 3;
+  const totalExp = Number(row.total_exp ?? 0);
+  const isMaxStage = currentStage >= evolutionStages;
+
+  const levelRows = (
+    (levelsRes.data ?? []) as {
+      evolution_stages: number;
+      level: number;
+      required_exp: number;
+    }[]
+  ).filter((c) => c.evolution_stages === evolutionStages);
+
+  const currentThreshold =
+    levelRows.find((c) => c.level === currentStage)?.required_exp ?? 0;
+  const nextConfig = !isMaxStage
+    ? levelRows.find((c) => c.level === currentStage + 1)
+    : undefined;
+
+  let currentStageExp = totalExp;
+  let expNeededForNextStage: number | null = null;
+  let expPercent = 100;
+
+  if (!isMaxStage && nextConfig) {
+    expNeededForNextStage = Math.max(
+      1,
+      nextConfig.required_exp - currentThreshold
+    );
+    currentStageExp = Math.max(0, totalExp - currentThreshold);
+    expPercent = Math.min(
+      100,
+      Math.max(0, Math.round((currentStageExp / expNeededForNextStage) * 100))
+    );
+  }
+
   const element = (
     VALID_PET_ELEMENTS.has(petRow.element)
       ? petRow.element
@@ -399,5 +451,11 @@ export async function getStudentActivePetServer(
     element,
     spriteId: currentEvo.sprite_id,
     currentStage,
+    evolutionStages,
+    totalExp,
+    currentStageExp,
+    expNeededForNextStage,
+    expPercent,
+    isMaxStage: isMaxStage || !nextConfig,
   };
 }

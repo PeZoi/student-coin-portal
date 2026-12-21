@@ -10,11 +10,21 @@ export interface StudentFeedbackDetailItem {
   highlight?: boolean;
 }
 
+export interface StudentFeedbackEvolutionPreview {
+  previousSpriteUrl: string;
+  previousName: string;
+  previousStage: number;
+  newSpriteUrl: string;
+  newName: string;
+  newStage: number;
+}
+
 export interface StudentFeedbackOptions {
   variant: StudentFeedbackVariant;
   title: string;
   message: string;
   details?: StudentFeedbackDetailItem[];
+  evolution?: StudentFeedbackEvolutionPreview;
   confirmLabel?: string;
   onConfirm?: () => void;
 }

@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { useSWRConfig } from "swr";
-import { CACHE_KEYS } from "@/constants";
+import { CACHE_KEYS, getPetSpriteUrl } from "@/constants";
 import { invalidateSwrKeys } from "@/lib/cache/swrCache";
 import { usePetBagContext } from "../contexts/PetBagContext";
 import { studentPetService } from "../services/studentPetService";
@@ -133,9 +133,30 @@ export function usePetBagActions() {
         }
 
         if (res.evolved) {
+          const ownedPet = bagData.ownedPets.find(
+            (item) => item.petId === petId
+          );
+          const prevEvo = ownedPet?.pet.evolutions.find(
+            (e) => e.stage === res.previous_stage
+          );
+          const newEvo = ownedPet?.pet.evolutions.find(
+            (e) => e.stage === res.new_stage
+          );
+
           studentFeedback.success({
             title: "Thú cưng tiến hóa rồi!",
             message: `${res.previous_name} đã lên Cấp ${res.new_stage} và biến thành ${res.new_name} rồi con ơi!`,
+            evolution:
+              prevEvo && newEvo
+                ? {
+                    previousSpriteUrl: getPetSpriteUrl(prevEvo.spriteId),
+                    previousName: res.previous_name,
+                    previousStage: res.previous_stage,
+                    newSpriteUrl: getPetSpriteUrl(newEvo.spriteId),
+                    newName: res.new_name,
+                    newStage: res.new_stage,
+                  }
+                : undefined,
             confirmLabel: "Tuyệt quá",
           });
         }

@@ -4,7 +4,7 @@ import { getPetSpriteUrl, PetElementEnum, PetElementValue } from "@/constants";
 import { StudentActivePetPreview } from "@/features/student/pets/services/studentPetServerService";
 import { cn } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
-import { Sparkles } from "lucide-react";
+import { Sparkles, TrendingUp } from "lucide-react";
 import Image from "next/image";
 import { useSyncExternalStore } from "react";
 import Tilt from "react-parallax-tilt";
@@ -28,48 +28,62 @@ function getServerSnapshot() {
 
 const ELEMENT_CARD_THEMES: Record<
   PetElementValue,
-  { cardBg: string; glowBg: string; badgeClass: string }
+  { cardBg: string; glowBg: string; badgeClass: string; vaultShadow: string }
 > = {
   [PetElementEnum.GRASS]: {
     cardBg: "from-[#7CE39C] via-[#3BC873] to-[#1A9855]",
     glowBg: "bg-emerald-100/50",
     badgeClass: "text-emerald-900",
+    vaultShadow:
+      "shadow-[0_6px_0_#0F6B3A,0_14px_26px_rgba(10,70,40,0.24),inset_0_2.5px_0_rgba(255,255,255,1)]",
   },
   [PetElementEnum.FIRE]: {
     cardBg: "from-[#FFB36B] via-[#FF7A38] to-[#E2441E]",
     glowBg: "bg-orange-100/50",
     badgeClass: "text-orange-950",
+    vaultShadow:
+      "shadow-[0_6px_0_#A82E12,0_14px_26px_rgba(80,25,0,0.22),inset_0_2.5px_0_rgba(255,255,255,1)]",
   },
   [PetElementEnum.WATER]: {
     cardBg: "from-[#7DD8FF] via-[#34A8F8] to-[#1772D6]",
     glowBg: "bg-sky-100/50",
     badgeClass: "text-sky-950",
+    vaultShadow:
+      "shadow-[0_6px_0_#0F4FA3,0_14px_26px_rgba(10,45,105,0.24),inset_0_2.5px_0_rgba(255,255,255,1)]",
   },
   [PetElementEnum.ELECTRIC]: {
     cardBg: "from-[#FFE853] via-[#FFBE18] to-[#F58700]",
     glowBg: "bg-yellow-100/50",
     badgeClass: "text-amber-900",
+    vaultShadow:
+      "shadow-[0_6px_0_#B35E00,0_14px_26px_rgba(110,55,0,0.22),inset_0_2.5px_0_rgba(255,255,255,1)]",
   },
   [PetElementEnum.NORMAL]: {
     cardBg: "from-[#F7E3BE] via-[#E8BE7D] to-[#C98E46]",
     glowBg: "bg-amber-50/55",
     badgeClass: "text-amber-950",
+    vaultShadow:
+      "shadow-[0_6px_0_#8F5F26,0_14px_26px_rgba(85,55,20,0.24),inset_0_2.5px_0_rgba(255,255,255,1)]",
   },
   [PetElementEnum.FIGHTING]: {
     cardBg: "from-[#F88B9D] via-[#E3526B] to-[#B82846]",
     glowBg: "bg-rose-100/50",
     badgeClass: "text-rose-950",
+    vaultShadow:
+      "shadow-[0_6px_0_#7F162E,0_14px_26px_rgba(90,15,35,0.24),inset_0_2.5px_0_rgba(255,255,255,1)]",
   },
 };
 
 export interface PiggyBankCardProps {
   className?: string;
   activePet?: StudentActivePetPreview | null;
+  monthlyEarnedCoins?: number;
 }
 
 export function PiggyBankCard({
   className,
   activePet = null,
+  monthlyEarnedCoins = 0,
 }: PiggyBankCardProps = {}) {
   const { student } = useUserStore();
   const piggyTitle = student?.piggy_title || "VÍ CỦA CON";
@@ -357,13 +371,47 @@ export function PiggyBankCard({
         </div>
 
         {activePet && (
-          <div
-            className={cn(
-              "mt-1 px-3 py-0.5 rounded-full bg-white/85 border border-white shadow-xs text-xs font-extrabold tracking-wide",
-              cardTheme.badgeClass
-            )}
-          >
-            {activePet.name} • Lv.{activePet.currentStage}
+          <div className="mt-1 flex flex-col items-center gap-1.5 w-full max-w-[230px] sm:max-w-[250px]">
+            <div
+              className={cn(
+                "px-3 py-0.5 rounded-full bg-white/90 border border-white shadow-xs text-xs font-extrabold tracking-wide",
+                cardTheme.badgeClass
+              )}
+            >
+              {activePet.name} • Lv.{activePet.currentStage}
+            </div>
+
+            {/* Thanh tiến độ EXP tiến hóa thú cưng */}
+            <div className="w-full rounded-2xl bg-white/85 border border-white/90 shadow-xs px-3 py-1.5 backdrop-blur-[2px]">
+              {activePet.isMaxStage || activePet.expNeededForNextStage === null ? (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-heading font-extrabold text-emerald-700">
+                    <span>Tiến hóa</span>
+                    <span>Cấp tối đa</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-emerald-100 border border-emerald-200/80 overflow-hidden">
+                    <div className="h-full w-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600" />
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-heading font-extrabold text-slate-600 tabular-nums">
+                    <span>EXP</span>
+                    <span>
+                      {activePet.currentStageExp.toLocaleString("vi-VN")}/
+                      {activePet.expNeededForNextStage.toLocaleString("vi-VN")} (
+                      {activePet.expPercent}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-200/80 border border-white overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#0095FF] to-[#006ED6] transition-all duration-300"
+                      style={{ width: `${activePet.expPercent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -374,7 +422,12 @@ export function PiggyBankCard({
         style={{ transform: "translateZ(36px)", transformStyle: "preserve-3d" }}
       >
         {/* Khung Capsule 3D nhẹ nhàng, thanh lịch & cao cấp */}
-        <div className="relative w-full bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF7] to-[#FFF4E0] rounded-[26px] border-4 border-white shadow-[0_6px_0_#A84B00,0_14px_26px_rgba(80,25,0,0.22),inset_0_2.5px_0_rgba(255,255,255,1)] px-3.5 sm:px-4 pt-4 sm:pt-5 pb-2.5 sm:pb-3 flex flex-col items-center text-center">
+        <div
+          className={cn(
+            "relative w-full bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF7] to-[#FFF4E0] rounded-[26px] border-4 border-white px-3.5 sm:px-4 pt-4 sm:pt-5 pb-2.5 sm:pb-3 flex flex-col items-center text-center",
+            cardTheme.vaultShadow
+          )}
+        >
           {/* Orange Pill Tag: "🪙 TỔNG XU TÍCH LŨY 🪙" - 3D 1 chút xíu thanh thoát */}
           <div className="absolute z-10 -top-3.5 sm:-top-4 bg-gradient-to-b from-[#FFA726] via-[#FF7300] to-[#E64200] text-white text-[11px] sm:text-xs font-heading font-black px-4 py-0.5 sm:py-1 rounded-full shadow-[0_2.5px_0_#872400,0_4px_8px_rgba(135,36,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.7)] border border-amber-200/90 uppercase tracking-wider flex items-center gap-1.5">
             <span>🪙</span>
@@ -412,6 +465,15 @@ export function PiggyBankCard({
                 xu
               </span>
             </div>
+          </div>
+
+          {/* Xu kiếm được trong tháng này */}
+          <div className="relative z-10 mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/90 text-[11px] sm:text-xs font-heading font-extrabold text-emerald-700 tabular-nums">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>Tháng này:</span>
+            <span className="text-emerald-800">
+              +{monthlyEarnedCoins.toLocaleString("vi-VN")} xu
+            </span>
           </div>
         </div>
       </div>

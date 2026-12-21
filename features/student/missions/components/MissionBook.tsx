@@ -50,14 +50,14 @@ export function MissionBook() {
         />
       ) : isDesktop ? (
         /* DESKTOP VIEW */
-        <div className="relative h-[min(840px,calc(100dvh-76px))] max-w-[min(96vw,1040px)] aspect-1153/1040 mx-auto select-none drop-shadow-[0_24px_50px_rgba(0,18,50,0.38)]">
+        <div className="relative h-[min(840px,calc(100dvh-76px))] max-w-[min(96vw,1040px)] aspect-1153/1040 mx-auto select-none">
           <Image
             src="/book/book.svg"
             alt="Khung cuốn sách bài tập"
             fill
             priority
             unoptimized
-            className="object-contain pointer-events-none select-none z-0"
+            className="object-contain pointer-events-none select-none z-0 drop-shadow-[0_24px_50px_rgba(0,18,50,0.38)]"
           />
 
           <div className="absolute top-[10%] bottom-[17%] left-[8.5%] w-[38.5%] flex flex-col z-10 px-1 py-1">

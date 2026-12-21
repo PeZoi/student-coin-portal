@@ -204,7 +204,7 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
       </div>
 
       {/* CỤM GIỮA: TRẠNG THÁI BÀI NỘP / UPLOAD ẢNH */}
-      <div className="flex-1 flex flex-col min-h-0 py-2 overflow-y-auto pr-1 sm:pr-1.5">
+      <div className="flex-1 flex flex-col min-h-0 py-2 overflow-y-auto overscroll-contain transform-gpu [contain:layout_paint] pr-1 sm:pr-1.5">
         <div className="mt-auto">
           <div className="flex items-center justify-between mb-1.5">
             <h4 className="font-heading font-black text-amber-950 text-[11px] sm:text-[12px] lg:text-[13.5px] [text-shadow:_0_1px_1px_rgba(255,255,255,0.9)]">

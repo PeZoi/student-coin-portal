@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { UserRole } from "@/constants";
 import { StudentDashboardView } from "@/features/student/dashboard/components/StudentDashboardView";
+import { getStudentMonthlyEarnedCoinsServer } from "@/features/student/dashboard/services/studentDashboardServerService";
 import { getStudentActivePetServer } from "@/features/student/pets/services/studentPetServerService";
 import { getAuthSession } from "@/lib/auth/jwt";
 
@@ -25,12 +26,20 @@ async function StudentDashboardDataContainer() {
   await connection();
   const session = await getAuthSession();
 
-  const initialActivePet =
+  const [initialActivePet, initialMonthlyEarnedCoins] =
     session?.role === UserRole.STUDENT
-      ? await getStudentActivePetServer(session.userId)
-      : null;
+      ? await Promise.all([
+          getStudentActivePetServer(session.userId),
+          getStudentMonthlyEarnedCoinsServer(session.userId),
+        ])
+      : [null, 0];
 
-  return <StudentDashboardView initialActivePet={initialActivePet} />;
+  return (
+    <StudentDashboardView
+      initialActivePet={initialActivePet}
+      initialMonthlyEarnedCoins={initialMonthlyEarnedCoins}
+    />
+  );
 }
 
 export default function StudentDashboardPage() {
