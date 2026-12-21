@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,10 +24,16 @@ import {
 	Bot,
 	Clock,
 	Mail,
+	HelpCircle,
 } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
 import { useSidebarBadges } from "@/features/teacher/shell/hooks/useSidebarBadges";
+import {
+	TeacherSidebarManualModal,
+	getTeacherManualGuideByHref,
+	type TeacherManualGuide,
+} from "@/features/teacher/manual";
 
 interface TeacherSidebarProps {
 	isOpen?: boolean;
@@ -50,51 +56,81 @@ interface TeacherSidebarNavContentProps {
 	isAdmin: boolean;
 	isSuperTeacher: boolean;
 	onClose?: () => void;
+	onOpenManual: (guide: TeacherManualGuide) => void;
 }
 
 function SidebarNavLink({
 	item,
 	isActive,
 	onClose,
+	onOpenManual,
 }: {
 	item: NavItem;
 	isActive: boolean;
 	onClose?: () => void;
+	onOpenManual: (guide: TeacherManualGuide) => void;
 }) {
 	const Icon = item.icon;
+	const manualGuide = getTeacherManualGuideByHref(item.href);
 
 	return (
-		<Link
-			href={item.href}
-			onClick={onClose}
-			className={`group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+		<div
+			className={`group flex items-center justify-between gap-1.5 rounded-xl text-xs font-bold transition-all pr-3.5 ${
 				isActive
 					? "bg-blue-50 text-blue-900 border border-blue-200/90 shadow-2xs"
 					: "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
 			}`}
 		>
-			<div className='flex items-center gap-3'>
+			<Link
+				href={item.href}
+				onClick={onClose}
+				className='flex-1 min-w-0 flex items-center gap-3 pl-3.5 py-2.5'
+			>
 				<Icon
-					className={`w-4 h-4 transition-colors ${
+					className={`w-4 h-4 shrink-0 transition-colors ${
 						isActive
 							? "text-[#0A62D6]"
 							: "text-slate-400 group-hover:text-slate-700"
 					}`}
 				/>
-				<span>{item.label}</span>
-			</div>
+				<span className='truncate'>{item.label}</span>
+			</Link>
 
-			{item.badge !== undefined && (
-				<span
-					className={`text-[10px] font-black px-1.5 py-0.5 rounded-full border ${
-						item.badgeColor ||
-						"bg-slate-100 text-slate-700 border-slate-200"
-					}`}
-				>
-					{item.badge}
-				</span>
+			{(item.badge !== undefined || manualGuide) && (
+				<div className='flex items-center shrink-0'>
+					{item.badge !== undefined && (
+						<span
+							className={`text-[10px] font-black px-1.5 py-0.5 rounded-full border transition-all duration-200 ${
+								item.badgeColor ||
+								"bg-slate-100 text-slate-700 border-slate-200"
+							}`}
+						>
+							{item.badge}
+						</span>
+					)}
+
+					{manualGuide && (
+						<button
+							type='button'
+							onClick={(e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								onOpenManual(manualGuide);
+							}}
+							title={`Xem hướng dẫn: ${item.label}`}
+							aria-label={`Xem hướng dẫn ${item.label}`}
+							className={`h-6 w-6 flex items-center justify-center rounded-lg overflow-hidden text-slate-400 hover:text-[#0A62D6] hover:bg-blue-100/80 transition-all duration-200 cursor-pointer opacity-75 lg:w-0 lg:opacity-0 lg:pointer-events-none lg:group-hover:w-6 lg:group-hover:opacity-100 lg:group-hover:pointer-events-auto lg:group-focus-within:w-6 lg:group-focus-within:opacity-100 lg:group-focus-within:pointer-events-auto ${
+								item.badge !== undefined
+									? "ml-1 lg:ml-0 lg:group-hover:ml-1 lg:group-focus-within:ml-1"
+									: ""
+							}`}
+						>
+							<HelpCircle className='w-3.5 h-3.5 shrink-0' />
+						</button>
+					)}
+				</div>
 			)}
-		</Link>
+		</div>
 	);
 }
 
@@ -106,6 +142,7 @@ function TeacherSidebarNavContent({
 	isAdmin,
 	isSuperTeacher,
 	onClose,
+	onOpenManual,
 }: TeacherSidebarNavContentProps) {
 	return (
 		<nav className='flex-1 px-3 py-2 space-y-1 overflow-y-auto'>
@@ -127,6 +164,7 @@ function TeacherSidebarNavContent({
 						item={item}
 						isActive={isActive}
 						onClose={onClose}
+						onOpenManual={onOpenManual}
 					/>
 				);
 			})}
@@ -148,6 +186,7 @@ function TeacherSidebarNavContent({
 								item={item}
 								isActive={isActive}
 								onClose={onClose}
+								onOpenManual={onOpenManual}
 							/>
 						);
 					})}
@@ -171,6 +210,7 @@ function TeacherSidebarNavContent({
 								item={item}
 								isActive={isActive}
 								onClose={onClose}
+								onOpenManual={onOpenManual}
 							/>
 						);
 					})}
@@ -195,6 +235,8 @@ export function TeacherSidebar({
 	const isAdmin = student?.role === UserRole.ADMIN;
 	const isSuperTeacher = student?.role === UserRole.SUPER_TEACHER;
 	const { pendingRewards, pendingSubmissions } = useSidebarBadges();
+	const [activeManualGuide, setActiveManualGuide] =
+		useState<TeacherManualGuide | null>(null);
 
 	const navItems: NavItem[] = [
 		{
@@ -311,6 +353,7 @@ export function TeacherSidebar({
 		isAdmin,
 		isSuperTeacher,
 		onClose,
+		onOpenManual: setActiveManualGuide,
 	};
 
 	return (
@@ -368,6 +411,11 @@ export function TeacherSidebar({
 					<TeacherSidebarNavWithPathname {...navProps} />
 				</Suspense>
 			</aside>
+
+			<TeacherSidebarManualModal
+				guide={activeManualGuide}
+				onClose={() => setActiveManualGuide(null)}
+			/>
 		</>
 	);
 }

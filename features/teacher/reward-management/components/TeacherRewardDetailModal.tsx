@@ -332,7 +332,7 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                    Thông tin nhận tiền / Số tài khoản ngân hàng của phụ huynh:
+                    Thông tin nhận tiền:
                   </span>
                   {request.shopee_note && (
                     <button

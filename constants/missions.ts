@@ -221,6 +221,7 @@ export const ALL_AI_GRADING_ERROR_TYPES: readonly AiGradingErrorType[] = [
 export const DEFAULT_GRADING_FOCUS: readonly AiGradingErrorType[] = [
   AiGradingErrorType.SPELLING,
   AiGradingErrorType.GRAMMAR,
+  AiGradingErrorType.VOCAB
 ] as const;
 
 export const AI_GRADING_ERROR_TYPE_LABELS: Record<AiGradingErrorType, string> = {
