@@ -2,6 +2,7 @@
 
 import { memo, useMemo } from "react";
 import {
+  Wallet,
   Search,
   X,
   RotateCw,
@@ -29,6 +30,8 @@ export const StudentRosterToolbar = memo(function StudentRosterToolbar() {
     handleRefresh,
     isRefreshing,
     handleOpenExportModal,
+    handleOpenInitCoinsModal,
+    students,
     isExportingExcel,
     isLoading,
   } = useStudentRosterContext();
@@ -103,6 +106,18 @@ export const StudentRosterToolbar = memo(function StudentRosterToolbar() {
             </Tooltip>
           )}
         </div>
+
+        <Tooltip content="Khởi tạo / cập nhật nhanh số dư xu cho từng học sinh" side="top">
+          <button
+            type="button"
+            onClick={handleOpenInitCoinsModal}
+            disabled={isLoading || students.length === 0}
+            className="h-10 px-3.5 rounded-xl bg-white hover:bg-blue-50/80 border border-slate-300 hover:border-[#0A62D6]/50 text-slate-700 hover:text-[#0A62D6] transition-all shadow-2xs flex items-center gap-2 cursor-pointer shrink-0 text-xs sm:text-sm font-semibold active:scale-98 disabled:opacity-50"
+          >
+            <Wallet className="w-4 h-4 text-[#0A62D6]" />
+            <span className="hidden sm:inline">Khởi tạo xu</span>
+          </button>
+        </Tooltip>
 
         <Tooltip content="Tùy chọn & Xuất danh sách Excel (.xlsx)" side="top">
           <button

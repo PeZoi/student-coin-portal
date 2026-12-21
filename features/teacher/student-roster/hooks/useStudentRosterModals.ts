@@ -38,6 +38,9 @@ export function useStudentRosterModals({
   const [exportSource, setExportSource] = useState<RosterExportSource>("table");
   const [exportModalKey, setExportModalKey] = useState(0);
 
+  const [isInitCoinsModalOpen, setIsInitCoinsModalOpen] = useState(false);
+  const [initCoinsModalKey, setInitCoinsModalKey] = useState(0);
+
   const findStudent = useCallback(
     (id: string | null) =>
       id ? (students.find((s) => s.id === id) ?? null) : null,
@@ -169,6 +172,15 @@ export function useStudentRosterModals({
     setIsExportModalOpen(false);
   }, []);
 
+  const handleOpenInitCoinsModal = useCallback(() => {
+    setInitCoinsModalKey((k) => k + 1);
+    setIsInitCoinsModalOpen(true);
+  }, []);
+
+  const handleCloseInitCoinsModal = useCallback(() => {
+    setIsInitCoinsModalOpen(false);
+  }, []);
+
   return useMemo(
     () => ({
       rewardsStudent,
@@ -207,6 +219,11 @@ export function useStudentRosterModals({
       handleOpenExportModal,
       handleCloseExportModal,
 
+      isInitCoinsModalOpen,
+      initCoinsModalKey,
+      handleOpenInitCoinsModal,
+      handleCloseInitCoinsModal,
+
       toStudentItem,
     }),
     [
@@ -239,6 +256,10 @@ export function useStudentRosterModals({
       exportModalKey,
       handleOpenExportModal,
       handleCloseExportModal,
+      isInitCoinsModalOpen,
+      initCoinsModalKey,
+      handleOpenInitCoinsModal,
+      handleCloseInitCoinsModal,
       toStudentItem,
     ]
   );

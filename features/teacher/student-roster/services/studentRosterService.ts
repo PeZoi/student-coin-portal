@@ -12,6 +12,7 @@ import {
   RosterAssignedMissionItem,
   RosterPetExpLogsPageResponse,
   BatchAdjustCoinsPayload,
+  BatchInitCoinsPayload,
   AdjustedStudentCoinItem,
 } from "../types";
 
@@ -65,6 +66,19 @@ export const studentRosterService = {
   ): Promise<{ items: AdjustedStudentCoinItem[]; message?: string }> {
     const res = await http.post<ApiResponse<{ items: AdjustedStudentCoinItem[] }>>(
       AppRoutes.API.TEACHER.STUDENT_BATCH_ADJUST_COINS,
+      payload
+    );
+    return {
+      items: res.data?.items ?? [],
+      message: res.message,
+    };
+  },
+
+  async batchInitCoins(
+    payload: BatchInitCoinsPayload
+  ): Promise<{ items: AdjustedStudentCoinItem[]; message?: string }> {
+    const res = await http.post<ApiResponse<{ items: AdjustedStudentCoinItem[] }>>(
+      AppRoutes.API.TEACHER.STUDENT_BATCH_INIT_COINS,
       payload
     );
     return {

@@ -64,6 +64,13 @@ const StudentRosterExportModal = dynamic(
     ),
   { ssr: false }
 );
+const InitStudentCoinsModal = dynamic(
+  () =>
+    import("./modals/InitStudentCoinsModal").then(
+      (m) => m.InitStudentCoinsModal
+    ),
+  { ssr: false }
+);
 
 interface StudentRosterViewProps {
   initialStudents?: TeacherRosterStudent[];
@@ -128,6 +135,8 @@ function StudentRosterContent() {
     resetPinStudent,
     isExportModalOpen,
     exportModalKey,
+    isInitCoinsModalOpen,
+    initCoinsModalKey,
   } = useStudentRosterContext();
 
   return (
@@ -201,6 +210,10 @@ function StudentRosterContent() {
 
       {isExportModalOpen && (
         <StudentRosterExportModal key={`export-${exportModalKey}`} />
+      )}
+
+      {isInitCoinsModalOpen && (
+        <InitStudentCoinsModal key={`init-coins-${initCoinsModalKey}`} />
       )}
     </div>
   );

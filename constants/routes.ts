@@ -119,6 +119,7 @@ export const AppRoutes = {
       STUDENT_BATCH_CHANGE_CLASS: "/api/teacher/students/batch-change-class",
       STUDENT_ADJUST_COINS: (id: string) => `/api/teacher/students/${id}/adjust-coins`,
       STUDENT_BATCH_ADJUST_COINS: "/api/teacher/students/batch-adjust-coins",
+      STUDENT_BATCH_INIT_COINS: "/api/teacher/students/batch-init-coins",
       STUDENT_RESET_PIN: (id: string) => `/api/teacher/students/${id}/reset-pin`,
       STUDENT_STATUS: (id: string) => `/api/teacher/students/${id}/status`,
       STUDENT_UNLOCK: (id: string) => `/api/teacher/students/${id}/unlock`,

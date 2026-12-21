@@ -48,7 +48,7 @@ export type CoinReferenceTypeValue =
  */
 export const COIN_TX_DESCRIPTIONS = {
   /** Tặng xu khởi tạo khi vừa tạo hồ sơ học sinh mới */
-  INITIAL_GRANT: "Tặng xu khởi tạo khi tạo hồ sơ học sinh",
+  INITIAL_GRANT: "Khởi tạo xu cho học sinh",
 
   /** Đặt lại toàn bộ số dư xu về 0 khi chuyển lớp lẻ và chọn reset tiến trình */
   RESET_PROGRESS_SINGLE:

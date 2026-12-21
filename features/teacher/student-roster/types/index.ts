@@ -59,6 +59,7 @@ export interface TeacherRosterStudent {
   late_missions_count?: number;
   last_login_at: string;
   last_login_at_iso?: string | null;
+  joined_at_iso?: string | null;
   pin_status: "ok" | "locked" | "failed_attempts";
   failed_login_attempts: number;
   locked_until?: string | null;
@@ -118,6 +119,15 @@ export interface BatchAdjustCoinsPayload {
   spins_change?: number;
   reason: string;
   tx_type?: string;
+}
+
+export interface BatchInitCoinsItemPayload {
+  student_id: string;
+  target_coins: number;
+}
+
+export interface BatchInitCoinsPayload {
+  items: BatchInitCoinsItemPayload[];
 }
 
 export interface AdjustedStudentCoinItem {

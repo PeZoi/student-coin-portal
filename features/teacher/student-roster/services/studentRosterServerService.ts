@@ -76,15 +76,22 @@ export async function getTeacherStudentRosterServer(
       return [];
     }
 
-    // Chạy song song: 1 RPC tổng hợp hồ sơ lớp + 1 RPC bảng xếp hạng tháng + cấu hình bảo mật (in-memory cache)
-    const [rosterRes, monthlyLeaderboardMap, authSecurity] = await Promise.all([
-      supabase.rpc("get_teacher_student_roster", {
-        p_class_id: parsedClassId.data,
-        p_search: options?.search?.trim() || null,
-      }),
-      getStudentMonthlyLeaderboardMapServer([parsedClassId.data]),
-      getAuthSecurityConfig(),
-    ]);
+    // Chạy song song: 1 RPC tổng hợp hồ sơ lớp + 1 RPC bảng xếp hạng tháng + query nhẹ ngày vào lớp + cấu hình bảo mật
+    const [rosterRes, monthlyLeaderboardMap, joinedDatesRes, authSecurity] =
+      await Promise.all([
+        supabase.rpc("get_teacher_student_roster", {
+          p_class_id: parsedClassId.data,
+          p_search: options?.search?.trim() || null,
+        }),
+        getStudentMonthlyLeaderboardMapServer([parsedClassId.data]),
+        supabase
+          .from("users")
+          .select("id, created_at")
+          .eq("class_id", parsedClassId.data)
+          .eq("role", UserRole.STUDENT)
+          .eq("is_deleted", false),
+        getAuthSecurityConfig(),
+      ]);
 
     if (rosterRes.error) {
       logServerError("Lỗi RPC get_teacher_student_roster:", rosterRes.error);
@@ -99,6 +106,16 @@ export async function getTeacherStudentRosterServer(
       : [];
     if (rows.length === 0) {
       return [];
+    }
+
+    const joinedAtMap = new Map<string, string | null>();
+    if (Array.isArray(joinedDatesRes.data)) {
+      for (const u of joinedDatesRes.data as {
+        id: string;
+        created_at: string | null;
+      }[]) {
+        joinedAtMap.set(u.id, u.created_at ?? null);
+      }
     }
 
     const maxFailedAttempts = authSecurity.max_failed_attempts;
@@ -145,6 +162,7 @@ export async function getTeacherStudentRosterServer(
         late_missions_count: s.late_missions_count ?? 0,
         last_login_at: lastLoginText,
         last_login_at_iso: s.last_login_at_iso ?? null,
+        joined_at_iso: joinedAtMap.get(s.id) ?? null,
         pin_status: pinStatus,
         failed_login_attempts: s.failed_login_attempts ?? 0,
         locked_until: s.locked_until ?? null,
