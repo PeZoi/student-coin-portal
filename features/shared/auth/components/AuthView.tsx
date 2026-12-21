@@ -1,6 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
 import Image from "next/image";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
 import { AuthCard } from "./AuthCard";
@@ -45,13 +44,7 @@ export function AuthView({ initialRole = "student", initialMode = "login" }: Aut
         </div>
 
         {/* Khung Bảng Gỗ Thẻ Bài Đăng Nhập / Đăng Ký */}
-        <Suspense
-          fallback={
-            <div className="w-full max-w-[440px] min-h-[500px] rounded-[36px] bg-[#663311]/40 animate-pulse" />
-          }
-        >
-          <AuthCard initialRole={initialRole} initialMode={initialMode} />
-        </Suspense>
+        <AuthCard initialRole={initialRole} initialMode={initialMode} />
       </main>
     </div>
   );

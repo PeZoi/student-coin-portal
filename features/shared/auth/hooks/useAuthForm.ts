@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -26,17 +26,10 @@ import {
 
 export function useAuthForm(initialRole: UserRole = "student", initialMode: AuthMode = "login") {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { loginStudent } = useUserStore();
 
-  const roleParam = searchParams?.get("role");
-  const modeParam = searchParams?.get("mode");
-
-  const effectiveRole: UserRole = roleParam === "teacher" ? "teacher" : initialRole;
-  const effectiveMode: AuthMode = modeParam === "register" ? "register" : initialMode;
-
-  const [role, setRole] = useState<UserRole>(effectiveRole);
-  const [mode, setMode] = useState<AuthMode>(effectiveMode);
+  const [role, setRole] = useState<UserRole>(initialRole);
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
