@@ -428,20 +428,20 @@ function StudentAssignedMissionsDialogContent({
                   <TableHeader className="bg-slate-50/95 border-b border-slate-200 sticky top-0 z-10">
                     <TableRow className="hover:bg-transparent">
                       <TableHead
-                        className="w-[34%] cursor-pointer hover:bg-slate-100/80 transition-colors select-none py-2.5 px-3"
+                        className="w-[34%] cursor-pointer hover:text-[#0A62D6] transition-colors select-none py-2.5 px-3"
                         onClick={() => handleSortToggle("title")}
                       >
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1.5 font-bold">
                           <span>Bài tập</span>
                           {renderSortIcon("title")}
                         </div>
                       </TableHead>
 
                       <TableHead
-                        className="w-[17%] cursor-pointer hover:bg-slate-100/80 transition-colors select-none py-2.5 px-2.5 sm:px-3"
+                        className="w-[17%] cursor-pointer hover:text-[#0A62D6] transition-colors select-none py-2.5 px-2.5 sm:px-3"
                         onClick={() => handleSortToggle("deadline")}
                       >
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1.5 font-bold">
                           <span>Giao - Hạn nộp</span>
                           {renderSortIcon("deadline")}
                         </div>
@@ -449,20 +449,20 @@ function StudentAssignedMissionsDialogContent({
 
                       <TableHead
                         align="right"
-                        className="w-[12%] cursor-pointer hover:bg-slate-100/80 transition-colors select-none py-2.5 px-2 sm:px-2.5 text-right"
+                        className="w-[12%] cursor-pointer hover:text-[#0A62D6] transition-colors select-none py-2.5 px-2 sm:px-2.5 text-right"
                         onClick={() => handleSortToggle("reward_coins")}
                       >
-                        <div className="flex items-center justify-end gap-1.5 text-xs font-bold text-slate-700">
+                        <div className="flex items-center justify-end gap-1.5 font-bold">
                           <span>Thưởng xu</span>
                           {renderSortIcon("reward_coins")}
                         </div>
                       </TableHead>
 
                       <TableHead
-                        className="w-[21%] cursor-pointer hover:bg-slate-100/80 transition-colors select-none py-2.5 px-2.5 sm:px-3"
+                        className="w-[21%] cursor-pointer hover:text-[#0A62D6] transition-colors select-none py-2.5 px-2.5 sm:px-3"
                         onClick={() => handleSortToggle("status")}
                       >
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1.5 font-bold">
                           <span>Trạng thái</span>
                           {renderSortIcon("status")}
                         </div>
@@ -472,7 +472,7 @@ function StudentAssignedMissionsDialogContent({
                         align="right"
                         className="w-[16%] py-2.5 px-2.5 sm:px-3 text-right"
                       >
-                        <span className="text-xs font-bold text-slate-700 select-none">
+                        <span className="font-bold text-slate-600 select-none">
                           Thao tác
                         </span>
                       </TableHead>

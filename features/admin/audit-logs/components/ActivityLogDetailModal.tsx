@@ -209,11 +209,11 @@ export function ActivityLogDetailModal({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-[11px] font-bold text-slate-500 uppercase">
-                    <th className="py-2 px-3.5 w-[28%]">Trường dữ liệu</th>
-                    <th className="py-2 px-3.5 w-[34%]">Giá trị trước</th>
-                    <th className="py-2 px-2 w-[4%]" />
-                    <th className="py-2 px-3.5 w-[34%]">Giá trị sau</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[13px] font-bold text-slate-600">
+                    <th className="py-3 px-4 w-[28%]">Trường dữ liệu</th>
+                    <th className="py-3 px-4 w-[34%]">Giá trị trước</th>
+                    <th className="py-3 px-2 w-[4%]" />
+                    <th className="py-3 px-4 w-[34%]">Giá trị sau</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">

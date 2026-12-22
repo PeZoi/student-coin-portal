@@ -159,22 +159,22 @@ export const PurchaseHistoryTabPanel = memo(function PurchaseHistoryTabPanel() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-[160px] py-3.5 px-4 text-xs font-bold text-slate-700 select-none">
+                  <TableHead className="min-w-[160px] select-none">
                     Thời gian
                   </TableHead>
-                  <TableHead className="min-w-[220px] py-3.5 px-4 text-xs font-bold text-slate-700 select-none">
+                  <TableHead className="min-w-[220px] select-none">
                     Học sinh
                   </TableHead>
-                  <TableHead className="min-w-[140px] py-3.5 px-4 text-xs font-bold text-slate-700 select-none">
+                  <TableHead className="min-w-[140px] select-none">
                     Loại mặt hàng
                   </TableHead>
-                  <TableHead className="min-w-[220px] py-3.5 px-4 text-xs font-bold text-slate-700 select-none">
+                  <TableHead className="min-w-[220px] select-none">
                     Sản phẩm mua
                   </TableHead>
-                  <TableHead className="min-w-[140px] py-3.5 px-4 text-xs font-bold text-slate-700 select-none text-right">
+                  <TableHead align="right" className="min-w-[140px] select-none">
                     Tổng xu
                   </TableHead>
-                  <TableHead className="w-[140px] min-w-[140px] py-3.5 px-4 text-xs font-bold text-slate-700 select-none text-center">
+                  <TableHead align="center" className="w-[140px] min-w-[140px] select-none">
                     Trạng thái
                   </TableHead>
                 </TableRow>

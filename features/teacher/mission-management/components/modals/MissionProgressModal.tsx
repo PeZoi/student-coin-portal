@@ -411,12 +411,12 @@ function MissionProgressModalContent({
         <div className="rounded-xl border border-slate-200 overflow-hidden">
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50/80">
-                <TableHead className="w-12 text-center text-xs">#</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead align="center" className="w-12">#</TableHead>
                 <TableHead
                   onClick={() => progress.handleSortToggle("student_name")}
                   title={getSortHint("student_name")}
-                  className="text-xs cursor-pointer select-none hover:bg-slate-100/90 transition-colors"
+                  className="cursor-pointer select-none hover:text-[#0A62D6] transition-colors"
                 >
                   <div className="inline-flex items-center">
                     <span>Học sinh</span>
@@ -426,7 +426,7 @@ function MissionProgressModalContent({
                 <TableHead
                   onClick={() => progress.handleSortToggle("submission_status")}
                   title={getSortHint("submission_status")}
-                  className="text-xs cursor-pointer select-none hover:bg-slate-100/90 transition-colors"
+                  className="cursor-pointer select-none hover:text-[#0A62D6] transition-colors"
                 >
                   <div className="inline-flex items-center">
                     <span>Trạng thái làm bài</span>
@@ -436,14 +436,14 @@ function MissionProgressModalContent({
                 <TableHead
                   onClick={() => progress.handleSortToggle("approval_status")}
                   title={getSortHint("approval_status")}
-                  className="text-xs cursor-pointer select-none hover:bg-slate-100/90 transition-colors"
+                  className="cursor-pointer select-none hover:text-[#0A62D6] transition-colors"
                 >
                   <div className="inline-flex items-center">
                     <span>Duyệt &amp; Thưởng xu</span>
                     {renderSortIcon("approval_status")}
                   </div>
                 </TableHead>
-                <TableHead align="right" className="text-xs">
+                <TableHead align="right">
                   Xem bài
                 </TableHead>
               </TableRow>

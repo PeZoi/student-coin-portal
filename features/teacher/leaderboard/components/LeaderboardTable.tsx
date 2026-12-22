@@ -151,22 +151,22 @@ export const LeaderboardTable = memo(function LeaderboardTable() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-16">
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Hạng
                 </span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Học sinh
                 </span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Bài tập tháng này
                 </span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   So với tháng trước
                 </span>
               </TableHead>
@@ -175,7 +175,7 @@ export const LeaderboardTable = memo(function LeaderboardTable() {
                   content="Chỉ tính xu làm bài tập và thưởng phát biểu (không tính xu vòng quay may mắn)"
                   side="top"
                 >
-                  <span className="text-xs font-bold text-slate-700 select-none cursor-help inline-flex items-center gap-1">
+                  <span className="font-bold text-slate-600 select-none cursor-help inline-flex items-center gap-1">
                     <span>Xu học tập</span>
                   </span>
                 </Tooltip>
@@ -199,27 +199,27 @@ export const LeaderboardTable = memo(function LeaderboardTable() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-16">
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Hạng
                 </span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Học sinh
                 </span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Hạng tháng trước
                 </span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Tháng trước → Tháng này
                 </span>
               </TableHead>
               <TableHead align="right">
-                <span className="text-xs font-bold text-slate-700 select-none">
+                <span className="font-bold text-slate-600 select-none">
                   Mức tiến bộ
                 </span>
               </TableHead>

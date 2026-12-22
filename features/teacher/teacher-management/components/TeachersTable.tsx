@@ -73,7 +73,7 @@ export const TeachersTable = memo(function TeachersTable() {
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Giáo viên</span>
               {renderSortIcon("full_name")}
@@ -86,7 +86,7 @@ export const TeachersTable = memo(function TeachersTable() {
             <button
               type="button"
               onClick={() => onSortToggle("assigned_classes")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Lớp phụ trách</span>
               {renderSortIcon("assigned_classes")}
@@ -99,7 +99,7 @@ export const TeachersTable = memo(function TeachersTable() {
             <button
               type="button"
               onClick={() => onSortToggle("last_login_at")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Lần cuối đăng nhập</span>
               {renderSortIcon("last_login_at")}
@@ -110,7 +110,7 @@ export const TeachersTable = memo(function TeachersTable() {
             <button
               type="button"
               onClick={() => onSortToggle("created_at")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Ngày tạo</span>
               {renderSortIcon("created_at")}

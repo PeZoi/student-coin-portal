@@ -293,18 +293,18 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
               /* ================= MODE 1: DẠNG BẢNG (TABLE MODE) ================= */
               <div className="border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs max-h-[50dvh] overflow-y-auto">
                 <Table containerClassName="overflow-x-auto scrollbar-none">
-                  <TableHeader className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 shadow-2xs">
+                  <TableHeader className="sticky top-0 z-10 shadow-2xs">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead align="center" className="w-12 text-xs font-bold text-slate-500 uppercase tracking-wider py-3 whitespace-nowrap">
+                      <TableHead align="center" className="w-12 whitespace-nowrap">
                         STT
                       </TableHead>
-                      <TableHead className="text-xs font-bold text-slate-500 uppercase tracking-wider py-3">
+                      <TableHead>
                         Học sinh
                       </TableHead>
-                      <TableHead align="center" className="text-xs font-bold text-slate-500 uppercase tracking-wider py-3 whitespace-nowrap">
+                      <TableHead align="center" className="whitespace-nowrap">
                         Số xu (Ví / Tổng)
                       </TableHead>
-                      <TableHead align="right" className="text-xs font-bold text-slate-500 uppercase tracking-wider py-3 whitespace-nowrap">
+                      <TableHead align="right" className="whitespace-nowrap">
                         Ngày vào
                       </TableHead>
                     </TableRow>

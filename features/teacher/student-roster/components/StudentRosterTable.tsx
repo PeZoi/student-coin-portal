@@ -72,7 +72,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Học sinh</span>
               {renderSortIcon("full_name")}
@@ -83,7 +83,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             <button
               type="button"
               onClick={() => onSortToggle("current_coins")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Số dư Heo Đất</span>
               {renderSortIcon("current_coins")}
@@ -94,7 +94,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             <button
               type="button"
               onClick={() => onSortToggle("monthly_leaderboard")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>BXH tháng này</span>
               {renderSortIcon("monthly_leaderboard")}
@@ -105,7 +105,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             <button
               type="button"
               onClick={() => onSortToggle("redeemed_rewards_count")}
-              className="w-full flex items-center justify-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
+              className="w-full flex items-center justify-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Quà &amp; Thú cưng</span>
               {renderSortIcon("redeemed_rewards_count")}
@@ -116,7 +116,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             <button
               type="button"
               onClick={() => onSortToggle("completed_missions_count")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Tiến độ bài tập</span>
               {renderSortIcon("completed_missions_count")}
@@ -124,7 +124,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
           </TableHead>
 
           <TableHead className="min-w-[150px]">
-            <span className="text-xs font-bold text-slate-700 select-none">
+            <span className="font-bold text-slate-600 select-none">
               Trạng thái / PIN
             </span>
           </TableHead>
@@ -133,7 +133,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             align="right"
             className="min-w-[165px] sticky right-0 z-20 bg-slate-50 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]"
           >
-            <span className="text-xs font-bold text-slate-700 select-none whitespace-nowrap">
+            <span className="font-bold text-slate-600 select-none whitespace-nowrap">
               Thao tác
             </span>
           </TableHead>

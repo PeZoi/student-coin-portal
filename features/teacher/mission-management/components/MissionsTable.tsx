@@ -188,7 +188,7 @@ export function MissionsTable() {
             <button
               type="button"
               onClick={() => handleSortToggle("title")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Tên bài tập</span>
               {renderSortIcon("title")}
@@ -199,7 +199,7 @@ export function MissionsTable() {
             <button
               type="button"
               onClick={() => handleSortToggle("max_reward_coins")}
-              className="inline-flex items-center justify-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none"
+              className="inline-flex items-center justify-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Thưởng xu</span>
               {renderSortIcon("max_reward_coins")}
@@ -210,7 +210,7 @@ export function MissionsTable() {
             <button
               type="button"
               onClick={() => handleSortToggle("submission_rate")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Tiến độ làm bài</span>
               {renderSortIcon("submission_rate")}
@@ -221,7 +221,7 @@ export function MissionsTable() {
             <button
               type="button"
               onClick={() => handleSortToggle("due_at")}
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Hạn nộp</span>
               {renderSortIcon("due_at")}

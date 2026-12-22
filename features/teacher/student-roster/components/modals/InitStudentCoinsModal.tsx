@@ -8,6 +8,13 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@/components/ui/modal";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatDate } from "@/lib/date";
 import {
   cn,
@@ -126,21 +133,23 @@ export function InitStudentCoinsModal() {
 
         {/* Bảng 3 cột: Thông tin học sinh | Ngày vào lớp | Xu khởi tạo */}
         <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
-          <div className="max-h-[52dvh] overflow-y-auto overscroll-contain teacher-scrollbar">
-            <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="py-2.5 px-4">Thông tin học sinh</th>
-                  <th className="py-2.5 px-3 w-36 text-center hidden sm:table-cell">
-                    Ngày vào lớp
-                  </th>
-                  <th className="py-2.5 px-4 w-48 sm:w-56 text-right">
-                    Xu khởi tạo
-                  </th>
-                </tr>
-              </thead>
+          <Table containerClassName="max-h-[52dvh] overflow-y-auto overscroll-contain teacher-scrollbar">
+            <TableHeader className="sticky top-0 z-10 shadow-2xs">
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Thông tin học sinh</TableHead>
+                <TableHead
+                  align="center"
+                  className="w-36 hidden sm:table-cell whitespace-nowrap"
+                >
+                  Ngày vào lớp
+                </TableHead>
+                <TableHead align="right" className="w-48 sm:w-56 whitespace-nowrap">
+                  Xu khởi tạo
+                </TableHead>
+              </TableRow>
+            </TableHeader>
 
-              <tbody className="divide-y divide-slate-100">
+            <TableBody>
                 {filteredStudents.length === 0 ? (
                   <tr>
                     <td
@@ -267,9 +276,8 @@ export function InitStudentCoinsModal() {
                     );
                   })
                 )}
-              </tbody>
-            </table>
-          </div>
+            </TableBody>
+          </Table>
         </div>
       </ModalBody>
 

@@ -83,7 +83,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
             <button
               type="button"
               onClick={() => onSortToggle("student_name")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Học sinh</span>
               {renderSortIcon("student_name")}
@@ -94,7 +94,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
             <button
               type="button"
               onClick={() => onSortToggle("choice_type")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Hình thức</span>
               {renderSortIcon("choice_type")}
@@ -105,7 +105,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
             <button
               type="button"
               onClick={() => onSortToggle("amount_vnd")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Quy đổi</span>
               {renderSortIcon("amount_vnd")}
@@ -113,7 +113,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
           </TableHead>
 
           <TableHead className="w-[18%] py-3 px-3">
-            <span className="text-xs font-bold text-slate-700 select-none">
+            <span className="font-bold text-slate-600 select-none">
               Chi tiết / Link món quà
             </span>
           </TableHead>
@@ -122,7 +122,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
             <button
               type="button"
               onClick={() => onSortToggle("status")}
-              className="inline-flex items-center justify-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center justify-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Trạng thái</span>
               {renderSortIcon("status")}
@@ -133,7 +133,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
             <button
               type="button"
               onClick={() => onSortToggle("created_at")}
-              className="flex items-center text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
             >
               <span>Thời gian</span>
               {renderSortIcon("created_at")}
@@ -141,7 +141,7 @@ export const TeacherRewardsTable = memo(function TeacherRewardsTable() {
           </TableHead>
 
           <TableHead align="right" className="w-[11%] py-3 pr-4 pl-2 text-right">
-            <span className="text-xs font-bold text-slate-700 select-none">
+            <span className="font-bold text-slate-600 select-none">
               Thao tác
             </span>
           </TableHead>

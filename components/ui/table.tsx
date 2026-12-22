@@ -19,7 +19,7 @@ export function TableHeader({ className, children, ...props }: React.HTMLAttribu
   return (
     <thead
       className={cn(
-        "border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600",
+        "border-b border-slate-200 bg-slate-50 text-[13px] font-bold text-slate-600",
         className
       )}
       {...props}
@@ -67,7 +67,7 @@ export function TableHead({ className, align = "left", children, ...props }: Tab
   return (
     <th
       className={cn(
-        "py-3 px-4 font-semibold text-slate-600",
+        "py-3 px-4 font-bold text-slate-600",
         align === "center" && "text-center",
         align === "right" && "text-right",
         className
