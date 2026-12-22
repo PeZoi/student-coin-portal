@@ -32,6 +32,10 @@ export const DEFAULT_AUTH_SECURITY_CONFIG: AuthSecurityConfig = {
   max_failed_attempts: 5,
   lockout_minutes: 15,
   auto_reset_on_success: true,
+  student_session_duration: 30,
+  student_session_unit: "days",
+  staff_session_duration: 7,
+  staff_session_unit: "days",
 };
 
 /**

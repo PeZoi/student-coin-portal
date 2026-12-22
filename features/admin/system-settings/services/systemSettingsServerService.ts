@@ -79,6 +79,18 @@ function readString(
   return typeof val === "string" ? val : fallback;
 }
 
+function readSessionUnit(
+  obj: Record<string, unknown>,
+  key: string,
+  fallback: SystemSettingsFormState["security"]["studentSessionUnit"]
+): SystemSettingsFormState["security"]["studentSessionUnit"] {
+  const val = obj[key];
+  if (val === "minutes" || val === "hours" || val === "days") {
+    return val;
+  }
+  return fallback;
+}
+
 function readThinkingMode(
   obj: Record<string, unknown>,
   key: string,
@@ -256,6 +268,26 @@ export async function getAdminSystemSettingsServer(): Promise<SystemSettingsPayl
           authRaw,
           "auto_reset_on_success",
           DEFAULT_SYSTEM_SETTINGS.security.autoResetOnSuccess
+        ),
+        studentSessionDuration: readNumber(
+          authRaw,
+          "student_session_duration",
+          DEFAULT_SYSTEM_SETTINGS.security.studentSessionDuration
+        ),
+        studentSessionUnit: readSessionUnit(
+          authRaw,
+          "student_session_unit",
+          DEFAULT_SYSTEM_SETTINGS.security.studentSessionUnit
+        ),
+        staffSessionDuration: readNumber(
+          authRaw,
+          "staff_session_duration",
+          DEFAULT_SYSTEM_SETTINGS.security.staffSessionDuration
+        ),
+        staffSessionUnit: readSessionUnit(
+          authRaw,
+          "staff_session_unit",
+          DEFAULT_SYSTEM_SETTINGS.security.staffSessionUnit
         ),
       },
       exchange: {
@@ -527,9 +559,13 @@ export async function updateAdminSystemSettingsServer(
         max_failed_attempts: settings.security.maxFailedAttempts,
         lockout_minutes: settings.security.lockoutMinutes,
         auto_reset_on_success: settings.security.autoResetOnSuccess,
+        student_session_duration: settings.security.studentSessionDuration,
+        student_session_unit: settings.security.studentSessionUnit,
+        staff_session_duration: settings.security.staffSessionDuration,
+        staff_session_unit: settings.security.staffSessionUnit,
       },
       description:
-        "Cấu hình bảo mật mã PIN: Số lần nhập sai tối đa và thời gian khóa tài khoản (phút)",
+        "Cấu hình bảo mật mã PIN & thời gian duy trì phiên đăng nhập (Học sinh / Giáo viên & Admin)",
       is_public: false,
       updated_at: nowIso,
       updated_by: updatedByUserId,

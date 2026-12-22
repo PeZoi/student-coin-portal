@@ -73,6 +73,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
   const session = token ? await verifyAuthToken(token) : null;
   const isAuthenticated = Boolean(session && session.userId);
+  const hasExpiredToken = Boolean(token && !isAuthenticated);
 
   // 3. Xử lý đường dẫn gốc "/"
   if (pathname === AppRoutes.HOME) {
@@ -81,7 +82,15 @@ export async function proxy(request: NextRequest) {
         new URL(getRoleDefaultHome(session.role), request.url)
       );
     }
-    return NextResponse.redirect(new URL(AppRoutes.LOGIN, request.url));
+    const loginUrl = new URL(AppRoutes.LOGIN, request.url);
+    if (hasExpiredToken) {
+      loginUrl.searchParams.set("reason", "session_expired");
+    }
+    const res = NextResponse.redirect(loginUrl);
+    if (hasExpiredToken) {
+      res.cookies.delete(AUTH_COOKIE_NAME);
+    }
+    return res;
   }
 
   // 4. Xử lý các trang công khai (hiện tại chỉ có /login)
@@ -92,14 +101,18 @@ export async function proxy(request: NextRequest) {
         new URL(getRoleDefaultHome(session.role), request.url)
       );
     }
-    return NextResponse.next();
+    const res = NextResponse.next();
+    if (hasExpiredToken) {
+      res.cookies.delete(AUTH_COOKIE_NAME);
+    }
+    return res;
   }
 
   // 5. Kiểm tra Xác thực (Authentication) cho các Route riêng tư
   if (!isAuthenticated || !session) {
     // Nếu là API route riêng tư -> Phản hồi JSON 401 Unauthorized
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json(
+      const res = NextResponse.json(
         {
           success: false,
           error: "Phiên làm việc không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.",
@@ -107,14 +120,25 @@ export async function proxy(request: NextRequest) {
         },
         { status: 401 }
       );
+      if (hasExpiredToken) {
+        res.cookies.delete(AUTH_COOKIE_NAME);
+      }
+      return res;
     }
 
     // Nếu là giao diện trang web -> Chuyển hướng người dùng về /login
     const loginUrl = new URL(AppRoutes.LOGIN, request.url);
+    if (hasExpiredToken) {
+      loginUrl.searchParams.set("reason", "session_expired");
+    }
     if (pathname !== AppRoutes.LOGIN) {
       loginUrl.searchParams.set("callbackUrl", pathname);
     }
-    return NextResponse.redirect(loginUrl);
+    const res = NextResponse.redirect(loginUrl);
+    if (hasExpiredToken) {
+      res.cookies.delete(AUTH_COOKIE_NAME);
+    }
+    return res;
   }
 
   // 6. Kiểm tra Phân quyền theo vai trò (Authorization) cho các Route giao diện

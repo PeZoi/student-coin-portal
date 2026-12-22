@@ -1,10 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserRole as SystemRole } from "@/constants";
 import { AUTH_THEME } from "../constants/authTheme";
 import { useAuthForm } from "../hooks/useAuthForm";
+import { useSessionExpiredNotice } from "../hooks/useSessionExpiredNotice";
 import { AuthMode, UserRole } from "../types";
 import { BottomPlaque } from "./BottomPlaque";
 import { StudentLoginForm } from "./StudentLoginForm";
@@ -36,6 +38,7 @@ export function AuthCard({
   initialRole = SystemRole.STUDENT,
   initialMode = "login",
 }: AuthCardProps) {
+  const isSessionExpired = useSessionExpiredNotice();
   const {
     role,
     mode,
@@ -112,6 +115,19 @@ export function AuthCard({
             AUTH_THEME.card.rounded
           )}
         >
+          {/* Thông báo khi phiên đăng nhập hết hạn */}
+          {isSessionExpired && (
+            <div
+              role="alert"
+              className="w-full mb-3 flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-900"
+            >
+              <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.
+              </span>
+            </div>
+          )}
+
           {/* Thanh chuyển đổi Đăng nhập / Đăng ký dành riêng cho Học sinh */}
           {role === SystemRole.STUDENT && (
             <div className={cn("w-full flex items-center mb-3", AUTH_THEME.modeTab.wrapper)}>

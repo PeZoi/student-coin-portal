@@ -1,6 +1,9 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
+import { TeacherSelect } from "@/components/ui/TeacherSelect";
+import type { SessionDurationUnit } from "@/types/systemConfig";
+import { SESSION_DURATION_UNIT_OPTIONS } from "../constants";
 import { useSystemSettingsContext } from "../contexts/SystemSettingsContext";
 import { SettingsSectionRow } from "./SettingsSectionRow";
 import { SettingsToggleRow } from "./SettingsToggleRow";
@@ -21,10 +24,10 @@ export function SecuritySettingsCard() {
         </div>
         <div>
           <h2 className="text-base font-bold text-[#0F172A]">
-            Bảo mật đăng nhập học sinh
+            Bảo mật đăng nhập &amp; Phiên làm việc
           </h2>
           <p className="text-xs text-[#64748B] mt-0.5">
-            Giới hạn số lần nhập sai mã PIN để bảo vệ tài khoản và số dư của các em.
+            Giới hạn số lần nhập sai mã PIN và cấu hình thời hạn đăng nhập riêng cho học sinh, giáo viên.
           </p>
         </div>
       </div>
@@ -108,6 +111,93 @@ export function SecuritySettingsCard() {
               onChange({ ...value, autoResetOnSuccess: checked })
             }
           />
+        </SettingsSectionRow>
+
+        <SettingsSectionRow
+          title="Thời gian duy trì phiên đăng nhập"
+          description="Tự động đăng xuất và yêu cầu đăng nhập lại sau khoảng thời gian này. Áp dụng cho các lượt đăng nhập mới."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label
+                htmlFor="student-session-duration"
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                Phiên đăng nhập Học sinh
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="student-session-duration"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={value.studentSessionDuration}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      studentSessionDuration: Math.min(
+                        365,
+                        Math.max(1, Number(e.target.value) || 1)
+                      ),
+                    })
+                  }
+                  className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
+                />
+                <div className="w-28 shrink-0">
+                  <TeacherSelect
+                    value={value.studentSessionUnit}
+                    onChange={(next) =>
+                      onChange({
+                        ...value,
+                        studentSessionUnit: next as SessionDurationUnit,
+                      })
+                    }
+                    options={SESSION_DURATION_UNIT_OPTIONS}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="staff-session-duration"
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                Phiên đăng nhập Giáo viên &amp; Admin
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="staff-session-duration"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={value.staffSessionDuration}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      staffSessionDuration: Math.min(
+                        365,
+                        Math.max(1, Number(e.target.value) || 1)
+                      ),
+                    })
+                  }
+                  className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/15 transition-all"
+                />
+                <div className="w-28 shrink-0">
+                  <TeacherSelect
+                    value={value.staffSessionUnit}
+                    onChange={(next) =>
+                      onChange({
+                        ...value,
+                        staffSessionUnit: next as SessionDurationUnit,
+                      })
+                    }
+                    options={SESSION_DURATION_UNIT_OPTIONS}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         </SettingsSectionRow>
       </div>
     </section>

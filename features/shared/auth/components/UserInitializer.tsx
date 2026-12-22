@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { toast } from "sonner";
 import { useUserStore } from "@/stores/useUserStore";
 import { useConfigStore } from "@/stores/useConfigStore";
 import { isPublicPage } from "@/lib/auth/routes";
+import { setUnauthorizedHandler } from "@/lib/http/httpClient";
 
 /**
  * UserInitializer
@@ -19,11 +21,30 @@ export function UserInitializer() {
   const fetchCurrentUser = useUserStore((state) => state.fetchCurrentUser);
   const fetchConfigs = useConfigStore((state) => state.fetchConfigs);
   const hasFetchedForAuth = useRef(false);
+  const isHandlingExpiryRef = useRef(false);
+
+  // Đăng ký handler 401 tập trung: khi API báo hết hạn token -> thông báo & đăng xuất đúng 1 lần
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (isHandlingExpiryRef.current) return;
+      if (typeof window !== "undefined" && isPublicPage(window.location.pathname)) {
+        return;
+      }
+      isHandlingExpiryRef.current = true;
+      toast.warning("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      void useUserStore.getState().logout({ reason: "session_expired" });
+    });
+
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, []);
 
   useEffect(() => {
     // 1. Khi đang ở trang công khai (chưa đăng nhập, ví dụ: /login) -> Tuyệt đối KHÔNG gọi API
     if (isPublicPage(pathname)) {
       hasFetchedForAuth.current = false;
+      isHandlingExpiryRef.current = false;
       return;
     }
 

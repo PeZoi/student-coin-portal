@@ -126,6 +126,10 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettingsFormState = {
     maxFailedAttempts: DEFAULT_AUTH_SECURITY_CONFIG.max_failed_attempts,
     lockoutMinutes: DEFAULT_AUTH_SECURITY_CONFIG.lockout_minutes,
     autoResetOnSuccess: DEFAULT_AUTH_SECURITY_CONFIG.auto_reset_on_success,
+    studentSessionDuration: DEFAULT_AUTH_SECURITY_CONFIG.student_session_duration,
+    studentSessionUnit: DEFAULT_AUTH_SECURITY_CONFIG.student_session_unit,
+    staffSessionDuration: DEFAULT_AUTH_SECURITY_CONFIG.staff_session_duration,
+    staffSessionUnit: DEFAULT_AUTH_SECURITY_CONFIG.staff_session_unit,
   },
   exchange: {
     stepCoins: REWARD_CONFIG.DEFAULT_COIN_STEP,
@@ -201,6 +205,12 @@ export const DAY_OF_MONTH_OPTIONS: TeacherSelectOption[] = Array.from(
     };
   }
 );
+
+export const SESSION_DURATION_UNIT_OPTIONS: TeacherSelectOption[] = [
+  { label: "Phút", value: "minutes" },
+  { label: "Giờ", value: "hours" },
+  { label: "Ngày", value: "days" },
+];
 
 export const THINKING_MODE_OPTIONS: TeacherSelectOption[] = [
   {

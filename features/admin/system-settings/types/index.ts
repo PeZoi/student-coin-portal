@@ -1,4 +1,5 @@
 import { MissionSubmissionTypeValue } from "@/constants/missions";
+import type { SessionDurationUnit } from "@/types/systemConfig";
 
 /**
  * ==============================================================================
@@ -41,6 +42,10 @@ export interface SecuritySettingsFormState {
   maxFailedAttempts: number;
   lockoutMinutes: number;
   autoResetOnSuccess: boolean;
+  studentSessionDuration: number;
+  studentSessionUnit: SessionDurationUnit;
+  staffSessionDuration: number;
+  staffSessionUnit: SessionDurationUnit;
 }
 
 export interface ExchangeSettingsFormState {

@@ -1,7 +1,13 @@
+export type SessionDurationUnit = "minutes" | "hours" | "days";
+
 export interface AuthSecurityConfig {
   max_failed_attempts: number;
   lockout_minutes: number;
   auto_reset_on_success: boolean;
+  student_session_duration: number;
+  student_session_unit: SessionDurationUnit;
+  staff_session_duration: number;
+  staff_session_unit: SessionDurationUnit;
 }
 
 export interface WheelSettingConfig {

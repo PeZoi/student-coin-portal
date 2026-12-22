@@ -260,7 +260,7 @@ export function StudentNavbar() {
           <Tooltip content="Đăng xuất" side="bottom">
             <button
               type="button"
-              onClick={logout}
+              onClick={() => void logout()}
               aria-label="Đăng xuất"
               className="w-8 h-8 sm:w-8.5 sm:h-8.5 lg:w-9 lg:h-9 rounded-full bg-red-500/20 hover:bg-red-500/40 border border-red-400/30 flex items-center justify-center text-red-200 hover:text-white transition-all cursor-pointer"
             >

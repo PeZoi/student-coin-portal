@@ -99,6 +99,16 @@ export async function getSystemSetting<T>(
  * - Dùng cho API Login, Lookup, Reset mã PIN...
  * - Đảm bảo luôn trả về giá trị an toàn, không bao giờ gây gián đoạn luồng đăng nhập
  */
+function normalizeSessionUnit(
+  raw: unknown,
+  fallback: AuthSecurityConfig["student_session_unit"]
+): AuthSecurityConfig["student_session_unit"] {
+  if (raw === "minutes" || raw === "hours" || raw === "days") {
+    return raw;
+  }
+  return fallback;
+}
+
 export async function getAuthSecurityConfig(): Promise<AuthSecurityConfig> {
   const rawConfig = await getSystemSetting<Partial<AuthSecurityConfig>>("auth_security");
 
@@ -119,6 +129,24 @@ export async function getAuthSecurityConfig(): Promise<AuthSecurityConfig> {
       typeof rawConfig.auto_reset_on_success === "boolean"
         ? rawConfig.auto_reset_on_success
         : DEFAULT_AUTH_SECURITY_CONFIG.auto_reset_on_success,
+    student_session_duration:
+      typeof rawConfig.student_session_duration === "number" &&
+      rawConfig.student_session_duration > 0
+        ? Math.trunc(rawConfig.student_session_duration)
+        : DEFAULT_AUTH_SECURITY_CONFIG.student_session_duration,
+    student_session_unit: normalizeSessionUnit(
+      rawConfig.student_session_unit,
+      DEFAULT_AUTH_SECURITY_CONFIG.student_session_unit
+    ),
+    staff_session_duration:
+      typeof rawConfig.staff_session_duration === "number" &&
+      rawConfig.staff_session_duration > 0
+        ? Math.trunc(rawConfig.staff_session_duration)
+        : DEFAULT_AUTH_SECURITY_CONFIG.staff_session_duration,
+    staff_session_unit: normalizeSessionUnit(
+      rawConfig.staff_session_unit,
+      DEFAULT_AUTH_SECURITY_CONFIG.staff_session_unit
+    ),
   };
 }
 

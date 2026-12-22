@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { MissionSubmissionType } from "@/constants/missions";
 
+const sessionDurationUnitSchema = z.enum(["minutes", "hours", "days"]);
+
 export const securitySettingsSchema = z.object({
   maxFailedAttempts: z
     .number()
@@ -13,6 +15,18 @@ export const securitySettingsSchema = z.object({
     .min(1, "Thời gian tạm khóa phải ít nhất 1 phút.")
     .max(1440, "Thời gian tạm khóa tối đa 1.440 phút (24 giờ)."),
   autoResetOnSuccess: z.boolean(),
+  studentSessionDuration: z
+    .number()
+    .int("Thời gian phiên học sinh phải là số nguyên.")
+    .min(1, "Thời gian phiên học sinh phải ít nhất 1.")
+    .max(365, "Giá trị tối đa là 365."),
+  studentSessionUnit: sessionDurationUnitSchema,
+  staffSessionDuration: z
+    .number()
+    .int("Thời gian phiên giáo viên phải là số nguyên.")
+    .min(1, "Thời gian phiên giáo viên phải ít nhất 1.")
+    .max(365, "Giá trị tối đa là 365."),
+  staffSessionUnit: sessionDurationUnitSchema,
 });
 
 export const exchangeSettingsSchema = z

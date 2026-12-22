@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { AUTH_COOKIE_NAME, UserRole } from "@/constants/auth";
+import type { SessionDurationUnit } from "@/types/systemConfig";
 
 export { AUTH_COOKIE_NAME };
 
@@ -14,6 +15,30 @@ export interface AuthTokenPayload {
   role: string;
 }
 
+const DEFAULT_TOKEN_EXPIRY_SECONDS = 30 * 24 * 60 * 60; // Fallback mặc định 30 ngày nếu không truyền thời hạn
+const PERMANENT_COOKIE_MAX_AGE_SECONDS = 10 * 365 * 24 * 60 * 60; // 10 năm khi truyền null
+// Giữ cookie trên trình duyệt lâu hơn JWT exp để proxy.ts phát hiện được token hết hạn,
+// xóa cookie và chuyển hướng kèm ?reason=session_expired (tránh trình duyệt tự xóa mất dấu).
+const EXPIRED_COOKIE_GRACE_SECONDS = 30 * 24 * 60 * 60;
+
+export function sessionDurationToSeconds(
+  duration: number,
+  unit: SessionDurationUnit
+): number {
+  const safeDuration = Math.max(1, Math.trunc(duration));
+  const multiplier = unit === "days" ? 86400 : unit === "hours" ? 3600 : 60;
+  return safeDuration * multiplier;
+}
+
+export function getAuthCookieMaxAgeSeconds(overrideExpirySeconds?: number | null): number {
+  const expiry =
+    overrideExpirySeconds !== undefined
+      ? overrideExpirySeconds
+      : DEFAULT_TOKEN_EXPIRY_SECONDS;
+  if (expiry === null) return PERMANENT_COOKIE_MAX_AGE_SECONDS;
+  return expiry + EXPIRED_COOKIE_GRACE_SECONDS;
+}
+
 // Khóa bí mật dùng để ký và xác thực token (HS256)
 const getSecretKey = (): Uint8Array => {
   const secret = process.env.JWT_SECRET || "";
@@ -23,23 +48,37 @@ const getSecretKey = (): Uint8Array => {
 /**
  * Ký và tạo JWT Token
  * - Thuật toán: HS256
- * - Thời hạn: Vĩnh viễn (không bao giờ hết hạn)
+ * - Thời hạn: đọc từ cấu hình động `auth_security` trong DB (truyền qua `overrideExpirySeconds`),
+ *   mặc định 30 ngày nếu không truyền; truyền `null` nếu không hết hạn.
  *
  * @param payload Gồm userId, role, và phone_zalo / username
+ * @param overrideExpirySeconds Thời hạn token (giây) từ cấu hình động
  * @returns Chuỗi JWT token
  */
-export async function signAuthToken(payload: AuthTokenPayload): Promise<string> {
+export async function signAuthToken(
+  payload: AuthTokenPayload,
+  overrideExpirySeconds?: number | null
+): Promise<string> {
   const secretKey = getSecretKey();
+  const expirySeconds =
+    overrideExpirySeconds !== undefined
+      ? overrideExpirySeconds
+      : DEFAULT_TOKEN_EXPIRY_SECONDS;
 
-  return await new SignJWT({
+  const jwt = new SignJWT({
     userId: payload.userId,
     phone_zalo: payload.phone_zalo || "",
     username: payload.username || "",
     role: payload.role,
   })
     .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .sign(secretKey);
+    .setIssuedAt();
+
+  if (expirySeconds !== null) {
+    jwt.setExpirationTime(Math.floor(Date.now() / 1000) + expirySeconds);
+  }
+
+  return await jwt.sign(secretKey);
 }
 
 /**

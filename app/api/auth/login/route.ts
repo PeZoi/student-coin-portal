@@ -12,7 +12,11 @@ import {
 } from "@/constants";
 import { studentPinVerificationSchema } from "@/features/shared/auth/schemas/authSchemas";
 import { StudentLoginResponseData, StudentSessionData } from "@/features/shared/auth/types";
-import { setAuthCookie, signAuthToken } from "@/lib/auth/jwt";
+import {
+  sessionDurationToSeconds,
+  setAuthCookie,
+  signAuthToken,
+} from "@/lib/auth/jwt";
 import { getAuthSecurityConfig } from "@/lib/system/serverConfig";
 import { logAuthEvent } from "@/lib/auth/authLogger";
 
@@ -158,6 +162,8 @@ export async function POST(
       max_failed_attempts: maxFailedAttempts,
       lockout_minutes: lockoutMinutes,
       auto_reset_on_success: autoResetOnSuccess,
+      student_session_duration: studentSessionDuration,
+      student_session_unit: studentSessionUnit,
     } = await getAuthSecurityConfig();
 
     // 5. Kiểm tra xem tài khoản có đang bị tạm khóa không
@@ -259,14 +265,21 @@ export async function POST(
       })
       .eq("id", userRow.id);
 
-    // 8. Tạo JWT Token (chứa userId, phone_zalo và role) và lưu vào httpOnly Cookie
-    const token = await signAuthToken({
-      userId: userRow.id,
-      phone_zalo: userRow.phone_zalo,
-      role: userRow.role,
-    });
+    // 8. Tạo JWT Token (chứa userId, phone_zalo và role) theo cấu hình thời hạn phiên học sinh
+    const sessionExpirySeconds = sessionDurationToSeconds(
+      studentSessionDuration,
+      studentSessionUnit
+    );
+    const token = await signAuthToken(
+      {
+        userId: userRow.id,
+        phone_zalo: userRow.phone_zalo,
+        role: userRow.role,
+      },
+      sessionExpirySeconds
+    );
 
-    await setAuthCookie(token);
+    await setAuthCookie(token, sessionExpirySeconds);
 
     // 9. Trả về phiên đăng nhập thành công kèm token
     const sessionData: StudentSessionData = {

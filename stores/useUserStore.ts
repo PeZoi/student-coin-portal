@@ -55,7 +55,7 @@ interface UserState {
   setStudent: (student: Partial<StudentProfile>) => void;
   loginStudent: (payload: StudentSessionPayload | string) => boolean;
   fetchCurrentUser: () => Promise<boolean>;
-  logout: () => Promise<void>;
+  logout: (options?: { reason?: "session_expired" }) => Promise<void>;
 }
 
 export const useUserStore = create<UserState>()(
@@ -157,7 +157,7 @@ export const useUserStore = create<UserState>()(
         }
       },
 
-      logout: async () => {
+      logout: async (options) => {
         try {
           await authService.logout();
         } finally {
@@ -166,7 +166,11 @@ export const useUserStore = create<UserState>()(
           useConfigStore.getState().clearConfigs();
           useTeacherWorkspaceStore.getState().resetWorkspace();
           if (typeof window !== "undefined") {
-            window.location.href = AppRoutes.LOGIN;
+            const target =
+              options?.reason === "session_expired"
+                ? `${AppRoutes.LOGIN}?reason=session_expired`
+                : AppRoutes.LOGIN;
+            window.location.href = target;
           }
         }
       },

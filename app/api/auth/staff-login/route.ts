@@ -14,7 +14,11 @@ import {
 } from "@/constants";
 import { teacherLoginSchema } from "@/features/shared/auth/schemas/authSchemas";
 import { StudentSessionData, AuthLockInfo } from "@/features/shared/auth/types";
-import { setAuthCookie, signAuthToken } from "@/lib/auth/jwt";
+import {
+  sessionDurationToSeconds,
+  setAuthCookie,
+  signAuthToken,
+} from "@/lib/auth/jwt";
 import { getAuthSecurityConfig } from "@/lib/system/serverConfig";
 import { logAuthEvent } from "@/lib/auth/authLogger";
 
@@ -167,6 +171,8 @@ export async function POST(
       max_failed_attempts: maxFailedAttempts,
       lockout_minutes: lockoutMinutes,
       auto_reset_on_success: autoResetOnSuccess,
+      staff_session_duration: staffSessionDuration,
+      staff_session_unit: staffSessionUnit,
     } = await getAuthSecurityConfig();
 
     // 5. Kiểm tra xem tài khoản có đang bị tạm khóa không
@@ -267,15 +273,22 @@ export async function POST(
       })
       .eq("id", userRow.id);
 
-    // 8. Tạo JWT Token chứa userId, username, phone_zalo và role
-    const token = await signAuthToken({
-      userId: userRow.id,
-      username: userRow.username,
-      phone_zalo: userRow.phone_zalo || "",
-      role: userRow.role,
-    });
+    // 8. Tạo JWT Token theo cấu hình thời hạn phiên giáo viên & admin
+    const sessionExpirySeconds = sessionDurationToSeconds(
+      staffSessionDuration,
+      staffSessionUnit
+    );
+    const token = await signAuthToken(
+      {
+        userId: userRow.id,
+        username: userRow.username,
+        phone_zalo: userRow.phone_zalo || "",
+        role: userRow.role,
+      },
+      sessionExpirySeconds
+    );
 
-    await setAuthCookie(token);
+    await setAuthCookie(token, sessionExpirySeconds);
 
     // 9. Cả giáo viên và admin đều dùng chung link /teacher (admin sẽ hiển thị thêm menu quản trị)
     const redirectUrl = AppRoutes.TEACHER.DASHBOARD;

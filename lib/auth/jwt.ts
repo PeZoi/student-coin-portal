@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import {
   AUTH_COOKIE_NAME,
   AuthTokenPayload,
+  getAuthCookieMaxAgeSeconds,
   verifyAuthToken,
   getTokenFromCookie,
 } from "./token";
@@ -13,13 +14,16 @@ export * from "./token";
  *
  * @param token Chuỗi JWT token
  */
-export async function setAuthCookie(token: string): Promise<void> {
+export async function setAuthCookie(
+  token: string,
+  overrideExpirySeconds?: number | null
+): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true, // Chống XSS: JavaScript client không thể đọc được
     secure: process.env.NODE_ENV === "production", // Chỉ gửi qua HTTPS khi ở production
     sameSite: "lax", // Chống CSRF
-    maxAge: 10 * 365 * 24 * 60 * 60, // Thời hạn vĩnh viễn (10 năm trên trình duyệt)
+    maxAge: getAuthCookieMaxAgeSeconds(overrideExpirySeconds), // Đồng bộ thời hạn với cấu hình động auth_security
     path: "/", // Áp dụng cho toàn bộ portal
   });
 }
