@@ -189,7 +189,7 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
               {rewardLabel}
             </div>
             <div className="relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 flex items-center justify-center my-0.5">
-              <div className="absolute inset-0 bg-yellow-300/35 rounded-full blur-xs animate-pulse motion-reduce:animate-none pointer-events-none" />
+              <div className="absolute inset-0 bg-yellow-300/35 rounded-full blur-[2px] pointer-events-none" />
               <Image
                 src="/wheel/coin.webp"
                 alt="Coin"

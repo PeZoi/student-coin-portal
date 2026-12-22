@@ -425,7 +425,7 @@ export function MissionSubmissionPanel({
           value={studentNote}
           onChange={(e) => onStudentNoteChange(e.target.value)}
           placeholder="VD: Con gửi cô bài làm trang 12, có câu 3 con hơi phân vân..."
-          className="w-full px-3 py-2 rounded-xl bg-[#FFFDF7] border border-amber-300/80 text-xs font-heading text-amber-950 placeholder:text-amber-800/45 focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20 resize-none disabled:opacity-60 transition-all"
+          className="w-full px-3 py-2 rounded-xl bg-[#FFFDF7] border border-amber-300/80 text-base sm:text-xs font-heading text-amber-950 placeholder:text-amber-800/45 focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20 resize-none disabled:opacity-60 transition-all"
         />
       </div>
     </div>

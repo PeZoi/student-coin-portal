@@ -1,16 +1,39 @@
-const CACHE_NAME = "spark-present-pwa-v1";
+const CORE_CACHE_NAME = "spark-present-pwa-v2";
+const STATIC_CACHE_NAME = "spark-present-static-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
   "/icons/apple-touch-icon.png",
+  "/logo.webp",
+  "/pig.webp",
+  "/coin.webp",
 ];
+
+const STATIC_MEDIA_PREFIXES = [
+  "/icons/",
+  "/navigation/",
+  "/wheel/",
+  "/leaderboard/",
+  "/rewards/",
+  "/book/",
+  "/avatar-chibi/",
+];
+
+const STATIC_ROOT_FILES = new Set([
+  "/logo.webp",
+  "/pig.webp",
+  "/coin.webp",
+  "/avatar.jpg",
+]);
+
+const ACTIVE_CACHES = new Set([CORE_CACHE_NAME, STATIC_CACHE_NAME]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
-      .open(CACHE_NAME)
+      .open(CORE_CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_ASSETS))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
@@ -24,13 +47,18 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => !ACTIVE_CACHES.has(key))
             .map((oldKey) => caches.delete(oldKey))
         )
       )
       .then(() => self.clients.claim())
   );
 });
+
+function isStaticMediaRequest(pathname) {
+  if (STATIC_ROOT_FILES.has(pathname)) return true;
+  return STATIC_MEDIA_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -62,21 +90,41 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Các icon PWA tĩnh trong /icons/: ưu tiên cache để mở nhanh khi offline
-  if (url.pathname.startsWith("/icons/")) {
+  // Asset tĩnh bất biến của Next.js (JS/CSS/font có hash): Cache-First
+  if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            void caches
-              .open(CACHE_NAME)
-              .then((cache) => cache.put(request, clone));
-          }
-          return response;
-        });
-      })
+      caches.open(STATIC_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((response) => {
+            if (response.ok) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          });
+        })
+      )
+    );
+    return;
+  }
+
+  // Ảnh UI tĩnh (icons, navigation, wheel, book, leaderboard, rewards, avatar-chibi): Stale-While-Revalidate
+  if (isStaticMediaRequest(url.pathname)) {
+    event.respondWith(
+      caches.open(STATIC_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkPromise = fetch(request)
+            .then((response) => {
+              if (response.ok) {
+                cache.put(request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached);
+
+          return cached || networkPromise;
+        })
+      )
     );
   }
 });

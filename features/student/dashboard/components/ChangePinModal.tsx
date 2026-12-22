@@ -123,7 +123,7 @@ function ChangePinModalInner({ onClose }: { onClose: () => void }) {
                 {...register("currentPin", {
                   onChange: handleDigitOnlyChange("currentPin"),
                 })}
-                className="w-full h-11 pl-3.5 pr-10 rounded-2xl bg-white border-2 border-amber-200/90 text-sm font-bold tracking-[0.35em] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 disabled:bg-slate-50 transition-colors"
+                className="w-full h-11 pl-3.5 pr-10 rounded-2xl bg-white border-2 border-amber-200/90 text-base sm:text-sm font-bold tracking-[0.35em] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 disabled:bg-slate-50 transition-colors"
               />
               <button
                 type="button"
@@ -160,7 +160,7 @@ function ChangePinModalInner({ onClose }: { onClose: () => void }) {
                 {...register("newPin", {
                   onChange: handleDigitOnlyChange("newPin"),
                 })}
-                className="w-full h-11 pl-3.5 pr-10 rounded-2xl bg-white border-2 border-amber-200/90 text-sm font-bold tracking-[0.35em] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 disabled:bg-slate-50 transition-colors"
+                className="w-full h-11 pl-3.5 pr-10 rounded-2xl bg-white border-2 border-amber-200/90 text-base sm:text-sm font-bold tracking-[0.35em] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 disabled:bg-slate-50 transition-colors"
               />
               <button
                 type="button"
@@ -197,7 +197,7 @@ function ChangePinModalInner({ onClose }: { onClose: () => void }) {
                 {...register("confirmNewPin", {
                   onChange: handleDigitOnlyChange("confirmNewPin"),
                 })}
-                className="w-full h-11 pl-3.5 pr-10 rounded-2xl bg-white border-2 border-amber-200/90 text-sm font-bold tracking-[0.35em] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 disabled:bg-slate-50 transition-colors"
+                className="w-full h-11 pl-3.5 pr-10 rounded-2xl bg-white border-2 border-amber-200/90 text-base sm:text-sm font-bold tracking-[0.35em] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 disabled:bg-slate-50 transition-colors"
               />
               <button
                 type="button"

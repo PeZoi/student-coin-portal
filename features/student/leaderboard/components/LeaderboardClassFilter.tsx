@@ -124,7 +124,7 @@ export function LeaderboardClassFilter({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm lớp học..."
-              className="w-full bg-[#042A63]/85 text-white placeholder:text-sky-300/50 text-xs font-heading font-bold pl-8 pr-2.5 py-1.5 rounded-xl border border-sky-400/30 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-colors"
+              className="w-full bg-[#042A63]/85 text-white placeholder:text-sky-300/50 text-base sm:text-xs font-heading font-bold pl-8 pr-2.5 py-1.5 rounded-xl border border-sky-400/30 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-colors"
             />
           </div>
 

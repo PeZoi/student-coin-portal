@@ -151,7 +151,7 @@ function WheelGiftClaimForm({
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
                 placeholder="Dán link Shopee hoặc link website của món quà vào đây..."
-                className="w-full text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                className="w-full text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
             </div>
           </div>
@@ -175,7 +175,7 @@ function WheelGiftClaimForm({
                 value={priceInput}
                 onChange={handlePriceChange}
                 placeholder={`Nhập giá tiền món quà (tối đa ${maxSpinGiftVnd.toLocaleString("vi-VN")}đ)...`}
-                className="w-full text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                className="w-full text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
               <span className="text-xs sm:text-sm font-heading font-bold text-slate-400 ml-1">
                 đ
@@ -231,7 +231,7 @@ function WheelGiftClaimForm({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ví dụ: Màu xanh dương, phân loại 1 cây..."
-              className="w-full text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 rounded-xl border border-slate-300 bg-white px-3 py-2 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:outline-none shadow-sm"
+              className="w-full text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 rounded-xl border border-slate-300 bg-white px-3 py-2 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:outline-none shadow-sm"
             />
           </div>
 

@@ -418,5 +418,29 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* 10. Tối ưu cảm ứng & cuộn mượt chuẩn PWA trên cổng học sinh */
+.student-portal {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.student-portal button,
+.student-portal a,
+.student-portal [role="button"] {
+  touch-action: manipulation;
+}
+
+.student-main-scroll {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-soft-twinkle {
+    animation: none !important;
+  }
+}
+
 
 

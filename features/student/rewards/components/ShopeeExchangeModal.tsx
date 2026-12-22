@@ -142,7 +142,7 @@ export function ShopeeExchangeModal({
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
                 placeholder="Dán link Shopee hoặc link website của món quà vào đây..."
-                className="w-full text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                className="w-full text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
             </div>
           </div>
@@ -161,7 +161,7 @@ export function ShopeeExchangeModal({
                 value={priceInput}
                 onChange={handlePriceChange}
                 placeholder="Nhập giá tiền món quà (ví dụ: 25.000, 35.000, 50.000...)"
-                className="w-full text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                className="w-full text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
               <span className="text-xs sm:text-sm font-heading font-bold text-slate-400 ml-1">
                 đ
@@ -237,7 +237,7 @@ export function ShopeeExchangeModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ví dụ: Bút dạ 24 màu, Áo thun trắng size M..."
-              className="w-full text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 rounded-xl border border-slate-300 bg-white px-3 py-2 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 focus:outline-none shadow-sm"
+              className="w-full text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 rounded-xl border border-slate-300 bg-white px-3 py-2 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 focus:outline-none shadow-sm"
             />
           </div>
 
