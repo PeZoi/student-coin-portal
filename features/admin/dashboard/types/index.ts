@@ -85,6 +85,12 @@ export interface VercelDeviceItem {
   visitors: number;
 }
 
+export interface VercelBrowserItem {
+  browser: string;
+  pageviews: number;
+  visitors: number;
+}
+
 export interface VercelWebVitalsSummary {
   lcp_ms: number | null;
   inp_ms: number | null;
@@ -99,9 +105,12 @@ export interface VercelAnalyticsSummaryPayload {
   status: VercelAnalyticsStatus;
   error_message: string | null;
   total_pageviews_14d: number;
+  total_visitors_14d: number;
+  active_visitors_1h: number;
   daily_visits: VercelDailyVisitPoint[];
   top_pages: VercelTopPageItem[];
   devices: VercelDeviceItem[];
+  browsers: VercelBrowserItem[];
   speed_insights: VercelWebVitalsSummary | null;
   speed_insights_error: string | null;
 }

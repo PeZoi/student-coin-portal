@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { ADMIN_DASHBOARD_UNCONFIGURED_VERCEL } from "../constants";
 import type {
   VercelAnalyticsSummaryPayload,
+  VercelBrowserItem,
   VercelDailyVisitPoint,
   VercelDeviceItem,
   VercelTopPageItem,
@@ -12,6 +13,7 @@ interface VercelAggregateRow {
   timestamp?: string;
   requestPath?: string;
   deviceType?: string;
+  browserName?: string;
   pageviews?: number;
   visitors?: number;
   total?: number;
@@ -19,6 +21,17 @@ interface VercelAggregateRow {
 
 interface VercelAggregateResponse {
   data?: VercelAggregateRow[];
+}
+
+interface VercelCountResponse {
+  data?: {
+    visitors?: number;
+    pageviews?: number;
+  };
+}
+
+interface VercelProjectResponse {
+  accountId?: string;
 }
 
 interface VercelMetricsResponse {
@@ -77,6 +90,58 @@ async function fetchVercelAggregate(params: {
   return Array.isArray(json.data) ? json.data : [];
 }
 
+async function fetchVercelTotalCount(params: {
+  token: string;
+  projectId: string;
+  sinceISO: string;
+  untilISO: string;
+}): Promise<{ visitors: number; pageviews: number } | null> {
+  try {
+    const qs = new URLSearchParams({
+      projectId: params.projectId,
+      since: params.sinceISO,
+      until: params.untilISO,
+    });
+    const res = await fetch(
+      `https://api.vercel.com/v1/query/web-analytics/visits/count?${qs.toString()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${params.token}`,
+        },
+        next: { revalidate: 300 },
+      }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as VercelCountResponse;
+    return {
+      visitors: Number(json.data?.visitors ?? 0),
+      pageviews: Number(json.data?.pageviews ?? 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveProjectAccountId(
+  token: string,
+  projectId: string
+): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        next: { revalidate: 3600 },
+      }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as VercelProjectResponse;
+    return json.accountId || null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchSpeedInsightsVitals(params: {
   token: string;
   projectId: string;
@@ -84,7 +149,15 @@ async function fetchSpeedInsightsVitals(params: {
   untilISO: string;
 }): Promise<{ vitals: VercelWebVitalsSummary | null; error: string | null }> {
   try {
-    const res = await fetch("https://api.vercel.com/v1/observability/metrics", {
+    const accountId = await resolveProjectAccountId(
+      params.token,
+      params.projectId
+    );
+    const qs = accountId ? `?teamId=${encodeURIComponent(accountId)}` : "";
+
+    const res = await fetch(
+      `https://api.vercel.com/v1/observability/metrics${qs}`,
+      {
         method: "POST",
         headers: {
           Authorization: `Bearer ${params.token}`,
@@ -135,6 +208,7 @@ async function fetchSpeedInsightsVitals(params: {
 /**
  * Server Service: Gọi Vercel Web Analytics & Speed Insights REST API (cache 5 phút)
  * - Tự động fallback sang trạng thái `not_configured` nếu thiếu biến môi trường
+ * - Dùng `until = tomorrowUTC` cho `visits/count` để không bị cắt mất dữ liệu ngày hôm nay
  */
 export async function getVercelAnalyticsSummaryServer(): Promise<VercelAnalyticsSummaryPayload> {
   const { token, projectId } = getVercelEnv();
@@ -144,17 +218,43 @@ export async function getVercelAnalyticsSummaryServer(): Promise<VercelAnalytics
   }
 
   const now = new Date();
-  const since = new Date(now.getTime() - 13 * 24 * 60 * 60 * 1000);
-  const sinceISO = since.toISOString();
+  const sinceDate = new Date(now.getTime() - 13 * 24 * 60 * 60 * 1000);
+  const sinceISO = sinceDate.toISOString();
   const untilISO = now.toISOString();
+  const sinceDayUTC = `${sinceDate.toISOString().slice(0, 10)}T00:00:00.000Z`;
+  const tomorrowDayUTC = `${new Date(now.getTime() + 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10)}T00:00:00.000Z`;
+  const since2hISO = new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString();
 
   try {
-    const [dailyRows, pathRows, deviceRows, speedResult] = await Promise.all([
+    const [
+      totalCount,
+      dailyRows,
+      hourlyRows,
+      pathRows,
+      deviceRows,
+      browserRows,
+      speedResult,
+    ] = await Promise.all([
+      fetchVercelTotalCount({
+        token,
+        projectId,
+        sinceISO: sinceDayUTC,
+        untilISO: tomorrowDayUTC,
+      }),
       fetchVercelAggregate({
         token,
         projectId,
         by: "day",
-        sinceISO,
+        sinceISO: sinceDayUTC,
+        untilISO: tomorrowDayUTC,
+      }),
+      fetchVercelAggregate({
+        token,
+        projectId,
+        by: "hour",
+        sinceISO: since2hISO,
         untilISO,
       }),
       fetchVercelAggregate({
@@ -163,7 +263,7 @@ export async function getVercelAnalyticsSummaryServer(): Promise<VercelAnalytics
         by: "requestPath",
         sinceISO,
         untilISO,
-        limit: 8,
+        limit: 50,
       }),
       fetchVercelAggregate({
         token,
@@ -171,13 +271,21 @@ export async function getVercelAnalyticsSummaryServer(): Promise<VercelAnalytics
         by: "deviceType",
         sinceISO,
         untilISO,
-        limit: 5,
+        limit: 10,
+      }),
+      fetchVercelAggregate({
+        token,
+        projectId,
+        by: "browserName",
+        sinceISO,
+        untilISO,
+        limit: 10,
       }),
       fetchSpeedInsightsVitals({
         token,
         projectId,
-        sinceISO,
-        untilISO,
+        sinceISO: sinceDayUTC,
+        untilISO: tomorrowDayUTC,
       }),
     ]);
 
@@ -196,14 +304,23 @@ export async function getVercelAnalyticsSummaryServer(): Promise<VercelAnalytics
       })
       .sort((a, b) => a.date.localeCompare(b.date));
 
-    const totalPageviews14d = dailyVisits.reduce(
+    const sumDailyPageviews = dailyVisits.reduce(
       (sum, item) => sum + item.pageviews,
+      0
+    );
+    const totalPageviews14d = totalCount?.pageviews ?? sumDailyPageviews;
+    const totalVisitors14d = totalCount?.visitors ?? 0;
+
+    // Lấy số khách hoạt động trong khung giờ gần nhất có dữ liệu (2 giờ qua)
+    const activeVisitors1h = hourlyRows.reduce(
+      (max, row) => Math.max(max, Number(row.visitors ?? 0)),
       0
     );
 
     const topPages: VercelTopPageItem[] = pathRows
+      .filter((r) => Boolean(r.requestPath) && r.requestPath !== "Others")
       .map((r) => ({
-        path: r.requestPath || "/",
+        path: r.requestPath as string,
         pageviews: Number(r.pageviews ?? r.total ?? 0),
         visitors: Number(r.visitors ?? 0),
       }))
@@ -215,15 +332,26 @@ export async function getVercelAnalyticsSummaryServer(): Promise<VercelAnalytics
         pageviews: Number(r.pageviews ?? r.total ?? 0),
         visitors: Number(r.visitors ?? 0),
       }))
-      .sort((a, b) => b.pageviews - a.pageviews);
+      .sort((a, b) => b.visitors - a.visitors || b.pageviews - a.pageviews);
+
+    const browsers: VercelBrowserItem[] = browserRows
+      .map((r) => ({
+        browser: r.browserName || "Khác",
+        pageviews: Number(r.pageviews ?? r.total ?? 0),
+        visitors: Number(r.visitors ?? 0),
+      }))
+      .sort((a, b) => b.visitors - a.visitors || b.pageviews - a.pageviews);
 
     return {
       status: "ok",
       error_message: null,
       total_pageviews_14d: totalPageviews14d,
+      total_visitors_14d: totalVisitors14d,
+      active_visitors_1h: activeVisitors1h,
       daily_visits: dailyVisits,
       top_pages: topPages,
       devices,
+      browsers,
       speed_insights: speedResult.vitals,
       speed_insights_error: speedResult.error,
     };

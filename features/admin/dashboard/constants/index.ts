@@ -29,9 +29,12 @@ export const ADMIN_DASHBOARD_UNCONFIGURED_VERCEL: VercelAnalyticsSummaryPayload 
   status: "not_configured",
   error_message: null,
   total_pageviews_14d: 0,
+  total_visitors_14d: 0,
+  active_visitors_1h: 0,
   daily_visits: [],
   top_pages: [],
   devices: [],
+  browsers: [],
   speed_insights: null,
   speed_insights_error: null,
 };
