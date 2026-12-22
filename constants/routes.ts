@@ -45,6 +45,7 @@ export const AppRoutes = {
     LEADERBOARD_CONFIG: "/teacher/leaderboard-config",
     PET_MANAGEMENT: "/teacher/manage-pets",
     // Quản trị Hệ thống Tối cao (Độc quyền Admin)
+    ADMIN_DASHBOARD: "/teacher/admin-dashboard",
     REPORT_CONFIG: "/teacher/report-config",
     NOTIFICATIONS: "/teacher/notifications",
     AI_LOGS: "/teacher/ai-logs",
@@ -189,6 +190,7 @@ export const AppRoutes = {
       CONFIG: "/api/system/config",
     },
     ADMIN: {
+      DASHBOARD: "/api/admin/dashboard",
       SYSTEM_SETTINGS: "/api/admin/system-settings",
       SYSTEM_SETTINGS_TEST_AI: "/api/admin/system-settings/test-ai",
       SYSTEM_SETTINGS_TEST_TELEGRAM: "/api/admin/system-settings/test-telegram",

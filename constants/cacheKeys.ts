@@ -158,6 +158,8 @@ export const CACHE_KEYS = {
     CURRENT_USER: "auth-me",
     /** Cấu hình hệ thống chung (tỷ giá xu, bảo trì) */
     CONFIG: "system-config",
+    /** Tổng quan sức khỏe hệ thống & phân tích lưu lượng cho Admin */
+    ADMIN_DASHBOARD: "admin-dashboard-summary",
     /** Toàn bộ cấu hình quản trị hệ thống (bao gồm cả cấu hình nội bộ) */
     ADMIN_SETTINGS: "admin-system-settings",
     /** Nhật ký an ninh & thao tác dữ liệu (phân trang server theo tab và bộ lọc) */

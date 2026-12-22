@@ -25,6 +25,7 @@ import {
 	Clock,
 	Mail,
 	HelpCircle,
+	Activity,
 } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { UserRole } from "@/constants/auth";
@@ -324,6 +325,11 @@ export function TeacherSidebar({
 	];
 
 	const adminItems: NavItem[] = [
+		{
+			label: "Tổng quan hệ thống",
+			href: AppRoutes.TEACHER.ADMIN_DASHBOARD,
+			icon: Activity,
+		},
 		{
 			label: "Cấu hình Hệ thống",
 			href: AppRoutes.TEACHER.SYSTEM_SETTINGS,
