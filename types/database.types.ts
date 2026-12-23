@@ -14,6 +14,160 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_grading_logs: {
+        Row: {
+          ai_score: number | null
+          attempt: number
+          auto_approved: boolean
+          completion_tokens: number | null
+          correct_count: number | null
+          created_at: string
+          duration_ms: number
+          error_message: string | null
+          errors_count: number
+          http_status: number | null
+          id: string
+          image_count: number
+          is_payload_purged: boolean
+          max_tokens: number | null
+          mission_id: string | null
+          mission_title_snapshot: string | null
+          model_name: string
+          parsed_response: Json | null
+          prompt_sent: string
+          prompt_template_id: string | null
+          prompt_tokens: number | null
+          proof_image_urls: NonNullable<Json>
+          raw_response_text: string | null
+          readable: boolean | null
+          status: string
+          student_id: string | null
+          student_name_snapshot: string | null
+          submission_id: string | null
+          submission_type: Database["public"]["Enums"]["mission_submission_type"]
+          temperature: number | null
+          template_name_snapshot: string | null
+          thinking_mode: string
+          total_questions: number | null
+          total_tokens: number | null
+          trigger_source: string
+          triggered_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ai_score?: number | null
+          attempt?: number
+          auto_approved?: boolean
+          completion_tokens?: number | null
+          correct_count?: number | null
+          created_at?: string
+          duration_ms?: number
+          error_message?: string | null
+          errors_count?: number
+          http_status?: number | null
+          id?: string
+          image_count?: number
+          is_payload_purged?: boolean
+          max_tokens?: number | null
+          mission_id?: string | null
+          mission_title_snapshot?: string | null
+          model_name: string
+          parsed_response?: Json | null
+          prompt_sent: string
+          prompt_template_id?: string | null
+          prompt_tokens?: number | null
+          proof_image_urls?: NonNullable<Json>
+          raw_response_text?: string | null
+          readable?: boolean | null
+          status: string
+          student_id?: string | null
+          student_name_snapshot?: string | null
+          submission_id?: string | null
+          submission_type: Database["public"]["Enums"]["mission_submission_type"]
+          temperature?: number | null
+          template_name_snapshot?: string | null
+          thinking_mode?: string
+          total_questions?: number | null
+          total_tokens?: number | null
+          trigger_source?: string
+          triggered_by?: string | null
+        }
+        Update: {
+          ai_score?: number | null
+          attempt?: number
+          auto_approved?: boolean
+          completion_tokens?: number | null
+          correct_count?: number | null
+          created_at?: string
+          duration_ms?: number
+          error_message?: string | null
+          errors_count?: number
+          http_status?: number | null
+          id?: string
+          image_count?: number
+          is_payload_purged?: boolean
+          max_tokens?: number | null
+          mission_id?: string | null
+          mission_title_snapshot?: string | null
+          model_name?: string
+          parsed_response?: Json | null
+          prompt_sent?: string
+          prompt_template_id?: string | null
+          prompt_tokens?: number | null
+          proof_image_urls?: NonNullable<Json>
+          raw_response_text?: string | null
+          readable?: boolean | null
+          status?: string
+          student_id?: string | null
+          student_name_snapshot?: string | null
+          submission_id?: string | null
+          submission_type?: Database["public"]["Enums"]["mission_submission_type"]
+          temperature?: number | null
+          template_name_snapshot?: string | null
+          thinking_mode?: string
+          total_questions?: number | null
+          total_tokens?: number | null
+          trigger_source?: string
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_grading_logs_mission_id_fkey"
+            columns: ["mission_id"]
+            isOneToOne: false
+            referencedRelation: "missions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_grading_logs_prompt_template_id_fkey"
+            columns: ["prompt_template_id"]
+            isOneToOne: false
+            referencedRelation: "ai_prompt_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_grading_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_grading_logs_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "homework_submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_grading_logs_triggered_by_fkey"
+            columns: ["triggered_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_prompt_templates: {
         Row: {
           created_at: string | null
@@ -29,6 +183,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by?: string | null
@@ -78,20 +233,27 @@ export type Database = {
         Row: {
           correction_text: string
           created_at: string | null
+          dismissed_at: string | null
+          dismissed_by: string | null
           error_type: Database["public"]["Enums"]["ai_error_type"]
           explanation: string | null
           id: string
+          is_dismissed: boolean
           line_number: number | null
           severity: Database["public"]["Enums"]["ai_error_severity"]
           student_text: string
           submission_id: string
         }
+        ComputedFields: never
         Insert: {
           correction_text: string
           created_at?: string | null
+          dismissed_at?: string | null
+          dismissed_by?: string | null
           error_type: Database["public"]["Enums"]["ai_error_type"]
           explanation?: string | null
           id?: string
+          is_dismissed?: boolean
           line_number?: number | null
           severity: Database["public"]["Enums"]["ai_error_severity"]
           student_text: string
@@ -100,9 +262,12 @@ export type Database = {
         Update: {
           correction_text?: string
           created_at?: string | null
+          dismissed_at?: string | null
+          dismissed_by?: string | null
           error_type?: Database["public"]["Enums"]["ai_error_type"]
           explanation?: string | null
           id?: string
+          is_dismissed?: boolean
           line_number?: number | null
           severity?: Database["public"]["Enums"]["ai_error_severity"]
           student_text?: string
@@ -134,6 +299,7 @@ export type Database = {
           user_id: string | null
           user_name_snapshot: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -189,6 +355,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           auth_action?: string
           created_at?: string | null
@@ -240,6 +407,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           class_name: string
           created_at?: string | null
@@ -302,6 +470,7 @@ export type Database = {
           tx_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -345,9 +514,68 @@ export type Database = {
           },
         ]
       }
+      cron_execution_logs: {
+        Row: {
+          affected_count: number
+          created_at: string
+          details: NonNullable<Json>
+          duration_ms: number
+          error_message: string | null
+          failed_count: number
+          id: string
+          job_name: string
+          status: string
+          summary: string
+          trigger_type: string
+          triggered_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          affected_count?: number
+          created_at?: string
+          details?: NonNullable<Json>
+          duration_ms?: number
+          error_message?: string | null
+          failed_count?: number
+          id?: string
+          job_name: string
+          status: string
+          summary: string
+          trigger_type?: string
+          triggered_by?: string | null
+        }
+        Update: {
+          affected_count?: number
+          created_at?: string
+          details?: NonNullable<Json>
+          duration_ms?: number
+          error_message?: string | null
+          failed_count?: number
+          id?: string
+          job_name?: string
+          status?: string
+          summary?: string
+          trigger_type?: string
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cron_execution_logs_triggered_by_fkey"
+            columns: ["triggered_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       homework_submissions: {
         Row: {
+          ai_graded_at: string | null
+          ai_grading_error: string | null
+          ai_grading_status: string
+          ai_model_used: string | null
           ai_raw_response: Json | null
+          ai_retry_count: number
           ai_score: number | null
           ai_suggested_coins: number
           approval_status: Database["public"]["Enums"]["submission_approval_status"]
@@ -362,7 +590,7 @@ export type Database = {
           is_media_purged: boolean
           media_purged_at: string | null
           mission_id: string
-          proof_image_urls: Json
+          proof_image_urls: NonNullable<Json>
           readable: boolean
           reviewed_at: string | null
           reviewed_by: string | null
@@ -375,8 +603,14 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
+          ai_graded_at?: string | null
+          ai_grading_error?: string | null
+          ai_grading_status?: string
+          ai_model_used?: string | null
           ai_raw_response?: Json | null
+          ai_retry_count?: number
           ai_score?: number | null
           ai_suggested_coins?: number
           approval_status?: Database["public"]["Enums"]["submission_approval_status"]
@@ -391,7 +625,7 @@ export type Database = {
           is_media_purged?: boolean
           media_purged_at?: string | null
           mission_id: string
-          proof_image_urls: Json
+          proof_image_urls: NonNullable<Json>
           readable?: boolean
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -405,7 +639,12 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          ai_graded_at?: string | null
+          ai_grading_error?: string | null
+          ai_grading_status?: string
+          ai_model_used?: string | null
           ai_raw_response?: Json | null
+          ai_retry_count?: number
           ai_score?: number | null
           ai_suggested_coins?: number
           approval_status?: Database["public"]["Enums"]["submission_approval_status"]
@@ -420,7 +659,7 @@ export type Database = {
           is_media_purged?: boolean
           media_purged_at?: string | null
           mission_id?: string
-          proof_image_urls?: Json
+          proof_image_urls?: NonNullable<Json>
           readable?: boolean
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -469,6 +708,7 @@ export type Database = {
           class_id: string
           mission_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           mission_id: string
@@ -498,6 +738,9 @@ export type Database = {
         Row: {
           ai_prompt_template_id: string | null
           allow_late_submission: boolean
+          auto_approve_enabled: boolean
+          auto_approve_min_score: number
+          auto_approve_operator: string
           created_at: string | null
           created_by: string
           custom_ai_prompt: string | null
@@ -517,9 +760,13 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_prompt_template_id?: string | null
           allow_late_submission?: boolean
+          auto_approve_enabled?: boolean
+          auto_approve_min_score?: number
+          auto_approve_operator?: string
           created_at?: string | null
           created_by: string
           custom_ai_prompt?: string | null
@@ -542,6 +789,9 @@ export type Database = {
         Update: {
           ai_prompt_template_id?: string | null
           allow_late_submission?: boolean
+          auto_approve_enabled?: boolean
+          auto_approve_min_score?: number
+          auto_approve_operator?: string
           created_at?: string | null
           created_by?: string
           custom_ai_prompt?: string | null
@@ -592,70 +842,6 @@ export type Database = {
           },
         ]
       }
-      monthly_class_reports: {
-        Row: {
-          class_id: string
-          email_sent_status: string
-          excel_file_url: string
-          generated_at: string | null
-          id: string
-          month: number
-          sent_to_email: string
-          teacher_id: string
-          updated_at: string | null
-          updated_by: string | null
-          year: number
-        }
-        Insert: {
-          class_id: string
-          email_sent_status?: string
-          excel_file_url: string
-          generated_at?: string | null
-          id?: string
-          month: number
-          sent_to_email: string
-          teacher_id: string
-          updated_at?: string | null
-          updated_by?: string | null
-          year: number
-        }
-        Update: {
-          class_id?: string
-          email_sent_status?: string
-          excel_file_url?: string
-          generated_at?: string | null
-          id?: string
-          month?: number
-          sent_to_email?: string
-          teacher_id?: string
-          updated_at?: string | null
-          updated_by?: string | null
-          year?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "monthly_class_reports_class_id_fkey"
-            columns: ["class_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "monthly_class_reports_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "monthly_class_reports_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       monthly_exchange_requests: {
         Row: {
           amount_vnd: number
@@ -676,6 +862,7 @@ export type Database = {
           updated_by: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           amount_vnd?: number
           choice_type: Database["public"]["Enums"]["monthly_exchange_choice"]
@@ -751,31 +938,42 @@ export type Database = {
           bonus_rank_coins: number
           class_id: string
           closed_at: string | null
-          growth_percent: number | null
+          completed_missions_count: number
+          delta_coins: number
           id: string
           is_rewarded: boolean | null
           month: number
           monthly_earned_coins: number
+          prev_month_coins: number
+          prev_month_rank: number | null
+          progress_group: string | null
           rank_coins: number | null
           rank_progress: number | null
           student_id: string
+          total_missions_count: number
           updated_at: string | null
           updated_by: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           bonus_progress_coins?: number
           bonus_rank_coins?: number
           class_id: string
           closed_at?: string | null
-          growth_percent?: number | null
+          completed_missions_count?: number
+          delta_coins?: number
           id?: string
           is_rewarded?: boolean | null
           month: number
           monthly_earned_coins?: number
+          prev_month_coins?: number
+          prev_month_rank?: number | null
+          progress_group?: string | null
           rank_coins?: number | null
           rank_progress?: number | null
           student_id: string
+          total_missions_count?: number
           updated_at?: string | null
           updated_by?: string | null
           year: number
@@ -785,14 +983,19 @@ export type Database = {
           bonus_rank_coins?: number
           class_id?: string
           closed_at?: string | null
-          growth_percent?: number | null
+          completed_missions_count?: number
+          delta_coins?: number
           id?: string
           is_rewarded?: boolean | null
           month?: number
           monthly_earned_coins?: number
+          prev_month_coins?: number
+          prev_month_rank?: number | null
+          progress_group?: string | null
           rank_coins?: number | null
           rank_progress?: number | null
           student_id?: string
+          total_missions_count?: number
           updated_at?: string | null
           updated_by?: string | null
           year?: number
@@ -829,6 +1032,7 @@ export type Database = {
           icon_type: string | null
           id: string
           is_read: boolean | null
+          metadata: NonNullable<Json>
           read_at: string | null
           reference_id: string | null
           reference_type: string | null
@@ -837,6 +1041,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -844,6 +1049,7 @@ export type Database = {
           icon_type?: string | null
           id?: string
           is_read?: boolean | null
+          metadata?: NonNullable<Json>
           read_at?: string | null
           reference_id?: string | null
           reference_type?: string | null
@@ -859,6 +1065,7 @@ export type Database = {
           icon_type?: string | null
           id?: string
           is_read?: boolean | null
+          metadata?: NonNullable<Json>
           read_at?: string | null
           reference_id?: string | null
           reference_type?: string | null
@@ -884,6 +1091,451 @@ export type Database = {
           },
         ]
       }
+      pet_evolutions: {
+        Row: {
+          id: string
+          name: string
+          pet_id: string
+          sprite_id: number
+          stage: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          pet_id: string
+          sprite_id: number
+          stage: number
+        }
+        Update: {
+          id?: string
+          name?: string
+          pet_id?: string
+          sprite_id?: number
+          stage?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_evolutions_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_exp_logs: {
+        Row: {
+          created_at: string
+          exp_amount: number
+          id: string
+          source_ref_id: string | null
+          source_type: string
+          stage_after: number
+          stage_before: number
+          student_id: string
+          student_pet_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exp_amount: number
+          id?: string
+          source_ref_id?: string | null
+          source_type: string
+          stage_after: number
+          stage_before: number
+          student_id: string
+          student_pet_id: string
+        }
+        Update: {
+          created_at?: string
+          exp_amount?: number
+          id?: string
+          source_ref_id?: string | null
+          source_type?: string
+          stage_after?: number
+          stage_before?: number
+          student_id?: string
+          student_pet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_exp_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_exp_logs_student_pet_id_fkey"
+            columns: ["student_pet_id"]
+            isOneToOne: false
+            referencedRelation: "student_pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_foods: {
+        Row: {
+          code: string
+          color_theme: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string
+          exp_gain: number
+          filename: string
+          id: string
+          is_active: boolean
+          is_deleted: boolean
+          name: string
+          price_coins: number
+          sales_count: number
+          size: string
+          sort_order: number
+          total_revenue_coins: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          color_theme?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string
+          exp_gain: number
+          filename: string
+          id?: string
+          is_active?: boolean
+          is_deleted?: boolean
+          name: string
+          price_coins: number
+          sales_count?: number
+          size: string
+          sort_order?: number
+          total_revenue_coins?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code?: string
+          color_theme?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string
+          exp_gain?: number
+          filename?: string
+          id?: string
+          is_active?: boolean
+          is_deleted?: boolean
+          name?: string
+          price_coins?: number
+          sales_count?: number
+          size?: string
+          sort_order?: number
+          total_revenue_coins?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_foods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_foods_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_foods_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_level_configs: {
+        Row: {
+          evolution_stages: number
+          level: number
+          note: string
+          required_coins: number
+          required_exp: number
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          evolution_stages: number
+          level: number
+          note?: string
+          required_coins?: number
+          required_exp: number
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          evolution_stages?: number
+          level?: number
+          note?: string
+          required_coins?: number
+          required_exp?: number
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_level_configs_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_shop_orders: {
+        Row: {
+          food_id: string | null
+          id: string
+          item_name_snapshot: string
+          item_type: string
+          pet_id: string | null
+          purchased_at: string
+          quantity: number
+          student_id: string
+          total_coins: number
+          unit_price_coins: number
+        }
+        ComputedFields: never
+        Insert: {
+          food_id?: string | null
+          id?: string
+          item_name_snapshot: string
+          item_type: string
+          pet_id?: string | null
+          purchased_at?: string
+          quantity?: number
+          student_id: string
+          total_coins: number
+          unit_price_coins: number
+        }
+        Update: {
+          food_id?: string | null
+          id?: string
+          item_name_snapshot?: string
+          item_type?: string
+          pet_id?: string | null
+          purchased_at?: string
+          quantity?: number
+          student_id?: string
+          total_coins?: number
+          unit_price_coins?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_shop_orders_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "pet_foods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_shop_orders_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_shop_orders_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pets: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          element: string
+          evolution_stages: number
+          id: string
+          is_active: boolean
+          is_deleted: boolean
+          name: string
+          owners_count: number
+          price_coins: number
+          sort_order: number
+          total_revenue_coins: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          element?: string
+          evolution_stages: number
+          id?: string
+          is_active?: boolean
+          is_deleted?: boolean
+          name: string
+          owners_count?: number
+          price_coins: number
+          sort_order?: number
+          total_revenue_coins?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          element?: string
+          evolution_stages?: number
+          id?: string
+          is_active?: boolean
+          is_deleted?: boolean
+          name?: string
+          owners_count?: number
+          price_coins?: number
+          sort_order?: number
+          total_revenue_coins?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pets_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pets_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      report_email_configs: {
+        Row: {
+          class_ids: string[]
+          created_at: string
+          created_by: string | null
+          days_of_month: number[]
+          days_of_week: number[]
+          emails: string[]
+          enabled: boolean
+          failed_slot: string | null
+          frequency: string
+          id: string
+          include_last_day_of_month: boolean
+          last_dispatched_slot: string | null
+          last_error: string | null
+          last_sent_at: string | null
+          report_name: string
+          retry_count: number
+          section: string
+          send_hour: number
+          send_minute: number
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          days_of_month?: number[]
+          days_of_week?: number[]
+          emails?: string[]
+          enabled?: boolean
+          failed_slot?: string | null
+          frequency: string
+          id?: string
+          include_last_day_of_month?: boolean
+          last_dispatched_slot?: string | null
+          last_error?: string | null
+          last_sent_at?: string | null
+          report_name: string
+          retry_count?: number
+          section: string
+          send_hour: number
+          send_minute: number
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          class_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          days_of_month?: number[]
+          days_of_week?: number[]
+          emails?: string[]
+          enabled?: boolean
+          failed_slot?: string | null
+          frequency?: string
+          id?: string
+          include_last_day_of_month?: boolean
+          last_dispatched_slot?: string | null
+          last_error?: string | null
+          last_sent_at?: string | null
+          report_name?: string
+          retry_count?: number
+          section?: string
+          send_hour?: number
+          send_minute?: number
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_email_configs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_missions: {
         Row: {
           assigned_at: string | null
@@ -896,6 +1548,7 @@ export type Database = {
           student_id: string
           submitted_at: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           class_id: string
@@ -942,6 +1595,95 @@ export type Database = {
           },
         ]
       }
+      student_pet_foods: {
+        Row: {
+          food_id: string
+          quantity: number
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          food_id: string
+          quantity?: number
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          food_id?: string
+          quantity?: number
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_pet_foods_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "pet_foods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_pet_foods_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_pets: {
+        Row: {
+          acquired_at: string
+          current_stage: number
+          id: string
+          is_active: boolean
+          last_seen_stage: number
+          pet_id: string
+          student_id: string
+          total_exp: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          current_stage?: number
+          id?: string
+          is_active?: boolean
+          last_seen_stage?: number
+          pet_id: string
+          student_id: string
+          total_exp?: number
+          updated_at?: string
+        }
+        Update: {
+          acquired_at?: string
+          current_stage?: number
+          id?: string
+          is_active?: boolean
+          last_seen_stage?: number
+          pet_id?: string
+          student_id?: string
+          total_exp?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_pets_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_pets_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_settings: {
         Row: {
           description: string | null
@@ -949,15 +1691,16 @@ export type Database = {
           key: string
           updated_at: string | null
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           is_public?: boolean
           key: string
           updated_at?: string | null
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           description?: string | null
@@ -965,7 +1708,7 @@ export type Database = {
           key?: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -985,6 +1728,7 @@ export type Database = {
           id: string
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           class_id: string
@@ -1036,6 +1780,7 @@ export type Database = {
           failed_login_attempts: number | null
           free_spins: number
           full_name: string
+          has_claimed_starter_pet: boolean
           has_completed_onboarding: boolean | null
           id: string
           is_active: boolean | null
@@ -1052,6 +1797,7 @@ export type Database = {
           updated_by: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           class_id?: string | null
@@ -1064,6 +1810,7 @@ export type Database = {
           failed_login_attempts?: number | null
           free_spins?: number
           full_name: string
+          has_claimed_starter_pet?: boolean
           has_completed_onboarding?: boolean | null
           id?: string
           is_active?: boolean | null
@@ -1092,6 +1839,7 @@ export type Database = {
           failed_login_attempts?: number | null
           free_spins?: number
           full_name?: string
+          has_claimed_starter_pet?: boolean
           has_completed_onboarding?: boolean | null
           id?: string
           is_active?: boolean | null
@@ -1159,6 +1907,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by?: string | null
@@ -1235,6 +1984,7 @@ export type Database = {
           spin_cost: number
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1280,24 +2030,27 @@ export type Database = {
       }
     }
     Views: {
-      class_statistics: {
-        Row: {
-          class_id: string | null
-          student_count: number | null
-          total_coins: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "users_class_id_fkey"
-            columns: ["class_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
+      acknowledge_pet_evolution: {
+        Args: { p_student_id: string; p_student_pet_id: string }
+        Returns: Json
+      }
+      adjust_student_coins_atomic: {
+        Args: {
+          p_actor_id: string
+          p_allowed_class_ids?: string[]
+          p_amount?: number
+          p_reason?: string
+          p_spins_change?: number
+          p_student_ids: string[]
+          p_tx_description?: string
+          p_tx_type?: string
+          p_type?: string
+        }
+        Returns: Json
+      }
       approve_homework_submission: {
         Args: {
           p_correct_count?: number
@@ -1310,28 +2063,88 @@ export type Database = {
         }
         Returns: Json
       }
-      audit_user_coin_balance: {
-        Args: { target_user_id: string }
-        Returns: {
-          current_coins: number
-          discrepancy: number
-          is_balanced: boolean
-          ledger_sum: number
-          user_id: string
-        }[]
+      approve_teacher_reward_requests: {
+        Args: {
+          p_actor_id: string
+          p_allowed_class_ids?: string[]
+          p_request_ids: string[]
+        }
+        Returns: Json
+      }
+      assign_class_teachers_atomic: {
+        Args: {
+          p_actor_id: string
+          p_class_id: string
+          p_teacher_ids: string[]
+        }
+        Returns: Json
+      }
+      assign_teacher_classes_atomic: {
+        Args: {
+          p_actor_id: string
+          p_class_ids: string[]
+          p_teacher_id: string
+        }
+        Returns: Json
       }
       batch_approve_homework_submissions: {
         Args: {
           p_default_feedback?: string
+          p_min_score?: number
           p_reviewer_id: string
           p_submission_ids: string[]
         }
+        Returns: Json
+      }
+      batch_manage_classes_action: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_actor_role: string
+          p_class_ids: string[]
+        }
+        Returns: Json
+      }
+      batch_manage_students_action: {
+        Args: {
+          p_action: string
+          p_actor_id?: string
+          p_actor_role?: string
+          p_student_ids: string[]
+        }
+        Returns: Json
+      }
+      batch_manage_teachers_action: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_actor_role: string
+          p_teacher_ids: string[]
+        }
+        Returns: Json
+      }
+      buy_pet: {
+        Args: { p_pet_id: string; p_student_id: string }
+        Returns: Json
+      }
+      buy_pet_food: {
+        Args: { p_food_id: string; p_quantity?: number; p_student_id: string }
         Returns: Json
       }
       cancel_homework_submission: {
         Args: { p_student_id: string; p_submission_id: string }
         Returns: Json
       }
+      change_students_class_atomic: {
+        Args: {
+          p_actor_id?: string
+          p_new_class_id?: string
+          p_reset_progress?: boolean
+          p_student_ids: string[]
+        }
+        Returns: Json
+      }
+      claim_starter_pet_gacha: { Args: { p_student_id: string }; Returns: Json }
       claim_wheel_gift_box: {
         Args: {
           p_amount_vnd: number
@@ -1341,6 +2154,28 @@ export type Database = {
           p_student_id: string
           p_year: number
         }
+        Returns: Json
+      }
+      close_monthly_leaderboard_class: {
+        Args: {
+          p_actor_id?: string
+          p_class_id: string
+          p_month: number
+          p_rows?: Json
+          p_year: number
+        }
+        Returns: Json
+      }
+      compute_pet_stage_for_exp: {
+        Args: {
+          p_current_stage?: number
+          p_evolution_stages: number
+          p_total_exp: number
+        }
+        Returns: number
+      }
+      deploy_student_pet: {
+        Args: { p_pet_id: string; p_student_id: string }
         Returns: Json
       }
       execute_wheel_spin: {
@@ -1359,6 +2194,27 @@ export type Database = {
         }
         Returns: Json
       }
+      feed_student_pet: {
+        Args: { p_food_id: string; p_pet_id: string; p_student_id: string }
+        Returns: Json
+      }
+      get_admin_ai_logs_stats: { Args: { p_since?: string }; Returns: Json }
+      get_admin_dashboard_summary: {
+        Args: { p_max_failed_attempts?: number }
+        Returns: Json
+      }
+      get_available_classes_with_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_available_leaderboard_periods: {
+        Args: { p_class_ids?: string[] }
+        Returns: Json
+      }
+      get_available_teachers_for_classes: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_expired_submission_media: {
         Args: { retention_days?: number }
         Returns: {
@@ -1366,6 +2222,82 @@ export type Database = {
           reviewed_at: string
           student_id: string
           submission_id: string
+        }[]
+      }
+      get_live_monthly_leaderboard_raw: {
+        Args: {
+          p_class_ids?: string[]
+          p_curr_end: string
+          p_curr_start: string
+          p_prev_start: string
+        }
+        Returns: Json
+      }
+      get_manage_classes_list: {
+        Args: { p_include_deleted?: boolean }
+        Returns: Json
+      }
+      get_manage_students_list: {
+        Args: { p_include_deleted?: boolean }
+        Returns: Json
+      }
+      get_manage_teachers_list: {
+        Args: { p_include_deleted?: boolean }
+        Returns: Json
+      }
+      get_mission_student_progress: {
+        Args: { p_class_ids?: string[]; p_mission_id: string }
+        Returns: Json
+      }
+      get_mission_submission_detail: {
+        Args: {
+          p_class_ids?: string[]
+          p_is_teacher?: boolean
+          p_mission_id: string
+        }
+        Returns: Json
+      }
+      get_pet_management_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_pet_shop_orders_paginated: {
+        Args: {
+          p_class_id?: string
+          p_item_type?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      get_report_pending_rewards: {
+        Args: { p_class_ids: string[] }
+        Returns: {
+          amount_vnd: number
+          choice_type: string
+          class_id: string
+          class_name: string
+          coins_to_exchange: number
+          created_at: string
+          request_id: string
+          shopee_note: string
+          shopee_product_url: string
+          student_name: string
+        }[]
+      }
+      get_report_submissions_summary: {
+        Args: { p_class_ids: string[]; p_grace_cutoff: string }
+        Returns: {
+          assigned_count: number
+          class_id: string
+          class_name: string
+          due_at: string
+          mission_id: string
+          mission_title: string
+          pending_review_count: number
+          submitted_count: number
+          unsubmitted_count: number
         }[]
       }
       get_submission_missions_overview: {
@@ -1389,17 +2321,68 @@ export type Database = {
           total_students: number
         }[]
       }
-      get_wheel_config_stats: { Args: never; Returns: Json }
+      get_teacher_dashboard_summary: {
+        Args: {
+          p_attention_students_limit?: number
+          p_class_ids?: string[]
+          p_expired_window_days?: number
+          p_pending_rewards_limit?: number
+          p_recent_submissions_limit?: number
+          p_top_students_limit?: number
+        }
+        Returns: Json
+      }
+      get_teacher_missions_list: {
+        Args: {
+          p_class_ids?: string[]
+          p_grace_days?: number
+          p_include_deleted?: boolean
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      get_teacher_reward_requests: {
+        Args: {
+          p_choice_type?: string
+          p_class_ids?: string[]
+          p_limit?: number
+          p_month?: number
+          p_search?: string
+          p_status?: string
+          p_year?: number
+        }
+        Returns: Json
+      }
+      get_teacher_student_roster: {
+        Args: { p_class_id: string; p_search?: string }
+        Returns: Json
+      }
+      get_unclosed_active_class_ids: {
+        Args: { p_month: number; p_year: number }
+        Returns: string[]
+      }
+      get_wheel_config_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       mark_submission_media_purged: {
         Args: { submission_ids: string[] }
         Returns: number
       }
-      migrate_monthly_exchange_status: { Args: never; Returns: string }
+      purge_expired_ai_grading_log_payloads: {
+        Args: { retention_days?: number }
+        Returns: number
+      }
       purge_expired_audit_logs: {
         Args: { retention_days?: number }
         Returns: number
       }
       purge_expired_auth_logs: {
+        Args: { retention_days?: number }
+        Returns: number
+      }
+      purge_expired_cron_execution_logs: {
         Args: { retention_days?: number }
         Returns: number
       }
@@ -1415,21 +2398,37 @@ export type Database = {
         }
         Returns: Json
       }
-      restore_class: { Args: { p_class_id: string }; Returns: boolean }
-      restore_mission: { Args: { p_mission_id: string }; Returns: boolean }
-      restore_user: { Args: { p_target_user_id: string }; Returns: boolean }
-      safe_delete_class: {
-        Args: { p_class_id: string; p_requesting_user_id: string }
-        Returns: string
+      reject_teacher_reward_request: {
+        Args: {
+          p_actor_id: string
+          p_allowed_class_ids?: string[]
+          p_reason?: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      restore_mission: {
+        Args: { p_actor_id?: string; p_mission_id: string }
+        Returns: boolean
       }
       safe_delete_mission: {
         Args: { p_mission_id: string; p_requesting_user_id: string }
         Returns: string
       }
-      safe_delete_user: {
-        Args: { p_requesting_user_id: string; p_target_user_id: string }
-        Returns: string
+      safe_delete_pet: {
+        Args: { p_actor_id: string; p_pet_id: string }
+        Returns: Json
       }
+      safe_delete_pet_food: {
+        Args: { p_actor_id: string; p_food_id: string }
+        Returns: Json
+      }
+      save_wheel_prizes_atomic: {
+        Args: { p_actor_id: string; p_slots: Json }
+        Returns: Json
+      }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
       submit_reward_exchange: {
         Args: {
           p_amount_vnd: number
@@ -1444,7 +2443,36 @@ export type Database = {
         }
         Returns: Json
       }
-      temp_drop_missions_icon_type: { Args: never; Returns: undefined }
+      toggle_ai_submission_error_dismiss: {
+        Args: {
+          p_actor_id: string
+          p_error_id: string
+          p_is_dismissed: boolean
+          p_major_penalty?: number
+          p_minor_penalty?: number
+          p_submission_id: string
+        }
+        Returns: Json
+      }
+      update_pet_level_config_and_setting: {
+        Args: { p_actor_id: string; p_configs: Json; p_pet_setting: Json }
+        Returns: Json
+      }
+      upsert_pet_with_evolutions: {
+        Args: {
+          p_actor_id: string
+          p_code: string
+          p_element: string
+          p_evolution_stages: number
+          p_evolutions: Json
+          p_is_active: boolean
+          p_name: string
+          p_pet_id: string
+          p_price_coins: number
+          p_sort_order: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
       ai_error_severity: "minor" | "major"
