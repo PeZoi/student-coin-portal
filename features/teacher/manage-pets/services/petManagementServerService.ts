@@ -2,6 +2,8 @@ import {
   DEFAULT_PET_SETTING,
   DEFAULT_PET_SPRITE_ID,
   FoodSizeEnum,
+  normalizeEvolutionStages,
+  normalizeSpriteTier,
   TABLE_PAGINATION_DEFAULTS,
 } from "@/constants";
 import { supabase } from "@/lib/supabase/db";
@@ -14,20 +16,20 @@ import {
   ManagedFoodItem,
   ManagedPetItem,
   PetElement,
-  PetEvolutionCount,
   PetEvolutionStage,
   PetLevelConfigPayload,
   PetLevelSystemConfig,
   PetManagementInitialData,
   PetManagementStats,
   PetOrdersPaginatedResponse,
-  PetPurchaseItemType,
+  PetPurchaseItemType
 } from "../types";
 
 interface DbPetEvolutionRow {
   stage: number;
   name: string;
   sprite_id: number;
+  sprite_tier?: number | null;
 }
 
 interface DbPetRow {
@@ -82,17 +84,20 @@ export function mapDbPetToManagedItem(row: DbPetRow): ManagedPetItem {
       stage: (evo.stage === 2 || evo.stage === 3 ? evo.stage : 1) as 1 | 2 | 3,
       name: evo.name,
       spriteId: evo.sprite_id,
+      spriteTier: normalizeSpriteTier(evo.sprite_tier),
     }));
 
   const primarySpriteId = evolutions[0]?.spriteId ?? DEFAULT_PET_SPRITE_ID;
+  const primarySpriteTier = evolutions[0]?.spriteTier ?? 0;
 
   return {
     id: row.id,
     spriteId: primarySpriteId,
+    spriteTier: primarySpriteTier,
     name: row.name,
     element: row.element as PetElement,
     priceCoins: row.price_coins,
-    evolutionStages: (row.evolution_stages === 3 ? 3 : 2) as PetEvolutionCount,
+    evolutionStages: normalizeEvolutionStages(row.evolution_stages),
     evolutions,
     isActive: row.is_active,
     ownersCount: row.owners_count ?? 0,
@@ -124,7 +129,7 @@ export async function getManagedPetsServer(): Promise<ManagedPetItem[]> {
   const { data, error } = await supabase
     .from("pets")
     .select(
-      "id, name, element, price_coins, evolution_stages, is_active, owners_count, pet_evolutions(stage, name, sprite_id)"
+      "id, name, element, price_coins, evolution_stages, is_active, owners_count, pet_evolutions(stage, name, sprite_id, sprite_tier)"
     )
     .eq("is_deleted", false)
     .order("sort_order", { ascending: true })

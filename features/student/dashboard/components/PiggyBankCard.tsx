@@ -1,6 +1,7 @@
 "use client";
 
-import { getPetSpriteUrl, PetElementEnum, PetElementValue } from "@/constants";
+import { PetElementEnum, PetElementValue } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import { StudentActivePetPreview } from "@/features/student/pets/services/studentPetServerService";
 import { cn } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
@@ -348,13 +349,13 @@ export function PiggyBankCard({
           {/* Active Pet hoặc ảnh mặc định */}
           <div className="relative w-full h-full z-10">
             {activePet ? (
-              <Image
-                src={getPetSpriteUrl(activePet.spriteId)}
+              <PetSpriteImage
+                spriteId={activePet.spriteId}
+                spriteTier={activePet.spriteTier}
                 alt={activePet.name}
                 fill
                 sizes="(max-width: 640px) 176px, (max-width: 768px) 192px, (max-width: 1024px) 208px, 224px"
                 priority
-                unoptimized
                 className="object-contain object-bottom p-2 pb-4 sm:p-3 sm:pb-5 will-change-transform animate-[floatSlow_3.6s_ease-in-out_infinite]"
               />
             ) : (

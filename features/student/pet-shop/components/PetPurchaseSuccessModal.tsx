@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { CheckCircle2, Star } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
-import { AppRoutes, getPetSpriteUrl } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
+import { AppRoutes } from "@/constants";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import { PurchasedPetSuccessState } from "../contexts/PetShopContext";
@@ -58,12 +58,12 @@ export function PetPurchaseSuccessModal({
             </div>
 
             <div className="w-36 h-36 rounded-full bg-slate-50 border-2 border-slate-200 shadow-sm flex items-center justify-center p-4">
-              <Image
-                src={getPetSpriteUrl(purchasedPet.pet.spriteId)}
+              <PetSpriteImage
+                spriteId={purchasedPet.pet.spriteId}
+                spriteTier={purchasedPet.pet.spriteTier ?? purchasedPet.pet.evolutions[0]?.spriteTier}
                 alt={purchasedPet.pet.name}
                 width={112}
                 height={112}
-                unoptimized
                 style={{ height: "auto" }}
                 className="w-24 sm:w-28 object-contain will-change-transform animate-[floatSlow_3s_ease-in-out_infinite]"
               />

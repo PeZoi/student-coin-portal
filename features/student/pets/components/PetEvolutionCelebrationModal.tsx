@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import { ArrowRight, Sparkles, Trophy } from "lucide-react";
 import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
-import { AppRoutes, getPetSpriteUrl } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
+import { AppRoutes } from "@/constants";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import { studentPetService } from "../services/studentPetService";
@@ -95,12 +95,11 @@ export function PetEvolutionCelebrationModal({
               {/* Previous Stage */}
               <div className="flex flex-col items-center gap-2">
                 <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-slate-50 border border-slate-200 flex items-center justify-center p-3">
-                  <Image
-                    src={getPetSpriteUrl(currentItem.previousSpriteId)}
+                  <PetSpriteImage
+                    spriteId={currentItem.previousSpriteId}
                     alt={currentItem.previousName}
                     width={84}
                     height={84}
-                    unoptimized
                     style={{ height: "auto" }}
                     className="w-20 object-contain opacity-90"
                   />
@@ -120,12 +119,11 @@ export function PetEvolutionCelebrationModal({
               {/* New Stage */}
               <div className="flex flex-col items-center gap-2">
                 <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-amber-50/60 border-2 border-amber-300 shadow-sm flex items-center justify-center p-3">
-                  <Image
-                    src={getPetSpriteUrl(currentItem.newSpriteId)}
+                  <PetSpriteImage
+                    spriteId={currentItem.newSpriteId}
                     alt={currentItem.newName}
                     width={100}
                     height={100}
-                    unoptimized
                     style={{ height: "auto" }}
                     className="w-24 object-contain will-change-transform animate-[floatSlow_3s_ease-in-out_infinite]"
                   />

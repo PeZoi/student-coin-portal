@@ -12,6 +12,7 @@ import {
   FOOD_SIZE_LABELS,
   FoodColorThemeValue,
   FoodSizeValue,
+  normalizeEvolutionStages,
   PetElementValue,
 } from "@/constants";
 import { assertTeacherCanAccessStudentServer } from "@/features/teacher/student-roster/services/studentAccessServerService";
@@ -31,6 +32,7 @@ interface RawPetRow {
     stage: number;
     name: string;
     sprite_id: number;
+    sprite_tier?: number | null;
   }>;
 }
 
@@ -95,7 +97,7 @@ export async function GET(req: Request, { params }: RouteParams) {
       supabase
         .from("student_pets")
         .select(
-          "id, pet_id, current_stage, last_seen_stage, total_exp, is_active, acquired_at, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id))"
+          "id, pet_id, current_stage, last_seen_stage, total_exp, is_active, acquired_at, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id, sprite_tier))"
         )
         .eq("student_id", studentId),
       supabase
@@ -148,7 +150,7 @@ export async function GET(req: Request, { params }: RouteParams) {
           spriteId: evolutions[0]?.spriteId ?? DEFAULT_PET_SPRITE_ID,
           element: petRow.element as PetElementValue,
           priceCoins: petRow.price_coins,
-          evolutionStages: (petRow.evolution_stages === 3 ? 3 : 2) as 2 | 3,
+          evolutionStages: normalizeEvolutionStages(petRow.evolution_stages),
           evolutions,
         },
       });
@@ -178,7 +180,7 @@ export async function GET(req: Request, { params }: RouteParams) {
 
     const levelConfigs: LevelThresholdDto[] = (levelsRes.data ?? []).map(
       (r) => ({
-        evolutionStages: (r.evolution_stages === 3 ? 3 : 2) as 2 | 3,
+        evolutionStages: normalizeEvolutionStages(r.evolution_stages),
         level: (r.level === 2 || r.level === 3 ? r.level : 1) as 1 | 2 | 3,
         title: r.title,
         requiredExp: r.required_exp,

@@ -3,6 +3,8 @@ import {
   DEFAULT_PET_SPRITE_ID,
   FOOD_SIZE_LABELS,
   FoodSizeEnum,
+  normalizeEvolutionStages,
+  normalizeSpriteTier,
   PetElementEnum,
   PetElementValue,
 } from "@/constants";
@@ -10,7 +12,6 @@ import {
   FoodColorTheme,
   FoodSize,
   PetElement,
-  PetEvolutionCount,
   PetEvolutionStage,
   PetFoodItem,
   PetShopItem,
@@ -30,6 +31,7 @@ interface DbEvolutionRow {
   stage: number;
   name: string;
   sprite_id: number;
+  sprite_tier?: number | null;
 }
 
 interface DbPetRow {
@@ -89,16 +91,18 @@ function mapPetRow(row: DbPetRow): PetShopItem {
       stage: (e.stage === 2 || e.stage === 3 ? e.stage : 1) as 1 | 2 | 3,
       name: e.name,
       spriteId: e.sprite_id,
+      spriteTier: normalizeSpriteTier(e.sprite_tier),
     }));
 
   return {
     id: row.id,
     code: row.code,
     spriteId: evolutions[0]?.spriteId ?? DEFAULT_PET_SPRITE_ID,
+    spriteTier: evolutions[0]?.spriteTier ?? 0,
     name: row.name,
     element: row.element as PetElement,
     priceCoins: row.price_coins,
-    evolutionStages: (row.evolution_stages === 3 ? 3 : 2) as PetEvolutionCount,
+    evolutionStages: normalizeEvolutionStages(row.evolution_stages),
     evolutions,
   };
 }
@@ -131,7 +135,7 @@ export async function getStudentPetShopServer(
     supabase
       .from("pets")
       .select(
-        "id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id)"
+        "id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id, sprite_tier)"
       )
       .eq("is_active", true)
       .eq("is_deleted", false)
@@ -179,7 +183,7 @@ export async function getStudentPetBagServer(
     supabase
       .from("student_pets")
       .select(
-        "id, pet_id, current_stage, last_seen_stage, total_exp, is_active, acquired_at, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id))"
+        "id, pet_id, current_stage, last_seen_stage, total_exp, is_active, acquired_at, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id, sprite_tier))"
       )
       .eq("student_id", studentId),
     supabase
@@ -234,7 +238,7 @@ export async function getStudentPetBagServer(
   const levelConfigs: LevelThresholdDto[] = (
     (levelsRes.data ?? []) as DbLevelConfigRow[]
   ).map((r) => ({
-    evolutionStages: (r.evolution_stages === 3 ? 3 : 2) as 2 | 3,
+    evolutionStages: normalizeEvolutionStages(r.evolution_stages),
     level: (r.level === 2 || r.level === 3 ? r.level : 1) as 1 | 2 | 3,
     title: r.title,
     requiredExp: r.required_exp,
@@ -272,7 +276,7 @@ export async function getStudentPetOverlayEventsServer(
     supabase
       .from("student_pets")
       .select(
-        "id, pet_id, current_stage, last_seen_stage, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id))"
+        "id, pet_id, current_stage, last_seen_stage, pets(id, code, name, element, price_coins, evolution_stages, pet_evolutions(stage, name, sprite_id, sprite_tier))"
       )
       .eq("student_id", studentId),
   ]);
@@ -332,8 +336,9 @@ export interface StudentActivePetPreview {
   name: string;
   element: PetElementValue;
   spriteId: number;
+  spriteTier?: number;
   currentStage: 1 | 2 | 3;
-  evolutionStages: 2 | 3;
+  evolutionStages: 1 | 2 | 3;
   totalExp: number;
   currentStageExp: number;
   expNeededForNextStage: number | null;
@@ -354,7 +359,7 @@ export async function getStudentActivePetServer(
     supabase
       .from("student_pets")
       .select(
-        "id, pet_id, current_stage, total_exp, pets(name, element, evolution_stages, pet_evolutions(stage, name, sprite_id))"
+        "id, pet_id, current_stage, total_exp, pets(name, element, evolution_stages, pet_evolutions(stage, name, sprite_id, sprite_tier))"
       )
       .eq("student_id", studentId)
       .eq("is_active", true)
@@ -379,13 +384,13 @@ export async function getStudentActivePetServer(
           name: string;
           element: string;
           evolution_stages: number;
-          pet_evolutions: { stage: number; name: string; sprite_id: number }[] | null;
+          pet_evolutions: { stage: number; name: string; sprite_id: number; sprite_tier?: number | null }[] | null;
         }
       | {
           name: string;
           element: string;
           evolution_stages: number;
-          pet_evolutions: { stage: number; name: string; sprite_id: number }[] | null;
+          pet_evolutions: { stage: number; name: string; sprite_id: number; sprite_tier?: number | null }[] | null;
         }[]
       | null;
   };
@@ -404,7 +409,7 @@ export async function getStudentActivePetServer(
     row.current_stage === 3 ? 3 : row.current_stage === 2 ? 2 : 1
   ) as 1 | 2 | 3;
 
-  const evolutionStages = (petRow.evolution_stages === 3 ? 3 : 2) as 2 | 3;
+  const evolutionStages = normalizeEvolutionStages(petRow.evolution_stages);
   const totalExp = Number(row.total_exp ?? 0);
   const isMaxStage = currentStage >= evolutionStages;
 
@@ -450,6 +455,7 @@ export async function getStudentActivePetServer(
     name: currentEvo.name || petRow.name,
     element,
     spriteId: currentEvo.sprite_id,
+    spriteTier: normalizeSpriteTier(currentEvo.sprite_tier),
     currentStage,
     evolutionStages,
     totalExp,

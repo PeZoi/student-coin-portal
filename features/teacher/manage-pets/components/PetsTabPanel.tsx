@@ -1,7 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import Image from "next/image";
 import {
   AlertTriangle,
   Archive,
@@ -16,19 +15,20 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@/components/ui/modal";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import {
   TeacherSelect,
   TeacherSelectOption,
 } from "@/components/ui/TeacherSelect";
-import { getPetSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
 import { usePetManagementContext } from "../contexts/PetManagementContext";
-import { usePetCatalog } from "../hooks/usePetCatalog";
+import { PetCatalogSortOption, usePetCatalog } from "../hooks/usePetCatalog";
 import { PetCard } from "./PetCard";
 import { PetFormModal } from "./PetFormModal";
 
 const LEVEL_FILTER_OPTIONS: TeacherSelectOption[] = [
   { label: "Tất cả cấp tiến hóa", value: "all" },
+  { label: "1 Cấp (dạng gốc)", value: "1" },
   { label: "2 Cấp tiến hóa", value: "2" },
   { label: "3 Cấp tiến hóa", value: "3" },
 ];
@@ -37,6 +37,13 @@ const STATUS_FILTER_OPTIONS: TeacherSelectOption[] = [
   { label: "Mọi trạng thái", value: "all" },
   { label: "Đang mở bán", value: "active" },
   { label: "Tạm ẩn", value: "inactive" },
+];
+
+const SORT_OPTIONS: TeacherSelectOption[] = [
+  { label: "Sắp xếp: Mặc định", value: "default" },
+  { label: "Giá cao → thấp", value: "price_desc" },
+  { label: "Giá thấp → cao", value: "price_asc" },
+  { label: "Sở hữu nhiều nhất", value: "owners_desc" },
 ];
 
 export const PetsTabPanel = memo(function PetsTabPanel() {
@@ -55,6 +62,8 @@ export const PetsTabPanel = memo(function PetsTabPanel() {
     setPetLevelFilter,
     petStatusFilter,
     setPetStatusFilter,
+    petSortBy,
+    setPetSortBy,
     isSavingPet,
     busyPetIds,
     deletingPetTarget,
@@ -87,13 +96,15 @@ export const PetsTabPanel = memo(function PetsTabPanel() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:w-[380px] shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:w-[540px] shrink-0">
           <TeacherSelect
             size="sm"
             options={LEVEL_FILTER_OPTIONS}
             value={petLevelFilter}
             onChange={(val) =>
-              setPetLevelFilter(val === "2" || val === "3" ? val : "all")
+              setPetLevelFilter(
+                val === "1" || val === "2" || val === "3" ? val : "all"
+              )
             }
           />
           <TeacherSelect
@@ -103,6 +114,12 @@ export const PetsTabPanel = memo(function PetsTabPanel() {
             onChange={(val) =>
               setPetStatusFilter(val as "all" | "active" | "inactive")
             }
+          />
+          <TeacherSelect
+            size="sm"
+            options={SORT_OPTIONS}
+            value={petSortBy}
+            onChange={(val) => setPetSortBy(val as PetCatalogSortOption)}
           />
         </div>
       </div>
@@ -191,12 +208,15 @@ export const PetsTabPanel = memo(function PetsTabPanel() {
               <div className="space-y-3">
                 <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 p-1">
-                    <Image
-                      src={getPetSpriteUrl(deletingPetTarget.spriteId)}
+                    <PetSpriteImage
+                      spriteId={deletingPetTarget.spriteId}
+                      spriteTier={
+                        deletingPetTarget.spriteTier ??
+                        deletingPetTarget.evolutions[0]?.spriteTier
+                      }
                       alt={deletingPetTarget.name}
                       width={40}
                       height={40}
-                      unoptimized
                       className="w-10 h-10 object-contain"
                     />
                   </div>

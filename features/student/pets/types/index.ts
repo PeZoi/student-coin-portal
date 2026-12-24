@@ -25,7 +25,7 @@ export interface StudentBagFoodDto {
 export type ResolvedInventoryFood = StudentBagFoodDto;
 
 export interface LevelThresholdDto {
-  evolutionStages: 2 | 3;
+  evolutionStages: 1 | 2 | 3;
   level: 1 | 2 | 3;
   title: string;
   requiredExp: number;

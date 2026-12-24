@@ -27,6 +27,7 @@ const foodColorThemeValues = [
 
 const evolutionStageSchema = z.object({
   spriteId: z.number().int().min(1, "Sprite ID phải là số nguyên dương."),
+  spriteTier: z.number().int().min(0).max(5).optional(),
   name: z.string().trim().min(1, "Tên dạng tiến hóa không được để trống."),
   stage: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 });
@@ -40,8 +41,8 @@ export const createOrUpdatePetSchema = z
       .int()
       .min(0, "Giá mở bán xu không được âm.")
       .max(1_000_000),
-    evolutionStages: z.union([z.literal(2), z.literal(3)]),
-    evolutions: z.array(evolutionStageSchema).min(2).max(3),
+    evolutionStages: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    evolutions: z.array(evolutionStageSchema).min(1).max(3),
     isActive: z.boolean().default(true),
   })
   .refine((data) => data.evolutions.length >= data.evolutionStages, {
@@ -53,8 +54,8 @@ export const patchPetSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     element: z.enum(petElementValues).optional(),
     priceCoins: z.number().int().min(0).max(1_000_000).optional(),
-    evolutionStages: z.union([z.literal(2), z.literal(3)]).optional(),
-    evolutions: z.array(evolutionStageSchema).min(2).max(3).optional(),
+    evolutionStages: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    evolutions: z.array(evolutionStageSchema).min(1).max(3).optional(),
     isActive: z.boolean().optional(),
   })
   .refine(

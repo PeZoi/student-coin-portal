@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
-import { getPetSpriteUrl } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
@@ -91,12 +91,12 @@ export function PetPurchaseModal({
                             : "border-amber-300 ring-2 ring-amber-200/60"
                         )}
                       >
-                        <Image
-                          src={getPetSpriteUrl(evo.spriteId)}
+                        <PetSpriteImage
+                          spriteId={evo.spriteId}
+                          spriteTier={evo.spriteTier}
                           alt={isLockedStage ? `Bí ẩn cấp ${evo.stage}` : evo.name}
                           fill
                           sizes="96px"
-                          unoptimized
                           className={cn(
                             "object-contain p-1 select-none pointer-events-none",
                             isLockedStage && "brightness-0 opacity-85"

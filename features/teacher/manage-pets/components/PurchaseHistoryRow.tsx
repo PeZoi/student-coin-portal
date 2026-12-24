@@ -10,8 +10,9 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
-import { getItemSpriteUrl, getPetSpriteUrl, WHEEL_ASSETS } from "@/constants";
+import { getItemSpriteUrl, WHEEL_ASSETS } from "@/constants";
 import { StudentClassBadge } from "@/features/teacher/student-management/components/StudentBadges";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -25,13 +26,7 @@ export const PurchaseHistoryRow = memo(function PurchaseHistoryRow({
   tx,
 }: PurchaseHistoryRowProps) {
   const isPet = tx.itemType === "pet";
-  const spriteUrl = isPet
-    ? tx.itemSpriteId
-      ? getPetSpriteUrl(tx.itemSpriteId)
-      : null
-    : tx.itemFilename
-      ? getItemSpriteUrl(tx.itemFilename)
-      : null;
+  const foodSpriteUrl = !isPet && tx.itemFilename ? getItemSpriteUrl(tx.itemFilename) : null;
 
   return (
     <TableRow className="transition-colors hover:bg-slate-50/70">
@@ -107,15 +102,25 @@ export const PurchaseHistoryRow = memo(function PurchaseHistoryRow({
                 : "bg-sky-50/70 border-sky-200/80"
             )}
           >
-            {spriteUrl && (
-              <Image
-                src={spriteUrl}
+            {isPet && tx.itemSpriteId ? (
+              <PetSpriteImage
+                spriteId={tx.itemSpriteId}
                 alt={tx.itemName}
                 fill
                 sizes="44px"
-                unoptimized
                 className="object-contain p-1.5 drop-shadow-xs"
               />
+            ) : (
+              foodSpriteUrl && (
+                <Image
+                  src={foodSpriteUrl}
+                  alt={tx.itemName}
+                  fill
+                  sizes="44px"
+                  unoptimized
+                  className="object-contain p-1.5 drop-shadow-xs"
+                />
+              )
             )}
           </div>
           <div className="min-w-0">
@@ -166,13 +171,7 @@ export const PurchaseHistoryMobileCard = memo(function PurchaseHistoryMobileCard
   tx,
 }: PurchaseHistoryRowProps) {
   const isPet = tx.itemType === "pet";
-  const spriteUrl = isPet
-    ? tx.itemSpriteId
-      ? getPetSpriteUrl(tx.itemSpriteId)
-      : null
-    : tx.itemFilename
-      ? getItemSpriteUrl(tx.itemFilename)
-      : null;
+  const foodSpriteUrl = !isPet && tx.itemFilename ? getItemSpriteUrl(tx.itemFilename) : null;
 
   return (
     <div className="p-3.5 bg-white space-y-2.5">
@@ -231,15 +230,25 @@ export const PurchaseHistoryMobileCard = memo(function PurchaseHistoryMobileCard
                 : "bg-sky-50/70 border-sky-200/80"
             )}
           >
-            {spriteUrl && (
-              <Image
-                src={spriteUrl}
+            {isPet && tx.itemSpriteId ? (
+              <PetSpriteImage
+                spriteId={tx.itemSpriteId}
                 alt={tx.itemName}
                 fill
                 sizes="40px"
-                unoptimized
                 className="object-contain p-1"
               />
+            ) : (
+              foodSpriteUrl && (
+                <Image
+                  src={foodSpriteUrl}
+                  alt={tx.itemName}
+                  fill
+                  sizes="40px"
+                  unoptimized
+                  className="object-contain p-1"
+                />
+              )
             )}
           </div>
           <div className="min-w-0">

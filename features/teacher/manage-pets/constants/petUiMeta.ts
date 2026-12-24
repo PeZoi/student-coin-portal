@@ -1,5 +1,68 @@
+import { CircleDot, Droplets, Flame, Leaf, Swords, Zap } from "lucide-react";
 import { FOOD_SIZE_LABELS } from "@/constants";
 import { FoodColorTheme, FoodSize, PetElement } from "../types";
+
+/**
+ * Style badge & icon Pokémon Type đặc trưng cho từng hệ thú cưng
+ */
+export const POKEMON_TYPE_BADGE_META: Record<
+  PetElement,
+  {
+    shortLabel: string;
+    icon: typeof Droplets;
+    activeClass: string;
+    inactiveClass: string;
+  }
+> = {
+  water: {
+    shortLabel: "Nước",
+    icon: Droplets,
+    activeClass:
+      "bg-linear-to-r from-[#38BDF8] to-[#2563EB] text-white border-[#1D4ED8] shadow-sm shadow-sky-200 ring-2 ring-sky-400/25",
+    inactiveClass:
+      "bg-sky-50/80 text-sky-700 border-sky-200/90 hover:bg-sky-100/80 hover:border-sky-300",
+  },
+  fire: {
+    shortLabel: "Lửa",
+    icon: Flame,
+    activeClass:
+      "bg-linear-to-r from-[#FB923C] to-[#EA580C] text-white border-[#C2410C] shadow-sm shadow-orange-200 ring-2 ring-orange-400/25",
+    inactiveClass:
+      "bg-orange-50/80 text-orange-700 border-orange-200/90 hover:bg-orange-100/80 hover:border-orange-300",
+  },
+  grass: {
+    shortLabel: "Cỏ",
+    icon: Leaf,
+    activeClass:
+      "bg-linear-to-r from-[#4ADE80] to-[#16A34A] text-white border-[#15803D] shadow-sm shadow-emerald-200 ring-2 ring-emerald-400/25",
+    inactiveClass:
+      "bg-emerald-50/80 text-emerald-700 border-emerald-200/90 hover:bg-emerald-100/80 hover:border-emerald-300",
+  },
+  electric: {
+    shortLabel: "Điện",
+    icon: Zap,
+    activeClass:
+      "bg-linear-to-r from-[#FACC15] to-[#EAB308] text-[#451A03] border-[#CA8A04] shadow-sm shadow-amber-200 ring-2 ring-yellow-400/35",
+    inactiveClass:
+      "bg-amber-50/85 text-amber-700 border-amber-200/90 hover:bg-amber-100/80 hover:border-amber-300",
+  },
+  fighting: {
+    shortLabel: "Giác Đấu",
+    icon: Swords,
+    activeClass:
+      "bg-linear-to-r from-[#FB7185] to-[#E11D48] text-white border-[#BE123C] shadow-sm shadow-rose-200 ring-2 ring-rose-400/25",
+    inactiveClass:
+      "bg-rose-50/80 text-rose-700 border-rose-200/90 hover:bg-rose-100/80 hover:border-rose-300",
+  },
+  normal: {
+    shortLabel: "Thường",
+    icon: CircleDot,
+    activeClass:
+      "bg-linear-to-r from-[#94A3B8] to-[#64748B] text-white border-[#475569] shadow-sm shadow-slate-200 ring-2 ring-slate-400/25",
+    inactiveClass:
+      "bg-slate-100/85 text-slate-600 border-slate-200/90 hover:bg-slate-200/70 hover:border-slate-300",
+  },
+};
 
 /**
  * Tông màu nền sân khấu & vòng sáng phát sáng đặc trưng của từng hệ thú cưng

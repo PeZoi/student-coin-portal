@@ -67,6 +67,7 @@ export async function POST(req: Request) {
         stage: (idx + 1) as 1 | 2 | 3,
         name: evo.name.trim() || `${trimmedName} Lv.${idx + 1}`,
         spriteId: evo.spriteId,
+        spriteTier: Math.min(5, Math.max(0, evo.spriteTier ?? 0)),
       }));
 
     const primarySpriteId =
@@ -126,6 +127,7 @@ export async function POST(req: Request) {
           stage: evo.stage,
           name: evo.name,
           sprite_id: evo.spriteId,
+          sprite_tier: evo.spriteTier,
         }))
       );
 
@@ -143,6 +145,7 @@ export async function POST(req: Request) {
           stage: evo.stage,
           name: evo.name,
           sprite_id: evo.spriteId,
+          sprite_tier: evo.spriteTier,
         })),
       });
     } else {

@@ -5,7 +5,8 @@ import Image from "next/image";
 import { PawPrint, Store, Utensils, X, Zap } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
-import { AppRoutes, getItemSpriteUrl, getPetSpriteUrl } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
+import { AppRoutes, getItemSpriteUrl } from "@/constants";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import { ResolvedInventoryFood, ResolvedOwnedPet } from "../types";
@@ -125,12 +126,12 @@ export function QuickFeedPetModal({
                             )}
                           >
                             <div className="relative w-12 h-12 rounded-xl bg-white border border-slate-200 flex-shrink-0 overflow-hidden">
-                              <Image
-                                src={getPetSpriteUrl(currentEvolution.spriteId)}
+                              <PetSpriteImage
+                                spriteId={currentEvolution.spriteId}
+                                spriteTier={currentEvolution.spriteTier}
                                 alt={currentEvolution.name}
                                 fill
                                 sizes="48px"
-                                unoptimized
                                 className="object-contain p-1 select-none pointer-events-none"
                               />
                             </div>

@@ -5,7 +5,8 @@ import Image from "next/image";
 import { PawPrint, Sparkles, Star, X } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
-import { AppRoutes, getPetSpriteUrl } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
+import { AppRoutes } from "@/constants";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
@@ -283,12 +284,11 @@ export function StarterPetGachaModal({
 
               <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-b from-amber-50 via-orange-50/75 to-white border-[3px] border-amber-300 shadow-[0_10px_28px_rgba(245,158,11,0.22),inset_0_2px_6px_rgba(255,255,255,0.9)] flex items-center justify-center p-4">
                 {revealedSpriteId && (
-                  <Image
-                    src={getPetSpriteUrl(revealedSpriteId)}
+                  <PetSpriteImage
+                    spriteId={revealedSpriteId}
                     alt={claimedResult.pet.name}
                     width={116}
                     height={116}
-                    unoptimized
                     style={{ height: "auto" }}
                     className="w-24 sm:w-28 object-contain will-change-transform animate-[floatSlow_3s_ease-in-out_infinite]"
                   />

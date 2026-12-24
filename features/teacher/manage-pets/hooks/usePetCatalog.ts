@@ -12,18 +12,25 @@ import { ManagedPetFormInput, ManagedPetItem } from "../types";
 const NO_PERMISSION_MSG =
   "Chỉ Quản trị viên (Admin) hoặc Giáo viên chính (Super Teacher) mới có quyền thực hiện.";
 
+export type PetCatalogSortOption =
+  | "default"
+  | "price_desc"
+  | "price_asc"
+  | "owners_desc";
+
 export function usePetCatalog() {
   const { mutate: globalMutate } = useSWRConfig();
   const { initialData, canManage, mutateStats, closePetModal } =
     usePetManagementContext();
 
   const [petSearch, setPetSearch] = useState("");
-  const [petLevelFilter, setPetLevelFilter] = useState<"all" | "2" | "3">(
-    "all"
-  );
+  const [petLevelFilter, setPetLevelFilter] = useState<
+    "all" | "1" | "2" | "3"
+  >("all");
   const [petStatusFilter, setPetStatusFilter] = useState<
     "all" | "active" | "inactive"
   >("all");
+  const [petSortBy, setPetSortBy] = useState<PetCatalogSortOption>("default");
   const [isSavingPet, setIsSavingPet] = useState(false);
   const [busyPetIds, setBusyPetIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -57,7 +64,7 @@ export function usePetCatalog() {
 
   const filteredPets = useMemo(() => {
     const q = petSearch.trim().toLowerCase();
-    return pets.filter((pet) => {
+    const list = pets.filter((pet) => {
       if (q) {
         const matched =
           pet.name.toLowerCase().includes(q) ||
@@ -74,7 +81,21 @@ export function usePetCatalog() {
       if (petStatusFilter === "inactive" && pet.isActive) return false;
       return true;
     });
-  }, [pets, petSearch, petLevelFilter, petStatusFilter]);
+
+    if (petSortBy === "price_desc") {
+      return [...list].sort((a, b) => b.priceCoins - a.priceCoins);
+    }
+    if (petSortBy === "price_asc") {
+      return [...list].sort((a, b) => a.priceCoins - b.priceCoins);
+    }
+    if (petSortBy === "owners_desc") {
+      return [...list].sort((a, b) => {
+        const diff = (b.ownersCount ?? 0) - (a.ownersCount ?? 0);
+        return diff !== 0 ? diff : b.priceCoins - a.priceCoins;
+      });
+    }
+    return list;
+  }, [pets, petSearch, petLevelFilter, petStatusFilter, petSortBy]);
 
   const invalidateStudentPetCache = useCallback(() => {
     void mutateStats();
@@ -273,6 +294,8 @@ export function usePetCatalog() {
     setPetLevelFilter,
     petStatusFilter,
     setPetStatusFilter,
+    petSortBy,
+    setPetSortBy,
     isSavingPet,
     busyPetIds,
     deletingPetTarget,

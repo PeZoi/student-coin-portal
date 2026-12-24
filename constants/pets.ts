@@ -7,13 +7,69 @@
  */
 
 export const PET_SPRITE_CDN_BASE =
-  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet";
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-ix/scarlet-violet";
+
+export const PET_LEGENDS_ZA_SPRITE_CDN_BASE =
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-ix/legends-za";
+
+export const PET_GEN8_SWSH_SPRITE_CDN_BASE =
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-viii/sword-shield";
+
+export const PET_GEN8_BDSP_SPRITE_CDN_BASE =
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-viii/brilliant-diamond-shining-pearl";
+
+export const PET_SHOWDOWN_SPRITE_CDN_BASE =
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/showdown";
 
 export const PET_STATIC_SPRITE_CDN_BASE =
-  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/home";
 
 export const ITEM_SPRITE_CDN_BASE =
-  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world";
+  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/items/dream-world";
+
+export const PET_POKEDEX_REFERENCE_URL =
+  "https://pokemondb.net/pokedex/national";
+
+export const PET_POKEAPI_SPRITES_REPO_URL =
+  "https://pokeapi.github.io/sprites/bulk.html?folder=sprites%2Fpokemon%2Fversions%2Fgeneration-ix%2Fscarlet-violet";
+
+/**
+ * Danh sách URL ảnh Pokémon theo thứ tự ưu tiên fallback (ưu tiên ảnh động 3D .webp/.gif trước ảnh tĩnh):
+ * 1. Gen IX Scarlet/Violet (.webp động)
+ * 2. Gen IX Legends Z-A (.webp động)
+ * 3. Gen VIII Sword/Shield (.webp động - bù các dòng như Caterpie, Abra...)
+ * 4. Gen VIII BDSP (.webp động)
+ * 5. Pokémon Showdown (.gif động 3D)
+ * 6. Pokémon HOME (.png tĩnh - đủ 1.025+ loài làm chốt cuối)
+ */
+export function getPetSpriteFallbackUrls(spriteId: number): readonly string[] {
+  return [
+    `${PET_SPRITE_CDN_BASE}/${spriteId}.webp`,
+    `${PET_LEGENDS_ZA_SPRITE_CDN_BASE}/${spriteId}.webp`,
+    `${PET_GEN8_SWSH_SPRITE_CDN_BASE}/${spriteId}.webp`,
+    `${PET_GEN8_BDSP_SPRITE_CDN_BASE}/${spriteId}.webp`,
+    `${PET_SHOWDOWN_SPRITE_CDN_BASE}/${spriteId}.gif`,
+    `${PET_STATIC_SPRITE_CDN_BASE}/${spriteId}.png`,
+  ];
+}
+
+export function normalizeSpriteTier(tier: number | null | undefined): number {
+  if (typeof tier !== "number" || !Number.isFinite(tier)) return 0;
+  return Math.min(5, Math.max(0, Math.floor(tier)));
+}
+
+/**
+ * Trích xuất Sprite ID dạng số từ ô nhập liệu (hỗ trợ cả nhập số trực tiếp lẫn dán link ảnh PokeAPI bất kỳ)
+ * VD: "https://raw.githubusercontent.com/.../legends-za/1.webp" -> "1"
+ */
+export function extractPetSpriteId(raw: string): string {
+  const trimmed = raw.trim();
+  const urlMatch = trimmed.match(/\/(\d+)(?:\.[a-z0-9]+)?(?:\?.*|#.*)?$/i);
+  if (urlMatch?.[1]) {
+    return urlMatch[1];
+  }
+  return trimmed.replace(/\D/g, "");
+}
 
 export function getPetSpriteUrl(spriteId: number): string {
   return `${PET_SPRITE_CDN_BASE}/${spriteId}.webp`;
@@ -21,6 +77,13 @@ export function getPetSpriteUrl(spriteId: number): string {
 
 export function getPetStaticSpriteUrl(spriteId: number): string {
   return `${PET_STATIC_SPRITE_CDN_BASE}/${spriteId}.png`;
+}
+
+export function normalizeEvolutionStages(
+  value: number | null | undefined
+): 1 | 2 | 3 {
+  if (value === 1 || value === 3) return value;
+  return 2;
 }
 
 export function getItemSpriteUrl(filename: string): string {

@@ -9,7 +9,7 @@ import { PetSettingConfig } from "@/types/systemConfig";
 export type PetElement = PetElementValue;
 export type FoodSize = FoodSizeValue;
 export type FoodColorTheme = FoodColorThemeValue;
-export type PetEvolutionCount = 2 | 3;
+export type PetEvolutionCount = 1 | 2 | 3;
 export type PetPurchaseItemType = PetOrderItemTypeValue;
 export type PetDeleteMode = "SOFT_DELETED" | "HARD_DELETED";
 
@@ -26,6 +26,7 @@ export type PetManagementTab =
 
 export interface PetEvolutionStage {
   spriteId: number;
+  spriteTier?: number;
   name: string;
   stage: 1 | 2 | 3;
 }
@@ -48,6 +49,7 @@ export interface PetPurchaseHistoryItem {
 export interface ManagedPetItem {
   id: string;
   spriteId: number;
+  spriteTier?: number;
   name: string;
   priceCoins: number;
   evolutionStages: PetEvolutionCount;

@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
 import { Modal } from "@/components/ui/modal";
-import { AppRoutes, getItemSpriteUrl, getPetSpriteUrl } from "@/constants";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
+import { AppRoutes, getItemSpriteUrl } from "@/constants";
 import { STUDENT_MODAL_THEME } from "@/features/student/constants/modalTheme";
 import { cn } from "@/lib/utils";
 import {
@@ -123,12 +124,12 @@ export function PetFeedModal({
                   {/* Ảnh Pokémon hiện tại */}
                   <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
                     <div className="absolute w-24 h-24 rounded-full bg-sky-200/50 blur-md pointer-events-none" />
-                    <Image
-                      src={getPetSpriteUrl(currentEvolution.spriteId)}
+                    <PetSpriteImage
+                      spriteId={currentEvolution.spriteId}
+                      spriteTier={currentEvolution.spriteTier}
                       alt={currentEvolution.name}
                       fill
                       sizes="128px"
-                      unoptimized
                       className="object-contain drop-shadow-[0_8px_12px_rgba(15,23,42,0.2)] select-none pointer-events-none"
                     />
                   </div>
@@ -200,8 +201,9 @@ export function PetFeedModal({
                                   : "border-sky-200"
                               )}
                             >
-                              <Image
-                                src={getPetSpriteUrl(evo.spriteId)}
+                              <PetSpriteImage
+                                spriteId={evo.spriteId}
+                                spriteTier={evo.spriteTier}
                                 alt={
                                   isLockedStage
                                     ? `Bí ẩn cấp ${evo.stage}`
@@ -209,7 +211,6 @@ export function PetFeedModal({
                                 }
                                 fill
                                 sizes="56px"
-                                unoptimized
                                 className={cn(
                                   "object-contain p-1 select-none pointer-events-none",
                                   isLockedStage && "brightness-0 opacity-80"

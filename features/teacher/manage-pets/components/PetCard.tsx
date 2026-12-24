@@ -1,10 +1,9 @@
 "use client";
 
 import React, { memo } from "react";
-import Image from "next/image";
 import { ArrowRight, Trash2, Users } from "lucide-react";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import { Tooltip } from "@/components/ui/tooltip";
-import { getPetSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
 import { PET_THEME_STYLES } from "../constants/petUiMeta";
 import { ManagedPetItem } from "../types";
@@ -77,12 +76,12 @@ export const PetCard = memo(function PetCard({
                     )}
                   />
                 )}
-                <Image
-                  src={getPetSpriteUrl(pet.spriteId)}
+                <PetSpriteImage
+                  spriteId={pet.spriteId}
+                  spriteTier={pet.spriteTier ?? pet.evolutions[0]?.spriteTier}
                   alt={pet.name}
                   width={56}
                   height={56}
-                  unoptimized
                   className={cn(
                     "relative z-10 w-12 h-12 sm:w-14 sm:h-14 object-contain select-none pointer-events-none drop-shadow-xs transition-all",
                     !pet.isActive && "grayscale-[35%] opacity-70"
@@ -248,12 +247,12 @@ export const PetCard = memo(function PetCard({
                       : "bg-slate-100/90 border-slate-300"
                   )}
                 >
-                  <Image
-                    src={getPetSpriteUrl(evo.spriteId)}
+                  <PetSpriteImage
+                    spriteId={evo.spriteId}
+                    spriteTier={evo.spriteTier}
                     alt={evo.name}
                     width={24}
                     height={24}
-                    unoptimized
                     className={cn(
                       "w-6 h-6 object-contain shrink-0",
                       !pet.isActive && "grayscale-[35%] opacity-70"

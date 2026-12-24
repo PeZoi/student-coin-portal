@@ -1,5 +1,11 @@
 import { revalidatePath } from "next/cache";
-import { AppRoutes, HttpStatus, PostgresErrorCode } from "@/constants";
+import {
+  AppRoutes,
+  HttpStatus,
+  normalizeEvolutionStages,
+  normalizeSpriteTier,
+  PostgresErrorCode,
+} from "@/constants";
 import { UserRole } from "@/constants/auth";
 import { patchPetSchema } from "@/features/teacher/manage-pets/schemas/petManagementSchemas";
 import { mapDbPetToManagedItem } from "@/features/teacher/manage-pets/services/petManagementServerService";
@@ -99,12 +105,13 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     }
 
     // Full path (có thay đổi evolutions / evolutionStages): dùng RPC transaction 1 round-trip
-    const stagesCount = patch.evolutionStages === 3 ? 3 : 2;
+    const stagesCount = normalizeEvolutionStages(patch.evolutionStages);
     const normalizedEvolutions = patch.evolutions
       ? patch.evolutions.slice(0, stagesCount).map((evo, idx) => ({
           stage: (idx + 1) as 1 | 2 | 3,
           name: evo.name.trim(),
           spriteId: evo.spriteId,
+          spriteTier: normalizeSpriteTier(evo.spriteTier),
         }))
       : null;
 
@@ -201,8 +208,10 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         });
       }
 
-      if (normalizedEvolutions && normalizedEvolutions.length >= 2) {
-        const safeStagesCount = updatedPet.evolution_stages === 3 ? 3 : 2;
+      if (normalizedEvolutions && normalizedEvolutions.length >= 1) {
+        const safeStagesCount = normalizeEvolutionStages(
+          updatedPet.evolution_stages
+        );
         const rowsToUpsert = normalizedEvolutions
           .slice(0, safeStagesCount)
           .map((evo) => ({
@@ -210,6 +219,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
             stage: evo.stage,
             name: evo.name || `${updatedPet.name} Lv.${evo.stage}`,
             sprite_id: evo.spriteId,
+            sprite_tier: evo.spriteTier,
           }));
 
         const { error: upsertEvoErr } = await supabase
@@ -223,12 +233,12 @@ export async function PATCH(req: Request, { params }: RouteParams) {
           });
         }
 
-        if (safeStagesCount === 2) {
+        if (safeStagesCount < 3) {
           await supabase
             .from("pet_evolutions")
             .delete()
             .eq("pet_id", id)
-            .gt("stage", 2);
+            .gt("stage", safeStagesCount);
         }
 
         mapped = mapDbPetToManagedItem({
@@ -237,13 +247,14 @@ export async function PATCH(req: Request, { params }: RouteParams) {
             stage: row.stage,
             name: row.name,
             sprite_id: row.sprite_id,
+            sprite_tier: row.sprite_tier,
           })),
         });
       } else {
         const { data: fullRow, error: fetchErr } = await supabase
           .from("pets")
           .select(
-            "id, name, element, price_coins, evolution_stages, is_active, owners_count, pet_evolutions(stage, name, sprite_id)"
+            "id, name, element, price_coins, evolution_stages, is_active, owners_count, pet_evolutions(stage, name, sprite_id, sprite_tier)"
           )
           .eq("id", id)
           .single();

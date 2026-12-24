@@ -23,10 +23,10 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@/components/ui/modal";
+import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import {
   CACHE_KEYS,
   getItemSpriteUrl,
-  getPetSpriteUrl,
   PetExpSourceEnum,
 } from "@/constants";
 import { cn } from "@/lib/utils";
@@ -126,12 +126,12 @@ function PetExpLogsPanel({
         <div className="flex items-center gap-2 min-w-0">
           {currentEvolution && (
             <div className="w-8 h-8 rounded-lg bg-purple-50 border border-purple-100 flex items-center justify-center shrink-0">
-              <Image
-                src={getPetSpriteUrl(currentEvolution.spriteId)}
+              <PetSpriteImage
+                spriteId={currentEvolution.spriteId}
+                spriteTier={currentEvolution.spriteTier}
                 alt={currentEvolution.name}
                 width={26}
                 height={26}
-                unoptimized
                 style={{ height: "auto" }}
                 className="object-contain"
               />
@@ -367,12 +367,12 @@ function StudentPetsBagContent({ studentId }: StudentPetsBagContentProps) {
                       )}
                     >
                       {evolution && (
-                        <Image
-                          src={getPetSpriteUrl(evolution.spriteId)}
+                        <PetSpriteImage
+                          spriteId={evolution.spriteId}
+                          spriteTier={evolution.spriteTier}
                           alt={evolution.name}
                           width={44}
                           height={44}
-                          unoptimized
                           style={{ height: "auto" }}
                           className="object-contain"
                         />
