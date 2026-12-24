@@ -430,9 +430,7 @@ export function PiggyBankCard({
         >
           {/* Orange Pill Tag: "🪙 TỔNG XU TÍCH LŨY 🪙" - 3D 1 chút xíu thanh thoát */}
           <div className="absolute z-10 -top-3.5 sm:-top-4 bg-gradient-to-b from-[#FFA726] via-[#FF7300] to-[#E64200] text-white text-[11px] sm:text-xs font-heading font-black px-4 py-0.5 sm:py-1 rounded-full shadow-[0_2.5px_0_#872400,0_4px_8px_rgba(135,36,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.7)] border border-amber-200/90 uppercase tracking-wider flex items-center gap-1.5">
-            <span>🪙</span>
-            <span>Tổng xu tích lũy</span>
-            <span>🪙</span>
+            <span>TỔNG XU</span>
           </div>
 
           {/* Khay hiển thị xu lõm nhẹ 3D bên trong - nền trắng ngọc trai sáng sạch để chữ nổi bật 100% */}
