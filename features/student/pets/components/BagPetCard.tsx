@@ -155,6 +155,7 @@ export function BagPetCard({
             alt={currentEvolution.name}
             fill
             sizes="(max-width: 640px) 110px, 140px"
+            unoptimized
             className="object-contain"
           />
         </div>

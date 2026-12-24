@@ -5,6 +5,7 @@ import { StudentMaintenanceView } from "@/features/student/dashboard/components/
 import { StudentOnboardingController } from "@/features/student/onboarding/components/StudentOnboardingController";
 import { StudentPetEventOverlays } from "@/features/student/pets/components/StudentPetEventOverlays";
 import { StudentFeedbackModal } from "@/features/student/feedback/components/StudentFeedbackModal";
+import { StudentRouteTracker } from "@/features/student/shared/components/StudentRouteTracker";
 import { getMaintenanceSettingConfig } from "@/lib/system/serverConfig";
 
 /**
@@ -49,6 +50,9 @@ export default function StudentLayout({
       <div className="student-main-scroll flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col min-h-0 pb-safe">
         {children}
       </div>
+
+      {/* Theo dõi lịch sử điều hướng nội bộ để nút Quay lại hoạt động an toàn */}
+      <StudentRouteTracker />
 
       {/* Hệ thống hướng dẫn sử dụng (mount tức thì không cần chờ Suspense DB) */}
       <StudentOnboardingController />

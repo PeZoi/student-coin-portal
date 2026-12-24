@@ -1,10 +1,9 @@
 "use client";
 
-import { Button3D } from "@/components/ui/Button3D";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
+import { StudentBackButton } from "@/features/student/shared/components/StudentBackButton";
 import { ExchangeSettingConfig } from "@/types/systemConfig";
-import { ArrowLeft } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import React from "react";
@@ -61,15 +60,7 @@ export function RewardsView({
 
 			{/* Thanh đỉnh: Nút Quay lại (Trái) & Số dư Heo Đất (Phải) - Đồng bộ 100% với trang Vòng quay */}
 			<div className='relative z-30 w-full max-w-5xl flex items-center justify-between gap-2 mb-4 sm:mb-6 flex-shrink-0 pt-0.5 px-1 sm:px-2'>
-				<Button3D
-					href='/student'
-					variant='yellow'
-					size='sm'
-					className='h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center'
-				>
-					<ArrowLeft className='w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]' />
-					<span>Quay lại</span>
-				</Button3D>
+				<StudentBackButton />
 
 				<div className='h-8 sm:h-9 flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-full bg-gradient-to-b from-[#FFA238] via-[#FF6A00] to-[#E04F00] border-2 border-white/95 shadow-[0_3px_8px_rgba(224,79,0,0.35),0_1.5px_0_#8F2800,inset_0_1.5px_2px_rgba(255,255,255,0.85),inset_0_-1.5px_2px_rgba(143,40,0,0.4)] select-none flex-shrink-0'>
 					<div className='relative w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 drop-shadow-[0_1.5px_2px_rgba(100,25,0,0.45)]'>

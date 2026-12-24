@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, Gift, History, Wrench } from "lucide-react";
+import { Gift, History, Wrench } from "lucide-react";
 import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { Button3D } from "@/components/ui/Button3D";
 import { cn } from "@/lib/utils";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
+import { StudentBackButton } from "@/features/student/shared/components/StudentBackButton";
 import { useWheelAudio } from "../audio/useWheelAudio";
 import {
   LuckyWheelProvider,
@@ -72,15 +73,7 @@ function LuckyWheelContent({
       {/* ======================================================== */}
       <div className="relative z-30 w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-1 sm:mb-2 flex-shrink-0 pt-0.5 px-1 sm:px-2">
         {/* Nút Quay lại (Không phát tiếng click) */}
-        <Button3D
-          href="/student"
-          variant="yellow"
-          size="sm"
-          className="order-1 h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
-          <span>Quay lại</span>
-        </Button3D>
+        <StudentBackButton className="order-1" />
 
         {/* Badge Số dư Heo Đất: Xuống dòng căn lề phải trên Mobile, cùng hàng bên phải trên Desktop/iPad */}
         <div

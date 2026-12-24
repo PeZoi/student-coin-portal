@@ -2,11 +2,10 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowLeft, Cookie, PawPrint, Store } from "lucide-react";
-import { Button3D } from "@/components/ui/Button3D";
-import { AppRoutes } from "@/constants";
+import { Cookie, PawPrint, Store } from "lucide-react";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
+import { StudentBackButton } from "@/features/student/shared/components/StudentBackButton";
 import { cn } from "@/lib/utils";
 import { PetShopProvider, usePetShopContext } from "../contexts/PetShopContext";
 import { usePetShopCatalog } from "../hooks/usePetShopCatalog";
@@ -61,15 +60,7 @@ function PetShopContent() {
 
       {/* Thanh đỉnh: Nút Quay lại (Trái) & Số lượng thú + Số dư xu (Phải) */}
       <div className="relative z-30 w-full max-w-6xl flex items-center justify-between gap-2 mb-3 sm:mb-4 flex-shrink-0 pt-0.5 px-0.5 sm:px-1">
-        <Button3D
-          href={AppRoutes.STUDENT.DASHBOARD}
-          variant="yellow"
-          size="sm"
-          className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
-          <span>Quay lại</span>
-        </Button3D>
+        <StudentBackButton />
 
         <div className="flex items-center gap-2 flex-nowrap justify-end">
           {/* Badge số thú cưng đã sở hữu */}

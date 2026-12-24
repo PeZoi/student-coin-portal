@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, Bell, BellOff, CheckCheck, Loader2 } from "lucide-react";
+import { Bell, BellOff, CheckCheck, Loader2 } from "lucide-react";
 import { Button3D } from "@/components/ui/Button3D";
-import { AppRoutes } from "@/constants";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
+import { StudentBackButton } from "@/features/student/shared/components/StudentBackButton";
 import {
   StudentNotificationsProvider,
   useStudentNotificationsContext,
@@ -41,15 +41,7 @@ function NotificationsContent() {
 
       {/* Thanh đỉnh: Nút Quay lại (Trái) & Trạng thái chưa đọc + Đọc tất cả (Phải) */}
       <div className="relative z-30 w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 flex-shrink-0 pt-0.5 px-0.5 sm:px-1">
-        <Button3D
-          href={AppRoutes.STUDENT.DASHBOARD}
-          variant="yellow"
-          size="sm"
-          className="h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
-          <span>Quay lại</span>
-        </Button3D>
+        <StudentBackButton />
 
         <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
           <div className="h-8 sm:h-9 px-3 sm:px-3.5 rounded-full bg-[#003E8A]/90 border border-sky-300/35 shadow-sm flex items-center gap-1.5 text-white font-heading text-xs sm:text-sm font-bold">

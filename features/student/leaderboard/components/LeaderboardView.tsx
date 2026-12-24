@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, Clock, HelpCircle } from "lucide-react";
-import { Button3D } from "@/components/ui/Button3D";
+import { Clock, HelpCircle } from "lucide-react";
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
+import { StudentBackButton } from "@/features/student/shared/components/StudentBackButton";
 import { useLeaderboard } from "../hooks/useLeaderboard";
 import { StudentLeaderboardPayload } from "../types";
 import { LeaderboardPeriodTabs } from "./LeaderboardPeriodTabs";
@@ -75,15 +75,7 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
       <main className="relative z-10 w-full max-w-4xl h-full flex-1 min-h-0 flex flex-col items-center justify-between">
         {/* Thanh công cụ đỉnh: Mobile tách 2 hàng cân đối, Desktop/iPad xếp 1 hàng gọn đẹp */}
         <div className="flex-shrink-0 mb-2 sm:mb-2.5 flex flex-wrap items-center justify-between gap-2 w-full z-20 relative pt-0.5">
-          <Button3D
-            href="/student"
-            variant="yellow"
-            size="sm"
-            className="order-1 h-8 sm:h-9 gap-1 sm:gap-1.5 px-3 sm:px-3.5 text-xs sm:text-sm tracking-wide flex-shrink-0 inline-flex items-center justify-center"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
-            <span>Quay lại</span>
-          </Button3D>
+          <StudentBackButton className="order-1" />
 
           <div className="order-3 w-full sm:order-2 sm:w-auto sm:ml-auto">
             <LeaderboardPeriodTabs
