@@ -61,7 +61,7 @@ export function LeaderboardConfigView({
             <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
               Cấu hình Bảng xếp hạng
             </h1>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#64748B] mt-0.5">
               Thiết lập lịch chốt sổ cuối kỳ và mức thưởng xu cho Top 1, 2, 3 của cả 3 bảng thi đua.
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-1.5">
@@ -84,14 +84,14 @@ export function LeaderboardConfigView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto shrink-0">
           <button
             type="button"
             disabled={isSaving}
             onClick={handleRestoreDefaults}
-            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-2.5 sm:px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
             <span>Mặc định</span>
           </button>
 
@@ -99,9 +99,9 @@ export function LeaderboardConfigView({
             type="button"
             disabled={!isDirty || isSaving}
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-2.5 sm:px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
           >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Hoàn tác</span>
           </button>
 
@@ -109,14 +109,15 @@ export function LeaderboardConfigView({
             type="button"
             disabled={isSaveDisabled}
             onClick={handleSave}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-10 px-2.5 sm:px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
           >
             {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
             ) : (
-              <Save className="w-4 h-4" aria-hidden="true" />
+              <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
-            <span>{isSaving ? "Đang lưu..." : "Lưu cấu hình"}</span>
+            <span className="sm:hidden">{isSaving ? "Đang lưu" : "Lưu"}</span>
+            <span className="hidden sm:inline">{isSaving ? "Đang lưu..." : "Lưu cấu hình"}</span>
           </button>
         </div>
       </header>
@@ -148,8 +149,8 @@ export function LeaderboardConfigView({
 
       {/* Thanh hành động nổi dưới đáy khi có thay đổi chưa lưu */}
       {isDirty && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+8rem)] z-30 w-[calc(100%-2rem)] max-w-2xl">
-          <div className="rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-xl border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+8rem)] z-40 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-2xl">
+          <div className="rounded-2xl bg-[#0F172A] text-white px-3.5 sm:px-4 py-3 shadow-xl border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
               <p className="text-xs sm:text-sm font-semibold">
@@ -158,7 +159,7 @@ export function LeaderboardConfigView({
                   : "Bạn có thay đổi cấu hình Bảng xếp hạng chưa được lưu."}
               </p>
             </div>
-            <div className="flex items-center justify-end gap-2 shrink-0">
+            <div className="grid grid-cols-2 sm:flex items-center justify-end gap-2 w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 disabled={isSaving}
@@ -171,7 +172,7 @@ export function LeaderboardConfigView({
                 type="button"
                 disabled={isSaveDisabled}
                 onClick={handleSave}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -237,7 +237,7 @@ export function StudentRosterExportModal() {
           <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 flex items-start gap-2.5 text-xs text-blue-950">
             <Info className="w-4 h-4 text-[#0A62D6] shrink-0 mt-0.5" />
             <p>
-              File Excel bao gồm đầy đủ 16 cột thống kê: số dư xu Heo Đất, tiến độ bài tập chi tiết, quà đã đổi, trạng thái PIN và thời gian đăng nhập gần nhất.
+              File Excel bao gồm đầy đủ 16 cột thống kê: số dư ví, tiến độ bài tập chi tiết, quà đã đổi, trạng thái PIN và thời gian đăng nhập gần nhất.
             </p>
           </div>
 

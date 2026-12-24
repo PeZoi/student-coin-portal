@@ -375,7 +375,7 @@ export async function notifyTeachersAiGradingFailed(params: {
 }
 
 /**
- * 3. Thông báo khi học sinh gửi yêu cầu đổi quà Heo Đất mới
+ * 3. Thông báo khi học sinh gửi yêu cầu đổi quà mới
  */
 export async function notifyTeachersNewRewardRequest(params: {
   requestId: string;
@@ -424,7 +424,7 @@ export async function notifyTeachersNewRewardRequest(params: {
         }))
       ),
       notifyTelegramBusinessEvent({
-        title: "Yêu cầu đổi quà Heo Đất mới",
+        title: "Yêu cầu đổi quà mới",
         lines: [
           `Học sinh: ${studentInfo.studentName} (${studentInfo.className})`,
           `Hình thức: ${choiceLabel}`,

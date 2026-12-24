@@ -75,7 +75,7 @@ function LuckyWheelContent({
         {/* Nút Quay lại (Không phát tiếng click) */}
         <StudentBackButton className="order-1" />
 
-        {/* Badge Số dư Heo Đất: Xuống dòng căn lề phải trên Mobile, cùng hàng bên phải trên Desktop/iPad */}
+        {/* Badge Số dư ví: Xuống dòng căn lề phải trên Mobile, cùng hàng bên phải trên Desktop/iPad */}
         <div
           data-tour="wheel-balance"
           className="order-3 w-full flex justify-end sm:order-2 sm:w-auto sm:ml-auto"

@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { SubmissionApprovalStatus } from "@/constants";
 import { AppRoutes } from "@/constants/routes";
 import { formatDate } from "@/lib/date";
@@ -154,7 +155,7 @@ export const StudentRosterCard = memo(function StudentRosterCard({
               wrapperClassName="max-w-full min-w-0"
             >
               <h4 className="font-extrabold text-sm text-[#0F172A] truncate">
-                {student.student_name}
+                <StudentDisplayName name={student.student_name} />
               </h4>
             </Tooltip>
             <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 tabular-nums">
@@ -169,10 +170,10 @@ export const StudentRosterCard = memo(function StudentRosterCard({
                         onClick={() =>
                           onCopyPhone(student.student_name, student.student_phone!)
                         }
-                        className="p-0.5 rounded hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                        className="p-1.5 sm:p-0.5 rounded-md sm:rounded hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                         aria-label={`Sao chép SĐT phụ huynh em ${student.student_name}`}
                       >
-                        <Copy className="w-3 h-3" />
+                        <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
                     </Tooltip>
                   )}
@@ -181,10 +182,10 @@ export const StudentRosterCard = memo(function StudentRosterCard({
                       href={`https://zalo.me/${cleanPhone}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-0.5 rounded hover:bg-sky-100 text-sky-500 hover:text-sky-700 transition-colors"
+                      className="p-1.5 sm:p-0.5 rounded-md sm:rounded hover:bg-sky-100 text-sky-500 hover:text-sky-700 transition-colors"
                       aria-label={`Nhắn Zalo phụ huynh em ${student.student_name}`}
                     >
-                      <MessageCircle className="w-3 h-3" />
+                      <MessageCircle className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                     </a>
                   </Tooltip>
                 </span>
@@ -246,7 +247,7 @@ export const StudentRosterCard = memo(function StudentRosterCard({
                       <span>AI</span>
                       <Image
                         src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
-                        alt="Xu Heo Đất"
+                        alt="Xu"
                         width={14}
                         height={14}
                         style={{ height: "auto" }}
@@ -285,7 +286,7 @@ export const StudentRosterCard = memo(function StudentRosterCard({
                   <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700 shrink-0 tabular-nums whitespace-nowrap">
                     <Image
                       src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
-                      alt="Xu Heo Đất"
+                      alt="Xu"
                       width={15}
                       height={15}
                       style={{ height: "auto" }}

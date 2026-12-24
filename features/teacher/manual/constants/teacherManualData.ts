@@ -160,7 +160,7 @@ export const TEACHER_MANUAL_GUIDES: Record<string, TeacherManualGuide> = {
 		id: "teacher-rewards",
 		href: AppRoutes.TEACHER.REWARDS,
 		title: "Đổi quà",
-		subtitle: "Duyệt quà Heo Đất và phần thưởng vòng quay",
+		subtitle: "Duyệt đổi quà và phần thưởng vòng quay",
 		headerIcon: "gift",
 		overview:
 			"Theo dõi toàn bộ yêu cầu **đổi quà bằng xu** và **vòng quay may mắn**, xác nhận trao quà hoặc xuất danh sách.",
@@ -354,7 +354,7 @@ export const TEACHER_MANUAL_GUIDES: Record<string, TeacherManualGuide> = {
 			{
 				title: "Điều chỉnh xu & lịch sử",
 				description:
-					"Cộng / trừ **xu Heo Đất**, xem **lịch sử giao dịch xu** và **đặt lại mã PIN** cho học sinh.",
+					"Cộng / trừ **xu**, xem **lịch sử giao dịch xu** và **đặt lại mã PIN** cho học sinh.",
 				icon: "coins",
 				tone: "emerald",
 			},

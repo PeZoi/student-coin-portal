@@ -10,7 +10,7 @@ import { teacherStudentService } from "../services/studentService";
 export const COIN_TRANSACTIONS_PAGE_SIZE = 15;
 
 /**
- * Custom Hook quản lý tải lịch sử giao dịch xu Heo Đất dạng Infinite Scroll
+ * Custom Hook quản lý tải lịch sử giao dịch xu dạng Infinite Scroll
  */
 export function useStudentCoinTransactionsInfinite(studentId?: string | null) {
   const containerRef = useRef<HTMLDivElement | null>(null);

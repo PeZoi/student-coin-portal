@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import {
   ExchangeChoiceType,
   ExchangeRequestStatus,
@@ -132,9 +133,9 @@ export const RewardGridCard = memo(function RewardGridCard({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <h3 className="font-bold text-[#0F172A] text-xs sm:text-sm group-hover:text-[#0A62D6] transition-colors truncate">
-                {req.student_name}
+            <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap min-w-0">
+              <h3 className="font-bold text-[#0F172A] text-sm group-hover:text-[#0A62D6] transition-colors truncate">
+                <StudentDisplayName name={req.student_name} />
               </h3>
               {showClassName && req.class_name && (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/90 text-[#0A62D6] border border-blue-200/80 text-[10px] font-bold shrink-0">

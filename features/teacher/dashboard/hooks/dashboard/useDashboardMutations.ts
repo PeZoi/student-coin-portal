@@ -129,7 +129,7 @@ export function useDashboardMutations({ mutate }: UseDashboardMutationsParams) {
           toast.info(
             isSpinGift
               ? `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại 1 Hộp quà (Spin).`
-              : `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại ${target.coins_to_exchange.toLocaleString("vi-VN")} xu vào Heo Đất.`
+              : `Đã từ chối yêu cầu của ${target.student_name} và hoàn lại ${target.coins_to_exchange.toLocaleString("vi-VN")} xu vào ví.`
           ),
         "Lỗi từ chối yêu cầu"
       );

@@ -37,7 +37,7 @@ export const PetManagementHeader = memo(function PetManagementHeader({
           </h1>
           <Tooltip
             content="Quản lý danh mục thú cưng, thực phẩm chăm sóc, điều chỉnh giá xu và cấu hình mốc tiến hóa chung."
-            side="right"
+            side="bottom"
             className="max-w-xs whitespace-normal text-left leading-relaxed"
           >
             <Info
@@ -48,12 +48,12 @@ export const PetManagementHeader = memo(function PetManagementHeader({
         </div>
 
         {showCreateButton && (
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
             {activeTab === "pets" ? (
               <button
                 type="button"
                 onClick={onOpenCreatePet}
-                className="h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold inline-flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                className="w-full sm:w-auto h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Thêm thú cưng</span>
@@ -62,7 +62,7 @@ export const PetManagementHeader = memo(function PetManagementHeader({
               <button
                 type="button"
                 onClick={onOpenCreateFood}
-                className="h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold inline-flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                className="w-full sm:w-auto h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
               >
                 <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
                 <span>Thêm thực phẩm</span>

@@ -26,7 +26,7 @@ export function DeleteStudentModal() {
       isSubmitting={isSubmitting}
       title="Xác nhận chuyển vào thùng rác"
       description="Hồ sơ học sinh sẽ được tạm ngưng và lưu trữ an toàn"
-      warningText="Học sinh này sẽ không thể đăng nhập vào cổng Heo Đất. Bạn có thể khôi phục lại bất kỳ lúc nào từ tab Thùng rác."
+      warningText="Học sinh này sẽ không thể đăng nhập vào cổng học sinh. Bạn có thể khôi phục lại bất kỳ lúc nào từ tab Thùng rác."
     >
       Bạn có chắc chắn muốn chuyển học sinh{" "}
       <span className="font-semibold text-slate-900">

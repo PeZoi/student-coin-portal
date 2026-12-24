@@ -69,33 +69,33 @@ export const TeachersTable = memo(function TeachersTable() {
             </TableHead>
           )}
 
-          <TableHead>
+          <TableHead className="min-w-[180px]">
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
-              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Giáo viên</span>
               {renderSortIcon("full_name")}
             </button>
           </TableHead>
 
-          <TableHead>Thông tin liên hệ</TableHead>
+          <TableHead className="min-w-[170px] whitespace-nowrap">Thông tin liên hệ</TableHead>
 
-          <TableHead>
+          <TableHead className="min-w-[155px]">
             <button
               type="button"
               onClick={() => onSortToggle("assigned_classes")}
-              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Lớp phụ trách</span>
               {renderSortIcon("assigned_classes")}
             </button>
           </TableHead>
 
-          <TableHead>Trạng thái</TableHead>
+          <TableHead className="min-w-[130px] whitespace-nowrap">Trạng thái</TableHead>
 
-          <TableHead>
+          <TableHead className="min-w-[155px]">
             <button
               type="button"
               onClick={() => onSortToggle("last_login_at")}
@@ -106,7 +106,7 @@ export const TeachersTable = memo(function TeachersTable() {
             </button>
           </TableHead>
 
-          <TableHead>
+          <TableHead className="min-w-[120px]">
             <button
               type="button"
               onClick={() => onSortToggle("created_at")}
@@ -117,7 +117,7 @@ export const TeachersTable = memo(function TeachersTable() {
             </button>
           </TableHead>
 
-          <TableHead align="right">Thao tác</TableHead>
+          <TableHead align="right" className="min-w-[120px] whitespace-nowrap">Thao tác</TableHead>
         </TableRow>
       </TableHeader>
 

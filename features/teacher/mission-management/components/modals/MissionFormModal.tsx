@@ -138,7 +138,7 @@ function MissionFormDialogContent({
           )
         }
         title={modalTitle}
-        description="Thiết lập nội dung bài tập, mức thưởng xu Heo Đất và hạn chót nộp bài"
+        description="Thiết lập nội dung bài tập, mức thưởng xu và hạn chót nộp bài"
         onClose={onClose}
         disabled={isSubmitting}
       />
@@ -338,7 +338,7 @@ function MissionFormDialogContent({
           />
         </div>
 
-        {/* 4. Mức thưởng Xu Heo Đất */}
+        {/* 4. Mức thưởng Xu */}
         <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2.5">
           <label className="block text-xs font-bold text-amber-900 uppercase tracking-wider">
             Khung thưởng (Số xu học sinh nhận được)

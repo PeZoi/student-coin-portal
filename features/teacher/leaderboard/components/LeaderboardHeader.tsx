@@ -61,13 +61,13 @@ export const LeaderboardHeader = memo(function LeaderboardHeader() {
             </Tooltip>
           )}
         </div>
-        <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
+        <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
           Vinh danh học sinh tích lũy xu xuất sắc và ghi nhận công bằng mức độ
           tiến bộ theo từng nhóm phong độ.
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 lg:shrink-0">
         <div className="w-full sm:w-56">
           <TeacherSelect
             icon={
@@ -101,20 +101,22 @@ export const LeaderboardHeader = memo(function LeaderboardHeader() {
         <button
           type="button"
           onClick={() => setIsFormulaModalOpen(true)}
-          className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer shrink-0"
+          className="h-10 px-2.5 sm:px-3.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
         >
-          <HelpCircle className="w-4 h-4 text-[#0A62D6]" aria-hidden="true" />
-          <span>Cách tính hạng</span>
+          <HelpCircle className="w-4 h-4 text-[#0A62D6] shrink-0" aria-hidden="true" />
+          <span className="sm:hidden">Cách tính</span>
+          <span className="hidden sm:inline">Cách tính hạng</span>
         </button>
 
         {showCloseButton && (
           <button
             type="button"
             onClick={() => setIsCloseModalOpen(true)}
-            className="h-10 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer shrink-0"
+            className="h-10 px-3 sm:px-4 flex-1 sm:flex-none rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <Lock className="w-4 h-4" aria-hidden="true" />
-            <span>Chốt sổ kỳ này</span>
+            <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Chốt sổ</span>
+            <span className="hidden sm:inline">Chốt sổ kỳ này</span>
           </button>
         )}
       </div>

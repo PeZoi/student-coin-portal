@@ -54,7 +54,7 @@ export const StudentsTable = memo(function StudentsTable() {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-20 bg-slate-50">
+          <TableHead className="w-12 min-w-[48px] max-w-[48px] px-4 lg:sticky lg:left-0 lg:z-20 bg-slate-50">
             <div className="flex items-center justify-center">
               <input
                 type="checkbox"
@@ -66,7 +66,7 @@ export const StudentsTable = memo(function StudentsTable() {
             </div>
           </TableHead>
 
-          <TableHead className="min-w-[220px] w-[220px] sticky left-12 z-20 bg-slate-50 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)]">
+          <TableHead className="min-w-[200px] lg:min-w-[220px] lg:w-[220px] lg:sticky lg:left-12 lg:z-20 bg-slate-50 lg:shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)]">
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
@@ -143,7 +143,7 @@ export const StudentsTable = memo(function StudentsTable() {
             </button>
           </TableHead>
 
-          <TableHead className="w-24 min-w-[96px] text-right pr-6 sticky right-0 z-20 bg-slate-50 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]">
+          <TableHead className="w-24 min-w-[96px] text-right pr-6 lg:sticky lg:right-0 lg:z-20 bg-slate-50 lg:shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]">
             <span className="font-bold text-slate-600 select-none whitespace-nowrap">
               Thao tác
             </span>

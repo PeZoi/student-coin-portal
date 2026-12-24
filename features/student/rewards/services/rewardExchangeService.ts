@@ -6,7 +6,7 @@ import { SubmitRewardExchangeResponseData } from "../types";
 
 export const rewardExchangeService = {
   /**
-   * Học sinh gửi yêu cầu đổi quà Heo Đất (Tiền mặt hoặc Tự chọn quà)
+   * Học sinh gửi yêu cầu đổi quà (Tiền mặt hoặc Tự chọn quà)
    */
   async submitExchange(
     payload: StudentRewardExchangeInput

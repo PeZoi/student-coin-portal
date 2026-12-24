@@ -117,7 +117,7 @@ function AdjustStudentCoinsDialogContent({
 
 	// State cho Tab Thưởng / Trừ xu (dùng string cho phép xóa trắng khi gõ mượt mà)
 	const [coinType, setCoinType] = useState<"add" | "deduct">("add");
-	const [amountInput, setAmountInput] = useState<string>("50");
+	const [amountInput, setAmountInput] = useState<string>("20");
 	const [coinReason, setCoinReason] = useState<string>(
 		COIN_TX_DESCRIPTIONS.SPEAKING_REWARD,
 	);

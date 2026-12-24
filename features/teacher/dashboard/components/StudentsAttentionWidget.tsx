@@ -16,6 +16,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 
 function normalizePhoneForZalo(phone: string): string {
   return phone.replace(/\D/g, "");
@@ -26,18 +27,18 @@ export function StudentsAttentionWidget() {
     useTeacherDashboardContext();
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-2xs">
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-6 shadow-2xs">
       {/* Header khối */}
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2">
+      <div className="flex items-start sm:items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold border border-rose-200/80 shrink-0">
             <BellRing className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-[#0F172A] font-heading">
+            <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A] font-heading">
               Học sinh cần nhắc nhở
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="hidden sm:block text-xs text-slate-500">
               Ưu tiên các em có bài bị trả về hoặc chưa nộp sắp/quá hạn (gom theo từng học sinh)
             </p>
           </div>
@@ -45,9 +46,10 @@ export function StudentsAttentionWidget() {
 
         <Link
           href={AppRoutes.TEACHER.STUDENTS}
-          className="text-xs font-bold text-[#0A62D6] hover:text-[#0850B0] flex items-center gap-1 group transition-colors shrink-0"
+          className="text-xs font-bold text-[#0A62D6] hover:text-[#0850B0] flex items-center gap-1 group transition-colors shrink-0 whitespace-nowrap"
         >
-          <span>Danh sách lớp</span>
+          <span className="sm:hidden">DS lớp</span>
+          <span className="hidden sm:inline">Danh sách lớp</span>
           <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </div>
@@ -101,9 +103,10 @@ export function StudentsAttentionWidget() {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-extrabold text-sm text-[#0F172A]">
-                          {item.student_name}
-                        </span>
+                        <StudentDisplayName
+                          name={item.student_name}
+                          className="font-extrabold text-sm text-[#0F172A]"
+                        />
 
                         {item.student_phone && (
                           <button

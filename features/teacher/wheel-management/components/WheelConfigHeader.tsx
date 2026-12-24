@@ -20,10 +20,11 @@ export function WheelConfigHeader() {
 
           {/* Badge Chưa Lưu Thay Đổi Toàn Trang kèm nút Đặt lại tất cả */}
           {hasUnsavedChanges && (
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs animate-pulse">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs animate-pulse">
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                <span>Có thay đổi chưa lưu</span>
+                <span className="sm:hidden">Chưa lưu</span>
+                <span className="hidden sm:inline">Có thay đổi chưa lưu</span>
               </span>
 
               <button
@@ -33,13 +34,14 @@ export function WheelConfigHeader() {
                 title="Hủy bỏ mọi thay đổi chưa lưu (cả cơ cấu ô và thiết lập kinh tế)"
               >
                 <Undo2 className="w-3.5 h-3.5 text-amber-700" />
-                <span>Đặt lại tất cả</span>
+                <span className="sm:hidden">Đặt lại</span>
+                <span className="hidden sm:inline">Đặt lại tất cả</span>
               </button>
             </div>
           )}
         </div>
 
-        <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
+        <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
           Cơ cấu ô giải thưởng, trọng số xác suất hoàn xu và thiết lập chi phí mỗi lượt quay.
         </p>
       </div>

@@ -58,7 +58,7 @@ export function RewardsView({
 			{/* Decorative Sky Clouds, Ambient Radiance & Floating Stars */}
 			<DashboardBackgroundDecor />
 
-			{/* Thanh đỉnh: Nút Quay lại (Trái) & Số dư Heo Đất (Phải) - Đồng bộ 100% với trang Vòng quay */}
+			{/* Thanh đỉnh: Nút Quay lại (Trái) & Số dư ví (Phải) - Đồng bộ 100% với trang Vòng quay */}
 			<div className='relative z-30 w-full max-w-5xl flex items-center justify-between gap-2 mb-4 sm:mb-6 flex-shrink-0 pt-0.5 px-1 sm:px-2'>
 				<StudentBackButton />
 

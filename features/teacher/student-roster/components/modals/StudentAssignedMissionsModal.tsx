@@ -291,7 +291,7 @@ function StudentAssignedMissionsDialogContent({
               </span>
             </div>
 
-            <div className="flex flex-col justify-center border-l border-slate-200/70 pl-3">
+            <div className="flex flex-col justify-center sm:border-l sm:border-slate-200/70 sm:pl-3">
               <span className="text-slate-500 font-medium">Chưa nộp bài:</span>
               <span className="font-bold text-slate-700 text-sm mt-0.5">
                 {stats.assigned} bài tập
@@ -423,7 +423,7 @@ function StudentAssignedMissionsDialogContent({
               {viewMode === "table" ? (
                 <Table
                   containerClassName="border border-slate-200 rounded-xl overflow-x-auto md:overflow-x-hidden bg-white shadow-2xs"
-                  className="w-full table-fixed"
+                  className="w-full min-w-[700px] md:min-w-0 table-fixed"
                 >
                   <TableHeader className="bg-slate-50/95 border-b border-slate-200 sticky top-0 z-10">
                     <TableRow className="hover:bg-transparent">

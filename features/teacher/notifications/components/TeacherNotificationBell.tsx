@@ -69,33 +69,33 @@ export function TeacherNotificationBell() {
 
       {/* Popover Danh sách thông báo */}
       {isOpen && (
-        <div className="fixed sm:absolute top-16 sm:top-full right-3 sm:right-0 left-3 sm:left-auto mt-1 sm:mt-2 sm:w-[410px] bg-white rounded-2xl shadow-xl border border-slate-200/90 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed sm:absolute top-[calc(4rem+env(safe-area-inset-top,0px)+0.25rem)] sm:top-full right-3 sm:right-0 left-3 sm:left-auto sm:mt-2 sm:w-[410px] bg-white rounded-2xl shadow-xl border border-slate-200/90 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
           {/* 1. Header Popover */}
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-white">
-            <div className="flex items-center gap-2">
+          <div className="px-3 sm:px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-white">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#0A62D6] border border-blue-100 flex items-center justify-center shrink-0">
                 <Bell className="w-3.5 h-3.5" />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold text-[#0F172A]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-sm font-bold text-[#0F172A] whitespace-nowrap">
                   Thông báo
                 </span>
                 {unreadCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/80 text-[10px] font-extrabold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/80 text-[10px] font-extrabold tabular-nums whitespace-nowrap shrink-0">
                     {unreadCount} mới
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={handleMarkAllAsRead}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#0A62D6] hover:bg-blue-50 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#0A62D6] hover:bg-blue-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" />
+                  <CheckCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>Đọc tất cả</span>
                 </button>
               )}
@@ -103,7 +103,7 @@ export function TeacherNotificationBell() {
                 type="button"
                 onClick={closePopover}
                 aria-label="Đóng thông báo"
-                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -143,7 +143,7 @@ export function TeacherNotificationBell() {
           {/* 3. Danh sách Thông báo (Infinite Scroll) */}
           <div
             ref={containerRef}
-            className="max-h-[380px] overflow-y-auto divide-y divide-slate-100"
+            className="max-h-[min(60dvh,380px)] sm:max-h-[380px] overflow-y-auto overscroll-contain divide-y divide-slate-100"
           >
             {isInitialLoading ? (
               <div className="p-4 space-y-3 animate-pulse">

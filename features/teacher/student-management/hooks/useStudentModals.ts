@@ -91,7 +91,7 @@ export function useStudentModals({
     setResettingPinStudentId(null);
   }, []);
 
-  // 5. Modal Thưởng / Trừ xu Heo Đất & Lượt quay (hỗ trợ cả đơn lẻ và hàng loạt "batch")
+  // 5. Modal Thưởng / Trừ xu & Lượt quay (hỗ trợ cả đơn lẻ và hàng loạt "batch")
   const [isAdjustCoinsOpen, setIsAdjustCoinsOpen] = useState(false);
   const [adjustingCoinsStudentId, setAdjustingCoinsStudentId] = useState<
     string | null

@@ -150,32 +150,32 @@ export const LeaderboardTable = memo(function LeaderboardTable() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16">
+              <TableHead className="w-12 sm:w-16 px-2.5 sm:px-4">
                 <span className="font-bold text-slate-600 select-none">
                   Hạng
                 </span>
               </TableHead>
-              <TableHead>
+              <TableHead className="px-2.5 sm:px-4">
                 <span className="font-bold text-slate-600 select-none">
                   Học sinh
                 </span>
               </TableHead>
-              <TableHead>
+              <TableHead className="hidden sm:table-cell">
                 <span className="font-bold text-slate-600 select-none">
                   Bài tập tháng này
                 </span>
               </TableHead>
-              <TableHead>
+              <TableHead className="hidden md:table-cell">
                 <span className="font-bold text-slate-600 select-none">
                   So với tháng trước
                 </span>
               </TableHead>
-              <TableHead align="right">
+              <TableHead align="right" className="px-2.5 sm:px-4">
                 <Tooltip
                   content="Chỉ tính xu làm bài tập và thưởng phát biểu (không tính xu vòng quay may mắn)"
                   side="top"
                 >
-                  <span className="font-bold text-slate-600 select-none cursor-help inline-flex items-center gap-1">
+                  <span className="font-bold text-slate-600 select-none cursor-help inline-flex items-center gap-1 whitespace-nowrap">
                     <span>Xu học tập</span>
                   </span>
                 </Tooltip>
@@ -198,28 +198,28 @@ export const LeaderboardTable = memo(function LeaderboardTable() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16">
+              <TableHead className="w-12 sm:w-16 px-2.5 sm:px-4">
                 <span className="font-bold text-slate-600 select-none">
                   Hạng
                 </span>
               </TableHead>
-              <TableHead>
+              <TableHead className="px-2.5 sm:px-4">
                 <span className="font-bold text-slate-600 select-none">
                   Học sinh
                 </span>
               </TableHead>
-              <TableHead>
+              <TableHead className="hidden sm:table-cell">
                 <span className="font-bold text-slate-600 select-none">
                   Hạng tháng trước
                 </span>
               </TableHead>
-              <TableHead>
+              <TableHead className="hidden md:table-cell">
                 <span className="font-bold text-slate-600 select-none">
                   Tháng trước → Tháng này
                 </span>
               </TableHead>
-              <TableHead align="right">
-                <span className="font-bold text-slate-600 select-none">
+              <TableHead align="right" className="px-2.5 sm:px-4">
+                <span className="font-bold text-slate-600 select-none whitespace-nowrap">
                   Mức tiến bộ
                 </span>
               </TableHead>

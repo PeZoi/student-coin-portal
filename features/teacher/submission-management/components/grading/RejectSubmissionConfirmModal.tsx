@@ -86,7 +86,7 @@ export function RejectSubmissionConfirmModal({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setReason(sample)}
-                className="text-left px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-medium text-slate-600 transition-colors cursor-pointer line-clamp-1 disabled:opacity-50"
+                className="text-left px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-medium text-slate-600 transition-colors cursor-pointer leading-snug w-full sm:w-auto sm:max-w-full sm:truncate disabled:opacity-50"
               >
                 {sample}
               </button>

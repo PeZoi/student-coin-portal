@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { WHEEL_ASSETS } from "@/constants/wheel";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { cn } from "@/lib/utils";
 import { useLeaderboardContext } from "../contexts/LeaderboardContext";
 import { ProgressRankEntry, TopCoinsRankEntry } from "../types";
@@ -220,7 +221,7 @@ export const LeaderboardPodium = memo(function LeaderboardPodium() {
 
               {/* Họ tên học sinh */}
               <h3 className="text-base sm:text-[17px] font-heading font-black text-[#0F172A] leading-snug">
-                {item.fullName}
+                <StudentDisplayName name={item.fullName} />
               </h3>
 
               {/* Tên lớp (khi Admin xem toàn trường) */}

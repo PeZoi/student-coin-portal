@@ -11,7 +11,7 @@ import { useTeacherRewardsContext } from "../contexts/TeacherRewardsContext";
 const MIN_REWARD_YEAR = 2024;
 
 /**
- * Header của trang Đổi quà Heo Đất (Góc giáo viên)
+ * Header của trang Đổi quà (Góc giáo viên)
  * - Hỗ trợ chọn cả Tháng và Năm chốt sổ (cho phép tra cứu dữ liệu các năm trước)
  * - Tự động đọc dữ liệu từ TeacherRewardsContext (Quy tắc 10 AGENTS.md)
  */
@@ -96,7 +96,7 @@ export const TeacherRewardsHeader = memo(function TeacherRewardsHeader() {
         <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
           Đổi quà
         </h1>
-        <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
+        <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
           Xét duyệt và theo dõi các yêu cầu quy đổi xu thành Tiền mặt hoặc Quà tự chọn của học sinh.
         </p>
       </div>

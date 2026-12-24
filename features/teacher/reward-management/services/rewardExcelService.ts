@@ -35,11 +35,11 @@ function resolveReportTitle(
   const labels = statuses
     .map((s) => EXCHANGE_REQUEST_STATUS_LABELS[s].toUpperCase())
     .join(" & ");
-  return `DANH SÁCH YÊU CẦU ĐỔI THƯỞNG HEO ĐẤT (${labels})`;
+  return `DANH SÁCH YÊU CẦU ĐỔI THƯỞNG (${labels})`;
 }
 
 /**
- * Service xuất dữ liệu Đổi quà & Trả thưởng Heo Đất sang định dạng Excel (.xlsx)
+ * Service xuất dữ liệu Đổi quà & Trả thưởng sang định dạng Excel (.xlsx)
  * - Hỗ trợ xuất theo chế độ: Tất cả đang lọc / Đã duyệt / Chờ duyệt / Đã từ chối
  * - Hỗ trợ tùy biến tên file ngay tại Popup Xuất Excel
  */

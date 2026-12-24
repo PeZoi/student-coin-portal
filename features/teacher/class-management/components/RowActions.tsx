@@ -66,9 +66,13 @@ export const RowActions = memo(function RowActions({
         spaceBelow < ESTIMATED_MENU_HEIGHT + VIEWPORT_PADDING &&
         spaceAbove > spaceBelow;
 
-      const rightOffset = Math.max(
+      const maxRightOffset = Math.max(
         VIEWPORT_PADDING,
-        window.innerWidth - rect.right
+        window.innerWidth - 176 - VIEWPORT_PADDING
+      );
+      const rightOffset = Math.min(
+        maxRightOffset,
+        Math.max(VIEWPORT_PADDING, window.innerWidth - rect.right)
       );
 
       if (openUpward) {
@@ -103,15 +107,19 @@ export const RowActions = memo(function RowActions({
       }`}
     >
       {!item.is_deleted && (
-        <Tooltip content="Phân công giáo viên phụ trách lớp" side="top">
+        <Tooltip
+          content="Phân công giáo viên phụ trách lớp"
+          side="top"
+          wrapperClassName={fullWidth ? "flex-1" : undefined}
+        >
           <button
             type="button"
             onClick={() => handleOpenAssignTeacher(item)}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#EAF2FF] hover:bg-[#D8E7FD] text-[#0A62D6] text-[13px] font-semibold transition-colors cursor-pointer ${
-              fullWidth ? "flex-1 h-10 px-4" : "h-9 px-3"
+              fullWidth ? "w-full h-10 px-4" : "h-9 px-3"
             }`}
           >
-            <UserPlus className="w-4 h-4" />
+            <UserPlus className="w-4 h-4 shrink-0" />
             <span>Gán GV</span>
           </button>
         </Tooltip>
@@ -123,16 +131,17 @@ export const RowActions = memo(function RowActions({
         }
         side="top"
         disabled={isOpen}
+        wrapperClassName={fullWidth ? "flex-1" : undefined}
       >
         <button
           ref={buttonRef}
           type="button"
           onClick={handleToggleMenu}
           disabled={restoringId === item.id}
-          className={`rounded-xl flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 ${
+          className={`rounded-xl flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer ${
             fullWidth
               ? "w-full h-10 gap-2 px-3 text-xs font-semibold"
-              : "w-9 h-9"
+              : "w-9 h-9 shrink-0"
           } ${
             item.is_deleted
               ? "border-rose-200 text-rose-600 hover:bg-rose-50/50"

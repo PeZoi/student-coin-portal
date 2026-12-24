@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { WHEEL_ASSETS } from "@/constants/wheel";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { cn } from "@/lib/utils";
 import { ProgressRankEntry, TopCoinsRankEntry } from "../types";
 
@@ -56,13 +57,13 @@ export const TopCoinsRow = memo(function TopCoinsRow({
 }: TopCoinsRowProps) {
   return (
     <TableRow>
-      <TableCell>
+      <TableCell className="px-2.5 sm:px-4">
         <RankNumberBadge rank={item.rank} />
       </TableCell>
 
-      <TableCell>
-        <div className="flex items-center gap-3 min-w-[180px]">
-          <div className="relative w-9 h-9 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+      <TableCell className="px-2.5 sm:px-4">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 sm:min-w-[180px]">
+          <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
             <Image
               src={item.avatarUrl}
               alt={item.fullName}
@@ -73,12 +74,12 @@ export const TopCoinsRow = memo(function TopCoinsRow({
             />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-sm font-bold text-[#0F172A] leading-snug">
-                {item.fullName}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <p className="text-xs sm:text-sm font-bold text-[#0F172A] leading-snug truncate">
+                <StudentDisplayName name={item.fullName} />
               </p>
               {showClassBadge && item.className && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                   {item.className}
                 </span>
               )}
@@ -93,7 +94,7 @@ export const TopCoinsRow = memo(function TopCoinsRow({
         </div>
       </TableCell>
 
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="hidden sm:table-cell whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 tabular-nums">
           <CheckCircle2
             className="w-3.5 h-3.5 text-emerald-600 shrink-0"
@@ -103,7 +104,7 @@ export const TopCoinsRow = memo(function TopCoinsRow({
         </span>
       </TableCell>
 
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="hidden md:table-cell whitespace-nowrap">
         {item.deltaCoins === null ? (
           <span className="text-xs text-slate-400 italic">Tháng khởi đầu</span>
         ) : item.deltaCoins > 0 ? (
@@ -124,7 +125,7 @@ export const TopCoinsRow = memo(function TopCoinsRow({
         )}
       </TableCell>
 
-      <TableCell align="right" className="whitespace-nowrap">
+      <TableCell align="right" className="px-2.5 sm:px-4 whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5 font-heading font-black text-sm tabular-nums">
           <Image
             src={WHEEL_ASSETS.COIN}
@@ -160,13 +161,13 @@ export const ProgressRankRow = memo(function ProgressRankRow({
 
   return (
     <TableRow>
-      <TableCell>
+      <TableCell className="px-2.5 sm:px-4">
         <RankNumberBadge rank={item.rank} />
       </TableCell>
 
-      <TableCell>
-        <div className="flex items-center gap-3 min-w-[180px]">
-          <div className="relative w-9 h-9 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+      <TableCell className="px-2.5 sm:px-4">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 sm:min-w-[180px]">
+          <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
             <Image
               src={item.avatarUrl}
               alt={item.fullName}
@@ -177,24 +178,25 @@ export const ProgressRankRow = memo(function ProgressRankRow({
             />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-sm font-bold text-[#0F172A] leading-snug">
-                {item.fullName}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <p className="text-xs sm:text-sm font-bold text-[#0F172A] leading-snug truncate">
+                <StudentDisplayName name={item.fullName} />
               </p>
               {showClassBadge && item.className && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                   {item.className}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-xs text-[#64748B]">
-                {item.completedMissionsCount} bài tập hoàn thành tháng này
+              <p className="text-[11px] sm:text-xs text-[#64748B]">
+                {item.completedMissionsCount} bài
+                <span className="hidden sm:inline"> tập hoàn thành tháng này</span>
               </p>
               {isClosed && item.bonusCoins && item.bonusCoins > 0 ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                   <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span>+{item.bonusCoins.toLocaleString("vi-VN")} xu thưởng</span>
+                  <span>+{item.bonusCoins.toLocaleString("vi-VN")} xu</span>
                 </span>
               ) : null}
             </div>
@@ -202,7 +204,7 @@ export const ProgressRankRow = memo(function ProgressRankRow({
         </div>
       </TableCell>
 
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="hidden sm:table-cell whitespace-nowrap">
         {item.isNewStudent ? (
           <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EAF2FF] text-[#0A62D6] border border-[#CFE1FB]">
             Học sinh mới
@@ -214,7 +216,7 @@ export const ProgressRankRow = memo(function ProgressRankRow({
         )}
       </TableCell>
 
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="hidden md:table-cell whitespace-nowrap">
         <div className="inline-flex items-center gap-2 text-xs font-semibold tabular-nums">
           <span className="text-[#64748B]">
             {item.prevMonthCoins.toLocaleString("vi-VN")} xu
@@ -226,7 +228,7 @@ export const ProgressRankRow = memo(function ProgressRankRow({
         </div>
       </TableCell>
 
-      <TableCell align="right" className="whitespace-nowrap">
+      <TableCell align="right" className="px-2.5 sm:px-4 whitespace-nowrap">
         <div className="inline-flex flex-col items-end">
           {item.isNewStudent ? (
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">

@@ -18,6 +18,7 @@ import {
 import Image from "next/image";
 import { formatDate } from "@/lib/date";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { Modal, ModalHeader, ModalBody, ModalFooter, ModalLoading } from "@/components/ui/modal";
 import {
   Table,
@@ -344,7 +345,10 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
                                   <p className="font-bold text-sm text-[#0F172A] truncate">
-                                    {student.full_name || "..."}
+                                    <StudentDisplayName
+                                      name={student.full_name}
+                                      fallback="..."
+                                    />
                                   </p>
                                   {!student.is_active && (
                                     <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
@@ -442,7 +446,10 @@ function ClassStudentsModalContent({ item, onClose }: ClassStudentsModalContentP
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <p className="font-bold text-[15px] text-[#0F172A] truncate leading-snug">
-                              {student.full_name || "..."}
+                              <StudentDisplayName
+                                name={student.full_name}
+                                fallback="..."
+                              />
                             </p>
                             {!student.is_active && (
                               <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">

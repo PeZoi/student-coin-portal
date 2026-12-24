@@ -4,15 +4,11 @@ import React, { memo } from "react";
 import Image from "next/image";
 import { ArrowRight, Trash2, Users } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
-import { getPetSpriteUrl, PET_ELEMENT_OPTIONS } from "@/constants";
+import { getPetSpriteUrl } from "@/constants";
 import { cn } from "@/lib/utils";
 import { PET_THEME_STYLES } from "../constants/petUiMeta";
 import { ManagedPetItem } from "../types";
 import { InlinePriceEditor } from "./InlinePriceEditor";
-
-const ELEMENT_LABEL_MAP = Object.fromEntries(
-  PET_ELEMENT_OPTIONS.map((opt) => [opt.value, opt.label])
-) as Record<string, string>;
 
 interface PetCardProps {
   pet: ManagedPetItem;
@@ -35,7 +31,6 @@ export const PetCard = memo(function PetCard({
 }: PetCardProps) {
   const petTheme = PET_THEME_STYLES[pet.element] ?? PET_THEME_STYLES.water;
   const ownersCount = pet.ownersCount ?? 0;
-  const elementLabel = ELEMENT_LABEL_MAP[pet.element] ?? pet.element;
 
   return (
     <article
@@ -50,13 +45,13 @@ export const PetCard = memo(function PetCard({
         {/* Header Card kèm Sprite Pokémon & Theme màu sân khấu */}
         <div
           className={cn(
-            "p-5 border-b transition-colors",
+            "p-3.5 sm:p-5 border-b transition-colors",
             pet.isActive
               ? cn("bg-linear-to-b border-slate-100", petTheme.stageBg)
               : "bg-slate-300/60 border-slate-300/80"
           )}
         >
-          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
             {/* Avatar Pokémon - Click để mở popup chỉnh sửa */}
             <Tooltip
               content="Nhấn vào ảnh để chỉnh sửa thú cưng"
@@ -66,7 +61,7 @@ export const PetCard = memo(function PetCard({
               <div
                 onClick={() => canManage && onEditPet(pet)}
                 className={cn(
-                  "relative w-16 h-16 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs overflow-hidden transition-all",
+                  "relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs overflow-hidden transition-all",
                   canManage &&
                     "cursor-pointer hover:scale-105 active:scale-95 hover:ring-2 hover:ring-[#0A62D6]/30",
                   pet.isActive
@@ -89,7 +84,7 @@ export const PetCard = memo(function PetCard({
                   height={56}
                   unoptimized
                   className={cn(
-                    "relative z-10 w-14 h-14 object-contain select-none pointer-events-none drop-shadow-xs transition-all",
+                    "relative z-10 w-12 h-12 sm:w-14 sm:h-14 object-contain select-none pointer-events-none drop-shadow-xs transition-all",
                     !pet.isActive && "grayscale-[35%] opacity-70"
                   )}
                 />
@@ -98,12 +93,13 @@ export const PetCard = memo(function PetCard({
 
             {/* Tên, Nguyên tố, Switch & Giá xu */}
             <div className="min-w-0 flex-1">
-              <div className="flex justify-between items-center gap-2">
-                <div className="min-w-0 flex items-center gap-1.5">
+              <div className="flex justify-between items-start sm:items-center gap-2">
+                <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <Tooltip
                     content="Nhấn vào tên để chỉnh sửa thú cưng"
                     disabled={!canManage}
                     side="top"
+                    wrapperClassName="min-w-0 max-w-full"
                   >
                     <div
                       onClick={() => canManage && onEditPet(pet)}
@@ -114,7 +110,7 @@ export const PetCard = memo(function PetCard({
                     >
                       <h3
                         className={cn(
-                          "text-base sm:text-lg font-bold tracking-tight truncate transition-colors",
+                          "text-sm sm:text-lg font-bold tracking-tight truncate transition-colors",
                           pet.isActive
                             ? "text-[#0F172A] group-hover/pet-title:text-[#0A62D6]"
                             : "text-slate-700"
@@ -124,23 +120,13 @@ export const PetCard = memo(function PetCard({
                       </h3>
                     </div>
                   </Tooltip>
-                  <span
-                    className={cn(
-                      "px-1.5 py-0.5 rounded-md text-[10px] font-bold border shrink-0",
-                      pet.isActive
-                        ? "bg-white/80 border-slate-200 text-slate-600"
-                        : "bg-slate-200/80 border-slate-300 text-slate-500"
-                    )}
-                  >
-                    {elementLabel}
-                  </span>
                 </div>
 
                 {/* Switch Đang bán / Tạm ẩn */}
                 <div className="flex items-center gap-2 shrink-0 pt-0.5">
                   <span
                     className={cn(
-                      "text-xs font-bold select-none",
+                      "hidden sm:inline text-xs font-bold select-none whitespace-nowrap",
                       pet.isActive ? "text-emerald-700" : "text-slate-500"
                     )}
                   >
@@ -158,6 +144,11 @@ export const PetCard = memo(function PetCard({
                       type="button"
                       role="switch"
                       aria-checked={pet.isActive}
+                      aria-label={
+                        pet.isActive
+                          ? `${pet.name} đang bán, nhấn để tạm ẩn`
+                          : `${pet.name} tạm ẩn, nhấn để mở bán lại`
+                      }
                       disabled={!canManage || isBusy}
                       onClick={() => onToggleActive(pet)}
                       className={cn(
@@ -178,7 +169,7 @@ export const PetCard = memo(function PetCard({
 
               {/* Giá mở bán xu & Số người sở hữu + Nút xóa */}
               <div
-                className="mt-1.5 flex justify-between items-center gap-1.5 flex-nowrap"
+                className="mt-1.5 flex justify-between items-center gap-1.5 flex-wrap sm:flex-nowrap"
                 onClick={(e) => e.stopPropagation()}
               >
                 <InlinePriceEditor
@@ -239,7 +230,7 @@ export const PetCard = memo(function PetCard({
         {/* Lộ trình các cấp tiến hóa */}
         <div
           className={cn(
-            "px-5 py-3.5 transition-colors",
+            "px-3.5 sm:px-5 py-3 sm:py-3.5 transition-colors",
             pet.isActive ? "bg-white" : "bg-slate-200/50"
           )}
         >

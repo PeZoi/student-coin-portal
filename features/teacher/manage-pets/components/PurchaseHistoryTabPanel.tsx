@@ -19,7 +19,7 @@ import { WHEEL_ASSETS } from "@/constants";
 import { cn } from "@/lib/utils";
 import { usePetPurchaseHistory } from "../hooks/usePetPurchaseHistory";
 import { PetPurchaseItemType } from "../types";
-import { PurchaseHistoryRow } from "./PurchaseHistoryRow";
+import { PurchaseHistoryMobileCard, PurchaseHistoryRow } from "./PurchaseHistoryRow";
 
 const TYPE_FILTER_OPTIONS: TeacherSelectOption[] = [
   { label: "Tất cả giao dịch", value: "all" },
@@ -92,7 +92,7 @@ export const PurchaseHistoryTabPanel = memo(function PurchaseHistoryTabPanel() {
         </div>
 
         {/* Tổng kết nhanh (chính xác trên toàn bộ các trang khớp bộ lọc) */}
-        <div className="flex items-center gap-2 self-start md:self-auto shrink-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600">
           {isFetchingHistory && (
             <Loader2
               className="w-3.5 h-3.5 animate-spin text-[#0A62D6] shrink-0"
@@ -152,39 +152,49 @@ export const PurchaseHistoryTabPanel = memo(function PurchaseHistoryTabPanel() {
         ) : (
           <div
             className={cn(
-              "overflow-x-auto transition-opacity",
+              "transition-opacity",
               isFetchingHistory && "opacity-70"
             )}
           >
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-[160px] select-none">
-                    Thời gian
-                  </TableHead>
-                  <TableHead className="min-w-[220px] select-none">
-                    Học sinh
-                  </TableHead>
-                  <TableHead className="min-w-[140px] select-none">
-                    Loại mặt hàng
-                  </TableHead>
-                  <TableHead className="min-w-[220px] select-none">
-                    Sản phẩm mua
-                  </TableHead>
-                  <TableHead align="right" className="min-w-[140px] select-none">
-                    Tổng xu
-                  </TableHead>
-                  <TableHead align="center" className="w-[140px] min-w-[140px] select-none">
-                    Trạng thái
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedHistory.map((tx) => (
-                  <PurchaseHistoryRow key={tx.id} tx={tx} />
-                ))}
-              </TableBody>
-            </Table>
+            {/* Mobile Card List (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {paginatedHistory.map((tx) => (
+                <PurchaseHistoryMobileCard key={tx.id} tx={tx} />
+              ))}
+            </div>
+
+            {/* Desktop Table (>= md — giữ nguyên 100%) */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="min-w-[160px] select-none">
+                      Thời gian
+                    </TableHead>
+                    <TableHead className="min-w-[220px] select-none">
+                      Học sinh
+                    </TableHead>
+                    <TableHead className="min-w-[140px] select-none">
+                      Loại mặt hàng
+                    </TableHead>
+                    <TableHead className="min-w-[220px] select-none">
+                      Sản phẩm mua
+                    </TableHead>
+                    <TableHead align="right" className="min-w-[140px] select-none">
+                      Tổng xu
+                    </TableHead>
+                    <TableHead align="center" className="w-[140px] min-w-[140px] select-none">
+                      Trạng thái
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedHistory.map((tx) => (
+                    <PurchaseHistoryRow key={tx.id} tx={tx} />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 

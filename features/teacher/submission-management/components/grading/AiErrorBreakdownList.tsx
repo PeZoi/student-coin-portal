@@ -160,7 +160,7 @@ const AiErrorItemCard = memo(function AiErrorItemCard({
                 disabled={isDisabled || isPendingItem}
                 onClick={() => onToggle(err.id, !isDismissed)}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-all active:scale-95 cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed tabular-nums",
+                  "inline-flex items-center gap-1 min-h-[32px] sm:min-h-0 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg sm:rounded-md text-[11px] sm:text-[10px] font-bold border transition-all active:scale-95 cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed tabular-nums",
                   isDismissed
                     ? "bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border-slate-300 hover:border-amber-300"
                     : "bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 hover:border-emerald-300"

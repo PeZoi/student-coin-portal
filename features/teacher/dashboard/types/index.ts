@@ -64,7 +64,7 @@ export interface DashboardTopStudentItem {
 }
 
 /**
- * Yêu cầu đổi quà Heo Đất chờ duyệt tại lớp
+ * Yêu cầu đổi quà chờ duyệt tại lớp
  */
 export interface DashboardPendingRewardItem {
   id: string;

@@ -20,7 +20,7 @@ export interface UseRewardManagementProps {
 }
 
 /**
- * Root Orchestrator Hook: Quản lý toàn bộ tính năng Đổi quà & Trả thưởng Heo Đất
+ * Root Orchestrator Hook: Quản lý toàn bộ tính năng Đổi quà & Trả thưởng
  * - Đóng vai trò "Nhạc trưởng" điều phối 4 Micro-Hooks: Filters, Modals, Mutations, Selection
  * - Bọc useMemo giá trị trả về -> tối ưu TeacherRewardsContext không gây re-render dây chuyền
  * - Tuân thủ Quy tắc 8, 9, 10 & 12 AGENTS.md

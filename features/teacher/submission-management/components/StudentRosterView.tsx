@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw, SearchX } from "lucide-react";
 import { useManageSubmissionsContext } from "../contexts/ManageSubmissionsContext";
 import { useStudentRoster } from "../hooks/useStudentRoster";
 import { StudentRosterToolbar } from "./roster/StudentRosterToolbar";
@@ -72,16 +73,25 @@ export function StudentRosterView() {
       />
 
       {roster.filteredRoster.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-10 text-center space-y-2 shadow-2xs">
-          <p className="text-sm font-bold text-[#0F172A]">
-            Không tìm thấy học sinh nào khớp bộ lọc
-          </p>
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-8 sm:p-10 text-center flex flex-col items-center gap-2.5 shadow-2xs">
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200/80 text-slate-400 flex items-center justify-center">
+            <SearchX className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-[#0F172A]">
+              Không tìm thấy học sinh nào khớp bộ lọc
+            </p>
+            <p className="text-xs text-slate-500">
+              Thử đổi từ khóa tìm kiếm hoặc chọn tab trạng thái khác.
+            </p>
+          </div>
           <button
             type="button"
             onClick={roster.handleResetFilters}
-            className="text-xs text-[#0A62D6] font-bold underline cursor-pointer"
+            className="mt-1 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0A62D6] text-xs font-bold transition-colors cursor-pointer"
           >
-            Đặt lại bộ lọc
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Đặt lại bộ lọc</span>
           </button>
         </div>
       ) : (

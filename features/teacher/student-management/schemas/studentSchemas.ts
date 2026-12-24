@@ -81,7 +81,7 @@ export type BatchChangeStudentClassInput = z.infer<
 >;
 
 /**
- * Schema điều chỉnh số xu và lượt quay Heo Đất
+ * Schema điều chỉnh số xu và lượt quay
  */
 const baseAdjustStudentCoinsSchema = z.object({
   type: z.enum(["add", "deduct"]),

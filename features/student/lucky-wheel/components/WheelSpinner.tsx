@@ -834,7 +834,7 @@ export function WheelSpinner({ sizeClassName }: WheelSpinnerProps = {}) {
   }, [isSimulator]);
 
   const defaultSizeClasses = isSimulator
-    ? "w-[330px] h-[330px] sm:w-[420px] sm:h-[420px] xl:w-[460px] xl:h-[460px] 2xl:w-[480px] 2xl:h-[480px]"
+    ? "w-[min(100%,330px)] h-auto sm:w-[420px] sm:h-[420px] xl:w-[460px] xl:h-[460px] 2xl:w-[480px] 2xl:h-[480px]"
     : "w-[min(calc(100vw-24px),calc(100dvh-200px),370px)] h-[min(calc(100vw-24px),calc(100dvh-200px),370px)] sm:w-[min(calc(100vw-36px),calc(100dvh-220px),580px)] sm:h-[min(calc(100vw-36px),calc(100dvh-220px),580px)] md:w-[min(calc(100vw-48px),calc(100dvh-235px),700px)] md:h-[min(calc(100vw-48px),calc(100dvh-235px),700px)] lg:w-[min(calc(100vw-48px),calc(100dvh-235px),530px)] lg:h-[min(calc(100vw-48px),calc(100dvh-235px),530px)] xl:w-[min(calc(100vw-48px),calc(100dvh-235px),560px)] xl:h-[min(calc(100vw-48px),calc(100dvh-235px),560px)] 2xl:w-[min(calc(100vw-48px),calc(100dvh-235px),600px)] 2xl:h-[min(calc(100vw-48px),calc(100dvh-235px),600px)]";
 
   return (

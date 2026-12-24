@@ -58,54 +58,54 @@ export const ClassesTable = memo(function ClassesTable() {
             </TableHead>
           )}
 
-          <TableHead>
+          <TableHead className="min-w-[170px]">
             <button
               type="button"
               onClick={() => onSortToggle("class_name")}
-              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Tên lớp học</span>
               {renderSortIcon("class_name")}
             </button>
           </TableHead>
 
-          <TableHead align="center">
+          <TableHead align="center" className="min-w-[90px]">
             <button
               type="button"
               onClick={() => onSortToggle("student_count")}
-              className="inline-flex items-center justify-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center justify-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Sĩ số</span>
               {renderSortIcon("student_count")}
             </button>
           </TableHead>
 
-          <TableHead align="center">
+          <TableHead align="center" className="min-w-[100px]">
             <button
               type="button"
               onClick={() => onSortToggle("total_coins")}
-              className="inline-flex items-center justify-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center justify-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Tổng xu</span>
               {renderSortIcon("total_coins")}
             </button>
           </TableHead>
 
-          <TableHead>Giáo viên phụ trách</TableHead>
-          <TableHead>Trạng thái</TableHead>
+          <TableHead className="min-w-[170px] whitespace-nowrap">Giáo viên phụ trách</TableHead>
+          <TableHead className="min-w-[125px] whitespace-nowrap">Trạng thái</TableHead>
 
-          <TableHead>
+          <TableHead className="min-w-[120px]">
             <button
               type="button"
               onClick={() => onSortToggle("created_at")}
-              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
               <span>Ngày tạo</span>
               {renderSortIcon("created_at")}
             </button>
           </TableHead>
 
-          <TableHead align="right">Thao tác</TableHead>
+          <TableHead align="right" className="min-w-[120px] whitespace-nowrap">Thao tác</TableHead>
         </TableRow>
       </TableHeader>
 

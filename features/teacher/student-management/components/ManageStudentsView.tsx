@@ -14,7 +14,6 @@ import { StudentsHeader } from "./StudentsHeader";
 import { StudentsKpiCards } from "./StudentsKpiCards";
 import { StudentsToolbar } from "./StudentsToolbar";
 import { StudentsTable } from "./StudentsTable";
-import { StudentsMobileList } from "./StudentsMobileList";
 import { StudentsBatchBar } from "./StudentsBatchBar";
 
 const StudentFormModal = dynamic(
@@ -218,11 +217,7 @@ function ManageStudentsContent() {
           </div>
         ) : (
           <>
-            <div className="hidden md:block">
-              <StudentsTable />
-            </div>
-
-            <StudentsMobileList />
+            <StudentsTable />
 
             <div className="border-t border-slate-200">
               <Pagination

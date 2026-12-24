@@ -42,7 +42,7 @@ export function buildStudentProfile(payload: StudentSessionPayload): StudentProf
     has_completed_onboarding: Boolean(payload.has_completed_onboarding),
     piggy_title: piggyTitle,
     next_tier_coins: 100,
-    next_tier_title: "Heo Đất Nhỏ",
+    next_tier_title: "Ví Xu Nhỏ",
   };
 }
 

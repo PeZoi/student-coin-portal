@@ -266,7 +266,7 @@ export function WheelConfigAnalytics() {
             </div>
 
             {/* 3 Chỉ số Kỳ Vọng Toán Học (Expected Value) */}
-            <div className="mt-3 grid grid-cols-3 gap-2.5">
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
               <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-100">
                 <div className="flex items-center gap-1 text-[10px] font-semibold text-amber-700">
                   <Coins className="w-3 h-3" />

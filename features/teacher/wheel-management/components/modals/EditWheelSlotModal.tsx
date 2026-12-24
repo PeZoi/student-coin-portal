@@ -326,8 +326,7 @@ function EditWheelSlotForm({
 								</p>
 							)}
 							<span className='text-[10px] text-slate-400 mt-1 block'>
-								* Học sinh quay vào ô này sẽ bị trừ số xu tương ứng trong heo
-								đất.
+								* Học sinh quay vào ô này sẽ bị trừ số xu tương ứng trong ví.
 							</span>
 						</div>
 					)}

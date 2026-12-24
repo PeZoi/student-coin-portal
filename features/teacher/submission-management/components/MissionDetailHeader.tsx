@@ -54,20 +54,21 @@ export function MissionDetailHeader() {
   return (
     <div className="space-y-5">
       {/* 1. Nút Back + Làm mới gọn gàng phía trên tiêu đề */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="flex items-center justify-between gap-2">
         <Link
           href={AppRoutes.TEACHER.SUBMISSIONS}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-xs sm:text-sm font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs group"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-[#E2E8F0] text-xs sm:text-sm font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs group whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-          <span>Quay lại danh sách bài tập</span>
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 shrink-0" />
+          <span className="sm:hidden">Danh sách bài</span>
+          <span className="hidden sm:inline">Quay lại danh sách bài tập</span>
         </Link>
 
         <button
           type="button"
           onClick={handleRefreshDetail}
           disabled={isRefreshingDetail}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
         >
           <RefreshCw
             className={cn(
@@ -80,8 +81,8 @@ export function MissionDetailHeader() {
       </div>
 
       {/* 2. Thông tin Bài tập */}
-      <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5 sm:gap-4 min-w-0 flex-1">
+      <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
           <MissionThumbnail
             submissionType={selectedMission?.submission_type}
             alt={selectedMission?.title || "Bài tập"}
@@ -89,11 +90,11 @@ export function MissionDetailHeader() {
           />
 
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg sm:text-2xl font-black text-[#0F172A] font-heading tracking-tight leading-snug">
+            <h1 className="text-base sm:text-2xl font-black text-[#0F172A] font-heading tracking-tight leading-snug">
               {selectedMission?.title || "Chi tiết bài tập"}
             </h1>
             {selectedMission?.description && (
-              <p className="text-xs sm:text-sm text-[#475569] mt-1 leading-relaxed max-w-3xl">
+              <p className="text-xs sm:text-sm text-[#475569] mt-1 leading-relaxed max-w-3xl line-clamp-2 sm:line-clamp-none">
                 {selectedMission.description}
               </p>
             )}
@@ -130,7 +131,7 @@ export function MissionDetailHeader() {
             <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-black shrink-0 whitespace-nowrap shadow-2xs">
               <Image
                 src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
-                alt="Xu Heo Đất"
+                alt="Xu"
                 width={15}
                 height={15}
                 style={{ height: "auto" }}
@@ -146,10 +147,12 @@ export function MissionDetailHeader() {
       </div>
 
       {/* 3. 5 Thẻ KPI độc lập */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-4">
         <SubmissionKpiCard
           label="Tiến độ nộp bài"
+          mobileLabel="Tiến độ"
           value={`${submissionRate}%`}
+          mobileUnit={`(${submittedCount}/${totalStudents})`}
           unit={`(${submittedCount}/${totalStudents} em)`}
           icon={<TrendingUp className="w-5 h-5" />}
           iconWrapperClassName="bg-[#EAF2FF] text-[#0A62D6]"

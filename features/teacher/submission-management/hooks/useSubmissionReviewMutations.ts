@@ -282,7 +282,7 @@ export function useSubmissionReviewMutations({
         invalidateSecondaryCachesInBackground();
 
         toast.success(
-          `Đã duyệt bài của ${target.student_name} (+${result.final_coins} xu Heo Đất)!`
+          `Đã duyệt bài của ${target.student_name} (+${result.final_coins} xu)!`
         );
         return true;
       } catch (err: unknown) {

@@ -78,23 +78,40 @@ export function MissionsOverviewView() {
   return (
     <div className="space-y-6">
       {/* 1. Header Trang Tổng Quan */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
-            Duyệt bài tập
-          </h1>
-          <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
-            Hiển thị các bài tập đang mở và bài quá hạn trong{" "}
-            {lateSubmissionGraceDays} ngày gần nhất để đối chiếu AI &amp; duyệt
-            thưởng xu Heo Đất.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-start justify-between gap-2 sm:block">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
+              Duyệt bài tập
+            </h1>
+            <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
+              Hiển thị các bài tập đang mở và bài quá hạn trong{" "}
+              {lateSubmissionGraceDays} ngày gần nhất để đối chiếu AI &amp; duyệt
+              thưởng xu.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRefreshOverview}
+            disabled={isRefreshingOverview}
+            aria-label="Làm mới danh sách bài tập"
+            className="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            <RefreshCw
+              className={cn(
+                "w-4 h-4",
+                isRefreshingOverview && "animate-spin text-[#0A62D6]"
+              )}
+            />
+          </button>
         </div>
 
         <button
           type="button"
           onClick={handleRefreshOverview}
           disabled={isRefreshingOverview}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs cursor-pointer disabled:opacity-60 self-start sm:self-center shrink-0"
+          className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-xs font-bold text-slate-700 hover:text-[#0A62D6] transition-colors shadow-2xs cursor-pointer disabled:opacity-60 self-start sm:self-center shrink-0"
         >
           <RefreshCw
             className={cn(
@@ -140,9 +157,10 @@ export function MissionsOverviewView() {
         )}
       >
         {/* 2. 4 Thẻ KPI Toàn hệ thống */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           <SubmissionKpiCard
             label="Bài tập gần đây"
+            mobileLabel="Bài gần đây"
             value={totalMissionsCount}
             unit="bài tập"
             icon={<BookOpen className="w-5 h-5" />}
@@ -151,6 +169,7 @@ export function MissionsOverviewView() {
 
           <SubmissionKpiCard
             label="Bài chờ duyệt"
+            mobileLabel="Chờ duyệt"
             value={totalPendingAllMissions}
             unit="bài nộp"
             icon={<FileCheck2 className="w-5 h-5" />}
@@ -158,7 +177,7 @@ export function MissionsOverviewView() {
             valueClassName="text-amber-600"
             badge={
               totalPendingAllMissions > 0 ? (
-                <span className="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80">
+                <span className="hidden sm:inline-flex ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80">
                   Cần duyệt
                 </span>
               ) : undefined
@@ -167,6 +186,7 @@ export function MissionsOverviewView() {
 
           <SubmissionKpiCard
             label="Đã duyệt xong"
+            mobileLabel="Đã duyệt"
             value={totalApprovedAllMissions}
             unit="bài nộp"
             icon={<CheckCircle2 className="w-5 h-5" />}
@@ -175,6 +195,7 @@ export function MissionsOverviewView() {
 
           <SubmissionKpiCard
             label="Cần sửa / Nộp lại"
+            mobileLabel="Cần sửa"
             value={totalRejectedAllMissions}
             unit="bài nộp"
             icon={<RotateCcw className="w-5 h-5" />}

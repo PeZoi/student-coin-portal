@@ -23,6 +23,7 @@ export function TeacherDashboardKpis() {
     {
       id: "pending-submissions",
       label: "Bài chờ cô duyệt",
+      mobileLabel: "Chờ duyệt",
       value: kpis.pending_submissions_count,
       unit: "bài nộp",
       href: AppRoutes.TEACHER.SUBMISSIONS,
@@ -34,6 +35,7 @@ export function TeacherDashboardKpis() {
     {
       id: "active-missions",
       label: "Bài tập đang mở",
+      mobileLabel: "Bài đang mở",
       value: kpis.active_missions_count,
       unit: "bài tập",
       href: AppRoutes.TEACHER.MISSIONS,
@@ -45,6 +47,7 @@ export function TeacherDashboardKpis() {
     {
       id: "pending-rewards",
       label: "Quà chờ duyệt",
+      mobileLabel: "Quà chờ",
       value: kpis.pending_rewards_count,
       unit: "phần quà",
       href: AppRoutes.TEACHER.REWARDS,
@@ -56,6 +59,7 @@ export function TeacherDashboardKpis() {
     {
       id: "attention-students",
       label: "Học sinh cần nhắc nhở",
+      mobileLabel: "Cần nhắc",
       value: kpis.unsubmitted_students_count,
       unit: "học sinh",
       href: AppRoutes.TEACHER.STUDENTS,
@@ -67,7 +71,7 @@ export function TeacherDashboardKpis() {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {cards.map((card) => {
         const Icon = card.icon;
         return (
@@ -75,30 +79,31 @@ export function TeacherDashboardKpis() {
             key={card.id}
             href={card.href}
             className={cn(
-              "group bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left flex flex-col justify-between transition-all hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A62D6]/40",
+              "group bg-white p-3 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs text-left flex flex-col justify-between transition-all hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A62D6]/40 min-w-0",
               card.hoverBorderClass
             )}
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-sm font-semibold text-[#475569] group-hover:text-[#0F172A] transition-colors">
-                {card.label}
+            <div className="flex items-center sm:items-start justify-between gap-1.5 sm:gap-2 min-w-0">
+              <span className="text-xs sm:text-sm font-semibold text-[#475569] group-hover:text-[#0F172A] transition-colors whitespace-nowrap truncate">
+                <span className="sm:hidden">{card.mobileLabel}</span>
+                <span className="hidden sm:inline">{card.label}</span>
               </span>
               <div
                 className={cn(
-                  "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border",
+                  "w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 border",
                   card.iconWrapClass
                 )}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
               </div>
             </div>
 
-            <div className="mt-3 flex items-end justify-between gap-2">
-              <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="text-3xl font-heading font-extrabold text-[#0F172A] tracking-tight tabular-nums">
+            <div className="mt-2 sm:mt-3 flex items-end justify-between gap-1.5 sm:gap-2 min-w-0">
+              <div className="flex items-baseline gap-1.5 flex-wrap min-w-0">
+                <span className="text-2xl sm:text-3xl font-heading font-extrabold text-[#0F172A] tracking-tight tabular-nums">
                   {card.value}
                 </span>
-                <span className="text-sm font-semibold text-slate-500">
+                <span className="hidden sm:inline text-sm font-semibold text-slate-500">
                   {card.unit}
                 </span>
               </div>

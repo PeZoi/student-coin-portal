@@ -148,7 +148,7 @@ function ChangeStudentClassDialogContent({
                   </p>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 text-[11.5px]">
                     <li>
-                      Toàn bộ số xu Heo Đất và các bài tập <strong>đã nộp</strong> ở
+                      Toàn bộ số xu và các bài tập <strong>đã nộp</strong> ở
                       lớp cũ được giữ nguyên 100%.
                     </li>
                     <li>

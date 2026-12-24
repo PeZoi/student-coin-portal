@@ -82,7 +82,7 @@ function TeacherNotificationsContent() {
           <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-[#0F172A] tracking-tight">
             Thông báo của tôi
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+          <p className="hidden sm:block text-xs sm:text-sm text-[#475569] mt-0.5">
             Theo dõi cập nhật bài nộp mới, yêu cầu đổi quà, bảng xếp hạng và thông báo hệ thống.
           </p>
         </div>
@@ -91,7 +91,7 @@ function TeacherNotificationsContent() {
           <button
             type="button"
             onClick={handleMarkAllAsRead}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#EAF2FF] hover:bg-[#DCEAFE] text-[#0A62D6] text-xs font-bold transition-colors cursor-pointer shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#EAF2FF] hover:bg-[#DCEAFE] text-[#0A62D6] text-xs font-bold transition-colors cursor-pointer shrink-0"
           >
             <CheckCheck className="w-4 h-4" />
             <span>Đánh dấu tất cả đã đọc ({unreadCount})</span>
@@ -103,7 +103,7 @@ function TeacherNotificationsContent() {
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xs overflow-hidden">
         {/* Thanh Tab & Bộ lọc */}
         <div className="border-b border-slate-200/80">
-          <div className="px-4 pt-3 flex items-center gap-1 border-b border-slate-100">
+          <div className="px-4 pt-3 flex items-center gap-1 border-b border-slate-100 overflow-x-auto scrollbar-none">
             <button
               type="button"
               onClick={() => setActiveTab("all")}
@@ -259,16 +259,16 @@ function TeacherNotificationsContent() {
                       : "bg-blue-50/35 hover:bg-blue-50/65"
                   )}
                 >
-                  <div className="flex items-start gap-3.5 sm:gap-4">
+                  <div className="flex items-start gap-3 sm:gap-4">
                     <div
                       className={cn(
-                        "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5",
+                        "w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5",
                         meta.iconBoxClass
                       )}
                     >
                       {renderTeacherNotificationCategoryIcon(
                         item.category,
-                        "w-5 h-5"
+                        "w-4 h-4 sm:w-5 sm:h-5"
                       )}
                     </div>
 
@@ -297,10 +297,13 @@ function TeacherNotificationsContent() {
 
                         <span
                           title={item.createdAtLabel}
-                          className="inline-flex items-center gap-1 text-xs text-slate-400 font-medium"
+                          className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-slate-400 font-medium"
                         >
                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>
+                          <span className="sm:hidden">
+                            {item.relativeTime || item.createdAtLabel}
+                          </span>
+                          <span className="hidden sm:inline">
                             {item.relativeTime
                               ? `${item.relativeTime} · ${item.createdAtLabel}`
                               : item.createdAtLabel}
@@ -327,10 +330,11 @@ function TeacherNotificationsContent() {
                             <button
                               type="button"
                               onClick={() => handleMarkAsRead(item.id)}
-                              className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-white hover:bg-blue-50 text-[#0A62D6] border border-blue-200 text-xs font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 h-8 px-2.5 sm:px-3 rounded-lg bg-white hover:bg-blue-50 text-[#0A62D6] border border-blue-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                             >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Đánh dấu đã đọc</span>
+                              <Check className="w-3.5 h-3.5 shrink-0" />
+                              <span className="sm:hidden">Đã đọc</span>
+                              <span className="hidden sm:inline">Đánh dấu đã đọc</span>
                             </button>
                           )}
                         </div>
@@ -338,10 +342,11 @@ function TeacherNotificationsContent() {
                         <button
                           type="button"
                           onClick={() => handleOpenNotification(item)}
-                          className="inline-flex items-center gap-1 h-8 px-3.5 rounded-lg bg-[#0A62D6] hover:bg-[#084EB0] text-white text-xs font-bold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 h-8 px-3 sm:px-3.5 rounded-lg bg-[#0A62D6] hover:bg-[#084EB0] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <span>Mở trang xử lý</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <span className="sm:hidden">Mở xem</span>
+                          <span className="hidden sm:inline">Mở trang xử lý</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       </div>
                     </div>

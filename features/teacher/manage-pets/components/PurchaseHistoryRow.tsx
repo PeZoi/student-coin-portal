@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { getItemSpriteUrl, getPetSpriteUrl, WHEEL_ASSETS } from "@/constants";
 import { StudentClassBadge } from "@/features/teacher/student-management/components/StudentBadges";
 import { formatDate } from "@/lib/date";
@@ -64,7 +65,7 @@ export const PurchaseHistoryRow = memo(function PurchaseHistoryRow({
           </div>
           <div className="min-w-0">
             <p className="text-sm font-bold text-[#0F172A] truncate">
-              {tx.studentName}
+              <StudentDisplayName name={tx.studentName} />
             </p>
             <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
               {tx.studentPhone ? (
@@ -155,5 +156,114 @@ export const PurchaseHistoryRow = memo(function PurchaseHistoryRow({
         </span>
       </TableCell>
     </TableRow>
+  );
+});
+
+/**
+ * Thẻ giao dịch mua thú cưng / thực phẩm dành riêng cho Mobile (< md)
+ */
+export const PurchaseHistoryMobileCard = memo(function PurchaseHistoryMobileCard({
+  tx,
+}: PurchaseHistoryRowProps) {
+  const isPet = tx.itemType === "pet";
+  const spriteUrl = isPet
+    ? tx.itemSpriteId
+      ? getPetSpriteUrl(tx.itemSpriteId)
+      : null
+    : tx.itemFilename
+      ? getItemSpriteUrl(tx.itemFilename)
+      : null;
+
+  return (
+    <div className="p-3.5 bg-white space-y-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="relative w-9 h-9 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
+            {tx.studentAvatar ? (
+              <Image
+                src={tx.studentAvatar}
+                alt={tx.studentName}
+                fill
+                sizes="36px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center font-bold text-xs text-slate-500">
+                {tx.studentName.slice(0, 1)}
+              </div>
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <StudentDisplayName
+                name={tx.studentName}
+                className="text-sm font-bold text-[#0F172A] truncate"
+              />
+              <StudentClassBadge className={tx.className} size="sm" />
+            </div>
+            <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5 tabular-nums">
+              <Clock className="w-3 h-3 shrink-0" />
+              <span>{formatDate(tx.purchasedAt, "HH:mm - dd/MM/yyyy")}</span>
+            </div>
+          </div>
+        </div>
+
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 font-black text-xs tabular-nums whitespace-nowrap shrink-0">
+          <Image
+            src={WHEEL_ASSETS.COIN}
+            alt="Xu"
+            width={14}
+            height={14}
+            unoptimized
+            className="w-3.5 h-3.5 object-contain shrink-0"
+          />
+          <span>{tx.totalCoins.toLocaleString("vi-VN")} xu</span>
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className={cn(
+              "relative w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden",
+              isPet
+                ? "bg-amber-50/70 border-amber-200/80"
+                : "bg-sky-50/70 border-sky-200/80"
+            )}
+          >
+            {spriteUrl && (
+              <Image
+                src={spriteUrl}
+                alt={tx.itemName}
+                fill
+                sizes="40px"
+                unoptimized
+                className="object-contain p-1"
+              />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-[#0F172A] truncate">
+                {tx.itemName}
+              </span>
+              {tx.quantity > 1 && (
+                <span className="px-1.5 py-0.2 rounded bg-slate-200/80 text-slate-700 text-[10px] font-extrabold tabular-nums shrink-0">
+                  x{tx.quantity}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {isPet ? "Thú cưng" : "Thực phẩm"}
+            </span>
+          </div>
+        </div>
+
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold shrink-0">
+          <CheckCircle2 className="w-3 h-3" />
+          <span>Thành công</span>
+        </span>
+      </div>
+    </div>
   );
 });

@@ -8,7 +8,6 @@ import { ClassesHeader } from "./ClassesHeader";
 import { ClassesKpiCards } from "./ClassesKpiCards";
 import { ClassesToolbar } from "./ClassesToolbar";
 import { ClassesTable } from "./ClassesTable";
-import { ClassesMobileList } from "./ClassesMobileList";
 import { ClassesBatchBar } from "./ClassesBatchBar";
 import { TeacherClassItem } from "@/features/teacher/class-management/types";
 import {
@@ -139,11 +138,7 @@ function TeacherClassesContent() {
           </div>
         ) : (
           <>
-            <div className="hidden md:block">
-              <ClassesTable />
-            </div>
-
-            <ClassesMobileList />
+            <ClassesTable />
 
             <div className="border-t border-slate-200">
               <Pagination

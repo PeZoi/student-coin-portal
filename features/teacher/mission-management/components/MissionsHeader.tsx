@@ -31,7 +31,7 @@ export function MissionsHeader() {
         <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
           Giao bài tập
         </h1>
-        <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
+        <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
           Thiết lập bài tập tích xu, cấu hình tiêu chí AI chấm bài và theo dõi tiến độ nộp bài của học sinh.
         </p>
       </div>

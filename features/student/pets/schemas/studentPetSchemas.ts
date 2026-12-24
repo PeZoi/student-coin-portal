@@ -57,7 +57,7 @@ const RPC_ERROR_MAP: Record<
     status: HttpStatus.BAD_REQUEST,
   },
   INSUFFICIENT_COINS: {
-    message: "Số xu Heo Đất của con không đủ để thực hiện giao dịch này.",
+    message: "Số xu trong ví của con không đủ để thực hiện giao dịch này.",
     status: HttpStatus.BAD_REQUEST,
   },
   INVALID_QUANTITY: {

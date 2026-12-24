@@ -25,6 +25,7 @@ import { SubmissionApprovalStatus } from "@/constants";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import {
   Modal,
   ModalHeader,
@@ -554,11 +555,11 @@ function MissionProgressModalContent({
                                 title="Bấm để mở thẳng bài nộp trong Studio Duyệt bài"
                                 className="font-semibold text-xs text-[#0F172A] hover:text-[#0A62D6] hover:underline text-left block truncate cursor-pointer"
                               >
-                                {student.student_name}
+                                <StudentDisplayName name={student.student_name} />
                               </button>
                             ) : (
                               <span className="font-semibold text-xs text-[#0F172A] block truncate">
-                                {student.student_name}
+                                <StudentDisplayName name={student.student_name} />
                               </span>
                             )}
                             {student.student_phone && (

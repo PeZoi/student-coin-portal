@@ -26,7 +26,7 @@ export function TeacherDashboardHeader() {
             </span>
           )}
         </div>
-        <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
+        <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
           Theo dõi tiến độ nộp bài tập, yêu cầu đổi quà và bảng xếp hạng thi đua tích xu.
         </p>
       </div>

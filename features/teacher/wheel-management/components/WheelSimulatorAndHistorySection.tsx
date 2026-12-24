@@ -24,6 +24,7 @@ import { WHEEL_PRIZE_TYPES_LIST } from "../constants/prizeConfig";
 import { useWheelConfigContext } from "../contexts/WheelConfigContext";
 import { useWheelSpinHistoryInfinite } from "../hooks/useWheelSpinHistoryInfinite";
 import { WheelPrizeImage } from "./WheelPrizeImage";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 
 /**
  * Badge hiển thị phần thưởng tại mỗi dòng lịch sử quay của học sinh
@@ -95,9 +96,9 @@ const SpinHistoryRow = memo(function SpinHistoryRow({
   index: number;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 bg-white hover:bg-slate-50/50 transition-all">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 bg-white hover:bg-slate-50/50 transition-all">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="w-6 text-center text-[11px] font-bold text-slate-400 shrink-0">
+        <span className="w-6 text-center text-[11px] font-bold text-slate-400 shrink-0 tabular-nums">
           #{index + 1}
         </span>
 
@@ -112,29 +113,30 @@ const SpinHistoryRow = memo(function SpinHistoryRow({
           />
         </div>
 
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-slate-900 truncate">
-              {item.student_name}
-            </span>
+            <StudentDisplayName
+              name={item.student_name}
+              className="text-xs font-bold text-slate-900 truncate"
+            />
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-100 shrink-0">
               {item.class_name}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3 h-3" />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400 mt-0.5">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="w-3 h-3 shrink-0" />
               <span>{item.created_at}</span>
             </span>
-            <span>•</span>
+            <span className="hidden sm:inline">•</span>
             <span>
               {item.is_free_spin ? (
                 <b className="text-emerald-600 font-semibold">Lượt miễn phí</b>
               ) : (
                 <span>
-                  Phí quay:{" "}
-                  <b className="text-slate-600">
+                  Phí:{" "}
+                  <b className="text-slate-600 tabular-nums">
                     -{item.spin_cost.toLocaleString("vi-VN")} xu
                   </b>
                 </span>
@@ -144,7 +146,9 @@ const SpinHistoryRow = memo(function SpinHistoryRow({
         </div>
       </div>
 
-      <SpinHistoryPrizeBadge item={item} />
+      <div className="self-end sm:self-center shrink-0">
+        <SpinHistoryPrizeBadge item={item} />
+      </div>
     </div>
   );
 });
@@ -241,9 +245,9 @@ export function WheelSimulatorAndHistorySection() {
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 bg-white transition-all hover:shadow-2xs"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 bg-white transition-all hover:shadow-2xs"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <span
                         className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
                           idx === 0
@@ -258,13 +262,13 @@ export function WheelSimulatorAndHistorySection() {
                         #{idx + 1}
                       </span>
 
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <WheelPrizeImage type={item.prize_type} size={18} />
                           <span className="text-xs font-bold text-slate-900 truncate">
                             {item.label}
                           </span>
-                          <span className="text-[10px] font-semibold text-slate-400">
+                          <span className="text-[10px] font-semibold text-slate-400 shrink-0">
                             (Ô #{item.slot_order})
                           </span>
                         </div>
@@ -277,7 +281,7 @@ export function WheelSimulatorAndHistorySection() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0 text-right">
+                    <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                       <div>
                         <div className="text-[10px] text-slate-400">
                           Lý thuyết

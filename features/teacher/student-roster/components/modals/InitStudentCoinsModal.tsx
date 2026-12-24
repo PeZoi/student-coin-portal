@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { formatDate } from "@/lib/date";
 import {
   cn,
@@ -136,14 +137,14 @@ export function InitStudentCoinsModal() {
           <Table containerClassName="max-h-[52dvh] overflow-y-auto overscroll-contain teacher-scrollbar">
             <TableHeader className="sticky top-0 z-10 shadow-2xs">
               <TableRow className="hover:bg-transparent">
-                <TableHead>Thông tin học sinh</TableHead>
+                <TableHead className="px-2.5 sm:px-4">Thông tin học sinh</TableHead>
                 <TableHead
                   align="center"
                   className="w-36 hidden sm:table-cell whitespace-nowrap"
                 >
                   Ngày vào lớp
                 </TableHead>
-                <TableHead align="right" className="w-48 sm:w-56 whitespace-nowrap">
+                <TableHead align="right" className="w-32 sm:w-56 px-2.5 sm:px-4 whitespace-nowrap">
                   Xu khởi tạo
                 </TableHead>
               </TableRow>
@@ -187,9 +188,9 @@ export function InitStudentCoinsModal() {
                         )}
                       >
                         {/* Cột 1: Thông tin học sinh */}
-                        <td className="py-2.5 px-4">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                        <td className="py-2.5 px-2.5 sm:px-4">
+                          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <div className="relative w-7 h-7 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
                               <Image
                                 src={st.avatar_url}
                                 alt={st.full_name}
@@ -200,9 +201,10 @@ export function InitStudentCoinsModal() {
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-xs sm:text-sm font-bold text-[#0F172A] truncate">
-                                  {st.full_name}
-                                </span>
+                                <StudentDisplayName
+                                  name={st.full_name}
+                                  className="text-xs sm:text-sm font-bold text-[#0F172A] truncate"
+                                />
                                 {isZeroBalance && (
                                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
                                     0 xu
@@ -226,7 +228,7 @@ export function InitStudentCoinsModal() {
                         </td>
 
                         {/* Cột 3: Input nhập xu khởi tạo */}
-                        <td className="py-2.5 px-4">
+                        <td className="py-2.5 px-2.5 sm:px-4">
                           <div className="flex flex-col items-end gap-1">
                             <div className="relative w-full max-w-[160px]">
                               <input

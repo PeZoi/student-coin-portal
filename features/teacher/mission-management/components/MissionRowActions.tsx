@@ -31,6 +31,7 @@ interface MenuPosition {
 }
 
 const ESTIMATED_MENU_HEIGHT = 220;
+const ESTIMATED_MENU_WIDTH = 192;
 const VIEWPORT_PADDING = 12;
 
 export const MissionRowActions = memo(function MissionRowActions({
@@ -68,9 +69,13 @@ export const MissionRowActions = memo(function MissionRowActions({
         spaceBelow < ESTIMATED_MENU_HEIGHT + VIEWPORT_PADDING &&
         spaceAbove > spaceBelow;
 
-      const rightOffset = Math.max(
+      const maxRightOffset = Math.max(
         VIEWPORT_PADDING,
-        window.innerWidth - rect.right
+        window.innerWidth - ESTIMATED_MENU_WIDTH - VIEWPORT_PADDING
+      );
+      const rightOffset = Math.min(
+        maxRightOffset,
+        Math.max(VIEWPORT_PADDING, window.innerWidth - rect.right)
       );
 
       if (openUpward) {
@@ -115,12 +120,13 @@ export const MissionRowActions = memo(function MissionRowActions({
               : `Xem danh sách ${item.submitted_count} bài nộp của học sinh`
           }
           side="top"
+          wrapperClassName={fullWidth ? "flex-1" : undefined}
         >
           <button
             type="button"
             onClick={() => handleOpenSubmissionsModal(item)}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
-              fullWidth ? "flex-1 h-10 px-4" : "h-9 px-3"
+              fullWidth ? "w-full h-10 px-4" : "h-9 px-3"
             } ${
               hasPendingReview
                 ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80"
@@ -144,6 +150,7 @@ export const MissionRowActions = memo(function MissionRowActions({
         }
         side="top"
         disabled={isOpen}
+        wrapperClassName={fullWidth && item.is_deleted ? "flex-1" : undefined}
       >
         <button
           ref={buttonRef}

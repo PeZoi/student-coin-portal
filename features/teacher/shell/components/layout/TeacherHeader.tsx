@@ -152,40 +152,40 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
 
   return (
     <>
-      <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] pt-safe bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between transition-all">
+      <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-[calc(4rem+env(safe-area-inset-top,0px))] pt-safe bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 flex items-center justify-between gap-2 transition-all">
       <Suspense fallback={null}>
         <WorkspaceUrlClassSync />
       </Suspense>
       {/* 1. KHU VỰC BÊN TRÁI: Toggle Mobile & Selector Lớp học */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
         {/* Nút Toggle mở Sidebar trên Mobile */}
         <button
           type="button"
           onClick={onToggleSidebar}
           title="Mở menu điều hướng"
-          className="lg:hidden w-9 h-9 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+          className="lg:hidden w-9 h-9 shrink-0 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
         >
           <Menu className="w-5 h-5" />
         </button>
 
         {/* Workspace / Class Selector Container */}
-        <div className="relative" ref={classDropdownRef}>
+        <div className="relative min-w-0" ref={classDropdownRef}>
           {/* Nút Pill chọn lớp */}
           <button
             type="button"
             onClick={() => setIsClassDropdownOpen((prev) => !prev)}
             title="Bấm để chuyển đổi lớp học"
-            className="group inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300 shadow-2xs transition-all cursor-pointer select-none"
+            className="group inline-flex items-center gap-1.5 sm:gap-2.5 pl-1.5 pr-2 sm:pl-2 sm:pr-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300 shadow-2xs transition-all cursor-pointer select-none max-w-full"
           >
             <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#0A62D6] flex items-center justify-center shrink-0 border border-blue-100/80 group-hover:bg-blue-100/70 transition-colors">
               <School className="w-4 h-4" />
             </div>
 
-            <div className="flex flex-col text-left leading-tight">
+            <div className="flex flex-col text-left leading-tight min-w-0">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider hidden sm:block">
                 Lớp học
               </span>
-              <span className="text-xs sm:text-[13px] font-bold text-slate-900 truncate max-w-[120px] sm:max-w-[160px]">
+              <span className="text-xs sm:text-[13px] font-bold text-slate-900 truncate max-w-[140px] sm:max-w-[160px]">
                 {isLoadingClasses && classes.length === 0
                   ? "Đang tải lớp..."
                   : currentClass
@@ -211,7 +211,7 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
 
           {/* Popover Menu Dropdown Danh sách lớp học */}
           {isClassDropdownOpen && (
-            <div className="absolute top-full left-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="fixed sm:absolute top-[calc(4rem+env(safe-area-inset-top,0px)+0.25rem)] sm:top-full left-3 right-3 sm:left-0 sm:right-auto sm:mt-2 sm:w-80 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
               {/* Header của Popover */}
               <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
@@ -322,24 +322,33 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
       </div>
 
       {/* 2. KHU VỰC BÊN PHẢI: Chuông thông báo & Tài khoản Giáo viên */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         {/* Popup Chuông thông báo Giáo viên */}
         <TeacherNotificationBell />
 
         <div className="h-6 w-px bg-slate-200 hidden sm:block" />
 
-        {/* Dropdown Tài khoản Giáo viên (Hover hoặc Click để mở) */}
+        {/* Dropdown Tài khoản Giáo viên (Desktop: Hover/Click, Mobile iOS/Android: Click) */}
         <div
           ref={accountMenuRef}
-          onMouseEnter={openAccountMenu}
-          onMouseLeave={closeAccountMenu}
+          onMouseEnter={() => {
+            if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
+              openAccountMenu();
+            }
+          }}
+          onMouseLeave={() => {
+            if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
+              closeAccountMenu();
+            }
+          }}
           className="relative"
         >
           <button
             type="button"
             onClick={toggleAccountMenu}
             aria-expanded={isAccountMenuOpen}
-            className="flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 hover:bg-slate-50/80 transition-all cursor-pointer"
+            aria-label={`Tài khoản ${displayName}`}
+            className="flex items-center gap-2 sm:gap-2.5 p-1 sm:pl-2 sm:pr-2.5 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 hover:bg-slate-50/80 transition-all cursor-pointer"
           >
             {/* Biểu tượng Phù hiệu Chức danh */}
             <div
@@ -360,8 +369,8 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
               )}
             </div>
 
-            {/* Họ tên & Chức vụ */}
-            <div className="flex flex-col text-left leading-tight">
+            {/* Họ tên & Chức vụ (Ẩn trên mobile để chống vỡ header, hiện trong popover khi bấm) */}
+            <div className="hidden sm:flex flex-col text-left leading-tight">
               <span className="text-xs font-bold text-slate-900 max-w-[140px] truncate">
                 {displayName}
               </span>
@@ -371,7 +380,7 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
             </div>
 
             <ChevronDown
-              className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+              className={`hidden sm:block w-3.5 h-3.5 text-slate-400 transition-transform ${
                 isAccountMenuOpen ? "rotate-180" : ""
               }`}
             />
@@ -380,6 +389,14 @@ export function TeacherHeader({ onToggleSidebar }: TeacherHeaderProps) {
           {isAccountMenuOpen && (
             <div className="absolute right-0 top-full pt-1.5 w-52 z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 space-y-0.5">
+                <div className="sm:hidden px-3 py-2 border-b border-slate-100 mb-1">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {displayName}
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                    {roleLabel}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={openChangePasswordModal}

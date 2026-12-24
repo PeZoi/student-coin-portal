@@ -130,7 +130,7 @@ export function RewardsListSkeleton({
 }
 
 /**
- * Pure Server Component Skeleton cho toàn trang Đổi quà Heo Đất (Suspense Fallback)
+ * Pure Server Component Skeleton cho toàn trang Đổi quà (Suspense Fallback)
  * - Tuyệt đối không thêm 'use client' (Quy tắc 9 AGENTS.md)
  */
 export function RewardsSkeleton() {
@@ -138,13 +138,13 @@ export function RewardsSkeleton() {
     <div className="space-y-5 animate-pulse" aria-busy="true">
       {/* 1. Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="h-7 w-56 bg-slate-200 rounded-lg" />
-          <div className="h-4 w-96 bg-slate-100 rounded-md" />
+        <div className="space-y-2 min-w-0">
+          <div className="h-7 w-56 max-w-full bg-slate-200 rounded-lg" />
+          <div className="h-4 w-96 max-w-full bg-slate-100 rounded-md" />
         </div>
         <div className="flex items-center gap-2.5">
-          <div className="h-10 w-44 bg-slate-100 rounded-xl border border-slate-200" />
-          <div className="h-10 w-10 bg-slate-100 rounded-xl border border-slate-200" />
+          <div className="h-10 flex-1 sm:flex-initial sm:w-44 bg-slate-100 rounded-xl border border-slate-200" />
+          <div className="h-10 w-28 sm:w-10 bg-slate-100 rounded-xl border border-slate-200 shrink-0" />
         </div>
       </div>
 
@@ -156,13 +156,13 @@ export function RewardsSkeleton() {
         {/* Toolbar Skeleton */}
         <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 w-full lg:w-auto">
-            <div className="h-9 w-36 bg-slate-100 rounded-xl" />
-            <div className="h-9 w-32 bg-slate-100 rounded-xl" />
+            <div className="h-9 flex-1 sm:flex-initial sm:w-36 bg-slate-100 rounded-xl" />
+            <div className="h-9 flex-1 sm:flex-initial sm:w-32 bg-slate-100 rounded-xl" />
           </div>
           <div className="flex items-center gap-2.5 w-full lg:w-auto">
-            <div className="h-9 w-64 bg-slate-100 rounded-xl" />
-            <div className="h-9 w-20 bg-slate-100 rounded-xl" />
-            <div className="h-9 w-9 bg-slate-100 rounded-xl" />
+            <div className="h-9 flex-1 sm:flex-initial sm:w-64 bg-slate-100 rounded-xl" />
+            <div className="hidden md:block h-9 w-20 bg-slate-100 rounded-xl shrink-0" />
+            <div className="h-9 w-9 bg-slate-100 rounded-xl shrink-0" />
           </div>
         </div>
 

@@ -97,7 +97,7 @@ function PetManagementContent() {
       <PetStatsKPI stats={stats} />
 
       {/* 3. Thanh chuyển Tab */}
-      <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E8F0] shadow-2xs">
+      <div className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E8F0] shadow-2xs w-full sm:w-auto">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -107,18 +107,18 @@ function PetManagementContent() {
               type="button"
               onClick={() => setActiveTab(tab.key)}
               className={cn(
-                "h-10 px-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 transition-all cursor-pointer",
+                "h-10 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition-all cursor-pointer whitespace-nowrap",
                 isActive
                   ? "bg-[#0A62D6] text-white shadow-xs"
                   : "text-slate-600 hover:text-[#0F172A] hover:bg-slate-50"
               )}
             >
-              <Icon className="w-4 h-4" aria-hidden="true" />
-              <span>{tab.label}</span>
+              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{tab.label}</span>
               {tab.count !== undefined && (
                 <span
                   className={cn(
-                    "px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums",
+                    "px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold tabular-nums shrink-0",
                     isActive
                       ? "bg-white/20 text-white"
                       : "bg-slate-100 text-slate-600"
@@ -130,7 +130,7 @@ function PetManagementContent() {
               {tab.key === "level_config" &&
                 canManage &&
                 isLevelConfigDirty && (
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
                 )}
             </button>
           );

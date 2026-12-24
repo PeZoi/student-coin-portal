@@ -52,7 +52,7 @@ export function StudentCoinHistoryModal({
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-blue-600 flex items-center justify-center shrink-0 shadow-xs">
             <Image
               src="/pig.webp"
-              alt="Heo Đất"
+              alt="Ví xu"
               width={28}
               height={28}
               unoptimized
@@ -169,7 +169,7 @@ export function StudentCoinHistoryModal({
                   Chưa có giao dịch xu nào
                 </p>
                 <p className="text-xs text-slate-500">
-                  Hãy hoàn thành bài tập hoặc tham gia vòng quay để tích xu vào nhé!
+                  Hãy hoàn thành bài tập hoặc tham gia vòng quay để tích xu vào ví nhé!
                 </p>
               </div>
             ) : (
@@ -199,7 +199,7 @@ export function StudentCoinHistoryModal({
 
                         <div className="min-w-0">
                           <p className="text-xs sm:text-sm font-heading font-bold text-[#0F172A] leading-snug">
-                            {tx.description || "Giao dịch xu Heo Đất"}
+                            {tx.description || "Giao dịch xu"}
                           </p>
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 font-medium">
                             <span className="inline-flex items-center gap-1">

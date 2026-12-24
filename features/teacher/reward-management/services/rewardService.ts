@@ -89,7 +89,7 @@ export const rewardService = {
   },
 
   /**
-   * Từ chối yêu cầu đổi quà & hoàn xu vào Heo Đất
+   * Từ chối yêu cầu đổi quà & hoàn xu vào ví
    */
   async rejectReward(id: string, reason: string): Promise<RewardActionResult> {
     const res = await http.post<ApiResponse<RewardActionResult>>(

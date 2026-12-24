@@ -68,22 +68,23 @@ function WheelConfigContent() {
 			<WheelConfigStatsKPI />
 
 			{/* 3. Thanh Chuyển Đổi 2 Tab Chuyên Biệt */}
-			<div className='flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs'>
-				<div className='flex items-center gap-1.5 w-full sm:w-auto'>
+			<div className='flex flex-wrap items-center justify-between gap-3 bg-white p-1.5 sm:p-2 rounded-2xl border border-slate-200/80 shadow-xs'>
+				<div className='grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto'>
 					<button
 						type='button'
 						onClick={() => setActiveTab("config")}
-						className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+						className={`sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
 							activeTab === "config"
 								? "bg-[#0A62D6] text-white shadow-sm"
 								: "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
 						}`}
 					>
-						<SlidersHorizontal className='w-4 h-4' />
-						<span>Thiết Lập & Mô Phỏng Vòng Quay</span>
+						<SlidersHorizontal className='w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0' />
+						<span className='sm:hidden'>Thiết lập</span>
+						<span className='hidden sm:inline'>Thiết Lập &amp; Mô Phỏng Vòng Quay</span>
 						{hasUnsavedChanges && (
 							<span
-								className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+								className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
 									activeTab === "config"
 										? "bg-amber-400 text-slate-950"
 										: "bg-amber-100 text-amber-800"
@@ -97,14 +98,15 @@ function WheelConfigContent() {
 					<button
 						type='button'
 						onClick={() => setActiveTab("analytics")}
-						className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+						className={`sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
 							activeTab === "analytics"
 								? "bg-[#0A62D6] text-white shadow-sm"
 								: "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
 						}`}
 					>
-						<BarChart3 className='w-4 h-4' />
-						<span>Top Ô Trúng & Lịch Sử Quay Thưởng</span>
+						<BarChart3 className='w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0' />
+						<span className='sm:hidden'>Thống kê &amp; Lịch sử</span>
+						<span className='hidden sm:inline'>Top Ô Trúng &amp; Lịch Sử Quay Thưởng</span>
 					</button>
 				</div>
 			</div>

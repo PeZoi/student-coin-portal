@@ -55,7 +55,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-20 bg-slate-50">
+          <TableHead className="w-12 min-w-[48px] max-w-[48px] px-3 lg:px-4 lg:sticky lg:left-0 lg:z-20 bg-slate-50">
             <div className="flex items-center justify-center">
               <input
                 type="checkbox"
@@ -68,7 +68,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
             </div>
           </TableHead>
 
-          <TableHead className="min-w-[220px] w-[220px] sticky left-12 z-20 bg-slate-50 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)]">
+          <TableHead className="min-w-[155px] lg:min-w-[220px] lg:w-[220px] lg:sticky lg:left-12 lg:z-20 bg-slate-50 lg:shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)]">
             <button
               type="button"
               onClick={() => onSortToggle("full_name")}
@@ -85,7 +85,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
               onClick={() => onSortToggle("current_coins")}
               className="flex items-center font-bold text-slate-600 hover:text-[#0A62D6] transition-colors cursor-pointer select-none whitespace-nowrap"
             >
-              <span>Số dư Heo Đất</span>
+              <span>Số dư ví</span>
               {renderSortIcon("current_coins")}
             </button>
           </TableHead>
@@ -131,7 +131,7 @@ export const StudentRosterTable = memo(function StudentRosterTable() {
 
           <TableHead
             align="right"
-            className="min-w-[165px] sticky right-0 z-20 bg-slate-50 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]"
+            className="min-w-[140px] lg:min-w-[165px] lg:sticky lg:right-0 lg:z-20 bg-slate-50 lg:shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)]"
           >
             <span className="font-bold text-slate-600 select-none whitespace-nowrap">
               Thao tác

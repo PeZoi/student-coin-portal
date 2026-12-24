@@ -22,7 +22,7 @@
 html,
 body {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), sans-serif;
@@ -418,14 +418,18 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* 10. Tối ưu cảm ứng & cuộn mượt chuẩn PWA trên cổng học sinh */
-.student-portal {
+/* 10. Tối ưu cảm ứng & cuộn mượt chuẩn PWA trên cổng học sinh và giáo viên (iOS & Android) */
+.student-portal,
+.teacher-portal {
   -webkit-tap-highlight-color: transparent;
 }
 
 .student-portal button,
 .student-portal a,
-.student-portal [role="button"] {
+.student-portal [role="button"],
+.teacher-portal button,
+.teacher-portal a,
+.teacher-portal [role="button"] {
   touch-action: manipulation;
 }
 
@@ -434,19 +438,20 @@ h1, h2, h3, h4, h5, h6 {
   -webkit-overflow-scrolling: touch;
 }
 
-/* 11. Chống tự động zoom khi focus Input / Select / Textarea trên Mobile & Tablet cảm ứng (Teacher Portal)
- * - iOS Safari & nhiều trình duyệt mobile tự zoom nếu font-size của form control < 16px
- * - Đặt trên [data-portal="teacher"] (gắn ở <html>) để phủ kín cả Modal & Portal (createPortal -> document.body)
- * - Giữ nguyên cỡ chữ gọn gàng trên Desktop dùng chuột
+/* 11. Chống tự động zoom khi focus Input / Select / Textarea trên iOS Safari / iOS PWA (Teacher Portal)
+ * - Chỉ áp dụng trên iOS WebKit (`-webkit-touch-callout: none`) và chỉ cho control đang cho phép nhập (`:not(:disabled)`)
+ * - Giúp cỡ chữ trên Android, Desktop thu nhỏ và các ô chỉ đọc (disabled) đồng bộ 100% với giao diện xung quanh
  */
-@media (max-width: 767px), (pointer: coarse) and (hover: none) {
-  [data-portal="teacher"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
-  [data-portal="teacher"] textarea,
-  [data-portal="teacher"] select,
-  .teacher-portal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
-  .teacher-portal textarea,
-  .teacher-portal select {
-    font-size: 16px;
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 767px), (pointer: coarse) and (hover: none) {
+    [data-portal="teacher"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]):not(:disabled),
+    [data-portal="teacher"] textarea:not(:disabled),
+    [data-portal="teacher"] select:not(:disabled),
+    .teacher-portal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]):not(:disabled),
+    .teacher-portal textarea:not(:disabled),
+    .teacher-portal select:not(:disabled) {
+      font-size: 16px;
+    }
   }
 }
 

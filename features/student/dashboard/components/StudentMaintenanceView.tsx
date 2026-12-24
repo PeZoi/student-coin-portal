@@ -57,11 +57,11 @@ export function StudentMaintenanceView({
 
       <div className="relative z-10 w-full max-w-lg rounded-[32px] p-[3px] bg-gradient-to-b from-white/75 via-amber-100/50 to-white/25 shadow-[0_24px_60px_rgba(0,30,90,0.35)]">
         <div className="w-full rounded-[29px] bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF8] to-[#FFF5E4] px-6 py-7 sm:px-8 sm:py-8 text-center flex flex-col items-center">
-          {/* Hình chú Heo Đất kèm huy hiệu bảo trì */}
+          {/* Hình minh họa kèm huy hiệu bảo trì */}
           <div className="relative w-28 h-28 sm:w-32 sm:h-32 mb-4">
             <Image
               src="/pig.webp"
-              alt="Heo Đất đang nghỉ ngơi"
+              alt="Hệ thống đang nghỉ ngơi"
               fill
               sizes="128px"
               priority
@@ -77,7 +77,7 @@ export function StudentMaintenanceView({
           </span>
 
           <h1 className="font-heading font-black text-2xl sm:text-[26px] text-[#3D1A04] leading-snug mb-3">
-            Heo Đất đang nghỉ ngơi một chút nhé!
+            Hệ thống đang nghỉ ngơi một chút nhé!
           </h1>
 
           <div className="w-full rounded-2xl bg-amber-50/90 border border-amber-200/90 px-4 py-3.5 mb-6 text-left sm:text-center">

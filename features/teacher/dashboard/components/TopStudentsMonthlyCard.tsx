@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ChevronRight, CheckCircle, Award } from "lucide-react";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
 import { DASHBOARD_ASSETS, DASHBOARD_LIMITS } from "../constants";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 
 function getRankBadgeClass(rank: number): string {
   if (rank === 1) return "bg-amber-100 text-amber-800 border-amber-300 shadow-2xs";
@@ -19,15 +20,15 @@ export function TopStudentsMonthlyCard() {
   const { topStudents, period } = useTeacherDashboardContext();
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs flex flex-col justify-between">
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
       <div>
         {/* Header khối */}
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold border border-amber-200/80 shrink-0">
               <Award className="w-4 h-4 text-amber-600" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-[#0F172A] font-heading">
                 Top {DASHBOARD_LIMITS.TOP_STUDENTS} tháng {period.month}/{period.year}
               </h2>
@@ -85,9 +86,10 @@ export function TopStudentsMonthlyCard() {
                   </div>
 
                   <div className="min-w-0">
-                    <span className="text-xs font-extrabold text-[#0F172A] block truncate">
-                      {st.student_name}
-                    </span>
+                    <StudentDisplayName
+                      name={st.student_name}
+                      className="text-xs font-extrabold text-[#0F172A] block truncate"
+                    />
                     <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
                       <CheckCircle className="w-3 h-3 text-emerald-600 shrink-0" />
                       <span>{st.completed_missions_count} bài nộp</span>

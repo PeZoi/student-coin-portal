@@ -330,7 +330,7 @@ export function useStudentMutations({
     [handleCloseResetPin, mutate]
   );
 
-  // 5. Thưởng / Trừ xu Heo Đất & Lượt quay (hỗ trợ cả 1 HS & hàng loạt bằng 1 RPC)
+  // 5. Thưởng / Trừ xu & Lượt quay (hỗ trợ cả 1 HS & hàng loạt bằng 1 RPC)
   const handleAdjustCoinsSubmit = useCallback(
     async (values: AdjustCoinsValues) => {
       const targetIds =

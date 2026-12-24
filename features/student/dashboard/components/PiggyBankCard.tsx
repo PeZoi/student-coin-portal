@@ -180,7 +180,7 @@ export function PiggyBankCard({
             opacity="0.6"
           />
 
-          {/* Chữ uốn cong mềm mại: "HEO ĐẤT CỦA GIA BẢO" */}
+          {/* Chữ uốn cong mềm mại hiển thị tiêu đề của học sinh */}
           {/* Lớp 1: Đổ bóng đen nâu sắc nét tạo độ sâu 3D vừa phải */}
           <text
             fontFamily="var(--font-heading), 'Baloo 2', sans-serif"
@@ -345,7 +345,7 @@ export function PiggyBankCard({
             </svg>
           </div>
 
-          {/* Active Pet hoặc Fallback Heo Đất */}
+          {/* Active Pet hoặc ảnh mặc định */}
           <div className="relative w-full h-full z-10">
             {activePet ? (
               <Image

@@ -100,21 +100,31 @@ export function Pagination({
       )}
     >
       {/* Vùng trái: Thông tin số lượng hiển thị & Chọn Page Size */}
-      <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-start">
         <div className="text-slate-500 font-medium">
-          Hiển thị{" "}
-          <span className="font-bold text-slate-800 tabular-nums">
-            {startItem}
+          <span className="sm:hidden tabular-nums">
+            <span className="font-bold text-slate-800">
+              {startItem}-{endItem}
+            </span>
+            {" / "}
+            <span className="font-bold text-slate-900">{totalItems}</span>{" "}
+            {itemLabel}
           </span>
-          {" - "}
-          <span className="font-bold text-slate-800 tabular-nums">
-            {endItem}
-          </span>{" "}
-          trong số{" "}
-          <span className="font-bold text-slate-900 tabular-nums">
-            {totalItems}
-          </span>{" "}
-          {itemLabel}
+          <span className="hidden sm:inline">
+            Hiển thị{" "}
+            <span className="font-bold text-slate-800 tabular-nums">
+              {startItem}
+            </span>
+            {" - "}
+            <span className="font-bold text-slate-800 tabular-nums">
+              {endItem}
+            </span>{" "}
+            trong số{" "}
+            <span className="font-bold text-slate-900 tabular-nums">
+              {totalItems}
+            </span>{" "}
+            {itemLabel}
+          </span>
         </div>
 
         {onPageSizeChange && (

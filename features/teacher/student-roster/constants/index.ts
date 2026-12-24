@@ -8,9 +8,9 @@ export const ROSTER_MISSION_ASSETS = {
 export const ROSTER_QUICK_COIN_AMOUNTS = [10, 20, 50, 100] as const;
 
 export const ROSTER_EXCEL_CONFIG = {
-  ORG_TITLE: "HỆ THỐNG QUẢN LÝ HEO ĐẤT - SPARK THE PRESENT",
+  ORG_TITLE: "HỆ THỐNG QUẢN LÝ VÍ XU - SPARK THE PRESENT",
   REPORT_TITLES: {
-    all: "DANH SÁCH HỌC SINH & TỔNG KẾT HEO ĐẤT (TẤT CẢ ĐANG LỌC)",
+    all: "DANH SÁCH HỌC SINH & TỔNG KẾT VÍ XU (TẤT CẢ ĐANG LỌC)",
     active: "DANH SÁCH HỌC SINH ĐANG HOẠT ĐỘNG",
     locked: "DANH SÁCH HỌC SINH CẦN HỖ TRỢ MÃ PIN",
   },

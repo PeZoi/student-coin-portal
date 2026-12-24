@@ -18,6 +18,7 @@ import { TeacherRewardDetailModal } from "@/features/teacher/reward-management/c
 import { DASHBOARD_ASSETS } from "../constants";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
 import { useDashboardRewardModal } from "../hooks/dashboard/useDashboardRewardModal";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 
 function ChoiceTypeBadge({ choiceType }: { choiceType: string }) {
   if (choiceType === ExchangeChoiceType.CASH) {
@@ -63,14 +64,14 @@ export function PendingRewardsWidget() {
   } = useDashboardRewardModal();
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs">
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-2xs">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#0A62D6] flex items-center justify-center font-bold border border-blue-200/80 shrink-0">
             <Gift className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-sm font-bold text-[#0F172A]">
               Quà chờ duyệt ({kpis.pending_rewards_count})
             </h2>
@@ -119,9 +120,10 @@ export function PendingRewardsWidget() {
                   className="w-9 h-9 rounded-full border border-slate-200 object-cover bg-white shrink-0"
                 />
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-[#0F172A] block truncate">
-                    {reward.student_name}
-                  </span>
+                  <StudentDisplayName
+                    name={reward.student_name}
+                    className="text-xs font-bold text-[#0F172A] block truncate"
+                  />
 
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 mt-0.5">
                     <span className="text-[10px] text-slate-400 font-normal">

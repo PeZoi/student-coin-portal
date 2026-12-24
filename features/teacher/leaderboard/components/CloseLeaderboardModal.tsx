@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { AppRoutes } from "@/constants";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useLeaderboardContext } from "../contexts/LeaderboardContext";
 
@@ -136,8 +137,8 @@ export function CloseLeaderboardModal({
                         key={s.studentId}
                         className="flex items-center justify-between"
                       >
-                        <span className="font-semibold">
-                          #{s.rank} {s.fullName}
+                        <span className="font-semibold truncate">
+                          #{s.rank} <StudentDisplayName name={s.fullName} />
                         </span>
                         <span className="text-slate-500 tabular-nums">
                           {s.currentMonthCoins.toLocaleString("vi-VN")} xu tháng này
@@ -163,7 +164,7 @@ export function CloseLeaderboardModal({
                       <ul className="space-y-1 text-xs text-slate-700">
                         {top3Leaders.map((s) => (
                           <li key={s.studentId} className="truncate font-medium">
-                            #{s.rank} {s.fullName} (+{s.deltaCoins})
+                            #{s.rank} <StudentDisplayName name={s.fullName} /> (+{s.deltaCoins})
                           </li>
                         ))}
                       </ul>
@@ -183,7 +184,7 @@ export function CloseLeaderboardModal({
                       <ul className="space-y-1 text-xs text-slate-700">
                         {top3Risers.map((s) => (
                           <li key={s.studentId} className="truncate font-medium">
-                            #{s.rank} {s.fullName} (+{s.deltaCoins})
+                            #{s.rank} <StudentDisplayName name={s.fullName} /> (+{s.deltaCoins})
                           </li>
                         ))}
                       </ul>
@@ -202,7 +203,7 @@ export function CloseLeaderboardModal({
             </div>
           )}
 
-          <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-slate-500 pt-1">
             <span>Muốn điều chỉnh mức xu thưởng trước khi chốt?</span>
             <Link
               href={AppRoutes.TEACHER.LEADERBOARD_CONFIG}
@@ -215,12 +216,12 @@ export function CloseLeaderboardModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <div className="px-4 sm:px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5">
           <button
             type="button"
             disabled={isClosingLeaderboard}
             onClick={onClose}
-            className="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto h-10 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
             Hủy bỏ
           </button>
@@ -228,7 +229,7 @@ export function CloseLeaderboardModal({
             type="button"
             disabled={isClosingLeaderboard}
             onClick={handleCloseLeaderboard}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 sm:px-5 rounded-xl bg-[#0A62D6] hover:bg-[#0851B3] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
           >
             {isClosingLeaderboard ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

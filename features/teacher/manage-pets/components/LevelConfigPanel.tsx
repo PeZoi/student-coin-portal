@@ -335,8 +335,8 @@ export const LevelConfigPanel = memo(function LevelConfigPanel() {
             >
               Tỷ lệ quy đổi (EXP nhận được cho mỗi 1 xu)
             </label>
-            <div className="flex items-center gap-3">
-              <div className="relative flex-1 max-w-[180px]">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+              <div className="relative w-full sm:flex-1 sm:max-w-[180px]">
                 <input
                   id="coin-to-exp-ratio"
                   type="number"
@@ -444,15 +444,15 @@ export const LevelConfigPanel = memo(function LevelConfigPanel() {
 
       {/* Thanh hành động nổi khi sửa cấu hình Level chưa lưu */}
       {canManage && isLevelConfigDirty && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+8rem)] z-30 w-[calc(100%-2rem)] max-w-2xl">
-          <div className="rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-xl border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 left-1/2 -translate-x-1/2 lg:left-[calc(50%+8rem)] z-40 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-2xl">
+          <div className="rounded-2xl bg-[#0F172A] text-white px-3.5 sm:px-4 py-3 shadow-xl border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
               <p className="text-xs sm:text-sm font-semibold">
                 Bạn có thay đổi ở Cấu hình Level chưa được lưu.
               </p>
             </div>
-            <div className="flex items-center justify-end gap-2 shrink-0">
+            <div className="grid grid-cols-2 sm:flex items-center justify-end gap-2 w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 disabled={isSavingConfig}
@@ -465,7 +465,7 @@ export const LevelConfigPanel = memo(function LevelConfigPanel() {
                 type="button"
                 disabled={hasErrors || isSavingConfig}
                 onClick={handleSaveLevelConfig}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl bg-[#0A62D6] hover:bg-[#1974EB] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{isSavingConfig ? "Đang lưu..." : "Lưu cấu hình"}</span>

@@ -13,7 +13,7 @@ export const ClassesHeader = memo(function ClassesHeader() {
         <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] font-heading tracking-tight">
           Quản lý lớp học
         </h1>
-        <p className="text-sm sm:text-[15px] text-[#475569] mt-1">
+        <p className="hidden sm:block text-sm sm:text-[15px] text-[#475569] mt-1">
           Danh sách lớp học / ca học và phân công giáo viên phụ trách.
         </p>
       </div>

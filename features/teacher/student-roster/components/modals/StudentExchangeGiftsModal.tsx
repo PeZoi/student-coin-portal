@@ -121,7 +121,7 @@ export function StudentExchangeGiftsDialog({
           <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
             <Image
               src="/rewards/shopee_gift.webp"
-              alt="Đổi quà Heo Đất"
+              alt="Đổi quà"
               width={36}
               height={36}
               unoptimized
@@ -132,7 +132,7 @@ export function StudentExchangeGiftsDialog({
         }
         title={
           <div className="flex items-center gap-2">
-            <span>Lịch sử đổi quà Heo Đất</span>
+            <span>Lịch sử đổi quà</span>
           </div>
         }
         description={

@@ -11,6 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { TableRow, TableCell } from "@/components/ui/table";
 import {
   StudentCoinsBadge,
@@ -71,7 +72,7 @@ export const StudentRosterRow = memo(function StudentRosterRow({
     <TableRow className={`group ${isSelected ? "bg-[#F0F6FE]" : ""}`}>
       {/* 1. Checkbox chọn học sinh */}
       <TableCell
-        className={`w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-10 transition-colors ${stickyCellBg}`}
+        className={`w-12 min-w-[48px] max-w-[48px] px-3 lg:px-4 lg:sticky lg:left-0 lg:z-10 transition-colors ${stickyCellBg}`}
       >
         <div className="flex items-center justify-center">
           <input
@@ -86,10 +87,10 @@ export const StudentRosterRow = memo(function StudentRosterRow({
 
       {/* 2. Thông tin Học sinh */}
       <TableCell
-        className={`py-3.5 px-4 min-w-[220px] w-[220px] sticky left-12 z-10 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+        className={`py-3.5 px-3 lg:px-4 min-w-[155px] lg:min-w-[220px] lg:w-[220px] lg:sticky lg:left-12 lg:z-10 lg:shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
       >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs relative">
+        <div className="flex items-center gap-2.5 lg:gap-3">
+          <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs relative">
             {st.avatar_url ? (
               <Image
                 src={st.avatar_url}
@@ -111,7 +112,7 @@ export const StudentRosterRow = memo(function StudentRosterRow({
               className="font-bold text-xs sm:text-sm text-[#0F172A] truncate"
               title={`${st.full_name} • Đăng nhập gần nhất: ${st.last_login_at}`}
             >
-              {st.full_name}
+              <StudentDisplayName name={st.full_name} />
             </div>
             {st.phone_zalo ? (
               <div className="inline-flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
@@ -123,7 +124,7 @@ export const StudentRosterRow = memo(function StudentRosterRow({
         </div>
       </TableCell>
 
-      {/* 3. Số dư Heo Đất */}
+      {/* 3. Số dư ví */}
       <TableCell className="py-3.5 px-4">
         <StudentCoinsBadge
           currentCoins={st.current_coins}
@@ -221,7 +222,7 @@ export const StudentRosterRow = memo(function StudentRosterRow({
       {/* 8. Thao tác */}
       <TableCell
         align="right"
-        className={`py-3.5 px-4 sticky right-0 z-10 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+        className={`py-3.5 px-3 lg:px-4 lg:sticky lg:right-0 lg:z-10 lg:shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
       >
         <div className="inline-flex items-center gap-1">
           <Tooltip content="Thưởng / Trừ xu & lượt quay" side="top">

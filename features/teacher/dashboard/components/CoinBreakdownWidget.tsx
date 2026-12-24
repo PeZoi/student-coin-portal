@@ -10,7 +10,7 @@ export function CoinBreakdownWidget() {
   const { coinBreakdown: stats, period } = useTeacherDashboardContext();
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-2xs">
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-2xs">
       {/* Header khối */}
       <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100">
         <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold border border-amber-200/80 shrink-0">
@@ -101,8 +101,8 @@ export function CoinBreakdownWidget() {
             <Banknote className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Đã quy đổi</span>
           </div>
-          <div className="flex items-baseline justify-between gap-1">
-            <span className="text-sm font-black text-emerald-800 font-heading tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <span className="text-xs sm:text-sm font-black text-emerald-800 font-heading tabular-nums">
               {stats.total_exchanged_vnd.toLocaleString("vi-VN")}đ
             </span>
             {stats.completed_rewards_count > 0 && (

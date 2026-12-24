@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Phone, Calendar, Clock } from "lucide-react";
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { formatDate } from "@/lib/date";
 import { getStudentInitial } from "../constants";
 import { StudentItem } from "../types";
@@ -53,9 +54,9 @@ export const StudentTableRow = memo(function StudentTableRow({
         checked ? "bg-[#EFF6FF] hover:bg-[#EAF2FF]" : "hover:bg-slate-50/70"
       }`}
     >
-      {/* Checkbox dòng (Cố định trái) */}
+      {/* Checkbox dòng (Cố định trái trên Desktop lg+) */}
       <TableCell
-        className={`w-12 min-w-[48px] max-w-[48px] px-4 sticky left-0 z-10 transition-colors ${stickyCellBg}`}
+        className={`w-12 min-w-[48px] max-w-[48px] px-4 lg:sticky lg:left-0 lg:z-10 transition-colors ${stickyCellBg}`}
       >
         <div className="flex items-center justify-center">
           <input
@@ -68,9 +69,9 @@ export const StudentTableRow = memo(function StudentTableRow({
         </div>
       </TableCell>
 
-      {/* Tên & SĐT phụ huynh (Cố định trái) */}
+      {/* Tên & SĐT phụ huynh (Cố định trái trên Desktop lg+) */}
       <TableCell
-        className={`min-w-[220px] w-[220px] sticky left-12 z-10 shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+        className={`min-w-[200px] lg:min-w-[220px] lg:w-[220px] lg:sticky lg:left-12 lg:z-10 lg:shadow-[inset_-1px_0_0_#E2E8F0,4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
       >
         <div className="flex items-center gap-3">
           {student.avatar_url ? (
@@ -92,7 +93,7 @@ export const StudentTableRow = memo(function StudentTableRow({
           <div className="min-w-0">
             {student.is_deleted ? (
               <span className="font-bold text-xs sm:text-sm text-slate-400 line-through block truncate">
-                {student.full_name}
+                <StudentDisplayName name={student.full_name} />
               </span>
             ) : (
               <Tooltip
@@ -104,7 +105,7 @@ export const StudentTableRow = memo(function StudentTableRow({
                   onClick={() => onEdit(student)}
                   className="text-left font-bold text-xs sm:text-sm text-[#0F172A] hover:text-[#0A62D6] hover:underline transition-colors block truncate cursor-pointer"
                 >
-                  {student.full_name}
+                  <StudentDisplayName name={student.full_name} />
                 </button>
               </Tooltip>
             )}
@@ -178,9 +179,9 @@ export const StudentTableRow = memo(function StudentTableRow({
         </span>
       </TableCell>
 
-      {/* Cột Hành động (Cố định phải) */}
+      {/* Cột Hành động (Cố định phải trên Desktop lg+) */}
       <TableCell
-        className={`text-right pr-6 sticky right-0 z-10 shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
+        className={`text-right pr-6 lg:sticky lg:right-0 lg:z-10 lg:shadow-[inset_1px_0_0_#E2E8F0,-4px_0_10px_-4px_rgba(15,23,42,0.04)] transition-colors ${stickyCellBg}`}
       >
         <StudentRowActions item={student} />
       </TableCell>

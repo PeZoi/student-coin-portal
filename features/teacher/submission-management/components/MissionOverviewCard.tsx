@@ -90,7 +90,7 @@ export const MissionOverviewCard = memo(function MissionOverviewCard({
           </div>
         </div>
 
-        {/* Dòng Hạn nộp + Thông tin Xu Heo Đất nằm cùng một hàng */}
+        {/* Dòng Hạn nộp + Thông tin Xu nằm cùng một hàng */}
         <div className="flex items-center justify-between gap-2 text-xs font-medium pt-0.5">
           {/* Hạn nộp */}
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -116,11 +116,11 @@ export const MissionOverviewCard = memo(function MissionOverviewCard({
             )}
           </div>
 
-          {/* Phần thưởng xu Heo Đất (Dùng icon xu thật /coin.webp) */}
+          {/* Phần thưởng xu (Dùng icon xu thật /coin.webp) */}
           <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-black shrink-0 whitespace-nowrap shadow-2xs">
             <Image
               src={SUBMISSION_MEDIA_PATHS.COIN_ICON}
-              alt="Xu Heo Đất"
+              alt="Xu"
               width={15}
               height={15}
               style={{ height: "auto" }}

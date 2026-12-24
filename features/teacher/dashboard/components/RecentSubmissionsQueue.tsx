@@ -22,25 +22,26 @@ import {
 } from "lucide-react";
 import { DASHBOARD_ASSETS, DASHBOARD_DATE_FORMAT } from "../constants";
 import { useTeacherDashboardContext } from "../contexts/TeacherDashboardContext";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 
 export function RecentSubmissionsQueue() {
   const { recentSubmissions: submissions, kpis } = useTeacherDashboardContext();
   const totalPendingCount = kpis.pending_submissions_count;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-6 shadow-2xs flex flex-col justify-between">
       <div>
         {/* Header khối */}
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2">
+        <div className="flex items-start sm:items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold border border-amber-200/80 shrink-0">
               <FileCheck2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-extrabold text-[#0F172A] font-heading">
+              <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A] font-heading">
                 Bài tập nộp gần nhất cần duyệt
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="hidden sm:block text-xs text-slate-500">
                 AI đã hỗ trợ chấm trước, cô giáo xem trước bài làm và xác nhận cộng xu cho học sinh
               </p>
             </div>
@@ -48,9 +49,10 @@ export function RecentSubmissionsQueue() {
 
           <Link
             href={AppRoutes.TEACHER.SUBMISSIONS}
-            className="text-xs font-bold text-[#0A62D6] hover:text-[#0850B0] flex items-center gap-1 group transition-colors shrink-0"
+            className="text-xs font-bold text-[#0A62D6] hover:text-[#0850B0] flex items-center gap-1 group transition-colors shrink-0 whitespace-nowrap"
           >
-            <span>Studio duyệt bài ({totalPendingCount})</span>
+            <span className="sm:hidden">Studio ({totalPendingCount})</span>
+            <span className="hidden sm:inline">Studio duyệt bài ({totalPendingCount})</span>
             <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
@@ -94,9 +96,10 @@ export function RecentSubmissionsQueue() {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-extrabold text-sm text-[#0F172A]">
-                          {sub.student_name}
-                        </span>
+                        <StudentDisplayName
+                          name={sub.student_name}
+                          className="font-extrabold text-sm text-[#0F172A]"
+                        />
                         {sub.student_phone && (
                           <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1 tabular-nums">
                             <Phone className="w-3 h-3 text-slate-400 shrink-0" />
@@ -124,7 +127,7 @@ export function RecentSubmissionsQueue() {
                           </span>
                         </span>
 
-                        <span className="text-slate-300">•</span>
+                        <span className="hidden sm:inline text-slate-300">•</span>
 
                         {/* Số lượng ảnh */}
                         <span className="flex items-center gap-1 text-slate-500">
@@ -132,7 +135,7 @@ export function RecentSubmissionsQueue() {
                           <span>{sub.proof_image_count} ảnh</span>
                         </span>
 
-                        <span className="text-slate-300">•</span>
+                        <span className="hidden sm:inline text-slate-300">•</span>
 
                         {/* Trạng thái Đúng hạn / Nộp muộn */}
                         <span

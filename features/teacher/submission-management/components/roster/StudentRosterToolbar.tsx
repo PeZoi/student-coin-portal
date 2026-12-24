@@ -74,7 +74,7 @@ export function StudentRosterToolbar({
   return (
     <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E2E8F0] shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
       {/* Tabs lọc trạng thái */}
-      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+      <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 p-1 bg-slate-100 rounded-xl">
         {tabs.map((tab) => {
           const isActive = statusFilter === tab.key;
           return (
@@ -83,7 +83,7 @@ export function StudentRosterToolbar({
               type="button"
               onClick={() => onStatusFilterChange(tab.key)}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer",
+                "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer",
                 isActive
                   ? "bg-white text-[#0F172A] shadow-xs"
                   : "text-slate-600 hover:text-[#0F172A]"
@@ -122,62 +122,72 @@ export function StudentRosterToolbar({
           )}
         </div>
 
-        {batchAiGradableCount > 0 && (
+        <div
+          className={cn(
+            "grid gap-2 sm:flex sm:items-center sm:gap-2.5",
+            batchAiGradableCount > 0 ? "grid-cols-2" : "grid-cols-1"
+          )}
+        >
+          {batchAiGradableCount > 0 && (
+            <Tooltip
+              content={
+                isBatchGradingAi
+                  ? "Đang chấm AI hàng loạt..."
+                  : `AI chấm hàng loạt (${batchAiGradableCount} bài lỗi / chưa chấm)`
+              }
+              side="top"
+              wrapperClassName="w-full sm:w-auto"
+            >
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={onBatchGradeAi}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-3 sm:px-3.5 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
+              >
+                {isBatchGradingAi ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    <span>Đang chấm...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="relative inline-flex items-center justify-center shrink-0">
+                      <Bot className="w-4 h-4" />
+                      <Sparkles className="w-2.5 h-2.5 text-amber-300 fill-amber-300 absolute -bottom-0.5 -right-1" />
+                    </span>
+                    <span>Chấm AI ({batchAiGradableCount})</span>
+                  </>
+                )}
+              </button>
+            </Tooltip>
+          )}
+
           <Tooltip
-            content={
-              isBatchGradingAi
-                ? "Đang chấm AI hàng loạt..."
-                : `AI chấm hàng loạt (${batchAiGradableCount} bài lỗi / chưa chấm)`
-            }
+            content={`Duyệt nhanh toàn bộ bài có ảnh rõ nét và điểm AI >= ${SUBMISSION_GRADING_CONFIG.VALID_AI_BATCH_APPROVE_MIN_SCORE.toFixed(1)}`}
             side="top"
+            wrapperClassName="w-full sm:w-auto"
           >
             <button
               type="button"
-              disabled={isSubmitting}
-              onClick={onBatchGradeAi}
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0"
+              disabled={validAiPendingCount === 0 || isSubmitting}
+              onClick={onBatchApprove}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-3 sm:px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
             >
-              {isBatchGradingAi ? (
+              {isSubmitting && !isBatchGradingAi ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Đang chấm AI...</span>
+                  <span>Đang duyệt...</span>
                 </>
               ) : (
                 <>
-                  <span className="relative inline-flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4" />
-                    <Sparkles className="w-2.5 h-2.5 text-amber-300 fill-amber-300 absolute -bottom-0.5 -right-1" />
-                  </span>
-                  <span>Chấm AI ({batchAiGradableCount})</span>
+                  <CheckCheck className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Duyệt nhanh ({validAiPendingCount})</span>
+                  <span className="hidden sm:inline">Duyệt nhanh bài hợp lệ ({validAiPendingCount})</span>
                 </>
               )}
             </button>
           </Tooltip>
-        )}
-
-        <Tooltip
-          content={`Duyệt nhanh toàn bộ bài có ảnh rõ nét và điểm AI >= ${SUBMISSION_GRADING_CONFIG.VALID_AI_BATCH_APPROVE_MIN_SCORE.toFixed(1)}`}
-          side="top"
-        >
-          <button
-            type="button"
-            disabled={validAiPendingCount === 0 || isSubmitting}
-            onClick={onBatchApprove}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed shrink-0"
-          >
-            {isSubmitting && !isBatchGradingAi ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                <span>Đang duyệt nhanh...</span>
-              </>
-            ) : (
-              <>
-                <CheckCheck className="w-4 h-4 shrink-0" />
-                <span>Duyệt nhanh bài hợp lệ ({validAiPendingCount})</span>
-              </>
-            )}
-          </button>
-        </Tooltip>
+        </div>
       </div>
     </div>
   );

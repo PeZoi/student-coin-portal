@@ -42,7 +42,7 @@ export const WHEEL_PRIZE_CONFIG: Record<WheelPrizeType, WheelPrizeTypeConfig> = 
     label: "Cộng Xu",
     analyticsLabel: "Cộng Xu Thưởng",
     badgeLabel: "Cộng Xu",
-    description: "Tặng xu heo đất",
+    description: "Tặng xu vào ví",
     badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
     textColor: "text-amber-600",
     chartColor: "#F59E0B",

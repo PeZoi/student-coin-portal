@@ -64,7 +64,7 @@ export const studentRosterExcelService = {
         "Họ và tên học sinh",
         "Lớp",
         "SĐT / Zalo Phụ huynh",
-        "Xu Heo Đất",
+        "Số dư ví",
         "Tổng xu tích lũy",
         "Tổng bài tập",
         "Đã làm",
@@ -329,7 +329,7 @@ export const studentRosterExcelService = {
           // STT, Lớp, SĐT, Tiến độ 5 cột, Quà đổi, PIN, Đăng nhập, Trạng thái
           cellAlign = centerDataStyle;
         } else if ([4, 5].includes(c)) {
-          // Xu Heo Đất, Tổng xu tích lũy
+          // Số dư ví, Tổng xu tích lũy
           cellAlign = rightDataStyle;
         }
 
@@ -497,7 +497,7 @@ export const studentRosterExcelService = {
       { wch: 26 }, // 1: Họ tên học sinh
       { wch: 12 }, // 2: Lớp
       { wch: 15 }, // 3: SĐT / Zalo
-      { wch: 15 }, // 4: Xu Heo Đất
+      { wch: 15 }, // 4: Số dư ví
       { wch: 15 }, // 5: Tổng xu tích lũy
       { wch: 13 }, // 6: Tổng bài tập
       { wch: 12 }, // 7: Đã làm

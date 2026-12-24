@@ -33,6 +33,7 @@ interface MenuPosition {
 }
 
 const ESTIMATED_MENU_HEIGHT = 240;
+const ESTIMATED_MENU_WIDTH = 208;
 const VIEWPORT_PADDING = 12;
 
 export const StudentRowActions = memo(function StudentRowActions({
@@ -76,9 +77,13 @@ export const StudentRowActions = memo(function StudentRowActions({
         spaceBelow < ESTIMATED_MENU_HEIGHT + VIEWPORT_PADDING &&
         spaceAbove > spaceBelow;
 
-      const rightOffset = Math.max(
+      const maxRightOffset = Math.max(
         VIEWPORT_PADDING,
-        window.innerWidth - rect.right
+        window.innerWidth - ESTIMATED_MENU_WIDTH - VIEWPORT_PADDING
+      );
+      const rightOffset = Math.min(
+        maxRightOffset,
+        Math.max(VIEWPORT_PADDING, window.innerWidth - rect.right)
       );
 
       if (openUpward) {
@@ -145,16 +150,18 @@ export const StudentRowActions = memo(function StudentRowActions({
           item.is_deleted ? "Thao tác khôi phục hoặc xóa" : "Thao tác khác"
         }
         side="top"
+        disabled={isOpen}
+        wrapperClassName={fullWidth ? "flex-1" : undefined}
       >
         <button
           ref={buttonRef}
           type="button"
           onClick={handleToggleMenu}
           disabled={isRestoring}
-          className={`rounded-xl flex items-center justify-center border bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0 shadow-2xs ${
+          className={`rounded-xl flex items-center justify-center border bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs ${
             fullWidth
-              ? "flex-1 h-9 gap-2 px-3 text-xs font-semibold text-slate-700"
-              : "w-9 h-9"
+              ? "w-full h-9 gap-2 px-3 text-xs font-semibold text-slate-700"
+              : "w-9 h-9 shrink-0"
           } ${
             item.is_deleted
               ? "border-rose-200/90 text-rose-600 hover:bg-rose-50/50"

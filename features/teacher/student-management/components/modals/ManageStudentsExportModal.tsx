@@ -172,7 +172,7 @@ function ManageStudentsExportDialogContent({
       <ModalHeader
         icon={<FileSpreadsheet className="w-5 h-5 text-emerald-600" />}
         title="Xuất danh sách học sinh ra Excel"
-        description="Xuất đầy đủ hồ sơ, số dư Heo Đất, BXH tháng và tự động tách sheet theo từng lớp"
+        description="Xuất đầy đủ hồ sơ, số dư ví, BXH tháng và tự động tách sheet theo từng lớp"
         onClose={handleClose}
         disabled={isExporting}
       />

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StudentDisplayName } from "@/components/ui/StudentDisplayName";
 import { cn } from "@/lib/utils";
 import { TableRow, TableCell } from "@/components/ui/table";
 import { TeacherExchangeRequestItem } from "../types";
@@ -99,12 +100,10 @@ export const RewardTableRow = memo(function RewardTableRow({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span
+              <StudentDisplayName
+                name={req.student_name}
                 className="font-bold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#0A62D6] transition-colors truncate"
-                title={req.student_name}
-              >
-                {req.student_name}
-              </span>
+              />
               {showClassName && req.class_name && (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-50 text-[#0A62D6] border border-blue-200/80 text-[10px] font-bold shrink-0">
                   {req.class_name}

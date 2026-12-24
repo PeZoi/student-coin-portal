@@ -29,24 +29,24 @@ export function LeaderboardBodySkeleton() {
 
       {/* Table Skeleton */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
-          <div className="h-5 w-44 rounded bg-slate-200" />
-          <div className="h-9 w-60 rounded-xl bg-slate-100" />
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="h-5 w-44 max-w-full rounded bg-slate-200" />
+          <div className="h-9 w-full sm:w-60 rounded-xl bg-slate-100" />
         </div>
         <div className="divide-y divide-slate-100">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="px-4 py-3.5 grid grid-cols-5 gap-4 items-center"
+              className="px-3 sm:px-4 py-3.5 flex sm:grid sm:grid-cols-5 gap-3 sm:gap-4 items-center justify-between"
             >
-              <div className="w-7 h-7 rounded-full bg-slate-200" />
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-slate-200 shrink-0" />
-                <div className="h-4 w-28 rounded bg-slate-200" />
+              <div className="w-7 h-7 rounded-full bg-slate-200 shrink-0" />
+              <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-200 shrink-0" />
+                <div className="h-4 w-24 sm:w-28 rounded bg-slate-200" />
               </div>
-              <div className="h-4 w-20 rounded bg-slate-100" />
-              <div className="h-6 w-24 rounded-full bg-slate-100" />
-              <div className="h-4 w-20 rounded bg-slate-200 ml-auto" />
+              <div className="hidden sm:block h-4 w-20 rounded bg-slate-100" />
+              <div className="hidden sm:block h-6 w-24 rounded-full bg-slate-100" />
+              <div className="h-4 w-16 sm:w-20 rounded bg-slate-200 ml-auto shrink-0" />
             </div>
           ))}
         </div>
@@ -64,24 +64,24 @@ export function LeaderboardPageSkeleton() {
           <div className="h-8 w-60 rounded-xl bg-slate-200" />
           <div className="h-4 w-96 max-w-full rounded-lg bg-slate-100" />
         </div>
-        <div className="flex items-center gap-2.5">
-          <div className="h-10 w-60 rounded-xl bg-slate-200" />
-          <div className="h-10 w-36 rounded-xl bg-slate-100" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="h-10 w-full sm:w-56 rounded-xl bg-slate-200" />
+          <div className="h-10 w-32 sm:w-36 rounded-xl bg-slate-100" />
         </div>
       </div>
 
       {/* 4 KPI Cards Skeleton */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {Array.from({ length: 4 }).map((_, idx) => (
           <div
             key={idx}
-            className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs space-y-3"
+            className="bg-white p-3 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-2xs space-y-2.5 sm:space-y-3"
           >
-            <div className="flex items-start justify-between">
-              <div className="h-4 w-28 rounded bg-slate-200" />
-              <div className="w-10 h-10 rounded-xl bg-slate-100" />
+            <div className="flex items-center sm:items-start justify-between gap-2">
+              <div className="h-4 w-20 sm:w-28 rounded bg-slate-200" />
+              <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-slate-100 shrink-0" />
             </div>
-            <div className="h-8 w-24 rounded-lg bg-slate-200" />
+            <div className="h-7 sm:h-8 w-16 sm:w-24 rounded-lg bg-slate-200" />
           </div>
         ))}
       </div>

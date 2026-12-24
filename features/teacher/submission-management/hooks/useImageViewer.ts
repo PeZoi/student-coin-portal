@@ -51,6 +51,7 @@ export function useImageViewer({
   const panOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const isDraggingRef = useRef<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -182,7 +183,12 @@ export function useImageViewer({
 
   const handlePointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
-      if (zoomRef.current <= IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM) return;
+      if (zoomRef.current <= IMAGE_VIEWER_CONFIG.DEFAULT_ZOOM) {
+        if (totalPhotos > 1 && e.pointerType !== "mouse") {
+          swipeStartRef.current = { x: e.clientX, y: e.clientY };
+        }
+        return;
+      }
       if (e.button !== 0 && e.pointerType === "mouse") return;
       e.currentTarget.setPointerCapture(e.pointerId);
       isDraggingRef.current = true;
@@ -192,7 +198,7 @@ export function useImageViewer({
         y: e.clientY - panOffsetRef.current.y,
       };
     },
-    []
+    [totalPhotos]
   );
 
   const handlePointerMove = useCallback(
@@ -216,14 +222,29 @@ export function useImageViewer({
     []
   );
 
-  const handlePointerUp = useCallback((e: PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    isDraggingRef.current = false;
-    setIsDragging(false);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-  }, []);
+  const handlePointerUp = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (swipeStartRef.current) {
+        const dx = e.clientX - swipeStartRef.current.x;
+        const dy = e.clientY - swipeStartRef.current.y;
+        swipeStartRef.current = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0) {
+            handleNextPhoto();
+          } else {
+            handlePrevPhoto();
+          }
+        }
+      }
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    },
+    [handleNextPhoto, handlePrevPhoto]
+  );
 
   return {
     stageRef,

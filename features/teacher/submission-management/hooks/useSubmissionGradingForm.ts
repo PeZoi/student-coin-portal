@@ -56,8 +56,9 @@ export function useSubmissionGradingForm({
 
   const [scoreInput, setScoreInput] = useState<number>(
     submission.final_score ??
-      submission.ai_score ??
-      SUBMISSION_GRADING_CONFIG.MAX_SCORE
+      (submission.ai_suggested_coins <= 0
+        ? SUBMISSION_GRADING_CONFIG.MIN_SCORE
+        : (submission.ai_score ?? SUBMISSION_GRADING_CONFIG.MAX_SCORE))
   );
   const [correctCountInput, setCorrectCountInput] = useState<string>(
     submission.correct_count !== null ? String(submission.correct_count) : ""
@@ -108,7 +109,9 @@ export function useSubmissionGradingForm({
   const handleDismissAiError = useCallback(
     async (errorId: string, isDismissed: boolean) => {
       const syncFormInputs = (next: ToggleAiErrorDismissResult) => {
-        if (next.ai_score !== null) {
+        if (next.ai_suggested_coins <= 0) {
+          setScoreInput(SUBMISSION_GRADING_CONFIG.MIN_SCORE);
+        } else if (next.ai_score !== null) {
           setScoreInput(next.ai_score);
         }
         setCoinsInput(next.ai_suggested_coins);

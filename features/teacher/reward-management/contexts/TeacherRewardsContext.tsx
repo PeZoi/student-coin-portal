@@ -17,7 +17,7 @@ export interface TeacherRewardsProviderProps extends UseRewardManagementProps {
 }
 
 /**
- * Feature Provider cho module Quản lý đổi quà & Heo Đất (Góc giáo viên)
+ * Feature Provider cho module Quản lý đổi quà (Góc giáo viên)
  * - Quản lý tập trung State UI, Filter, Sorting, Pagination, SWR Cache, và các Modals
  * - Loại bỏ hoàn toàn Prop Drilling qua nhiều tầng component con (Tuân thủ Quy tắc 10 AGENTS.md)
  */

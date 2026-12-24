@@ -52,7 +52,7 @@ export const submissionService = {
   },
 
   /**
-   * Duyệt 1 bài nộp & cộng xu Heo Đất (Atomic RPC)
+   * Duyệt 1 bài nộp & cộng xu (Atomic RPC)
    */
   async approveSubmission(
     submissionId: string,

@@ -69,8 +69,8 @@ export const MissionsToolbar = memo(function MissionsToolbar() {
   return (
     <div className="p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
       {/* 1. Bên trái: Select Trạng thái (Width rộng rãi chuẩn Quản lý lớp học) + Nút Thùng rác nhanh */}
-      <div className="flex items-center gap-2">
-        <div className="w-full sm:w-60 shrink-0">
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="flex-1 min-w-0 sm:flex-none sm:w-60 sm:shrink-0">
           <TeacherSelect
             icon={<Filter className="w-3.5 h-3.5 text-slate-500" />}
             size="sm"
@@ -135,8 +135,8 @@ export const MissionsToolbar = memo(function MissionsToolbar() {
           )}
         </div>
 
-        {/* Cụm nút chuyển đổi Chế độ xem: Bảng (Table) hoặc Thẻ (Grid) */}
-        <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/90 shrink-0 gap-1 h-10">
+        {/* Cụm nút chuyển đổi Chế độ xem: Bảng (Table) hoặc Thẻ (Grid) — Ẩn trên < md vì tự fallback Grid */}
+        <div className="hidden md:flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/90 shrink-0 gap-1 h-10">
           {MISSION_VIEW_MODE_OPTIONS.map(({ mode, label }) => {
             const Icon = mode === "table" ? List : LayoutGrid;
             const isActive = viewMode === mode;

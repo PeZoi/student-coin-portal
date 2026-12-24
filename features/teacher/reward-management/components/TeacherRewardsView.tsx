@@ -50,7 +50,7 @@ export interface TeacherRewardsViewProps {
 }
 
 /**
- * Component View chính của trang Đổi quà Heo Đất (Góc giáo viên)
+ * Component View chính của trang Đổi quà (Góc giáo viên)
  * - Lazy-load có điều kiện cả 2 Modal (chỉ tải JS chunk khi giáo viên mở modal)
  */
 export function TeacherRewardsView({
@@ -101,7 +101,14 @@ function TeacherRewardsContent() {
         {isLoading ? (
           <RewardsListSkeleton viewMode={viewMode} />
         ) : viewMode === "table" ? (
-          <TeacherRewardsTable />
+          <>
+            <div className="hidden md:block">
+              <TeacherRewardsTable />
+            </div>
+            <div className="md:hidden">
+              <TeacherRewardsGrid />
+            </div>
+          </>
         ) : (
           <TeacherRewardsGrid />
         )}

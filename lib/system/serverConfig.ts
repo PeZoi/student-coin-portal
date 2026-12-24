@@ -151,7 +151,7 @@ export async function getAuthSecurityConfig(): Promise<AuthSecurityConfig> {
 }
 
 /**
- * Lấy cấu hình tỷ giá đổi quà Heo Đất & điều kiện mở cổng (exchange_setting) có sẵn Server In-Memory Cache
+ * Lấy cấu hình tỷ giá đổi quà & điều kiện mở cổng (exchange_setting) có sẵn Server In-Memory Cache
  */
 export async function getExchangeSettingConfig(): Promise<ExchangeSettingConfig> {
   const rawConfig =

@@ -66,6 +66,23 @@ export function getDisplayName(fullName?: string | null): string {
 }
 
 /**
+ * Trích xuất tối đa 2 từ cuối từ họ và tên đầy đủ của học sinh để hiển thị gọn trên Mobile
+ * - Ví dụ: "Phạm Ngọc Viễn Đông" -> "Viễn Đông"
+ * - "Nguyễn Minh Anh" -> "Minh Anh"
+ * - "Trần An" -> "Trần An"
+ * - "Đông" -> "Đông"
+ */
+export function getShortStudentName(fullName?: string | null, fallback = "Học sinh"): string {
+  if (!fullName || typeof fullName !== "string") return fallback;
+  const trimmed = fullName.trim();
+  if (!trimmed) return fallback;
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return fallback;
+  if (words.length <= 2) return words.join(" ");
+  return words.slice(-2).join(" ");
+}
+
+/**
  * Trích xuất 1-2 chữ cái viết tắt đại diện làm avatar (ví dụ: "Phúc Lét" -> "PL", "Nam" -> "NA", rỗng -> "?")
  */
 export function getInitials(fullName?: string | null, fallback = "?"): string {

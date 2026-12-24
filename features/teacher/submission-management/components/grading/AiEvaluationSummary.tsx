@@ -94,7 +94,7 @@ export const AiEvaluationSummary = memo(function AiEvaluationSummary({
     >
       {/* Trạng thái AI đang chạy nền */}
       {isAiRunning && (
-        <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-indigo-200 text-indigo-900 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-indigo-200 text-indigo-900 text-xs">
           <div className="flex items-start gap-2 min-w-0">
             <Loader2 className="w-4 h-4 text-indigo-600 animate-spin shrink-0 mt-0.5" />
             <div>
@@ -122,7 +122,7 @@ export const AiEvaluationSummary = memo(function AiEvaluationSummary({
 
       {/* Trạng thái AI chấm lỗi */}
       {isAiFailed && (
-        <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-rose-200 text-rose-800 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-rose-200 text-rose-800 text-xs">
           <div className="flex items-start gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <div className="min-w-0">
@@ -153,7 +153,7 @@ export const AiEvaluationSummary = memo(function AiEvaluationSummary({
 
       {/* Bài tắt AI hoặc bài cũ chưa chấm AI */}
       {isAiNotRunYet && (
-        <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs">
           <div className="flex items-start gap-2 min-w-0">
             <Bot className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
             <div>

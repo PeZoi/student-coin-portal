@@ -8,7 +8,6 @@ import { TeachersHeader } from "./TeachersHeader";
 import { TeachersKpiCards } from "./TeachersKpiCards";
 import { TeachersToolbar } from "./TeachersToolbar";
 import { TeachersTable } from "./TeachersTable";
-import { TeachersMobileList } from "./TeachersMobileList";
 import { TeachersBatchBar } from "./TeachersBatchBar";
 import {
   AvailableClassItem,
@@ -156,11 +155,7 @@ function ManageTeachersContent() {
           </div>
         ) : (
           <>
-            <div className="hidden md:block">
-              <TeachersTable />
-            </div>
-
-            <TeachersMobileList />
+            <TeachersTable />
 
             <div className="border-t border-slate-200">
               <Pagination

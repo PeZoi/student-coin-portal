@@ -11,7 +11,7 @@ import {
 const PAGE_LIMIT = 15;
 
 /**
- * Micro-Hook tải Nhật ký giao dịch xu Heo Đất của học sinh dạng Infinite Scroll
+ * Micro-Hook tải Nhật ký giao dịch xu của học sinh dạng Infinite Scroll
  */
 export function useStudentCoinHistoryInfinite(enabled: boolean) {
   const containerRef = useRef<HTMLDivElement | null>(null);

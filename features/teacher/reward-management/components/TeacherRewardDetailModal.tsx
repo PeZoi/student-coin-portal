@@ -203,7 +203,7 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
             </div>
           )}
 
-        {/* Khối 2: Thông số Quy đổi (Xu Heo đất -> VNĐ) */}
+        {/* Khối 2: Thông số Quy đổi (Xu -> VNĐ) */}
         <div
           className={`grid gap-3 ${isSpinGift ? "grid-cols-1" : "grid-cols-2"}`}
         >
@@ -404,16 +404,16 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
       </ModalBody>
 
       {/* 3. Footer Modal */}
-      <ModalFooter className="flex items-center justify-between gap-3 p-4 bg-slate-50 border-t border-slate-200">
+      <ModalFooter className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-4 bg-slate-50 border-t border-slate-200">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-2xs"
+          className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-2xs"
         >
           Đóng
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           {request.status === ExchangeRequestStatus.PENDING && onReject && (
             <button
               type="button"
@@ -422,10 +422,11 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
                 onReject(request);
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all border border-rose-200 cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all border border-rose-200 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
-              <XCircle className="w-3.5 h-3.5" />
-              <span>
+              <XCircle className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Từ chối</span>
+              <span className="hidden sm:inline">
                 {isSpinGift ? "Từ chối (Hoàn hộp quà)" : "Từ chối (Hoàn xu)"}
               </span>
             </button>
@@ -440,12 +441,12 @@ export function TeacherRewardDetailModal(props?: TeacherRewardDetailModalProps) 
                   onApproveAndDeliver(request);
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:opacity-60"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-98 disabled:opacity-60 whitespace-nowrap"
               >
                 {isProcessing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 ) : (
-                  <Check className="w-4 h-4" />
+                  <Check className="w-4 h-4 shrink-0" />
                 )}
                 <span>Duyệt yêu cầu</span>
               </button>

@@ -77,7 +77,7 @@ const STATUS_EXPORT_OPTIONS: readonly StatusOptionItem[] = [
 ];
 
 /**
- * Modal cấu hình Xuất Excel danh sách Đổi quà Heo Đất
+ * Modal cấu hình Xuất Excel danh sách Đổi quà
  * - Cho phép chọn nhiều trạng thái cùng lúc (multi-select)
  * - Khi chọn đủ toàn bộ các nhóm có dữ liệu -> tự động kích hoạt chế độ "Tất cả đang lọc"
  * - Tự tính trước số đơn, tổng tiền & tổng xu sẽ xuất + cho phép đổi tên file trực tiếp (.xlsx)

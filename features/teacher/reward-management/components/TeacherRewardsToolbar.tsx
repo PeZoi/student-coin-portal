@@ -26,7 +26,7 @@ import {
 import { useTeacherRewardsContext } from "../contexts/TeacherRewardsContext";
 
 /**
- * Toolbar tìm kiếm, lọc trạng thái và hình thức đổi quà Heo Đất
+ * Toolbar tìm kiếm, lọc trạng thái và hình thức đổi quà
  */
 export const TeacherRewardsToolbar = memo(function TeacherRewardsToolbar() {
   const {
@@ -112,8 +112,8 @@ export const TeacherRewardsToolbar = memo(function TeacherRewardsToolbar() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 justify-end">
-        <div className="relative w-full sm:w-64 md:w-72">
+      <div className="flex items-center gap-2 sm:gap-2.5 justify-end">
+        <div className="relative flex-1 min-w-0 sm:flex-initial sm:w-64 md:w-72">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
@@ -133,7 +133,7 @@ export const TeacherRewardsToolbar = memo(function TeacherRewardsToolbar() {
           )}
         </div>
 
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+        <div className="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
           <button
             type="button"
             onClick={() => onViewModeChange("table")}
