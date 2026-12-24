@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useFloatingDismiss } from "@/hooks/useFloatingDismiss";
 
 /**
  * Micro-Hook quản lý Dropdown Avatar/Tên Học sinh & 2 Modal (Đổi mã PIN, Nhật ký xu)
@@ -11,31 +12,17 @@ export function useStudentProfileMenu() {
   const [isChangePinOpen, setIsChangePinOpen] = useState(false);
   const [isCoinHistoryOpen, setIsCoinHistoryOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isMenuOpen) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isMenuOpen]);
-
   const openMenu = useCallback(() => setIsMenuOpen(true), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const toggleMenu = useCallback(() => setIsMenuOpen((p) => !p), []);
+
+  useFloatingDismiss({
+    isOpen: isMenuOpen,
+    onClose: closeMenu,
+    refs: [menuRef],
+    closeOnScroll: false,
+    closeOnResizeWidthChange: false,
+  });
 
   const openChangePinModal = useCallback(() => {
     setIsMenuOpen(false);

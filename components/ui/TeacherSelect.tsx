@@ -92,6 +92,7 @@ export function TeacherSelect({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const openViewportWidthRef = useRef<number>(0);
 
   // Tìm option hiện tại đang được chọn (Single hoặc Multiple)
   const selectedOption = useMemo(
@@ -136,12 +137,16 @@ export function TeacherSelect({
     );
   }, [options, searchable, searchQuery]);
 
-  // Tính toán vị trí và hướng mở (Upward / Downward)
+  // Tính toán vị trí và hướng mở (Upward / Downward) có tính tới visualViewport (bàn phím ảo mobile)
   const updateMenuPosition = useCallback(() => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const viewportHeight = vv ? vv.height : window.innerHeight;
+    const viewportOffsetTop = vv ? vv.offsetTop : 0;
+    const viewportBottom = viewportOffsetTop + viewportHeight;
+    const spaceBelow = viewportBottom - rect.bottom;
+    const spaceAbove = rect.top - viewportOffsetTop;
 
     const openUpward =
       spaceBelow < ESTIMATED_MAX_HEIGHT && spaceAbove > spaceBelow;
@@ -153,8 +158,10 @@ export function TeacherSelect({
     const safeLeft = Math.min(Math.max(8, rect.left), maxLeft);
 
     setMenuPos({
-      top: openUpward ? undefined : rect.bottom + 6,
-      bottom: openUpward ? window.innerHeight - rect.top + 6 : undefined,
+      top: openUpward ? undefined : Math.max(8, rect.bottom + 6),
+      bottom: openUpward
+        ? Math.max(8, window.innerHeight - rect.top + 6)
+        : undefined,
       left: safeLeft,
       width: width,
       openUpward,
@@ -164,12 +171,11 @@ export function TeacherSelect({
   const handleToggleOpen = () => {
     if (disabled) return;
     if (!isOpen) {
+      openViewportWidthRef.current =
+        typeof window !== "undefined" ? window.innerWidth : 0;
       updateMenuPosition();
       setSearchQuery("");
       setIsOpen(true);
-      if (searchable) {
-        setTimeout(() => searchInputRef.current?.focus(), 50);
-      }
     } else {
       setIsOpen(false);
     }
@@ -200,14 +206,30 @@ export function TeacherSelect({
     }
   };
 
-  // Đóng khi click ra ngoài, cuộn trang ngoài hoặc bấm Escape
+  // Chỉ tự focus ô tìm kiếm trên Desktop dùng chuột để tránh Android/iOS (nhất là Laban Key)
+  // tự bung bàn phím ảo làm đổi viewport và đóng dropdown ngay khi vừa mở.
+  useEffect(() => {
+    if (!isOpen || !searchable) return;
+    const isFinePointerDesktop =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine) and (hover: hover)").matches;
+    if (!isFinePointerDesktop) return;
+
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, [isOpen, searchable]);
+
+  // Đóng khi chạm ra ngoài hoặc bấm Escape; không tự đóng khi bàn phím ảo mobile làm đổi height/scroll
   useEffect(() => {
     if (!isOpen) return;
 
-    // Cập nhật lại tọa độ chuẩn xác khi menu vừa render
+    openViewportWidthRef.current = window.innerWidth;
     updateMenuPosition();
 
-    const handleClickOutside = (e: MouseEvent) => {
+    const handlePointerDownOutside = (e: PointerEvent) => {
       const target = e.target as Node;
       if (
         containerRef.current &&
@@ -215,6 +237,7 @@ export function TeacherSelect({
         menuRef.current &&
         !menuRef.current.contains(target)
       ) {
+        searchInputRef.current?.blur();
         setIsOpen(false);
       }
     };
@@ -226,28 +249,73 @@ export function TeacherSelect({
       }
     };
 
-    const handleScrollOrResize = (e: Event) => {
-      // Không đóng nếu thao tác cuộn xảy ra bên trong chính danh sách menu options
-      if (
-        e.type === "scroll" &&
-        menuRef.current &&
-        menuRef.current.contains(e.target as Node)
-      ) {
+    let rafId: number | null = null;
+    const scheduleReposition = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (!triggerRef.current) return;
+        const rect = triggerRef.current.getBoundingClientRect();
+        // Chỉ đóng nếu trigger đã cuộn hẳn ra ngoài khung nhìn và user không đang gõ tìm kiếm
+        const isTypingSearch =
+          document.activeElement === searchInputRef.current;
+        if (
+          !isTypingSearch &&
+          (rect.bottom < 0 || rect.top > window.innerHeight)
+        ) {
+          setIsOpen(false);
+          return;
+        }
+        updateMenuPosition();
+      });
+    };
+
+    const handleScroll = (e: Event) => {
+      // Không xử lý khi cuộn bên trong chính danh sách menu options
+      if (menuRef.current && menuRef.current.contains(e.target as Node)) {
+        return;
+      }
+      // Khi đang gõ tìm kiếm trên Android/Laban Key, bàn phím tự cuộn trang -> chỉ căn lại vị trí
+      if (document.activeElement === searchInputRef.current) {
+        scheduleReposition();
+        return;
+      }
+      const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+      if (isCoarsePointer) {
+        scheduleReposition();
         return;
       }
       setIsOpen(false);
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
+    const handleResize = () => {
+      // Chỉ đổi chiều cao (bàn phím ảo bung/tắt, thanh địa chỉ mobile ẩn/hiện): KHÔNG đóng menu
+      if (window.innerWidth === openViewportWidthRef.current) {
+        scheduleReposition();
+        return;
+      }
+      openViewportWidthRef.current = window.innerWidth;
+      scheduleReposition();
+    };
+
+    const vv = window.visualViewport;
+    document.addEventListener("pointerdown", handlePointerDownOutside);
     document.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleResize);
+    vv?.addEventListener("resize", scheduleReposition);
+    vv?.addEventListener("scroll", scheduleReposition);
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      document.removeEventListener("pointerdown", handlePointerDownOutside);
       document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleResize);
+      vv?.removeEventListener("resize", scheduleReposition);
+      vv?.removeEventListener("scroll", scheduleReposition);
     };
   }, [isOpen, updateMenuPosition]);
 

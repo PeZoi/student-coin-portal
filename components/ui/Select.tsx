@@ -227,9 +227,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       }
     }, [onBlur]);
 
-    // Đóng dropdown khi click ra ngoài
+    // Đóng dropdown khi click/chạm ra ngoài (dùng pointerdown tránh kích hoạt kép trên mobile)
     useEffect(() => {
-      const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      const handleClickOutside = (event: PointerEvent) => {
         if (
           containerRef.current &&
           !containerRef.current.contains(event.target as Node)
@@ -240,13 +240,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       };
 
       if (isDropdownOpen) {
-        document.addEventListener("mousedown", handleClickOutside);
-        document.addEventListener("touchstart", handleClickOutside);
+        document.addEventListener("pointerdown", handleClickOutside);
       }
 
       return () => {
-        document.removeEventListener("mousedown", handleClickOutside);
-        document.removeEventListener("touchstart", handleClickOutside);
+        document.removeEventListener("pointerdown", handleClickOutside);
       };
     }, [isDropdownOpen, triggerBlur]);
 

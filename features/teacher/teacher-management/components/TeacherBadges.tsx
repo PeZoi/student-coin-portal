@@ -2,6 +2,7 @@
 
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useFloatingDismiss } from "@/hooks/useFloatingDismiss";
 import { ShieldCheck, Sparkles, UserCheck, School, Lock } from "lucide-react";
 import { StaffRole } from "@/features/teacher/teacher-management/types";
 import {
@@ -217,32 +218,12 @@ function RemainingClassesBadge({
     [isOpen, handleOpen]
   );
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        triggerRef.current &&
-        !triggerRef.current.contains(e.target as Node) &&
-        popupRef.current &&
-        !popupRef.current.contains(e.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleScrollOrResize = () => setIsOpen(false);
-
-    document.addEventListener("mousedown", handleClickOutside);
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    window.addEventListener("resize", handleScrollOrResize);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-      window.removeEventListener("resize", handleScrollOrResize);
-    };
-  }, [isOpen]);
+  useFloatingDismiss({
+    isOpen,
+    onClose: () => setIsOpen(false),
+    refs: [triggerRef, popupRef],
+    closeOnEscape: false,
+  });
 
   return (
     <>

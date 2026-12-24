@@ -362,7 +362,7 @@ export function SelectSheet({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="w-full h-10 pl-9 pr-8 bg-white border-2 border-[#E3D2B3] focus:border-[#D97706] focus:ring-2 focus:ring-amber-500/20 rounded-xl font-heading font-bold text-sm text-[#4A2307] placeholder:text-[#A68A70] placeholder:font-heading placeholder:font-semibold outline-none transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]"
+                className="w-full h-10 pl-9 pr-8 bg-white border-2 border-[#E3D2B3] focus:border-[#D97706] focus:ring-2 focus:ring-amber-500/20 rounded-xl font-heading font-bold text-base md:text-sm text-[#4A2307] placeholder:text-[#A68A70] placeholder:font-heading placeholder:font-semibold outline-none transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]"
               />
               {searchQuery && (
                 <button
