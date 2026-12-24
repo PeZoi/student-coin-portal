@@ -28,6 +28,7 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
     availableClasses,
     data,
     isLoading,
+    isError,
     isRuleModalOpen,
     setIsRuleModalOpen,
   } = useLeaderboard({ initialData });
@@ -121,23 +122,31 @@ export function LeaderboardView({ initialData }: LeaderboardViewProps) {
 
           {/* Bảng xếp hạng đang chọn */}
           <section className="flex flex-col h-full flex-1 min-h-0">
-            <LeaderboardColumn
-              key={`${activeBoard}-${activePeriod}-${selectedClass}`}
-              type={activeBoardMeta.type}
-              title={activeBoardMeta.title}
-              subtitle={activeBoardMeta.subtitle}
-              theme={activeBoardMeta.theme}
-              coinItems={data.topCoins}
-              progressItems={
-                activeBoard === "progress_leaders"
-                  ? data.progressLeaders
-                  : data.progressRisers
-              }
-              isLocked={activeBoardMeta.isLocked}
-              lockedDescription={activeBoardMeta.lockedDescription}
-              isLoading={isLoading}
-              showClassBadge={canSelectClass}
-            />
+            {isError ? (
+              <div className="flex-1 flex items-center justify-center p-6 text-center">
+                <p className="font-heading font-bold text-sm sm:text-base text-white/95">
+                  Không tải được bảng xếp hạng cho kỳ này. Con vui lòng thử lại sau nhé!
+                </p>
+              </div>
+            ) : (
+              <LeaderboardColumn
+                key={`${activeBoard}-${activePeriod}-${selectedClass}`}
+                type={activeBoardMeta.type}
+                title={activeBoardMeta.title}
+                subtitle={activeBoardMeta.subtitle}
+                theme={activeBoardMeta.theme}
+                coinItems={data.topCoins}
+                progressItems={
+                  activeBoard === "progress_leaders"
+                    ? data.progressLeaders
+                    : data.progressRisers
+                }
+                isLocked={activeBoardMeta.isLocked}
+                lockedDescription={activeBoardMeta.lockedDescription}
+                isLoading={isLoading}
+                showClassBadge={canSelectClass}
+              />
+            )}
           </section>
         </div>
 

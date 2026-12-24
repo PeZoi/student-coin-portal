@@ -3,7 +3,11 @@ import useSWR, { useSWRConfig } from "swr";
 import { studentFeedback } from "@/features/student/feedback/stores/useStudentFeedbackStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { CACHE_KEYS } from "@/constants";
-import { invalidateSwrKeys, matchKeyPrefix } from "@/lib/cache/swrCache";
+import {
+  invalidateInfiniteKeys,
+  invalidateSwrKeys,
+  matchKeyPrefix,
+} from "@/lib/cache/swrCache";
 import {
   WHEEL_CONSTANTS,
   WHEEL_ASSETS,
@@ -26,7 +30,7 @@ export function useLuckyWheel(
   customConfig?: Partial<WheelConfig>
 ) {
   const { student, setStudent } = useUserStore();
-  const { mutate: globalMutate } = useSWRConfig();
+  const { cache, mutate: globalMutate } = useSWRConfig();
 
   const { data: swrData, mutate } = useSWR(
     CACHE_KEYS.WHEEL.STUDENT_DATA,
@@ -271,16 +275,20 @@ export function useLuckyWheel(
 
       setLocalWinners((prev) => [newWinner, ...prev]);
       setLocalMyHistory((prev) => [newWinner, ...prev]);
+      void invalidateInfiniteKeys(
+        globalMutate,
+        cache,
+        CACHE_KEYS.WHEEL.STUDENT_HISTORY_PREFIX
+      );
       void invalidateSwrKeys(globalMutate, [
         CACHE_KEYS.PETS.STUDENT_SHOP,
-        matchKeyPrefix(CACHE_KEYS.WHEEL.STUDENT_HISTORY_PREFIX),
         matchKeyPrefix(CACHE_KEYS.WHEEL.SPIN_HISTORY_PREFIX),
         matchKeyPrefix(CACHE_KEYS.LEADERBOARD.STUDENT_PREFIX),
         matchKeyPrefix(CACHE_KEYS.LEADERBOARD.MONTHLY_PREFIX),
         matchKeyPrefix(CACHE_KEYS.STUDENTS.TRANSACTIONS_PREFIX),
       ]);
     },
-    [globalMutate, student, setStudent, mutate, wheelData]
+    [cache, globalMutate, student, setStudent, mutate, wheelData]
   );
 
   const handleClosePrizeModal = useCallback(() => {

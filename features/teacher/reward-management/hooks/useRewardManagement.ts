@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { TeacherExchangeRequestItem } from "../types";
 import { rewardService } from "../services/rewardService";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
@@ -71,13 +72,25 @@ export function useRewardManagement({
       (!initialClassId || activeClassId === initialClassId)
   );
 
+  const swrKey = CACHE_KEYS.REWARDS.LIST(
+    activeClassId,
+    selectedMonth,
+    selectedYear
+  );
+
+  useSeedSwrCache(
+    swrKey,
+    initialRequests,
+    Boolean(isMatchingInitial && initialRequests)
+  );
+
   const {
     data: requests = isMatchingInitial && initialRequests ? initialRequests : [],
     mutate,
     isLoading,
     isValidating,
   } = useSWR<TeacherExchangeRequestItem[]>(
-    CACHE_KEYS.REWARDS.LIST(activeClassId, selectedMonth, selectedYear),
+    swrKey,
     () =>
       rewardService.getRewards({
         month: selectedMonth === "all" ? undefined : selectedMonth,
@@ -88,8 +101,9 @@ export function useRewardManagement({
     {
       fallbackData: isMatchingInitial ? initialRequests : undefined,
       revalidateOnMount: !(isMatchingInitial && initialRequests),
-      revalidateIfStale: !(isMatchingInitial && initialRequests),
+      revalidateIfStale: false,
       revalidateOnFocus: false,
+      dedupingInterval: 30_000,
       keepPreviousData: false,
     }
   );

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import useSWR, { KeyedMutator } from "swr";
 import { toast } from "sonner";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { CACHE_KEYS } from "@/constants";
 import { TeacherMissionItem, MissionAvailableClass } from "../types";
 import { missionService } from "../services/missionService";
@@ -45,6 +46,8 @@ export function useMissionsData({
 
   const swrKey = CACHE_KEYS.MISSIONS.ALL(workspaceClassId);
 
+  useSeedSwrCache(swrKey, initialMissions, hasServerInitial);
+
   const {
     data,
     mutate: rawMutateMissions,
@@ -60,8 +63,9 @@ export function useMissionsData({
     {
       fallbackData: hasServerInitial ? initialMissions : undefined,
       revalidateOnMount: !hasServerInitial,
-      revalidateIfStale: !hasServerInitial,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
+      dedupingInterval: 30_000,
       keepPreviousData: true,
     }
   );

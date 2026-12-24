@@ -2,6 +2,7 @@
 
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { TABLE_PAGINATION_DEFAULTS } from "@/constants/system";
 import {
   AI_LOGS_DEFAULT_RANGE,
@@ -87,13 +88,15 @@ export function useAiLogsQuery({
 
   const swrKey = CACHE_KEYS.SYSTEM.AI_LOGS(queryParams);
 
+  useSeedSwrCache(swrKey, initialData, isMatchingInitialDefault);
+
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     swrKey,
     () => aiLogsService.getAiLogs(queryParams),
     {
       fallbackData: isMatchingInitialDefault ? initialData : undefined,
       revalidateOnMount: !isMatchingInitialDefault,
-      revalidateIfStale: true,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
       dedupingInterval: AI_LOGS_SWR_DEDUPE_MS,
     }

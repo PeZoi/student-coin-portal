@@ -3,6 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { studentLeaderboardService } from "../services/studentLeaderboardService";
 import {
   PeriodType,
@@ -44,6 +45,8 @@ export function useLeaderboard({ initialData }: UseLeaderboardOptions) {
     canSelectClass ? effectiveClassId || "all" : "self"
   );
 
+  useSeedSwrCache(swrKey, initialData, isMatchingInitial);
+
   const { data: swrData, isValidating, error } = useSWR(
     swrKey,
     () =>
@@ -54,13 +57,25 @@ export function useLeaderboard({ initialData }: UseLeaderboardOptions) {
     {
       fallbackData: isMatchingInitial ? initialData : undefined,
       revalidateOnMount: !isMatchingInitial,
-      revalidateIfStale: !isMatchingInitial,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
       dedupingInterval: 20000,
     }
   );
 
-  const data = swrData ?? initialData;
+  const activeData = swrData ?? (isMatchingInitial ? initialData : undefined);
+
+  const data: StudentLeaderboardPayload = activeData ?? {
+    ...initialData,
+    period: activePeriod,
+    periodLabel:
+      activePeriod === "current_month" ? "Tháng hiện tại" : "Tháng trước",
+    previousMonthLabel: "",
+    hasPreviousMonthData: false,
+    topCoins: [],
+    progressLeaders: [],
+    progressRisers: [],
+  };
 
   return {
     activePeriod,
@@ -69,11 +84,11 @@ export function useLeaderboard({ initialData }: UseLeaderboardOptions) {
     setActiveBoard,
     selectedClass: effectiveClassId,
     setSelectedClass,
-    canSelectClass: data.canSelectClass,
-    availableClasses: data.availableClasses,
+    canSelectClass: initialData.canSelectClass,
+    availableClasses: activeData?.availableClasses ?? initialData.availableClasses,
     data,
-    isLoading: isValidating && !isMatchingInitial,
-    isError: Boolean(error),
+    isLoading: isValidating && !activeData,
+    isError: Boolean(error) && !activeData,
     isRuleModalOpen,
     setIsRuleModalOpen,
   };

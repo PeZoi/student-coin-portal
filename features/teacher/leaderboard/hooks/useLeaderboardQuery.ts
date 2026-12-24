@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { EMPTY_COMPUTED_LEADERBOARD, parseMonthKey } from "../constants";
 import { leaderboardService } from "../services/leaderboardService";
@@ -51,6 +52,8 @@ export function useLeaderboardQuery({
     activeClassId
   );
 
+  useSeedSwrCache(swrKey, initialData, isMatchingInitial);
+
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     swrKey,
     () =>
@@ -62,7 +65,7 @@ export function useLeaderboardQuery({
     {
       fallbackData: isMatchingInitial ? initialData : undefined,
       revalidateOnMount: !isMatchingInitial,
-      revalidateIfStale: !isMatchingInitial,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
       dedupingInterval: 20000,
     }

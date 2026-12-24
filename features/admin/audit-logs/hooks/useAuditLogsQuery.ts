@@ -2,6 +2,7 @@
 
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import {
   AUDIT_LOGS_DEFAULT_PAGE,
   AUDIT_LOGS_DEFAULT_PAGE_SIZE,
@@ -70,6 +71,8 @@ export function useAuditLogsQuery({
     cronJob: activeTab === "cron" ? cronJobFilter : "all",
   });
 
+  useSeedSwrCache(swrKey, initialData, isMatchingInitialDefault);
+
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     swrKey,
     () =>
@@ -87,7 +90,7 @@ export function useAuditLogsQuery({
     {
       fallbackData: isMatchingInitialDefault ? initialData : undefined,
       revalidateOnMount: !isMatchingInitialDefault,
-      revalidateIfStale: !isMatchingInitialDefault,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
       dedupingInterval: 15000,
     }

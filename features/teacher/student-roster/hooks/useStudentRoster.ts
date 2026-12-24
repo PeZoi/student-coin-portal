@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import useSWR from "swr";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { useTableSelection } from "@/hooks/useTableSelection";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { CACHE_KEYS, DEFAULT_AUTH_SECURITY_CONFIG, UserRole } from "@/constants";
 import { AuthSecurityConfig } from "@/types/systemConfig";
 import { TeacherRosterStudent } from "../types";
@@ -62,6 +63,8 @@ export function useStudentRoster({
   // Chỉ truyền key SWR khi đã có activeClassId (tránh gọi /api/teacher/roster rỗng)
   const swrKey = activeClassId ? CACHE_KEYS.ROSTER.STUDENTS(activeClassId) : null;
 
+  useSeedSwrCache(swrKey, initialStudents, isMatchingInitialClass);
+
   const {
     data: students = isMatchingInitialClass ? initialStudents : EMPTY_STUDENTS,
     mutate,
@@ -72,8 +75,9 @@ export function useStudentRoster({
     {
       fallbackData: isMatchingInitialClass ? initialStudents : undefined,
       revalidateOnMount: !isMatchingInitialClass,
-      revalidateIfStale: !isMatchingInitialClass,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
+      dedupingInterval: 30_000,
       keepPreviousData: true,
     }
   );

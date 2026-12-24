@@ -23,7 +23,8 @@ export function useSidebarBadges() {
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: true,
-      revalidateIfStale: true,
+      revalidateIfStale: false,
+      dedupingInterval: 30_000,
       refreshInterval: 0,
     }
   );

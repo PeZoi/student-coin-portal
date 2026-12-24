@@ -7,6 +7,7 @@ import {
   CACHE_KEYS,
   SubmissionApprovalStatus,
 } from "@/constants";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { SUBMISSION_GRADING_CONFIG } from "../constants";
 import {
   AiPenaltyDisplayConfig,
@@ -56,6 +57,8 @@ export function useSubmissionDetailData({
     ? CACHE_KEYS.SUBMISSIONS.MISSION_DETAIL(missionId, workspaceClassId)
     : null;
 
+  useSeedSwrCache(swrKey, initialDetail, isMatchingInitial);
+
   const {
     data,
     mutate: rawMutateDetail,
@@ -68,8 +71,9 @@ export function useSubmissionDetailData({
     {
       fallbackData: isMatchingInitial ? initialDetail : undefined,
       revalidateOnMount: !isMatchingInitial,
-      revalidateIfStale: !isMatchingInitial,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
+      dedupingInterval: 30_000,
       refreshInterval: (latestData) => {
         const list = latestData?.submissions ?? EMPTY_SUBMISSIONS;
         const nowMs = Date.now();

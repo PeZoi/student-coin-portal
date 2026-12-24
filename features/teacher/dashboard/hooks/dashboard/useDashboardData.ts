@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import useSWR, { KeyedMutator, mutate as globalMutate } from "swr";
 import { CACHE_KEYS } from "@/constants/cacheKeys";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { useTeacherWorkspaceStore } from "@/stores/useTeacherWorkspaceStore";
 import { EMPTY_DASHBOARD_PAYLOAD } from "../../constants";
 import { dashboardService } from "../../services/dashboardService";
@@ -42,6 +43,8 @@ export function useDashboardData({
 
   const swrKey = CACHE_KEYS.DASHBOARD.TEACHER(activeClassId);
 
+  useSeedSwrCache(swrKey, initialData, isMatchingInitial);
+
   const {
     data,
     mutate: rawMutate,
@@ -54,8 +57,9 @@ export function useDashboardData({
       {
         fallbackData: isMatchingInitial ? initialData : undefined,
         revalidateOnMount: !isMatchingInitial,
-        revalidateIfStale: !isMatchingInitial,
+        revalidateIfStale: false,
         revalidateOnFocus: false,
+        dedupingInterval: 30_000,
         keepPreviousData: true,
         onSuccess: (freshData) => {
           void globalMutate(

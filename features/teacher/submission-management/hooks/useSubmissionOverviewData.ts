@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { CACHE_KEYS } from "@/constants";
+import { useSeedSwrCache } from "@/hooks/useSeedSwrCache";
 import { MissionSubmissionSummary } from "../types";
 import { submissionService } from "../services/submissionService";
 
@@ -39,6 +40,8 @@ export function useSubmissionOverviewData({
     ? CACHE_KEYS.SUBMISSIONS.OVERVIEW(workspaceClassId)
     : null;
 
+  useSeedSwrCache(swrKey, initialMissionsOverview, hasServerInitial);
+
   const {
     data,
     mutate: mutateOverview,
@@ -51,8 +54,9 @@ export function useSubmissionOverviewData({
     {
       fallbackData: hasServerInitial ? initialMissionsOverview : undefined,
       revalidateOnMount: !hasServerInitial,
-      revalidateIfStale: !hasServerInitial,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
+      dedupingInterval: 30_000,
       keepPreviousData: true,
     }
   );
