@@ -434,6 +434,22 @@ h1, h2, h3, h4, h5, h6 {
   -webkit-overflow-scrolling: touch;
 }
 
+/* 11. Chống tự động zoom khi focus Input / Select / Textarea trên Mobile & Tablet cảm ứng (Teacher Portal)
+ * - iOS Safari & nhiều trình duyệt mobile tự zoom nếu font-size của form control < 16px
+ * - Đặt trên [data-portal="teacher"] (gắn ở <html>) để phủ kín cả Modal & Portal (createPortal -> document.body)
+ * - Giữ nguyên cỡ chữ gọn gàng trên Desktop dùng chuột
+ */
+@media (max-width: 767px), (pointer: coarse) and (hover: none) {
+  [data-portal="teacher"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+  [data-portal="teacher"] textarea,
+  [data-portal="teacher"] select,
+  .teacher-portal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+  .teacher-portal textarea,
+  .teacher-portal select {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-float-reverse,

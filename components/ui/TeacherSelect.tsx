@@ -371,7 +371,7 @@ export function TeacherSelect({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full h-8 pl-8 pr-7 rounded-lg bg-slate-50 text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#0A62D6]"
+                    className="w-full h-8 pl-8 pr-7 rounded-lg bg-slate-50 text-base md:text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#0A62D6]"
                   />
                   {searchQuery && (
                     <button
