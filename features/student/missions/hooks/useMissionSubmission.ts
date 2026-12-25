@@ -7,8 +7,8 @@ import { DEMO_TOUR_MISSION_ID } from "@/features/student/onboarding/constants/mo
 import { compressImageClient } from "@/lib/media/compressImage";
 import { studentMissionService } from "../services/studentMissionService";
 import {
+  StudentMissionDetailPayload,
   StudentMissionItem,
-  StudentMissionsPayload,
   UploadFileProgress,
 } from "../types";
 
@@ -16,7 +16,8 @@ export type SubmissionPhase = "idle" | "compressing" | "uploading" | "saving";
 
 interface UseMissionSubmissionParams {
   mission?: StudentMissionItem;
-  mutate: KeyedMutator<StudentMissionsPayload>;
+  mutateDetail: KeyedMutator<StudentMissionDetailPayload>;
+  invalidateListTabs: () => Promise<void>;
   fileInputRef?: React.RefObject<HTMLInputElement | null>;
   onSubmittedSuccess?: (missionId: string) => void;
 }
@@ -31,7 +32,8 @@ function getFileSignature(file: File): string {
  */
 export function useMissionSubmission({
   mission,
-  mutate,
+  mutateDetail,
+  invalidateListTabs,
   fileInputRef,
   onSubmittedSuccess,
 }: UseMissionSubmissionParams) {
@@ -201,7 +203,8 @@ export function useMissionSubmission({
         studentNote
       );
 
-      await mutate(result.payload, false);
+      await mutateDetail(result.detailPayload, false);
+      void invalidateListTabs();
 
       uploadedUrlsCacheRef.current.clear();
       setFiles([]);
@@ -242,9 +245,10 @@ export function useMissionSubmission({
     currentFileNumber,
     fileInputRef,
     files,
+    invalidateListTabs,
     isSubmitting,
     mission,
-    mutate,
+    mutateDetail,
     onSubmittedSuccess,
     studentNote,
   ]);

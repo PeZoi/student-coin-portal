@@ -68,6 +68,8 @@ export const AppRoutes = {
     CLASSES: "/api/classes",
     STUDENT: {
       MISSIONS: "/api/student/missions",
+      MISSION_DETAIL: (missionId: string) =>
+        `/api/student/missions/${missionId}`,
       MISSION_UPLOAD_PROOF: (missionId: string) =>
         `/api/student/missions/${missionId}/upload-proof`,
       MISSION_SUBMIT: (missionId: string) =>

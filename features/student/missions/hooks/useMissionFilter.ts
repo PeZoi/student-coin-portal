@@ -1,39 +1,31 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { MissionFilter, MissionItem } from "../types";
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { MissionFilter, StudentMissionListItem } from "../types";
+
+// Re-export giữ tương thích các component đang import từ useMissionFilter
+export {
+  checkIsMissionOverdue,
+  checkIsMissionWithinDeadline,
+} from "../utils/missionFilterHelpers";
 
 /**
- * Kiểm tra xem một nhiệm vụ có ở trạng thái quá hạn hay không
- * Dựa trực tiếp vào trường `status` của Database ('overdue')
- * Không sử dụng Date.now() trong render pass để tránh lỗi unstable value trong Next.js 16
+ * Custom hook quản lý trạng thái tab lọc (Còn hạn / Đã nộp / Chưa nộp),
+ * bài tập đang chọn và điều hướng Danh sách <-> Chi tiết (hỗ trợ nút Back vật lý popstate)
  */
-export function checkIsMissionOverdue(mission: MissionItem): boolean {
-  if (mission.isCompleted || mission.status === "completed") {
-    return false;
-  }
-  return mission.isOverdue || mission.status === "overdue";
-}
-
-/**
- * Custom hook quản lý logic bộ lọc 3 tab: Chưa xong (pending), Đã xong (completed), Quá hạn (overdue)
- * và điều hướng Bottom Sheet chi tiết trên mobile (hỗ trợ nút Back vật lý popstate)
- */
-export function useMissionFilter(initialMissions: MissionItem[]) {
+export function useMissionFilter() {
   const [selectedFilter, setSelectedFilter] = useState<MissionFilter>("pending");
   const [selectedMissionId, setSelectedMissionId] = useState<string>(() => {
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      const missionIdInUrl = url.searchParams.get("mission");
-      if (missionIdInUrl && initialMissions.some((m) => m.id === missionIdInUrl)) {
-        return missionIdInUrl;
-      }
+      return url.searchParams.get("mission") ?? "";
     }
     return "";
   });
   const [isDetailSheetOpen, setIsDetailSheetOpen] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      const missionIdInUrl = url.searchParams.get("mission");
-      return Boolean(missionIdInUrl && initialMissions.some((m) => m.id === missionIdInUrl));
+      return url.searchParams.has("mission");
     }
     return false;
   });
@@ -45,94 +37,31 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
     return "list";
   });
 
-  // Lọc và sắp xếp nhiệm vụ tương ứng với 3 tab
-  const filteredMissions = useMemo(() => {
-    const list = initialMissions.filter((mission) => {
-      if (selectedFilter === "completed") {
-        return mission.status === "completed";
-      }
-      if (selectedFilter === "overdue") {
-        return mission.status === "overdue";
-      }
-      return mission.status === "pending";
-    });
-
-    // Sắp xếp:
-    // - Tab 'overdue': Quá hạn lâu nhất lên đầu (dueAt nhỏ nhất trong quá khứ)
-    // - Tab 'pending': Bài bị yêu cầu sửa lại lên đầu, sau đó hạn gần nhất
-    // - Tab 'completed': Mới nộp/hoàn thành gần nhất lên đầu
-    return [...list].sort((a, b) => {
-      const timeA = new Date(a.dueAt).getTime();
-      const timeB = new Date(b.dueAt).getTime();
-
-      if (selectedFilter === "completed") {
-        const compA = new Date(
-          a.completedAt || a.submittedAt || a.dueAt
-        ).getTime();
-        const compB = new Date(
-          b.completedAt || b.submittedAt || b.dueAt
-        ).getTime();
-        return compB - compA;
-      }
-      if (selectedFilter === "pending") {
-        const aRejected = a.studentStatus === "rejected" ? 0 : 1;
-        const bRejected = b.studentStatus === "rejected" ? 0 : 1;
-        if (aRejected !== bRejected) return aRejected - bRejected;
-      }
-      return timeA - timeB;
-    });
-  }, [initialMissions, selectedFilter]);
-
-  // Đếm số lượng cho từng tab
-  const filterCounts = useMemo(() => {
-    let pendingCount = 0;
-    let completedCount = 0;
-    let overdueCount = 0;
-
-    for (const mission of initialMissions) {
-      if (mission.status === "completed") {
-        completedCount++;
-      } else if (mission.status === "overdue") {
-        overdueCount++;
-      } else {
-        pendingCount++;
-      }
-    }
-
-    return {
-      pending: pendingCount,
-      completed: completedCount,
-      overdue: overdueCount,
-    };
-  }, [initialMissions]);
-
-  // Nhiệm vụ đang được kích hoạt (mặc định không chọn bài nào cho tới khi học sinh bấm)
-  const activeMission = useMemo(() => {
-    if (!selectedMissionId) return undefined;
-    return initialMissions.find((m) => m.id === selectedMissionId);
-  }, [initialMissions, selectedMissionId]);
-
-  // Đổi tab lọc
-  const handleSelectFilter = (filter: MissionFilter) => {
+  const handleSelectFilter = useCallback((filter: MissionFilter) => {
     setSelectedFilter(filter);
-  };
-
-  // Mở Bottom Sheet chi tiết nhiệm vụ và cập nhật URL query
-  const handleOpenDetailSheet = useCallback((mission: MissionItem) => {
-    setSelectedMissionId(mission.id);
-    setIsDetailSheetOpen(true);
-    setMobileTab("detail");
-
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (url.searchParams.get("mission") !== mission.id) {
-        url.searchParams.set("mission", mission.id);
-        window.history.pushState({ missionSheetOpen: true, missionId: mission.id }, "", url.toString());
-      }
-    }
   }, []);
 
-  // Đóng Bottom Sheet chi tiết nhiệm vụ và xóa query param
+  const handleOpenDetailSheet = useCallback(
+    (mission: Pick<StudentMissionListItem, "id">) => {
+      setSelectedMissionId(mission.id);
+      setIsDetailSheetOpen(true);
+      setMobileTab("detail");
+
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("mission") !== mission.id) {
+          url.searchParams.set("mission", mission.id);
+          window.history.pushState(
+            { missionSheetOpen: true, missionId: mission.id },
+            "",
+            url.toString()
+          );
+        }
+      }
+    },
+    []
+  );
+
   const handleCloseDetailSheet = useCallback(() => {
     setIsDetailSheetOpen(false);
     setMobileTab("list");
@@ -146,17 +75,18 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
     }
   }, []);
 
-  // Chọn nhiệm vụ chung (cho desktop và mobile)
-  const handleSelectMission = useCallback((mission: MissionItem) => {
-    handleOpenDetailSheet(mission);
-  }, [handleOpenDetailSheet]);
+  const handleSelectMission = useCallback(
+    (mission: StudentMissionListItem) => {
+      handleOpenDetailSheet(mission);
+    },
+    [handleOpenDetailSheet]
+  );
 
-  // Quay lại màn hình danh sách trên điện thoại
   const handleBackToMobileList = useCallback(() => {
     handleCloseDetailSheet();
   }, [handleCloseDetailSheet]);
 
-  // Lắng nghe sự kiện popstate khi bấm nút Back của điện thoại
+  // Lắng nghe sự kiện popstate khi bấm nút Back của trình duyệt/điện thoại
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -164,12 +94,9 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
       const currentUrl = new URL(window.location.href);
       const missionIdInUrl = currentUrl.searchParams.get("mission");
       if (missionIdInUrl) {
-        const target = initialMissions.find((m) => m.id === missionIdInUrl);
-        if (target) {
-          setSelectedMissionId(target.id);
-          setIsDetailSheetOpen(true);
-          setMobileTab("detail");
-        }
+        setSelectedMissionId(missionIdInUrl);
+        setIsDetailSheetOpen(true);
+        setMobileTab("detail");
       } else {
         setSelectedMissionId("");
         setIsDetailSheetOpen(false);
@@ -179,15 +106,12 @@ export function useMissionFilter(initialMissions: MissionItem[]) {
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [initialMissions]);
+  }, []);
 
   return {
     selectedFilter,
     setSelectedFilter: handleSelectFilter,
-    selectedMissionId: activeMission?.id || selectedMissionId,
-    activeMission,
-    filteredMissions,
-    filterCounts,
+    selectedMissionId,
     mobileTab,
     setMobileTab,
     isDetailSheetOpen,

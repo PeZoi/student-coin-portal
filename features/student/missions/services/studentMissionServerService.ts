@@ -15,17 +15,25 @@ import { MaybeArray, unwrapFirst } from "@/lib/supabase/helpers";
 import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import { logServerError } from "@/lib/utils";
 import {
+  MissionFilter,
   MissionStatus,
+  StudentMissionDetailPayload,
+  StudentMissionFilterCounts,
   StudentMissionItem,
-  StudentMissionsPayload,
-  StudentSubmissionAiErrorItem,
+  StudentMissionListItem,
+  StudentMissionsPagePayload,
   StudentSubmissionSummary,
 } from "../types";
+import {
+  matchesMissionFilterTab,
+  sortMissionsForTab,
+} from "../utils/missionFilterHelpers";
 
-interface JoinedMissionRow {
+export const DEFAULT_STUDENT_MISSIONS_PAGE_SIZE = 15;
+
+interface JoinedMissionListRow {
   id: string;
   title: string;
-  description: string | null;
   submission_type: string;
   min_reward_coins: number;
   max_reward_coins: number;
@@ -36,14 +44,28 @@ interface JoinedMissionRow {
   enable_ai_grading: boolean;
 }
 
-interface StudentMissionQueryRow {
+interface JoinedMissionDetailRow extends JoinedMissionListRow {
+  description: string | null;
+}
+
+interface StudentMissionListQueryRow {
   mission_id: string;
   status: string;
   assigned_at: string | null;
   submitted_at: string | null;
   completed_at: string | null;
   is_late: boolean;
-  missions: MaybeArray<JoinedMissionRow>;
+  missions: MaybeArray<JoinedMissionListRow>;
+}
+
+interface StudentMissionDetailQueryRow {
+  mission_id: string;
+  status: string;
+  assigned_at: string | null;
+  submitted_at: string | null;
+  completed_at: string | null;
+  is_late: boolean;
+  missions: MaybeArray<JoinedMissionDetailRow>;
 }
 
 interface SubmissionQueryRow {
@@ -66,17 +88,6 @@ interface SubmissionQueryRow {
   media_purged_at: string | null;
 }
 
-function normalizeProofUrls(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const urls: string[] = [];
-  for (const item of raw) {
-    if (typeof item === "string" && item.trim()) {
-      urls.push(item.trim());
-    }
-  }
-  return urls;
-}
-
 interface AiSubmissionErrorRow {
   id: string;
   submission_id: string;
@@ -88,6 +99,17 @@ interface AiSubmissionErrorRow {
   explanation: string | null;
 }
 
+function normalizeProofUrls(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const urls: string[] = [];
+  for (const item of raw) {
+    if (typeof item === "string" && item.trim()) {
+      urls.push(item.trim());
+    }
+  }
+  return urls;
+}
+
 function extractSuggestedRevision(raw: unknown): string | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return null;
@@ -97,8 +119,8 @@ function extractSuggestedRevision(raw: unknown): string | null {
     typeof obj.suggested_revision === "string"
       ? obj.suggested_revision
       : typeof obj.suggestedRevision === "string"
-        ? obj.suggestedRevision
-        : "";
+      ? obj.suggestedRevision
+      : "";
   const trimmed = val.trim();
   return trimmed ? trimmed : null;
 }
@@ -139,7 +161,7 @@ function computeMissionFlags(params: {
   isActive: boolean;
   allowLateSubmission: boolean;
   graceDays: number;
-  latestSubmission: StudentSubmissionSummary | null;
+  latestSubmission?: StudentSubmissionSummary | null;
   nowMs: number;
 }) {
   const {
@@ -171,7 +193,6 @@ function computeMissionFlags(params: {
     status = "overdue";
   }
 
-  // Cho phép nộp bài mới khi chưa duyệt/chưa nộp, bài đang mở, chưa quá hạn lưu trữ và (chưa quá hạn hoặc cho nộp trễ)
   const canSubmit =
     isActive &&
     !isApproved &&
@@ -179,10 +200,12 @@ function computeMissionFlags(params: {
     !isArchived &&
     (!isPastDue || allowLateSubmission);
 
-  // Cho phép nộp lại khi bị từ chối (còn hạn hoặc cho nộp trễ) HOẶC đang chờ duyệt và CHƯA quá hạn (khớp trigger DB)
   const isPendingApproval =
-    latestSubmission?.approvalStatus ===
-    SubmissionApprovalStatus.PENDING_APPROVAL;
+    latestSubmission !== undefined
+      ? latestSubmission?.approvalStatus ===
+        SubmissionApprovalStatus.PENDING_APPROVAL
+      : isSubmitted;
+
   const canResubmit =
     isActive &&
     !isArchived &&
@@ -199,18 +222,280 @@ function computeMissionFlags(params: {
   };
 }
 
+function mapMissionListItem(params: {
+  row: StudentMissionListQueryRow;
+  mission: JoinedMissionListRow;
+  graceDays: number;
+  nowMs: number;
+  finalCoinsOverride?: number | null;
+  latestSubmission?: StudentSubmissionSummary | null;
+}): StudentMissionListItem {
+  const {
+    row,
+    mission,
+    graceDays,
+    nowMs,
+    finalCoinsOverride,
+    latestSubmission,
+  } = params;
+  const isActive = mission.is_active ?? true;
+  const studentStatus = row.status as StudentMissionStatusType;
+
+  const flags = computeMissionFlags({
+    studentStatus,
+    dueAt: mission.due_at,
+    isActive,
+    allowLateSubmission: mission.allow_late_submission,
+    graceDays,
+    latestSubmission,
+    nowMs,
+  });
+
+  const submissionType =
+    (mission.submission_type as MissionSubmissionTypeValue) ||
+    MissionSubmissionType.SUBJECTIVE_WRITING;
+
+  const rewardCoins =
+    studentStatus === StudentMissionStatus.APPROVED &&
+    typeof finalCoinsOverride === "number"
+      ? finalCoinsOverride
+      : mission.max_reward_coins;
+
+  return {
+    id: mission.id,
+    title: mission.title,
+    submissionType,
+    minRewardCoins: mission.min_reward_coins,
+    maxRewardCoins: mission.max_reward_coins,
+    rewardCoins,
+    studentStatus,
+    status: flags.status,
+    assignedAt: row.assigned_at ?? mission.due_at,
+    dueAt: mission.due_at,
+    submittedAt: row.submitted_at,
+    completedAt: row.completed_at,
+    isActive,
+    allowLateSubmission: mission.allow_late_submission,
+    enableAiGrading: mission.enable_ai_grading ?? true,
+    isLate: row.is_late,
+    isOverdue: flags.isOverdue,
+    isArchived: flags.isArchived,
+    canSubmit: flags.canSubmit,
+    canResubmit: flags.canResubmit,
+    isCompleted: flags.isCompleted,
+  };
+}
+
 /**
- * Lấy toàn bộ danh sách nhiệm vụ học tập được giao cho học sinh (SSR & API)
- * - Chạy song song 2 truy vấn + 1 đọc RAM cache để tối ưu tốc độ tối đa
+ * Tầng 1 (SSR & Infinite Scroll API):
+ * Lấy danh sách bài tập rút gọn theo `tab` và phân trang `page`/`limit`, kèm `counts` chính xác cho 3 tab.
+ * - KHÔNG tải `description`, `ai_raw_response`, `proof_image_urls`, `teacher_feedback`, `ai_submission_errors`.
+ * - Chỉ truy vấn duy nhất cột `final_coins` cho các bài `approved` nằm trong trang hiện tại.
  */
-export async function getStudentMissionsServer(
-  studentId: string
-): Promise<StudentMissionsPayload> {
+export async function getStudentMissionsPageServer(
+  studentId: string,
+  options?: {
+    tab?: MissionFilter;
+    page?: number;
+    limit?: number;
+  }
+): Promise<StudentMissionsPagePayload> {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const tab: MissionFilter = options?.tab ?? "pending";
+  const page = Math.max(1, Math.trunc(options?.page ?? 1));
+  const limit = Math.min(
+    50,
+    Math.max(1, Math.trunc(options?.limit ?? DEFAULT_STUDENT_MISSIONS_PAGE_SIZE))
+  );
+
+  const emptyCounts: StudentMissionFilterCounts = {
+    pending: 0,
+    completed: 0,
+    overdue: 0,
+  };
+
+  try {
+    const [missionsRes, retentionConfig] = await Promise.all([
+      supabase
+        .from("student_missions")
+        .select(
+          `
+          mission_id,
+          status,
+          assigned_at,
+          submitted_at,
+          completed_at,
+          is_late,
+          missions!inner (
+            id,
+            title,
+            submission_type,
+            min_reward_coins,
+            max_reward_coins,
+            due_at,
+            is_active,
+            is_deleted,
+            allow_late_submission,
+            enable_ai_grading
+          )
+        `
+        )
+        .eq("student_id", studentId)
+        .eq("missions.is_deleted", false)
+        .neq("status", StudentMissionStatus.EXEMPT),
+      getDataRetentionConfig(),
+    ]);
+
+    if (missionsRes.error) {
+      logServerError(
+        "[StudentMissionsServer] Lỗi tải danh sách student_missions:",
+        missionsRes.error
+      );
+      return {
+        missions: [],
+        counts: emptyCounts,
+        pagination: { page, limit, total: 0, hasMore: false },
+        tab,
+        maxUploadFileSizeMb: retentionConfig.max_upload_file_size_mb,
+        maxUploadImages: retentionConfig.max_upload_images,
+        lateSubmissionGraceDays: retentionConfig.late_submission_grace_days,
+        serverNowIso: nowIso,
+      };
+    }
+
+    const allItems: StudentMissionListItem[] = [];
+    const counts: StudentMissionFilterCounts = {
+      pending: 0,
+      completed: 0,
+      overdue: 0,
+    };
+
+    for (const row of (missionsRes.data ?? []) as StudentMissionListQueryRow[]) {
+      const mission = unwrapFirst(row.missions);
+      if (!mission) continue;
+
+      const isActive = mission.is_active ?? true;
+      const studentStatus = row.status as StudentMissionStatusType;
+
+      // Ẩn bài tập đang tạm đóng trừ khi học sinh đã nộp/hoàn thành trước đó
+      if (
+        !isActive &&
+        studentStatus !== StudentMissionStatus.SUBMITTED &&
+        studentStatus !== StudentMissionStatus.APPROVED
+      ) {
+        continue;
+      }
+
+      const item = mapMissionListItem({
+        row,
+        mission,
+        graceDays: retentionConfig.late_submission_grace_days,
+        nowMs,
+      });
+      allItems.push(item);
+
+      if (matchesMissionFilterTab(item, "pending", nowMs)) counts.pending++;
+      if (matchesMissionFilterTab(item, "completed", nowMs)) counts.completed++;
+      if (matchesMissionFilterTab(item, "overdue", nowMs)) counts.overdue++;
+    }
+
+    const filtered = allItems.filter((item) =>
+      matchesMissionFilterTab(item, tab, nowMs)
+    );
+    const sorted = sortMissionsForTab(filtered, tab);
+    const offset = (page - 1) * limit;
+    const pageItems = sorted.slice(offset, offset + limit);
+
+    // Chỉ lấy `final_coins` cho các bài ĐÃ DUYỆT trong trang hiện tại (siêu nhẹ)
+    const approvedIdsInPage = pageItems
+      .filter((item) => item.studentStatus === StudentMissionStatus.APPROVED)
+      .map((item) => item.id);
+
+    if (approvedIdsInPage.length > 0) {
+      const { data: coinRows, error: coinErr } = await supabase
+        .from("homework_submissions")
+        .select("mission_id, final_coins, attempt_number")
+        .eq("student_id", studentId)
+        .in("mission_id", approvedIdsInPage)
+        .eq("approval_status", SubmissionApprovalStatus.APPROVED)
+        .order("attempt_number", { ascending: false });
+
+      if (coinErr) {
+        logServerError(
+          "[StudentMissionsServer] Lỗi tải final_coins cho danh sách:",
+          coinErr
+        );
+      } else {
+        const coinByMissionId = new Map<string, number>();
+        for (const r of (coinRows ?? []) as {
+          mission_id: string;
+          final_coins: number | null;
+        }[]) {
+          if (
+            r.mission_id &&
+            !coinByMissionId.has(r.mission_id) &&
+            typeof r.final_coins === "number"
+          ) {
+            coinByMissionId.set(r.mission_id, r.final_coins);
+          }
+        }
+        for (const item of pageItems) {
+          const override = coinByMissionId.get(item.id);
+          if (typeof override === "number") {
+            item.rewardCoins = override;
+          }
+        }
+      }
+    }
+
+    const total = sorted.length;
+    return {
+      missions: pageItems,
+      counts,
+      pagination: {
+        page,
+        limit,
+        total,
+        hasMore: offset + pageItems.length < total,
+      },
+      tab,
+      maxUploadFileSizeMb: retentionConfig.max_upload_file_size_mb,
+      maxUploadImages: retentionConfig.max_upload_images,
+      lateSubmissionGraceDays: retentionConfig.late_submission_grace_days,
+      serverNowIso: nowIso,
+    };
+  } catch (err: unknown) {
+    logServerError(
+      "[StudentMissionsServer] Lỗi ngoại lệ getStudentMissionsPageServer:",
+      err
+    );
+    return {
+      missions: [],
+      counts: emptyCounts,
+      pagination: { page, limit, total: 0, hasMore: false },
+      tab,
+      maxUploadFileSizeMb: 5,
+      maxUploadImages: 5,
+      lateSubmissionGraceDays: 7,
+      serverNowIso: nowIso,
+    };
+  }
+}
+
+/**
+ * Tầng 2 (Lazy-load Detail API & response sau khi nộp bài):
+ * Lấy chi tiết đầy đủ của DUY NHẤT 1 bài tập (gồm `description`, 1 bản nộp mới nhất & lỗi AI).
+ */
+export async function getStudentMissionDetailServer(
+  studentId: string,
+  missionId: string
+): Promise<StudentMissionDetailPayload | null> {
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
   try {
-    const [missionsRes, submissionsRes, retentionConfig] = await Promise.all([
+    const [assignmentRes, latestSubRes, retentionConfig] = await Promise.all([
       supabase
         .from("student_missions")
         .select(
@@ -237,8 +522,10 @@ export async function getStudentMissionsServer(
         `
         )
         .eq("student_id", studentId)
+        .eq("mission_id", missionId)
         .eq("missions.is_deleted", false)
-        .neq("status", StudentMissionStatus.EXEMPT),
+        .neq("status", StudentMissionStatus.EXEMPT)
+        .maybeSingle(),
       supabase
         .from("homework_submissions")
         .select(
@@ -263,60 +550,64 @@ export async function getStudentMissionsServer(
         `
         )
         .eq("student_id", studentId)
+        .eq("mission_id", missionId)
         .neq("approval_status", SubmissionApprovalStatus.CANCELLED)
         .order("attempt_number", { ascending: false })
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
       getDataRetentionConfig(),
     ]);
 
-    if (missionsRes.error) {
+    if (assignmentRes.error) {
       logServerError(
-        "[StudentMissionsServer] Lỗi tải student_missions:",
-        missionsRes.error
+        "[StudentMissionsServer] Lỗi tải chi tiết student_missions:",
+        assignmentRes.error
       );
-      return {
-        missions: [],
-        maxUploadFileSizeMb: retentionConfig.max_upload_file_size_mb,
-        maxUploadImages: retentionConfig.max_upload_images,
-        lateSubmissionGraceDays: retentionConfig.late_submission_grace_days,
-        serverNowIso: nowIso,
-      };
+      return null;
     }
 
-    if (submissionsRes.error) {
+    if (!assignmentRes.data) {
+      return null;
+    }
+
+    const row = assignmentRes.data as StudentMissionDetailQueryRow;
+    const mission = unwrapFirst(row.missions);
+    if (!mission) return null;
+
+    const isActive = mission.is_active ?? true;
+    const studentStatus = row.status as StudentMissionStatusType;
+    if (
+      !isActive &&
+      studentStatus !== StudentMissionStatus.SUBMITTED &&
+      studentStatus !== StudentMissionStatus.APPROVED
+    ) {
+      return null;
+    }
+
+    if (latestSubRes.error) {
       logServerError(
-        "[StudentMissionsServer] Lỗi tải homework_submissions:",
-        submissionsRes.error
+        "[StudentMissionsServer] Lỗi tải bài nộp mới nhất:",
+        latestSubRes.error
       );
     }
 
-    // Gom bài nộp mới nhất theo mission_id (đã sắp xếp attempt_number DESC)
-    const latestSubmissionMap = new Map<string, StudentSubmissionSummary>();
-    for (const row of (submissionsRes.data ?? []) as SubmissionQueryRow[]) {
-      if (!row.mission_id || latestSubmissionMap.has(row.mission_id)) {
-        continue;
-      }
-      latestSubmissionMap.set(row.mission_id, mapSubmissionSummary(row));
-    }
+    const latestSubmission = latestSubRes.data
+      ? mapSubmissionSummary(latestSubRes.data as SubmissionQueryRow)
+      : null;
 
-    // Truy vấn batch các lỗi AI (chỉ lấy lỗi chưa bị giáo viên bỏ qua) cho các bài đã chấm xong
-    const reviewedSubmissionIds: string[] = [];
-    for (const sub of latestSubmissionMap.values()) {
-      if (
-        sub.approvalStatus === SubmissionApprovalStatus.APPROVED ||
-        sub.approvalStatus === SubmissionApprovalStatus.REJECTED
-      ) {
-        reviewedSubmissionIds.push(sub.id);
-      }
-    }
-
-    if (reviewedSubmissionIds.length > 0) {
+    // Chỉ lấy lỗi AI cho 1 bài nộp đã chấm xong (approved / rejected)
+    if (
+      latestSubmission &&
+      (latestSubmission.approvalStatus === SubmissionApprovalStatus.APPROVED ||
+        latestSubmission.approvalStatus === SubmissionApprovalStatus.REJECTED)
+    ) {
       const { data: aiErrorRows, error: aiErrorsErr } = await supabase
         .from("ai_submission_errors")
         .select(
           "id, submission_id, line_number, student_text, correction_text, error_type, severity, explanation"
         )
-        .in("submission_id", reviewedSubmissionIds)
+        .eq("submission_id", latestSubmission.id)
         .eq("is_dismissed", false)
         .order("line_number", { ascending: true, nullsFirst: false });
 
@@ -326,97 +617,37 @@ export async function getStudentMissionsServer(
           aiErrorsErr
         );
       } else {
-        const aiErrorsBySubId = new Map<string, StudentSubmissionAiErrorItem[]>();
-        for (const errRow of (aiErrorRows ?? []) as AiSubmissionErrorRow[]) {
-          const list = aiErrorsBySubId.get(errRow.submission_id) ?? [];
-          list.push({
-            id: errRow.id,
-            lineNumber: errRow.line_number,
-            studentText: errRow.student_text,
-            correctionText: errRow.correction_text,
-            errorType: errRow.error_type as AiGradingErrorType,
-            severity: errRow.severity as AiGradingSeverity,
-            explanation: errRow.explanation,
-          });
-          aiErrorsBySubId.set(errRow.submission_id, list);
-        }
-
-        for (const sub of latestSubmissionMap.values()) {
-          const errors = aiErrorsBySubId.get(sub.id);
-          if (errors && errors.length > 0) {
-            sub.aiErrors = errors;
-          }
-        }
+        latestSubmission.aiErrors = (
+          (aiErrorRows ?? []) as AiSubmissionErrorRow[]
+        ).map((errRow) => ({
+          id: errRow.id,
+          lineNumber: errRow.line_number,
+          studentText: errRow.student_text,
+          correctionText: errRow.correction_text,
+          errorType: errRow.error_type as AiGradingErrorType,
+          severity: errRow.severity as AiGradingSeverity,
+          explanation: errRow.explanation,
+        }));
       }
     }
 
-    const items: StudentMissionItem[] = [];
-    for (const row of (missionsRes.data ?? []) as StudentMissionQueryRow[]) {
-      const mission = unwrapFirst(row.missions);
-      if (!mission) continue;
+    const baseItem = mapMissionListItem({
+      row,
+      mission,
+      graceDays: retentionConfig.late_submission_grace_days,
+      nowMs,
+      finalCoinsOverride: latestSubmission?.finalCoins ?? null,
+      latestSubmission,
+    });
 
-      const isActive = mission.is_active ?? true;
-      const studentStatus = row.status as StudentMissionStatusType;
-      const latestSubmission = latestSubmissionMap.get(mission.id) ?? null;
-
-      // Ẩn bài tập đang tạm đóng trừ khi học sinh đã nộp/hoàn thành trước đó
-      if (
-        !isActive &&
-        studentStatus !== StudentMissionStatus.SUBMITTED &&
-        studentStatus !== StudentMissionStatus.APPROVED
-      ) {
-        continue;
-      }
-
-      const flags = computeMissionFlags({
-        studentStatus,
-        dueAt: mission.due_at,
-        isActive,
-        allowLateSubmission: mission.allow_late_submission,
-        graceDays: retentionConfig.late_submission_grace_days,
-        latestSubmission,
-        nowMs,
-      });
-
-      const submissionType =
-        (mission.submission_type as MissionSubmissionTypeValue) ||
-        MissionSubmissionType.SUBJECTIVE_WRITING;
-
-      const rewardCoins =
-        studentStatus === StudentMissionStatus.APPROVED &&
-        typeof latestSubmission?.finalCoins === "number"
-          ? latestSubmission.finalCoins
-          : mission.max_reward_coins;
-
-      items.push({
-        id: mission.id,
-        title: mission.title,
-        description: mission.description?.trim() || "",
-        submissionType,
-        minRewardCoins: mission.min_reward_coins,
-        maxRewardCoins: mission.max_reward_coins,
-        rewardCoins,
-        studentStatus,
-        status: flags.status,
-        assignedAt: row.assigned_at ?? mission.due_at,
-        dueAt: mission.due_at,
-        submittedAt: row.submitted_at,
-        completedAt: row.completed_at,
-        isActive,
-        allowLateSubmission: mission.allow_late_submission,
-        enableAiGrading: mission.enable_ai_grading ?? true,
-        isLate: row.is_late,
-        isOverdue: flags.isOverdue,
-        isArchived: flags.isArchived,
-        canSubmit: flags.canSubmit,
-        canResubmit: flags.canResubmit,
-        latestSubmission,
-        isCompleted: flags.isCompleted,
-      });
-    }
+    const detailItem: StudentMissionItem = {
+      ...baseItem,
+      description: mission.description?.trim() || "",
+      latestSubmission,
+    };
 
     return {
-      missions: items,
+      mission: detailItem,
       maxUploadFileSizeMb: retentionConfig.max_upload_file_size_mb,
       maxUploadImages: retentionConfig.max_upload_images,
       lateSubmissionGraceDays: retentionConfig.late_submission_grace_days,
@@ -424,16 +655,10 @@ export async function getStudentMissionsServer(
     };
   } catch (err: unknown) {
     logServerError(
-      "[StudentMissionsServer] Lỗi ngoại lệ getStudentMissionsServer:",
+      "[StudentMissionsServer] Lỗi ngoại lệ getStudentMissionDetailServer:",
       err
     );
-    return {
-      missions: [],
-      maxUploadFileSizeMb: 5,
-      maxUploadImages: 5,
-      lateSubmissionGraceDays: 7,
-      serverNowIso: nowIso,
-    };
+    return null;
   }
 }
 

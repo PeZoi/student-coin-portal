@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import { UserRole } from "@/constants";
 import { MissionsSkeleton } from "@/features/student/missions/components/MissionsSkeleton";
 import { MissionsView } from "@/features/student/missions/components/MissionsView";
-import { getStudentMissionsServer } from "@/features/student/missions/services/studentMissionServerService";
+import {
+  DEFAULT_STUDENT_MISSIONS_PAGE_SIZE,
+  getStudentMissionsPageServer,
+} from "@/features/student/missions/services/studentMissionServerService";
 import { requireAuth } from "@/lib/auth/guard";
 
 export const metadata: Metadata = {
@@ -21,7 +24,11 @@ async function MissionsDataContainer() {
     UserRole.SUPER_TEACHER,
     UserRole.ADMIN,
   ]);
-  const initialData = await getStudentMissionsServer(session.userId);
+  const initialData = await getStudentMissionsPageServer(session.userId, {
+    tab: "pending",
+    page: 1,
+    limit: DEFAULT_STUDENT_MISSIONS_PAGE_SIZE,
+  });
   return <MissionsView initialData={initialData} />;
 }
 

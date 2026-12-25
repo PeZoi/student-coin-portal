@@ -1,15 +1,19 @@
 "use client";
 
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, useMemo } from "react";
 import { DEMO_TOUR_MISSION } from "@/features/student/onboarding/constants/mockTourData";
 import { ONBOARDING_TOUR_STEPS } from "@/features/student/onboarding/constants/tourSteps";
 import { useStudentOnboardingStore } from "@/features/student/onboarding/stores/useStudentOnboardingStore";
 import { useMissionFilter } from "../hooks/useMissionFilter";
-import { useStudentMissionsData } from "../hooks/useStudentMissionsData";
-import { StudentMissionsPayload } from "../types";
+import { useStudentMissionsInfinite } from "../hooks/useStudentMissionsInfinite";
+import { StudentMissionListItem, StudentMissionsPagePayload } from "../types";
 
-function useStudentMissionsContextValue(initialData?: StudentMissionsPayload) {
-  const data = useStudentMissionsData(initialData);
+function useStudentMissionsContextValue(
+  initialData?: StudentMissionsPagePayload
+) {
+  const filter = useMissionFilter();
+  const data = useStudentMissionsInfinite(filter.selectedFilter, initialData);
+
   const isMissionsTourActive = useStudentOnboardingStore((s) => {
     if (s.mode !== "tour") return false;
     return (
@@ -18,16 +22,30 @@ function useStudentMissionsContextValue(initialData?: StudentMissionsPayload) {
     );
   });
 
-  const missionsWithTourDemo =
-    isMissionsTourActive && !data.missions.some((m) => m.status === "pending")
-      ? [DEMO_TOUR_MISSION, ...data.missions]
-      : data.missions;
+  const shouldShowDemoMission =
+    isMissionsTourActive &&
+    filter.selectedFilter === "pending" &&
+    !data.missions.some((m) => m.status === "pending");
 
-  const filter = useMissionFilter(missionsWithTourDemo);
+  const missionsWithTourDemo = useMemo<StudentMissionListItem[]>(() => {
+    if (!shouldShowDemoMission) return data.missions;
+    return [DEMO_TOUR_MISSION, ...data.missions];
+  }, [data.missions, shouldShowDemoMission]);
+
+  const activeMissionPreview = useMemo<StudentMissionListItem | undefined>(
+    () => {
+      if (!filter.selectedMissionId) return undefined;
+      return missionsWithTourDemo.find(
+        (m) => m.id === filter.selectedMissionId
+      );
+    },
+    [filter.selectedMissionId, missionsWithTourDemo]
+  );
 
   return {
     ...data,
     missions: missionsWithTourDemo,
+    activeMissionPreview,
     ...filter,
   };
 }
@@ -42,7 +60,7 @@ const StudentMissionsContext = createContext<StudentMissionsContextType | null>(
 
 interface StudentMissionsProviderProps {
   children: ReactNode;
-  initialData?: StudentMissionsPayload;
+  initialData?: StudentMissionsPagePayload;
 }
 
 export function StudentMissionsProvider({

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
-import { MissionItem } from "../types";
+import { StudentMissionListItem } from "../types";
 
 export interface UseMissionDetailModalProps {
   isExiting: boolean;
@@ -17,11 +17,16 @@ export interface UseMissionDetailModalProps {
  */
 export function useMissionDetailSheetLifecycle(
   isOpen: boolean,
-  mission: MissionItem | null,
+  missionId: string | null,
+  missionPreview: StudentMissionListItem | null,
   onClose: () => void
 ) {
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-  const [activeMission, setActiveMission] = useState<MissionItem | null>(mission);
+  const [activeMissionId, setActiveMissionId] = useState<string | null>(
+    missionId
+  );
+  const [activePreview, setActivePreview] =
+    useState<StudentMissionListItem | null>(missionPreview);
   const [isExiting, setIsExiting] = useState(false);
 
   // Điều chỉnh state khi prop isOpen thay đổi trong render pass (React standard pattern)
@@ -35,9 +40,17 @@ export function useMissionDetailSheetLifecycle(
   }
 
   // Cập nhật nhiệm vụ hiển thị khi có mission mới
-  if (isOpen && mission && activeMission?.id !== mission.id) {
-    setActiveMission(mission);
+  if (isOpen && missionId && activeMissionId !== missionId) {
+    setActiveMissionId(missionId);
+    setActivePreview(missionPreview);
     setIsExiting(false);
+  } else if (
+    isOpen &&
+    missionPreview &&
+    activeMissionId === missionPreview.id &&
+    activePreview?.id !== missionPreview.id
+  ) {
+    setActivePreview(missionPreview);
   }
 
   // Hẹn giờ kết thúc exit animation khi isOpen chuyển thành false từ bên ngoài (ví dụ popstate)
@@ -46,7 +59,8 @@ export function useMissionDetailSheetLifecycle(
 
     const timer = setTimeout(() => {
       setIsExiting(false);
-      setActiveMission(null);
+      setActiveMissionId(null);
+      setActivePreview(null);
     }, 260);
 
     return () => clearTimeout(timer);
@@ -57,15 +71,17 @@ export function useMissionDetailSheetLifecycle(
     setIsExiting(true);
     setTimeout(() => {
       setIsExiting(false);
-      setActiveMission(null);
+      setActiveMissionId(null);
+      setActivePreview(null);
       onClose();
     }, 260);
   }, [onClose]);
 
-  const shouldRender = (isOpen && Boolean(activeMission)) || isExiting;
+  const shouldRender = (isOpen && Boolean(activeMissionId)) || isExiting;
 
   return {
-    activeMission,
+    activeMissionId,
+    activePreview,
     shouldRender,
     isExiting,
     handleRequestClose,

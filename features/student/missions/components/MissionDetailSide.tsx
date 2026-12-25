@@ -15,21 +15,38 @@ import { StudentMissionStatus } from "@/constants/missions";
 import { formatShortDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { useStudentMissionsContext } from "../contexts/StudentMissionsContext";
-import { checkIsMissionOverdue } from "../hooks/useMissionFilter";
 import { useMissionSubmission } from "../hooks/useMissionSubmission";
-import { MissionItem } from "../types";
+import { useStudentMissionDetail } from "../hooks/useStudentMissionDetail";
+import { StudentMissionListItem } from "../types";
+import { checkIsMissionOverdue } from "../utils/missionFilterHelpers";
 import { MissionSubmissionPanel } from "./MissionSubmissionPanel";
 import { MissionWoodBanner } from "./MissionWoodBanner";
 
 interface MissionDetailSideProps {
-  mission?: MissionItem;
+  missionId?: string;
+  missionPreview?: StudentMissionListItem;
   onBack?: () => void;
 }
 
-export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
+export function MissionDetailSide({
+  missionId,
+  missionPreview,
+  onBack,
+}: MissionDetailSideProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { maxUploadFileSizeMb, maxUploadImages, mutate } =
+  const { maxUploadFileSizeMb, maxUploadImages, invalidateAllTabs } =
     useStudentMissionsContext();
+
+  const {
+    detailMission,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+    mutateDetail,
+    retryDetail,
+  } = useStudentMissionDetail(missionId);
+
+  // Hiển thị ngay thông tin header từ card danh sách (0ms) trong lúc lazy-load chi tiết
+  const displayMeta = detailMission ?? missionPreview;
 
   const {
     files,
@@ -47,12 +64,13 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
     totalFilesCount,
     handleSubmit,
   } = useMissionSubmission({
-    mission,
-    mutate,
+    mission: detailMission,
+    mutateDetail,
+    invalidateListTabs: invalidateAllTabs,
     fileInputRef,
   });
 
-  if (!mission) {
+  if (!missionId || (!displayMeta && !isDetailLoading && !isDetailError)) {
     return (
       <div className="w-full flex flex-col items-center justify-center h-full select-none text-center p-4">
         {onBack && (
@@ -81,19 +99,26 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
     );
   }
 
-  const isApproved = mission.studentStatus === StudentMissionStatus.APPROVED;
-  const isSubmitted = mission.studentStatus === StudentMissionStatus.SUBMITTED;
-  const isRejected = mission.studentStatus === StudentMissionStatus.REJECTED;
-  const isOverdue = checkIsMissionOverdue(mission);
+  const isApproved =
+    displayMeta?.studentStatus === StudentMissionStatus.APPROVED;
+  const isSubmitted =
+    displayMeta?.studentStatus === StudentMissionStatus.SUBMITTED;
+  const isRejected =
+    displayMeta?.studentStatus === StudentMissionStatus.REJECTED;
+  const isOverdue = displayMeta ? checkIsMissionOverdue(displayMeta) : false;
 
-  const assignedText = formatShortDateTime(mission.assignedAt);
-  const dueText = formatShortDateTime(mission.dueAt);
+  const assignedText = displayMeta
+    ? formatShortDateTime(displayMeta.assignedAt)
+    : "";
+  const dueText = displayMeta ? formatShortDateTime(displayMeta.dueAt) : "";
 
-  const rewardLabel = isApproved
-    ? `+${mission.rewardCoins} xu`
-    : mission.minRewardCoins === mission.maxRewardCoins
-    ? `+${mission.maxRewardCoins} xu`
-    : `+${mission.minRewardCoins}~${mission.maxRewardCoins} xu`;
+  const rewardLabel = displayMeta
+    ? isApproved
+      ? `+${displayMeta.rewardCoins}`
+      : displayMeta.minRewardCoins === displayMeta.maxRewardCoins
+      ? `+${displayMeta.maxRewardCoins}`
+      : `+${displayMeta.minRewardCoins}~${displayMeta.maxRewardCoins}`
+    : "";
 
   const submitButtonLabel = isSubmitting
     ? submissionPhase === "saving"
@@ -110,221 +135,256 @@ export function MissionDetailSide({ mission, onBack }: MissionDetailSideProps) {
   return (
     <div
       data-tour="missions-submit-area"
-      className="w-full flex flex-col justify-between h-full select-none min-h-0"
+      className="w-full flex flex-col h-full select-none min-h-0 gap-2.5 sm:gap-3"
     >
-      {/* CỤM ĐỈNH: BIỂN GỖ + THÔNG TIN NHIỆM VỤ & HUY HIỆU XU */}
-      <div className="flex flex-col gap-1.5 sm:gap-2 shrink-0">
-        <div className="relative -mt-0.5 mb-0.5 flex items-center justify-center min-h-[36px] flex-shrink-0">
+      {/* CỤM ĐỈNH: NÚT QUAY LẠI & BIỂN GỖ CĂN GIỮA CHUẨN */}
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 shrink-0 min-h-[40px]">
+        <div className="w-16 sm:w-20 flex items-center justify-start">
           {onBack && (
-            <div className="absolute left-0 z-20">
-              <Button3D
-                variant="yellow"
-                size="sm"
-                onClick={onBack}
-                aria-label="Quay lại danh sách bài tập"
-                className="py-1 px-2 h-7 gap-1 text-[11px] font-heading"
-                title="Quay lại danh sách"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 stroke-[3]" />
-                <span className="font-bold hidden xs:inline">Lại</span>
-              </Button3D>
-            </div>
-          )}
-          <MissionWoodBanner title="CHI TIẾT BÀI TẬP" />
-        </div>
-
-        <div className="flex items-start justify-between gap-2 lg:gap-3">
-          <div className="flex-1 min-w-0 flex flex-col gap-1">
-            <h3 className="font-heading font-black text-amber-950 text-xs sm:text-[13px] lg:text-[14.5px] leading-tight line-clamp-2 [text-shadow:_0_1px_1px_rgba(255,255,255,0.9),_0_1px_2px_rgba(120,53,15,0.12)]">
-              {mission.title}
-            </h3>
-
-            <div className="flex flex-wrap items-center gap-1.5 text-[9.5px] sm:text-[10px] lg:text-[11px] font-heading [text-shadow:_0_1px_0_rgba(255,255,255,0.85)]">
-              <span className="text-amber-950/70 font-semibold">
-                Giao:{" "}
-                <strong className="text-amber-950 font-bold">
-                  {assignedText}
-                </strong>
-              </span>
-              <span className="text-amber-800/40">•</span>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold border shadow-2xs",
-                  isApproved
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                    : isSubmitted
-                    ? "bg-sky-50 text-sky-700 border-sky-300"
-                    : mission.isArchived
-                    ? "bg-slate-100 text-slate-600 border-slate-300"
-                    : isOverdue || isRejected
-                    ? "bg-rose-50 text-rose-700 border-rose-300 font-extrabold"
-                    : "bg-sky-50 text-sky-700 border-sky-300"
-                )}
-              >
-                {mission.isArchived && !mission.isCompleted ? (
-                  <span>Đã lưu trữ (Đóng nhận bài)</span>
-                ) : (
-                  <>
-                    {isOverdue && (
-                      <AlertTriangle className="w-2.5 h-2.5 text-rose-600 flex-shrink-0" />
-                    )}
-                    <Clock className="w-2.5 h-2.5 flex-shrink-0" />
-                    <span>
-                      {isOverdue ? `Quá hạn: ${dueText}` : `Hạn: ${dueText}`}
-                    </span>
-                  </>
-                )}
-              </span>
-            </div>
-
-            {mission.description && (
-              <p className="font-heading font-bold text-[#451A03]/90 text-[10.5px] sm:text-[11.5px] lg:text-[13px] leading-relaxed line-clamp-3 lg:line-clamp-4 mt-0.5 [text-shadow:_0_1px_1px_rgba(255,255,255,0.95),_0_0_1px_rgba(255,255,255,0.6)]">
-                {mission.description}
-              </p>
-            )}
-          </div>
-
-          <div className="flex-shrink-0 w-18 sm:w-22 lg:w-25 bg-gradient-to-b from-[#FFF5DC] to-[#FFE8B8] rounded-xl lg:rounded-2xl border border-amber-300/80 shadow-xs p-1.5 lg:p-2 flex flex-col items-center justify-center text-center">
-            <div className="font-heading font-black text-[10.5px] sm:text-xs lg:text-[13px] text-[#E65100] [text-shadow:_0_1px_0_#FFE082] leading-tight mb-0.5 whitespace-nowrap">
-              {rewardLabel}
-            </div>
-            <div className="relative w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 flex items-center justify-center my-0.5">
-              <div className="absolute inset-0 bg-yellow-300/35 rounded-full blur-[2px] pointer-events-none" />
-              <Image
-                src="/wheel/coin.webp"
-                alt="Coin"
-                fill
-                sizes="(max-width: 1024px) 36px, 44px"
-                unoptimized
-                className="object-contain drop-shadow-[0_2px_4px_rgba(180,70,0,0.3)]"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* CỤM GIỮA: TRẠNG THÁI BÀI NỘP / UPLOAD ẢNH */}
-      <div className="flex-1 flex flex-col min-h-0 py-2 overflow-y-auto overscroll-contain transform-gpu [contain:layout_paint] pr-1 sm:pr-1.5">
-        <div className="mt-auto">
-          <div className="flex items-center justify-between mb-1.5">
-            <h4 className="font-heading font-black text-amber-950 text-[11px] sm:text-[12px] lg:text-[13.5px] [text-shadow:_0_1px_1px_rgba(255,255,255,0.9)]">
-              {isApproved
-                ? "Kết quả bài làm"
-                : isSubmitted && !isResubmittingMode
-                ? "Bài đã nộp"
-                : "Nộp minh chứng"}
-            </h4>
-            {isOverdue && !mission.isCompleted && mission.canSubmit && (
-              <span className="text-[9px] sm:text-[10px] font-heading font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shadow-2xs">
-                Bài nộp muộn
-              </span>
-            )}
-          </div>
-
-          <MissionSubmissionPanel
-            mission={mission}
-            files={files}
-            onFilesChange={setFiles}
-            studentNote={studentNote}
-            onStudentNoteChange={setStudentNote}
-            isResubmittingMode={isResubmittingMode}
-            onStartResubmit={handleStartResubmit}
-            onCancelResubmit={handleCancelResubmit}
-            submissionPhase={submissionPhase}
-            isSubmitting={isSubmitting}
-            uploadProgress={uploadProgress}
-            currentFileNumber={currentFileNumber}
-            totalFilesCount={totalFilesCount}
-            maxUploadFileSizeMb={maxUploadFileSizeMb}
-            maxUploadImages={maxUploadImages}
-            fileInputRef={fileInputRef}
-            compact
-          />
-        </div>
-      </div>
-
-      {/* CỤM ĐÁY: NÚT HÀNH ĐỘNG 3D */}
-      <div className="flex items-center gap-2 flex-shrink-0 pt-1">
-        {isApproved ? (
-          <Button3D
-            variant="green"
-            size="sm"
-            className="flex-1 pointer-events-none opacity-90 cursor-default uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
-          >
-            <Check className="w-4 h-4 stroke-[3.5]" />
-            <span>ĐÃ HOÀN THÀNH</span>
-          </Button3D>
-        ) : isSubmitted && !isResubmittingMode ? (
-          mission.canResubmit ? (
             <Button3D
               variant="yellow"
               size="sm"
-              onClick={handleStartResubmit}
-              className="flex-1 uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
+              onClick={onBack}
+              aria-label="Quay lại danh sách bài tập"
+              className="py-1.5 px-2.5 h-8 gap-1 text-[11.5px] font-heading"
+              title="Quay lại danh sách"
             >
-              <RotateCcw className="w-4 h-4 stroke-[2.5]" />
-              <span>Nộp lại bài làm</span>
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[3]" />
             </Button3D>
-          ) : (
+          )}
+        </div>
+
+        <div className="flex justify-center min-w-0">
+          <MissionWoodBanner title="CHI TIẾT BÀI TẬP" />
+        </div>
+
+        <div aria-hidden="true" className="w-16 sm:w-20" />
+      </div>
+
+      {/* CỤM THÂN CUỘN ĐƯỢC: THÔNG TIN BÀI TẬP + KẾT QUẢ / NỘP MINH CHỨNG */}
+      <div className="flex-1 flex flex-col gap-3 min-h-0 overflow-y-auto overscroll-contain transform-gpu [contain:layout_paint] px-0.5 pb-1">
+        {isDetailError && !detailMission ? (
+          <div className="bg-[#FFFDF7] border border-rose-200 rounded-2xl p-6 flex flex-col items-center gap-2.5 text-center shadow-xs">
+            <p className="font-heading font-bold text-rose-700 text-sm">
+              Chưa tải được chi tiết bài tập này.
+            </p>
+            <Button3D variant="yellow" size="sm" onClick={retryDetail}>
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Thử lại</span>
+            </Button3D>
+          </div>
+        ) : (
+          <>
+            {/* Thẻ thông tin bài tập & huy hiệu xu */}
+            <div className="bg-[#FFFDF7] border border-amber-300/90 rounded-2xl p-3 sm:p-3.5 shadow-xs flex items-start justify-between gap-3 shrink-0">
+              {displayMeta ? (
+                <>
+                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                    <h3 className="font-heading font-black text-amber-950 text-sm sm:text-[15.5px] leading-snug line-clamp-2">
+                      {displayMeta.title}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] sm:text-[11px] font-heading">
+                      <span className="text-amber-950/70 font-semibold">
+                        Giao:{" "}
+                        <strong className="text-amber-950 font-bold">
+                          {assignedText}
+                        </strong>
+                      </span>
+                      <span className="text-amber-800/40">•</span>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold border",
+                          isApproved
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                            : isSubmitted
+                            ? "bg-sky-50 text-sky-700 border-sky-300"
+                            : displayMeta.isArchived
+                            ? "bg-slate-100 text-slate-600 border-slate-300"
+                            : isOverdue || isRejected
+                            ? "bg-rose-50 text-rose-700 border-rose-300 font-extrabold"
+                            : "bg-sky-50 text-sky-700 border-sky-300"
+                        )}
+                      >
+                        {displayMeta.isArchived && !displayMeta.isCompleted ? (
+                          <span>Đã lưu trữ (Đóng nhận bài)</span>
+                        ) : (
+                          <>
+                            {isOverdue && (
+                              <AlertTriangle className="w-3 h-3 text-rose-600 flex-shrink-0" />
+                            )}
+                            <Clock className="w-3 h-3 flex-shrink-0" />
+                            <span>
+                              {isOverdue
+                                ? `Quá hạn: ${dueText}`
+                                : `Hạn: ${dueText}`}
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    {isDetailLoading ? (
+                      <div className="pt-1.5 border-t border-amber-900/10 space-y-1.5 animate-pulse">
+                        <div className="h-3 w-full rounded bg-amber-950/10" />
+                        <div className="h-3 w-4/5 rounded bg-amber-950/10" />
+                      </div>
+                    ) : detailMission?.description ? (
+                      <p className="font-heading font-semibold text-[#451A03]/90 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line pt-1.5 border-t border-amber-900/10">
+                        {detailMission.description}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="flex-shrink-0 inline-flex items-center gap-1 bg-gradient-to-r from-amber-100 to-amber-200 border border-amber-300 rounded-full px-2.5 py-1 shadow-2xs">
+                    <span className="font-heading font-black text-xs sm:text-[13px] text-[#D97706] leading-none whitespace-nowrap">
+                      {rewardLabel}
+                    </span>
+                    <Image
+                      src="/wheel/coin.webp"
+                      alt="Xu"
+                      width={16}
+                      height={16}
+                      unoptimized
+                      style={{ height: "auto" }}
+                      className="w-4 h-4 object-contain shrink-0"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="w-full space-y-2 animate-pulse">
+                  <div className="h-4 w-3/4 rounded bg-amber-950/15" />
+                  <div className="h-3 w-1/2 rounded bg-amber-950/10" />
+                  <div className="h-3 w-full rounded bg-amber-950/10" />
+                </div>
+              )}
+            </div>
+
+            {/* Thẻ trạng thái bài nộp / Upload ảnh */}
+            <div className="shrink-0">
+              <div className="flex items-center justify-between mb-1.5 px-0.5">
+                <h4 className="font-heading font-black text-amber-950 text-xs sm:text-[13.5px]">
+                  {isApproved
+                    ? "Kết quả bài làm"
+                    : isSubmitted && !isResubmittingMode
+                    ? "Bài đã nộp"
+                    : "Nộp minh chứng"}
+                </h4>
+                {isOverdue &&
+                  displayMeta &&
+                  !displayMeta.isCompleted &&
+                  displayMeta.canSubmit && (
+                    <span className="text-[10px] font-heading font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                      Bài nộp muộn
+                    </span>
+                  )}
+              </div>
+
+              {isDetailLoading || !detailMission ? (
+                <div className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-4 space-y-2.5 animate-pulse">
+                  <div className="h-4 w-1/3 rounded bg-amber-950/10" />
+                  <div className="h-24 w-full rounded-xl bg-amber-100/60" />
+                </div>
+              ) : (
+                <MissionSubmissionPanel
+                  mission={detailMission}
+                  files={files}
+                  onFilesChange={setFiles}
+                  studentNote={studentNote}
+                  onStudentNoteChange={setStudentNote}
+                  isResubmittingMode={isResubmittingMode}
+                  onStartResubmit={handleStartResubmit}
+                  onCancelResubmit={handleCancelResubmit}
+                  submissionPhase={submissionPhase}
+                  isSubmitting={isSubmitting}
+                  uploadProgress={uploadProgress}
+                  currentFileNumber={currentFileNumber}
+                  totalFilesCount={totalFilesCount}
+                  maxUploadFileSizeMb={maxUploadFileSizeMb}
+                  maxUploadImages={maxUploadImages}
+                  fileInputRef={fileInputRef}
+                />
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* CỤM ĐÁY: NÚT HÀNH ĐỘNG 3D GỌN ĐẸP, CÂN ĐỐI */}
+      {detailMission && (
+        <div className="flex items-center gap-2 flex-shrink-0 pt-0.5">
+          {isApproved ? (
+            <Button3D
+              variant="green"
+              size="sm"
+              className="flex-1 pointer-events-none opacity-90 cursor-default uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
+            >
+              <Check className="w-4 h-4 stroke-[3.5]" />
+              <span>ĐÃ HOÀN THÀNH</span>
+            </Button3D>
+          ) : isSubmitted && !isResubmittingMode ? (
+            detailMission.canResubmit ? (
+              <Button3D
+                variant="yellow"
+                size="sm"
+                onClick={handleStartResubmit}
+                className="flex-1 uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
+              >
+                <RotateCcw className="w-4 h-4 stroke-[2.5]" />
+                <span>Nộp lại bài làm</span>
+              </Button3D>
+            ) : (
+              <Button3D
+                variant="slate"
+                size="sm"
+                className="flex-1 pointer-events-none opacity-80 cursor-default uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
+              >
+                <Clock className="w-4 h-4 stroke-[2.5]" />
+                <span>ĐANG CHỜ CÔ CHẤM</span>
+              </Button3D>
+            )
+          ) : !detailMission.canSubmit && !detailMission.canResubmit ? (
             <Button3D
               variant="slate"
               size="sm"
-              className="flex-1 pointer-events-none opacity-80 cursor-default uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
+              className="flex-1 pointer-events-none opacity-70 cursor-not-allowed uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
             >
-              <Clock className="w-4 h-4 stroke-[2.5]" />
-              <span>ĐANG CHỜ CÔ CHẤM</span>
+              <span>ĐÃ ĐÓNG NHẬN BÀI</span>
             </Button3D>
-          )
-        ) : !mission.canSubmit && !mission.canResubmit ? (
-          <Button3D
-            variant="slate"
-            size="sm"
-            className="flex-1 pointer-events-none opacity-70 cursor-not-allowed uppercase tracking-wider gap-1.5 text-xs sm:text-[13px] lg:text-sm py-2"
-          >
-            <span>ĐÃ ĐÓNG NHẬN BÀI</span>
-          </Button3D>
-        ) : (
-          <Button3D
-            variant={isOverdue ? "yellow" : "green"}
-            size="sm"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="flex-1 uppercase tracking-wider text-xs sm:text-[13px] lg:text-sm py-2 gap-1.5"
-          >
-            {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitButtonLabel}</span>
-          </Button3D>
-        )}
+          ) : (
+            <Button3D
+              variant={isOverdue ? "yellow" : "green"}
+              size="sm"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className="flex-1 uppercase tracking-wider text-xs sm:text-[13px] lg:text-sm py-2 gap-1.5"
+            >
+              {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{submitButtonLabel}</span>
+            </Button3D>
+          )}
 
-        {files.length > 0 && !isSubmitting ? (
-          <Button3D
-            variant="slate"
-            size="sm"
-            onClick={clearFiles}
-            className="px-3 text-xs sm:text-[13px] py-2 shrink-0"
-          >
-            Xóa hết
-          </Button3D>
-        ) : isResubmittingMode && !isSubmitting ? (
-          <Button3D
-            variant="slate"
-            size="sm"
-            onClick={handleCancelResubmit}
-            className="px-3 text-xs sm:text-[13px] py-2 shrink-0"
-          >
-            Hủy
-          </Button3D>
-        ) : onBack ? (
-          <Button3D
-            variant="slate"
-            size="sm"
-            onClick={onBack}
-            className="w-20 text-xs sm:text-[13px] py-2 shrink-0"
-          >
-            Quay lại
-          </Button3D>
-        ) : null}
-      </div>
+          {files.length > 0 && !isSubmitting ? (
+            <Button3D
+              variant="slate"
+              size="sm"
+              onClick={clearFiles}
+              className="px-3.5 text-xs sm:text-[13px] py-2 shrink-0"
+            >
+              Xóa hết
+            </Button3D>
+          ) : isResubmittingMode && !isSubmitting ? (
+            <Button3D
+              variant="slate"
+              size="sm"
+              onClick={handleCancelResubmit}
+              className="px-3.5 text-xs sm:text-[13px] py-2 shrink-0"
+            >
+              Hủy
+            </Button3D>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

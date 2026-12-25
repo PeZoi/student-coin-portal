@@ -8,9 +8,9 @@ import {
 
 /**
  * Nhóm trạng thái hiển thị trên 3 Tab của Sổ Nhiệm Vụ:
- * - pending: Chưa xong (gồm chưa nộp còn hạn & bị yêu cầu sửa lại)
- * - completed: Đã xong (gồm chờ cô chấm & đã duyệt cộng xu)
- * - overdue: Quá hạn (chưa nộp và đã vượt mốc dueAt)
+ * - pending: Còn hạn (tất cả bài tập còn trong hạn nộp, gồm cả đã nộp và chưa nộp)
+ * - completed: Đã nộp (gồm chờ cô chấm & đã duyệt cộng xu)
+ * - overdue: Chưa nộp (chưa nộp hoặc cần sửa lại nhưng đã vượt mốc dueAt)
  */
 export type MissionStatus = "pending" | "completed" | "overdue";
 export type MissionFilter = MissionStatus;
@@ -52,12 +52,12 @@ export interface StudentSubmissionSummary {
 }
 
 /**
- * Thực thể Nhiệm vụ học tập phía Học sinh (dữ liệu thật từ DB)
+ * Thực thể Nhiệm vụ rút gọn dùng cho Danh sách (phân trang server siêu nhẹ)
+ * - Không chứa `description`, `latestSubmission`, `ai_raw_response`, `aiErrors`
  */
-export interface StudentMissionItem {
+export interface StudentMissionListItem {
   id: string;
   title: string;
-  description: string;
   submissionType: MissionSubmissionTypeValue;
   minRewardCoins: number;
   maxRewardCoins: number;
@@ -79,15 +79,46 @@ export interface StudentMissionItem {
   isArchived: boolean;
   canSubmit: boolean;
   canResubmit: boolean;
-  latestSubmission: StudentSubmissionSummary | null;
   isCompleted: boolean;
+}
+
+/**
+ * Thực thể Nhiệm vụ học tập đầy đủ phía Học sinh (lazy-load khi bấm mở chi tiết)
+ */
+export interface StudentMissionItem extends StudentMissionListItem {
+  description: string;
+  latestSubmission: StudentSubmissionSummary | null;
 }
 
 /** Alias giữ tương thích gọn cho các component UI nhiệm vụ */
 export type MissionItem = StudentMissionItem;
 
-export interface StudentMissionsPayload {
-  missions: StudentMissionItem[];
+export interface StudentMissionFilterCounts {
+  pending: number;
+  completed: number;
+  overdue: number;
+}
+
+export interface StudentMissionsPagination {
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export interface StudentMissionsPagePayload {
+  missions: StudentMissionListItem[];
+  counts: StudentMissionFilterCounts;
+  pagination: StudentMissionsPagination;
+  tab: MissionFilter;
+  maxUploadFileSizeMb: number;
+  maxUploadImages: number;
+  lateSubmissionGraceDays: number;
+  serverNowIso: string;
+}
+
+export interface StudentMissionDetailPayload {
+  mission: StudentMissionItem;
   maxUploadFileSizeMb: number;
   maxUploadImages: number;
   lateSubmissionGraceDays: number;

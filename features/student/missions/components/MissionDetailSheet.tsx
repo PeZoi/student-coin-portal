@@ -16,17 +16,21 @@ import { StudentMissionStatus } from "@/constants/missions";
 import { formatShortDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { useStudentMissionsContext } from "../contexts/StudentMissionsContext";
-import { useMissionDetailSheetLifecycle } from "../hooks/useMissionDetailModal";
-import { useMissionDetailModal } from "../hooks/useMissionDetailModal";
-import { checkIsMissionOverdue } from "../hooks/useMissionFilter";
+import {
+  useMissionDetailModal,
+  useMissionDetailSheetLifecycle,
+} from "../hooks/useMissionDetailModal";
 import { useMissionSubmission } from "../hooks/useMissionSubmission";
-import { MissionItem } from "../types";
+import { useStudentMissionDetail } from "../hooks/useStudentMissionDetail";
+import { StudentMissionListItem } from "../types";
 import { formatDueLabel, URGENCY_STYLES } from "../utils/formatDueLabel";
+import { checkIsMissionOverdue } from "../utils/missionFilterHelpers";
 import { MissionSubmissionPanel } from "./MissionSubmissionPanel";
 import { MissionWoodBanner } from "./MissionWoodBanner";
 
 export interface MissionDetailSheetProps {
-  mission: MissionItem | null;
+  missionId: string | null;
+  missionPreview: StudentMissionListItem | null;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -36,18 +40,34 @@ const getClientMounted = () => true;
 const getServerMounted = () => false;
 
 interface MissionDetailSheetModalProps {
-  mission: MissionItem;
+  missionId: string;
+  missionPreview: StudentMissionListItem | null;
   isExiting: boolean;
   onRequestClose: () => void;
 }
 
 function MissionDetailSheetModal({
-  mission,
+  missionId,
+  missionPreview,
   isExiting,
   onRequestClose,
 }: MissionDetailSheetModalProps) {
-  const { maxUploadFileSizeMb, maxUploadImages, lateSubmissionGraceDays, mutate } =
-    useStudentMissionsContext();
+  const {
+    maxUploadFileSizeMb,
+    maxUploadImages,
+    lateSubmissionGraceDays,
+    invalidateAllTabs,
+  } = useStudentMissionsContext();
+
+  const {
+    detailMission,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+    mutateDetail,
+    retryDetail,
+  } = useStudentMissionDetail(missionId);
+
+  const displayMeta = detailMission ?? missionPreview;
 
   const {
     scrollContainerRef,
@@ -78,32 +98,42 @@ function MissionDetailSheetModal({
     totalFilesCount,
     handleSubmit,
   } = useMissionSubmission({
-    mission,
-    mutate,
+    mission: detailMission,
+    mutateDetail,
+    invalidateListTabs: invalidateAllTabs,
     fileInputRef,
     onSubmittedSuccess: () => onRequestClose(),
   });
 
-  const isApproved = mission.studentStatus === StudentMissionStatus.APPROVED;
-  const isSubmitted = mission.studentStatus === StudentMissionStatus.SUBMITTED;
-  const isRejected = mission.studentStatus === StudentMissionStatus.REJECTED;
-  const isOverdue = checkIsMissionOverdue(mission);
+  const isApproved =
+    displayMeta?.studentStatus === StudentMissionStatus.APPROVED;
+  const isSubmitted =
+    displayMeta?.studentStatus === StudentMissionStatus.SUBMITTED;
+  const isRejected =
+    displayMeta?.studentStatus === StudentMissionStatus.REJECTED;
+  const isOverdue = displayMeta ? checkIsMissionOverdue(displayMeta) : false;
 
-  const dueInfo = formatDueLabel(mission.dueAt, {
-    isCompleted: mission.isCompleted,
-    isArchived: mission.isArchived,
-    lateSubmissionGraceDays,
-    status: mission.status,
-    studentStatus: mission.studentStatus,
-  });
-  const urgencyStyle = URGENCY_STYLES[dueInfo.urgency];
-  const assignedText = formatShortDateTime(mission.assignedAt);
+  const dueInfo = displayMeta
+    ? formatDueLabel(displayMeta.dueAt, {
+        isCompleted: displayMeta.isCompleted,
+        isArchived: displayMeta.isArchived,
+        lateSubmissionGraceDays,
+        status: displayMeta.status,
+        studentStatus: displayMeta.studentStatus,
+      })
+    : null;
+  const urgencyStyle = dueInfo ? URGENCY_STYLES[dueInfo.urgency] : null;
+  const assignedText = displayMeta
+    ? formatShortDateTime(displayMeta.assignedAt)
+    : "";
 
-  const rewardLabel = isApproved
-    ? `+${mission.rewardCoins} xu`
-    : mission.minRewardCoins === mission.maxRewardCoins
-    ? `+${mission.maxRewardCoins} xu`
-    : `+${mission.minRewardCoins}~${mission.maxRewardCoins} xu`;
+  const rewardLabel = displayMeta
+    ? isApproved
+      ? `+${displayMeta.rewardCoins}`
+      : displayMeta.minRewardCoins === displayMeta.maxRewardCoins
+      ? `+${displayMeta.maxRewardCoins}`
+      : `+${displayMeta.minRewardCoins}~${displayMeta.maxRewardCoins}`
+    : "";
 
   const submitButtonLabel = isSubmitting
     ? submissionPhase === "saving"
@@ -180,99 +210,146 @@ function MissionDetailSheetModal({
           ref={scrollContainerRef}
           className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col gap-3 min-h-0 [scrollbar-width:thin] [scrollbar-color:rgba(180,83,9,0.3)_transparent]"
         >
-          {/* KHỐI TIÊU ĐỀ, HẠN NỘP & XU */}
-          <div className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-3.5 shadow-xs flex flex-col gap-2.5">
-            <div className="flex items-start justify-between gap-3">
-              <h2
-                id="mission-sheet-title"
-                className="font-heading font-black text-amber-950 text-base sm:text-lg leading-snug [text-shadow:_0_1px_1px_rgba(255,255,255,0.9)] flex-1 min-w-0"
-              >
-                {mission.title}
-              </h2>
-
-              <div className="shrink-0 flex items-center gap-1 bg-gradient-to-r from-amber-100 to-amber-200/90 border border-amber-300 rounded-full px-2.5 py-1 shadow-xs">
-                <div className="relative w-4 h-4 shrink-0">
-                  <Image
-                    src="/wheel/coin.webp"
-                    alt="Coin"
-                    fill
-                    sizes="16px"
-                    unoptimized
-                    className="object-contain"
-                  />
-                </div>
-                <span className="font-heading font-black text-[#D97706] text-xs sm:text-sm leading-none whitespace-nowrap">
-                  {rewardLabel}
-                </span>
-              </div>
+          {isDetailError && !detailMission ? (
+            <div className="bg-[#FFFDF7] border border-rose-200 rounded-2xl p-6 flex flex-col items-center gap-2.5 text-center shadow-xs">
+              <p className="font-heading font-bold text-rose-700 text-sm">
+                Chưa tải được chi tiết bài tập này.
+              </p>
+              <Button3D variant="yellow" size="sm" onClick={retryDetail}>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Thử lại</span>
+              </Button3D>
             </div>
+          ) : (
+            <>
+              {/* KHỐI TIÊU ĐỀ, HẠN NỘP & XU */}
+              <div className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-3.5 shadow-xs flex flex-col gap-2.5">
+                {displayMeta ? (
+                  <>
+                    <div className="flex items-start justify-between gap-3">
+                      <h2
+                        id="mission-sheet-title"
+                        className="font-heading font-black text-amber-950 text-base sm:text-lg leading-snug flex-1 min-w-0"
+                      >
+                        {displayMeta.title}
+                      </h2>
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5 border-t border-amber-900/10 text-xs font-heading">
-              <span className="text-amber-950/70 font-semibold">
-                Giao:{" "}
-                <strong className="text-amber-950 font-bold">
-                  {assignedText}
-                </strong>
-              </span>
-              <span className="text-amber-900/30">•</span>
-              <div
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border shadow-2xs font-bold text-xs",
-                  urgencyStyle.bg,
-                  urgencyStyle.text,
-                  urgencyStyle.border
-                )}
-              >
-                {dueInfo.urgency === "overdue" ? (
-                  <AlertTriangle className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <div className="shrink-0 flex items-center gap-1 bg-gradient-to-r from-amber-100 to-amber-200 border border-amber-300 rounded-full px-2.5 py-1 shadow-2xs">
+                        <span className="font-heading font-black text-[#D97706] text-xs sm:text-sm leading-none whitespace-nowrap">
+                          {rewardLabel}
+                        </span>
+                        <Image
+                          src="/wheel/coin.webp"
+                          alt="Xu"
+                          width={16}
+                          height={16}
+                          unoptimized
+                          style={{ height: "auto" }}
+                          className="w-4 h-4 object-contain shrink-0"
+                        />
+                      </div>
+                    </div>
+
+                    {dueInfo && urgencyStyle && (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5 border-t border-amber-900/10 text-xs font-heading">
+                        <span className="text-amber-950/70 font-semibold">
+                          Giao:{" "}
+                          <strong className="text-amber-950 font-bold">
+                            {assignedText}
+                          </strong>
+                        </span>
+                        <span className="text-amber-900/30">•</span>
+                        <div
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border shadow-2xs font-bold text-xs",
+                            urgencyStyle.bg,
+                            urgencyStyle.text,
+                            urgencyStyle.border
+                          )}
+                        >
+                          {dueInfo.urgency === "overdue" ? (
+                            <AlertTriangle className="w-3.5 h-3.5 stroke-[2.5]" />
+                          ) : (
+                            <Clock className="w-3.5 h-3.5 stroke-[2.5]" />
+                          )}
+                          <span>{dueInfo.text}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isDetailLoading ? (
+                      <div className="pt-2 border-t border-amber-900/10 space-y-2 animate-pulse">
+                        <div className="h-3 w-24 rounded bg-amber-950/15" />
+                        <div className="h-3.5 w-full rounded bg-amber-950/10" />
+                        <div className="h-3.5 w-4/5 rounded bg-amber-950/10" />
+                      </div>
+                    ) : detailMission?.description ? (
+                      <div className="pt-2 border-t border-amber-900/10">
+                        <h3 className="font-heading font-bold text-xs text-amber-900/80 uppercase tracking-wider mb-1">
+                          Yêu cầu của cô:
+                        </h3>
+                        <p className="font-heading font-medium text-[#451A03] text-sm leading-relaxed whitespace-pre-line">
+                          {detailMission.description}
+                        </p>
+                      </div>
+                    ) : null}
+                  </>
                 ) : (
-                  <Clock className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <div className="space-y-2.5 animate-pulse">
+                    <div className="h-5 w-3/4 rounded bg-amber-950/15" />
+                    <div className="h-3.5 w-1/2 rounded bg-amber-950/10" />
+                    <div className="h-3.5 w-full rounded bg-amber-950/10" />
+                  </div>
                 )}
-                <span>{dueInfo.text}</span>
               </div>
-            </div>
 
-            {mission.description && (
-              <div className="pt-2 border-t border-amber-900/10">
-                <h3 className="font-heading font-bold text-xs text-amber-900/80 uppercase tracking-wider mb-1">
-                  Yêu cầu của cô:
-                </h3>
-                <p className="font-heading font-medium text-[#451A03] text-sm leading-relaxed whitespace-pre-line">
-                  {mission.description}
-                </p>
+              {/* KHỐI TRẠNG THÁI / NỘP BÀI */}
+              <div
+                data-tour="missions-submit-area"
+                className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-3.5 shadow-xs"
+              >
+                {isDetailLoading || !detailMission ? (
+                  <div className="space-y-2.5 animate-pulse">
+                    <div className="h-4 w-1/3 rounded bg-amber-950/10" />
+                    <div className="h-28 w-full rounded-xl bg-amber-100/60" />
+                  </div>
+                ) : (
+                  <MissionSubmissionPanel
+                    mission={detailMission}
+                    files={files}
+                    onFilesChange={setFiles}
+                    studentNote={studentNote}
+                    onStudentNoteChange={setStudentNote}
+                    isResubmittingMode={isResubmittingMode}
+                    onStartResubmit={handleStartResubmit}
+                    onCancelResubmit={handleCancelResubmit}
+                    submissionPhase={submissionPhase}
+                    isSubmitting={isSubmitting}
+                    uploadProgress={uploadProgress}
+                    currentFileNumber={currentFileNumber}
+                    totalFilesCount={totalFilesCount}
+                    maxUploadFileSizeMb={maxUploadFileSizeMb}
+                    maxUploadImages={maxUploadImages}
+                    fileInputRef={fileInputRef}
+                  />
+                )}
               </div>
-            )}
-          </div>
-
-          {/* KHỐI TRẠNG THÁI / NỘP BÀI */}
-          <div
-            data-tour="missions-submit-area"
-            className="bg-[#FFFDF7] border border-amber-300/80 rounded-2xl p-3.5 shadow-xs"
-          >
-            <MissionSubmissionPanel
-              mission={mission}
-              files={files}
-              onFilesChange={setFiles}
-              studentNote={studentNote}
-              onStudentNoteChange={setStudentNote}
-              isResubmittingMode={isResubmittingMode}
-              onStartResubmit={handleStartResubmit}
-              onCancelResubmit={handleCancelResubmit}
-              submissionPhase={submissionPhase}
-              isSubmitting={isSubmitting}
-              uploadProgress={uploadProgress}
-              currentFileNumber={currentFileNumber}
-              totalFilesCount={totalFilesCount}
-              maxUploadFileSizeMb={maxUploadFileSizeMb}
-              maxUploadImages={maxUploadImages}
-              fileInputRef={fileInputRef}
-            />
-          </div>
+            </>
+          )}
         </div>
 
         {/* STICKY ACTION BAR */}
         <div className="shrink-0 w-full px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#FDF8EA]/98 backdrop-blur-xs border-t border-amber-900/15 flex items-center gap-2.5 shadow-[0_-4px_16px_rgba(78,41,12,0.08)]">
-          {isApproved ? (
+          {!detailMission ? (
+            <Button3D
+              variant="slate"
+              size="md"
+              onClick={onRequestClose}
+              className="w-full text-sm font-heading font-black tracking-wide py-2.5 uppercase"
+            >
+              <span>Đóng chi tiết</span>
+            </Button3D>
+          ) : isApproved ? (
             <Button3D
               variant="green"
               size="md"
@@ -284,7 +361,7 @@ function MissionDetailSheetModal({
             </Button3D>
           ) : isSubmitted && !isResubmittingMode ? (
             <>
-              {mission.canResubmit ? (
+              {detailMission.canResubmit ? (
                 <Button3D
                   variant="yellow"
                   size="md"
@@ -313,7 +390,7 @@ function MissionDetailSheetModal({
                 Đóng
               </Button3D>
             </>
-          ) : !mission.canSubmit && !mission.canResubmit ? (
+          ) : !detailMission.canSubmit && !detailMission.canResubmit ? (
             <Button3D
               variant="slate"
               size="md"
@@ -377,7 +454,8 @@ function MissionDetailSheetModal({
 }
 
 export function MissionDetailSheet({
-  mission,
+  missionId,
+  missionPreview,
   isOpen,
   onClose,
 }: MissionDetailSheetProps) {
@@ -387,17 +465,23 @@ export function MissionDetailSheet({
     getServerMounted
   );
 
-  const { activeMission, shouldRender, isExiting, handleRequestClose } =
-    useMissionDetailSheetLifecycle(isOpen, mission, onClose);
+  const {
+    activeMissionId,
+    activePreview,
+    shouldRender,
+    isExiting,
+    handleRequestClose,
+  } = useMissionDetailSheetLifecycle(isOpen, missionId, missionPreview, onClose);
 
-  if (!isMounted || !shouldRender || !activeMission) {
+  if (!isMounted || !shouldRender || !activeMissionId) {
     return null;
   }
 
   return (
     <MissionDetailSheetModal
-      key={activeMission.id}
-      mission={activeMission}
+      key={activeMissionId}
+      missionId={activeMissionId}
+      missionPreview={activePreview}
       isExiting={isExiting}
       onRequestClose={handleRequestClose}
     />

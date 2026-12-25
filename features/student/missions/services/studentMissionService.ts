@@ -1,7 +1,11 @@
 import { AppRoutes } from "@/constants/routes";
 import { http } from "@/lib/http/httpClient";
 import { ApiResponse } from "@/types/api";
-import { StudentMissionsPayload } from "../types";
+import {
+  MissionFilter,
+  StudentMissionDetailPayload,
+  StudentMissionsPagePayload,
+} from "../types";
 
 export interface UploadProofResult {
   key: string;
@@ -9,20 +13,42 @@ export interface UploadProofResult {
 }
 
 export interface SubmitMissionResult {
-  payload: StudentMissionsPayload;
+  detailPayload: StudentMissionDetailPayload;
   message: string;
 }
 
 /**
  * Client HTTP Service cho phân hệ Nhiệm vụ học tập của Học sinh
+ * - List phân trang server (siêu nhẹ) + Detail lazy-load riêng theo `missionId`
  */
 export const studentMissionService = {
-  async getMissions(): Promise<StudentMissionsPayload> {
-    const res = await http.get<ApiResponse<StudentMissionsPayload>>(
-      AppRoutes.API.STUDENT.MISSIONS
+  async getMissionsPage(params: {
+    tab: MissionFilter;
+    page: number;
+    limit: number;
+  }): Promise<StudentMissionsPagePayload> {
+    const query = new URLSearchParams({
+      tab: params.tab,
+      page: String(params.page),
+      limit: String(params.limit),
+    });
+    const res = await http.get<ApiResponse<StudentMissionsPagePayload>>(
+      `${AppRoutes.API.STUDENT.MISSIONS}?${query.toString()}`
     );
     if (!res.success || !res.data) {
       throw new Error(res.message || "Không thể tải danh sách bài tập.");
+    }
+    return res.data;
+  },
+
+  async getMissionDetail(
+    missionId: string
+  ): Promise<StudentMissionDetailPayload> {
+    const res = await http.get<ApiResponse<StudentMissionDetailPayload>>(
+      AppRoutes.API.STUDENT.MISSION_DETAIL(missionId)
+    );
+    if (!res.success || !res.data) {
+      throw new Error(res.message || "Không thể tải chi tiết bài tập.");
     }
     return res.data;
   },
@@ -56,7 +82,7 @@ export const studentMissionService = {
     proofImageUrls: string[],
     studentNote?: string
   ): Promise<SubmitMissionResult> {
-    const res = await http.post<ApiResponse<StudentMissionsPayload>>(
+    const res = await http.post<ApiResponse<StudentMissionDetailPayload>>(
       AppRoutes.API.STUDENT.MISSION_SUBMIT(missionId),
       {
         proofImageUrls,
@@ -70,7 +96,7 @@ export const studentMissionService = {
     }
 
     return {
-      payload: res.data,
+      detailPayload: res.data,
       message: res.message || "Nộp bài tập thành công!",
     };
   },

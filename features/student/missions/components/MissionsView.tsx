@@ -3,11 +3,11 @@
 import { DashboardBackgroundDecor } from "@/features/student/dashboard/components/DashboardBackgroundDecor";
 import { StudentBackButton } from "@/features/student/shared/components/StudentBackButton";
 import { StudentMissionsProvider } from "../contexts/StudentMissionsContext";
-import { StudentMissionsPayload } from "../types";
+import { StudentMissionsPagePayload } from "../types";
 import { MissionBook } from "./MissionBook";
 
 interface MissionsViewProps {
-  initialData?: StudentMissionsPayload;
+  initialData?: StudentMissionsPagePayload;
 }
 
 export function MissionsView({ initialData }: MissionsViewProps) {

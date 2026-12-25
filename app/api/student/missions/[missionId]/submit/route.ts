@@ -16,7 +16,7 @@ import { getDataRetentionConfig } from "@/lib/system/serverConfig";
 import { supabase } from "@/lib/supabase/db";
 import { createSubmitStudentMissionSchema } from "@/features/student/missions/schemas/studentMissionSchemas";
 import {
-  getStudentMissionsServer,
+  getStudentMissionDetailServer,
   validateStudentMissionSubmissionServer,
 } from "@/features/student/missions/services/studentMissionServerService";
 
@@ -163,14 +163,23 @@ export async function POST(req: Request, { params }: RouteParams) {
       });
     });
 
-    const updatedPayload = await getStudentMissionsServer(studentId);
+    const updatedDetail = await getStudentMissionDetailServer(
+      studentId,
+      context.missionId
+    );
+    if (!updatedDetail) {
+      return apiError(
+        "Đã lưu bài làm nhưng chưa tải lại được chi tiết bài tập.",
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
     const successMessage = previousPending
       ? "Đã nộp lại bài mới rồi! Cô sẽ xem bài mới nhất của con nhé."
       : context.isLate
       ? "Đã nộp bài bù thành công! Chờ cô giáo chấm và cộng xu nhé."
       : "Nộp bài tập thành công! Chờ cô giáo chấm và cộng xu nhé.";
 
-    return apiSuccess(updatedPayload, successMessage);
+    return apiSuccess(updatedDetail, successMessage);
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(

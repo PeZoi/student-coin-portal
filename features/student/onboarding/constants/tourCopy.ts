@@ -43,8 +43,8 @@ export const ONBOARDING_STEP_COPY = {
     chapterLabel: "Bài tập",
     title: "Phân Loại Bài Tập",
     description:
-      "3 thẻ giúp con lọc nhanh bài Chưa xong (cần ưu tiên làm trước), bài Đã xong và bài Quá hạn.",
-    tip: "Con nên hoàn thành hết các bài ở mục Chưa xong trước hạn nộp để nhận tối đa xu thưởng!",
+      "3 thẻ giúp con lọc nhanh bài Còn hạn (cả bài đã nộp và chưa nộp đang còn hạn), bài Đã nộp và bài Chưa nộp.",
+    tip: "Con nên hoàn thành hết các bài ở mục Còn hạn trước hạn nộp để nhận tối đa xu thưởng!",
   },
   "missions-list": {
     chapterLabel: "Bài tập",
@@ -240,7 +240,7 @@ export const ONBOARDING_CHAPTER_COPY: Record<
   },
   missions: {
     label: "2. Bài tập",
-    description: "Cách lọc bài chưa xong, bấm mở bài và chụp ảnh nộp bài",
+    description: "Cách lọc bài còn hạn, bấm mở bài và chụp ảnh nộp bài",
   },
   wheel: {
     label: "3. Vòng quay",
