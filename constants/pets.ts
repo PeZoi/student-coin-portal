@@ -141,7 +141,7 @@ export type PetOrderItemTypeValue =
   (typeof PetOrderItemTypeEnum)[keyof typeof PetOrderItemTypeEnum];
 
 export const DEFAULT_PET_SETTING = {
-  coin_to_exp_ratio: 0.5,
+  coin_to_exp_ratio: 1,
   enable_starter_pet_gacha: true,
 } as const;
 
@@ -153,7 +153,7 @@ export const DEFAULT_FOOD_DESCRIPTION =
 export const DEFAULT_PET_FORM_VALUES = {
   spriteId: DEFAULT_PET_SPRITE_ID,
   element: PetElementEnum.WATER,
-  priceCoins: 300,
+  priceCoins: 800,
   evolutionStages: 2 as 2 | 3,
   isActive: true as boolean,
 } as const;
@@ -163,7 +163,7 @@ export const DEFAULT_FOOD_FORM_VALUES = {
   size: FoodSizeEnum.SMALL,
   colorTheme: FoodColorThemeEnum.AMBER,
   priceCoins: 40,
-  expGain: 60,
+  expGain: 44,
   isActive: true as boolean,
 } as const;
 

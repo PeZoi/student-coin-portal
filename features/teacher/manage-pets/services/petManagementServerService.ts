@@ -197,7 +197,7 @@ export async function getPetLevelConfigServer(): Promise<PetLevelConfigPayload> 
           ? twoLevelStages
           : [
               { level: 1, requiredExp: 0, requiredCoins: 0 },
-              { level: 2, requiredExp: 1000, requiredCoins: 750 },
+              { level: 2, requiredExp: 1200, requiredCoins: 500 },
             ],
     },
     threeLevel: {
@@ -207,8 +207,8 @@ export async function getPetLevelConfigServer(): Promise<PetLevelConfigPayload> 
           ? threeLevelStages
           : [
               { level: 1, requiredExp: 0, requiredCoins: 0 },
-              { level: 2, requiredExp: 1000, requiredCoins: 750 },
-              { level: 3, requiredExp: 3500, requiredCoins: 2400 },
+              { level: 2, requiredExp: 400, requiredCoins: 180 },
+              { level: 3, requiredExp: 1200, requiredCoins: 500 },
             ],
     },
   };
