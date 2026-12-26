@@ -54,6 +54,9 @@ export interface ActivityLogItem {
   oldValues: Record<string, unknown> | null;
   newValues: Record<string, unknown> | null;
   ipAddress: string | null;
+  location: string;
+  deviceType: LogDeviceType | null;
+  userAgent: string | null;
   timestamp: string;
   relativeTime: string;
 }

@@ -10,14 +10,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   ACTIVITY_SCOPE_BADGE_STYLES,
   ACTIVITY_SCOPE_LABELS,
   ROLE_LABELS,
+  ROLE_NAME_TEXT_STYLES,
 } from "../constants";
 import { useAuditLogsContext } from "../contexts/AuditLogsContext";
 import { ActivityLogItem } from "../types";
 import { ActivityLogDetailModal } from "./ActivityLogDetailModal";
+import { DeviceLocationCell } from "./DeviceLocationCell";
 
 /**
  * Bảng Lịch sử thao tác dữ liệu (sử dụng chuẩn component <Table /> của hệ thống)
@@ -85,15 +88,25 @@ export function ActivityLogsTable() {
                   </div>
                 </TableCell>
 
-                {/* Người thực hiện */}
+                {/* Người thực hiện (màu tên theo vai trò) + Thiết bị, IP & Vị trí */}
                 <TableCell className="whitespace-nowrap">
-                  <div className="flex flex-col">
-                    <span className="text-sm font-bold text-[#0F172A] leading-snug">
-                      {item.actorName}
-                    </span>
-                    <span className="text-xs text-[#64748B] mt-0.5">
-                      {ROLE_LABELS[item.actorRole]}
-                    </span>
+                  <div className="flex flex-col items-start">
+                    <Tooltip content={ROLE_LABELS[item.actorRole]} side="top">
+                      <span
+                        className={`text-sm font-bold leading-snug cursor-default ${ROLE_NAME_TEXT_STYLES[item.actorRole]}`}
+                      >
+                        {item.actorName}
+                      </span>
+                    </Tooltip>
+                    <div className="mt-0.5">
+                      <DeviceLocationCell
+                        deviceType={item.deviceType}
+                        ipAddress={item.ipAddress}
+                        location={item.location}
+                        userAgent={item.userAgent}
+                        align="left"
+                      />
+                    </div>
                   </div>
                 </TableCell>
 

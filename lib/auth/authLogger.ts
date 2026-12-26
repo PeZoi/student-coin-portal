@@ -53,6 +53,15 @@ export function getClientIp(req: Request): string {
   return "127.0.0.1";
 }
 
+export function isLocalIpAddress(ip: string): boolean {
+  return (
+    ip === "127.0.0.1" ||
+    ip === "::1" ||
+    ip.startsWith("192.168.") ||
+    ip.startsWith("10.")
+  );
+}
+
 /**
  * Xác định Vị trí địa lý (Thành phố, Quốc gia) của Client
  * - Khi deploy lên Vercel: Tận dụng các header địa lý có sẵn miễn phí của Vercel Edge Network
@@ -76,7 +85,7 @@ export function getClientLocation(req: Request): string {
   }
 
   const ip = getClientIp(req);
-  if (ip === "127.0.0.1" || ip === "::1" || ip.startsWith("192.168.") || ip.startsWith("10.")) {
+  if (isLocalIpAddress(ip)) {
     return "Localhost";
   }
 

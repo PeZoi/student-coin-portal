@@ -4,13 +4,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
-  Laptop,
   LogIn,
   LogOut,
-  MapPin,
   SearchX,
-  Smartphone,
-  Tablet,
   UserPlus,
 } from "lucide-react";
 import {
@@ -21,25 +17,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tooltip } from "@/components/ui/tooltip";
 import {
   AUTH_ACTION_LABELS,
-  DEVICE_LABELS,
   ROLE_BADGE_STYLES,
   ROLE_LABELS,
 } from "../constants";
 import { useAuditLogsContext } from "../contexts/AuditLogsContext";
-import { LogDeviceType } from "../types";
-
-function renderDeviceIcon(deviceType: LogDeviceType) {
-  if (deviceType === "mobile") {
-    return <Smartphone className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
-  }
-  if (deviceType === "tablet") {
-    return <Tablet className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
-  }
-  return <Laptop className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
-}
+import { DeviceLocationCell } from "./DeviceLocationCell";
 
 /**
  * Bảng Lịch sử đăng nhập (sử dụng chuẩn component <Table /> của hệ thống)
@@ -160,25 +144,11 @@ export function AuthLogsTable() {
 
             {/* Thiết bị & Vị trí */}
             <TableCell align="right" className="whitespace-nowrap">
-              <div className="inline-flex flex-col items-end">
-                <Tooltip
-                  content={`Thiết bị: ${DEVICE_LABELS[log.deviceType]}`}
-                  side="top"
-                >
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                    {renderDeviceIcon(log.deviceType)}
-                    <span>{DEVICE_LABELS[log.deviceType]}</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {log.ipAddress}
-                    </span>
-                  </div>
-                </Tooltip>
-                <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B] mt-0.5">
-                  <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span>{log.location}</span>
-                </span>
-              </div>
+              <DeviceLocationCell
+                deviceType={log.deviceType}
+                ipAddress={log.ipAddress}
+                location={log.location}
+              />
             </TableCell>
           </TableRow>
         ))}

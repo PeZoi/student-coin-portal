@@ -28,6 +28,13 @@ export const ROLE_BADGE_STYLES: Record<LogUserRole, string> = {
   admin: "bg-slate-100 text-slate-800 border-slate-300",
 };
 
+export const ROLE_NAME_TEXT_STYLES: Record<LogUserRole, string> = {
+  student: "text-sky-700",
+  teacher: "text-indigo-700",
+  super_teacher: "text-amber-700",
+  admin: "text-rose-700",
+};
+
 export const AUTH_ACTION_LABELS: Record<AuthLogAction, string> = {
   login: "Đăng nhập",
   logout: "Đăng xuất",

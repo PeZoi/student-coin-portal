@@ -10,6 +10,7 @@ import type {
 } from "@/lib/cron/cronLogger";
 import { logServerError } from "@/lib/utils";
 import { AuthStatus } from "@/constants/auth";
+import { getDeviceType, isLocalIpAddress } from "@/lib/auth/authLogger";
 import {
   AUDIT_LOGS_DEFAULT_PAGE,
   AUDIT_LOGS_DEFAULT_PAGE_SIZE,
@@ -55,6 +56,9 @@ interface AuditLogDbRow {
   new_values: Record<string, unknown> | null;
   description: string;
   ip_address: string | null;
+  user_agent: string | null;
+  location: string | null;
+  device_type: string | null;
   created_at: string | null;
 }
 
@@ -395,7 +399,7 @@ export async function getAdminAuditLogsServer(
     let activityQuery = supabase
       .from("audit_logs")
       .select(
-        "id, user_name_snapshot, role, action, entity_type, entity_id, old_values, new_values, description, ip_address, created_at",
+        "id, user_name_snapshot, role, action, entity_type, entity_id, old_values, new_values, description, ip_address, user_agent, location, device_type, created_at",
         { count: "exact" }
       )
       .order("created_at", { ascending: false });
@@ -420,7 +424,7 @@ export async function getAdminAuditLogsServer(
 
     if (search) {
       activityQuery = activityQuery.or(
-        `user_name_snapshot.ilike.%${search}%,action.ilike.%${search}%,description.ilike.%${search}%`
+        `user_name_snapshot.ilike.%${search}%,action.ilike.%${search}%,description.ilike.%${search}%,ip_address.ilike.%${search}%,location.ilike.%${search}%`
       );
     }
 
@@ -438,21 +442,69 @@ export async function getAdminAuditLogsServer(
     const totalItems = activityRes.count ?? 0;
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
-    const activityLogs: ActivityLogItem[] = rows.map((row) => ({
-      id: row.id,
-      actorName: row.user_name_snapshot || "Quản trị viên",
-      actorRole: normalizeRole(row.role),
-      actionLabel: row.action,
-      scope: mapEntityTypeToScope(row.entity_type),
-      entityType: row.entity_type,
-      entityId: row.entity_id ?? null,
-      description: row.description,
-      oldValues: row.old_values ?? null,
-      newValues: row.new_values ?? null,
-      ipAddress: row.ip_address ?? null,
-      timestamp: formatDate(row.created_at, "HH:mm dd/MM/yyyy"),
-      relativeTime: formatRelativeTimeSafe(row.created_at),
-    }));
+    // Tra cứu bù vị trí từ auth_logs theo IP cho các bản ghi audit_logs cũ (bảng bất biến)
+    const missingLocationIps = Array.from(
+      new Set(
+        rows
+          .filter((r) => !r.location && r.ip_address)
+          .map((r) => r.ip_address as string)
+      )
+    );
+    const ipLocationMap = new Map<string, string>();
+    if (missingLocationIps.length > 0) {
+      const { data: matchedAuthLocations } = await supabase
+        .from("auth_logs")
+        .select("ip_address, location, created_at")
+        .in("ip_address", missingLocationIps)
+        .not("location", "is", null)
+        .neq("location", "Không xác định")
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      for (const entry of (matchedAuthLocations ?? []) as Array<{
+        ip_address: string;
+        location: string | null;
+      }>) {
+        if (
+          entry.location &&
+          !ipLocationMap.has(entry.ip_address)
+        ) {
+          ipLocationMap.set(entry.ip_address, entry.location);
+        }
+      }
+    }
+
+    const activityLogs: ActivityLogItem[] = rows.map((row) => {
+      const ip = row.ip_address?.trim() || null;
+      const resolvedLocation =
+        row.location?.trim() ||
+        (ip ? ipLocationMap.get(ip) : undefined) ||
+        (ip && isLocalIpAddress(ip) ? "Localhost" : "Không xác định");
+      const resolvedDeviceType: LogDeviceType | null = row.device_type
+        ? normalizeDeviceType(row.device_type)
+        : row.user_agent
+        ? getDeviceType(row.user_agent)
+        : null;
+
+      return {
+        id: row.id,
+        actorName: row.user_name_snapshot || "Quản trị viên",
+        actorRole: normalizeRole(row.role),
+        actionLabel: row.action,
+        scope: mapEntityTypeToScope(row.entity_type),
+        entityType: row.entity_type,
+        entityId: row.entity_id ?? null,
+        description: row.description,
+        oldValues: row.old_values ?? null,
+        newValues: row.new_values ?? null,
+        ipAddress: ip,
+        location: resolvedLocation,
+        deviceType: resolvedDeviceType,
+        userAgent: row.user_agent ?? null,
+        timestamp: formatDate(row.created_at, "HH:mm dd/MM/yyyy"),
+        relativeTime: formatRelativeTimeSafe(row.created_at),
+      };
+    });
 
     return {
       tab: "activity",

@@ -281,7 +281,7 @@ export function AuditLogsToolbar() {
                   ? "Tìm tên, SĐT, tài khoản, địa chỉ..."
                   : activeTab === "cron"
                   ? "Tìm tên cronjob, tóm tắt, lỗi..."
-                  : "Tìm người thực hiện, nội dung thao tác..."
+                  : "Tìm người thực hiện, nội dung, IP, vị trí..."
               }
               className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A] placeholder-slate-400 transition-all focus:outline-none focus:border-[#0A62D6] focus:ring-2 focus:ring-[#0A62D6]/20"
             />

@@ -1,5 +1,9 @@
 import { after } from "next/server";
-import { getClientIp } from "@/lib/auth/authLogger";
+import {
+  getClientIp,
+  getClientLocation,
+  getDeviceType,
+} from "@/lib/auth/authLogger";
 import { supabase } from "@/lib/supabase/db";
 
 export type AuditEntityType =
@@ -46,7 +50,9 @@ export interface AuditLogInput {
 
 interface InternalAuditLogPayload extends AuditLogInput {
   ipAddress: string | null;
+  location: string | null;
   userAgent: string | null;
+  deviceType: string | null;
 }
 
 const VALID_ROLES = new Set<AuditActorRole>([
@@ -155,7 +161,9 @@ async function writeAuditLogNow(
       new_values: sanitizeJsonSnapshot(payload.newValues),
       description: description.slice(0, 1000),
       ip_address: payload.ipAddress,
+      location: payload.location,
       user_agent: payload.userAgent,
+      device_type: payload.deviceType,
     });
 
     if (error) {
@@ -176,18 +184,22 @@ async function writeAuditLogNow(
 /**
  * Lên lịch ghi nhật ký thao tác dữ liệu chạy nền bằng `after()` của Next.js.
  * - Không chặn HTTP response trả về client (0ms độ trễ cho API).
- * - Tự trích xuất IP & User-Agent trước khi rời khỏi vòng đời Request.
+ * - Tự trích xuất IP, vị trí, User-Agent & loại thiết bị trước khi rời khỏi vòng đời Request.
  */
 export function scheduleAuditLog(input: AuditLogInput): void {
   const ipAddress = input.req ? getClientIp(input.req) : null;
+  const location = input.req ? getClientLocation(input.req) : null;
   const userAgent =
     input.req?.headers.get("user-agent")?.slice(0, 500) ?? null;
+  const deviceType = input.req ? getDeviceType(userAgent) : null;
 
   after(async () => {
     await writeAuditLogNow({
       ...input,
       ipAddress,
+      location,
       userAgent,
+      deviceType,
     });
   });
 }
