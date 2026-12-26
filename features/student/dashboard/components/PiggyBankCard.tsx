@@ -3,29 +3,12 @@
 import { PetElementEnum, PetElementValue } from "@/constants";
 import { PetSpriteImage } from "@/components/ui/PetSpriteImage";
 import { StudentActivePetPreview } from "@/features/student/pets/services/studentPetServerService";
+import { useIsPwaOrTouch, useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
 import { Sparkles, TrendingUp } from "lucide-react";
 import Image from "next/image";
-import { useSyncExternalStore } from "react";
 import Tilt from "react-parallax-tilt";
-
-function subscribeMediaQuery(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mql = window.matchMedia("(max-width: 1024px)");
-  mql.addEventListener("change", callback);
-  return () => mql.removeEventListener("change", callback);
-}
-
-function getMobileTouchSnapshot() {
-  if (typeof window === "undefined") return false;
-  const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  return isTouch && window.matchMedia("(max-width: 1024px)").matches;
-}
-
-function getServerSnapshot() {
-  return false;
-}
 
 const ELEMENT_CARD_THEMES: Record<
   PetElementValue,
@@ -92,52 +75,26 @@ export function PiggyBankCard({
   const cardTheme = activePet
     ? ELEMENT_CARD_THEMES[activePet.element]
     : ELEMENT_CARD_THEMES[PetElementEnum.ELECTRIC];
-  const isMobileDevice = useSyncExternalStore(subscribeMediaQuery, getMobileTouchSnapshot, getServerSnapshot);
+  const isPwaOrTouch = useIsPwaOrTouch();
+  const isDesktopWidth = useMediaQuery("(min-width: 1024px)");
+  const enable3dCard = Boolean(isDesktopWidth && !isPwaOrTouch);
 
-  // Kích hoạt xin quyền con quay hồi chuyển trên iOS 13+ khi người dùng chạm vào thẻ
-  const handleDeviceMotionPermission = async () => {
-    if (
-      typeof window !== "undefined" &&
-      typeof (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })?.requestPermission === "function"
-    ) {
-      try {
-        await (DeviceOrientationEvent as unknown as { requestPermission: () => Promise<string> }).requestPermission();
-      } catch {
-        // Người dùng từ chối hoặc đóng popup
-      }
-    }
-  };
+  const layerZ = (px: number) =>
+    enable3dCard ? { transform: `translateZ(${px}px)` } : undefined;
 
-  return (
-    <Tilt
-      gyroscope={false}
-      perspective={1000}
-      tiltMaxAngleX={isMobileDevice ? 0 : 9}
-      tiltMaxAngleY={isMobileDevice ? 0 : 9}
-      scale={isMobileDevice ? 1 : 1.025}
-      transitionSpeed={600}
-      transitionEasing="cubic-bezier(0.23, 1, 0.32, 1)"
-      glareEnable={!isMobileDevice}
-      glareMaxOpacity={0.25}
-      glareColor="#ffffff"
-      glarePosition="all"
-      glareBorderRadius="32px"
-      className={cn("w-full h-full flex flex-col items-center select-none", className)}
-      style={{ transformStyle: isMobileDevice ? "flat" : "preserve-3d" }}
+  const cardInner = (
+    <div
+      className={cn(
+        "relative w-full h-full bg-gradient-to-b rounded-[32px] border-4 border-white shadow-[0_18px_40px_rgba(0,30,80,0.2),inset_0_3px_2px_rgba(255,255,255,0.85),inset_0_-4px_6px_rgba(15,23,42,0.18)] p-4 sm:p-5 pt-9 sm:pt-10 pb-5 sm:pb-6 flex flex-col justify-between items-center overflow-visible min-h-[450px] sm:min-h-[480px] lg:min-h-0",
+        enable3dCard && "cursor-pointer",
+        cardTheme.cardBg
+      )}
+      style={enable3dCard ? { transformStyle: "preserve-3d" } : undefined}
     >
-      <div
-        onClick={handleDeviceMotionPermission}
-        onTouchStart={handleDeviceMotionPermission}
-        className={cn(
-          "relative w-full h-full bg-gradient-to-b rounded-[32px] border-4 border-white shadow-[0_18px_40px_rgba(0,30,80,0.2),inset_0_3px_2px_rgba(255,255,255,0.85),inset_0_-4px_6px_rgba(15,23,42,0.18)] p-4 sm:p-5 pt-9 sm:pt-10 pb-5 sm:pb-6 flex flex-col justify-between items-center overflow-visible min-h-[450px] sm:min-h-[480px] lg:min-h-0 cursor-pointer",
-          cardTheme.cardBg
-        )}
-        style={{ transformStyle: "preserve-3d" }}
-      >
         {/* Curved Orange Header Banner (Luôn căn giữa tuyệt đối) */}
         <div
           className="absolute -top-12 sm:-top-12 md:-top-12 inset-x-0 mx-auto z-30 w-[84%] sm:w-[80%] max-w-[360px] pointer-events-none flex justify-center"
-          style={{ transform: "translateZ(30px)" }}
+          style={layerZ(30)}
         >
         <svg
           viewBox="0 0 400 100"
@@ -264,7 +221,7 @@ export function PiggyBankCard({
       {/* Coin 1: Upper Left floating tilted */}
       <div
         className="absolute top-[17%] left-[6%] sm:left-[8%] w-8 h-8 sm:w-9 sm:h-9 pointer-events-none select-none drop-shadow-[0_6px_12px_rgba(160,70,0,0.38)] -rotate-12 z-10 transition-transform duration-300 hover:scale-110"
-        style={{ transform: "translateZ(30px)" }}
+        style={layerZ(30)}
       >
         <Image src="/wheel/coin.webp" alt="Coin" fill sizes="36px" unoptimized className="object-contain" />
       </div>
@@ -272,7 +229,7 @@ export function PiggyBankCard({
       {/* Coin 2: Mid-Lower Left distant background coin */}
       <div
         className="absolute top-[44%] left-[4%] sm:left-[6%] w-5 h-5 sm:w-6 sm:h-6 pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(160,70,0,0.28)] rotate-12 z-10 opacity-95"
-        style={{ transform: "translateZ(20px)" }}
+        style={layerZ(20)}
       >
         <Image src="/wheel/coin.webp" alt="Coin" fill sizes="24px" unoptimized className="object-contain" />
       </div>
@@ -280,7 +237,7 @@ export function PiggyBankCard({
       {/* Coin 3: Lower Left near cloud podium */}
       <div
         className="absolute top-[60%] left-[10%] sm:left-[12%] w-5 h-5 sm:w-5.5 sm:h-5.5 pointer-events-none select-none drop-shadow-[0_3px_6px_rgba(160,70,0,0.28)] -rotate-15 z-10 opacity-90"
-        style={{ transform: "translateZ(25px)" }}
+        style={layerZ(25)}
       >
         <Image src="/wheel/coin.webp" alt="Coin" fill sizes="22px" unoptimized className="object-contain" />
       </div>
@@ -288,7 +245,7 @@ export function PiggyBankCard({
       {/* Coin 4: Upper Right floating hero coin */}
       <div
         className="absolute top-[21%] right-[6%] sm:right-[8%] w-8 h-8 sm:w-9 sm:h-9 pointer-events-none select-none drop-shadow-[0_6px_12px_rgba(160,70,0,0.38)] rotate-15 z-10 transition-transform duration-300 hover:scale-110"
-        style={{ transform: "translateZ(32px)" }}
+        style={layerZ(32)}
       >
         <Image src="/wheel/coin.webp" alt="Coin" fill sizes="36px" unoptimized className="object-contain" />
       </div>
@@ -296,7 +253,7 @@ export function PiggyBankCard({
       {/* Coin 5: Mid Right floating coin */}
       <div
         className="absolute top-[45%] right-[5%] sm:right-[7%] w-6 h-6 sm:w-7 sm:h-7 pointer-events-none select-none drop-shadow-[0_4px_8px_rgba(160,70,0,0.32)] -rotate-8 z-10"
-        style={{ transform: "translateZ(24px)" }}
+        style={layerZ(24)}
       >
         <Image src="/wheel/coin.webp" alt="Coin" fill sizes="28px" unoptimized className="object-contain" />
       </div>
@@ -334,7 +291,11 @@ export function PiggyBankCard({
       {/* Center Section: Cute Pig Mascot sitting proud on White Cloud Podium */}
       <div
         className="flex-1 w-full flex flex-col items-center justify-center relative z-20 pt-2 pb-5 sm:pb-6 lg:pb-2"
-        style={{ transform: "translateZ(44px)", transformStyle: "preserve-3d" }}
+        style={
+          enable3dCard
+            ? { transform: "translateZ(44px)", transformStyle: "preserve-3d" }
+            : undefined
+        }
       >
         {/* Cute Pink Piggy Mascot with Cloud Podium */}
         <div className="relative w-44 h-44 sm:w-48 sm:h-48 md:w-52 md:h-52 lg:w-56 lg:h-56 flex-shrink-0">
@@ -420,7 +381,11 @@ export function PiggyBankCard({
       {/* Gamified 3D Gold Coin Vault Card at Bottom - cách đều như màn hình lớn */}
       <div
         className="w-full max-w-sm sm:max-w-md relative z-20 mt-5 sm:mt-6 lg:mt-3"
-        style={{ transform: "translateZ(36px)", transformStyle: "preserve-3d" }}
+        style={
+          enable3dCard
+            ? { transform: "translateZ(36px)", transformStyle: "preserve-3d" }
+            : undefined
+        }
       >
         {/* Khung Capsule 3D nhẹ nhàng, thanh lịch & cao cấp */}
         <div
@@ -476,7 +441,43 @@ export function PiggyBankCard({
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  if (!enable3dCard) {
+    return (
+      <div
+        className={cn(
+          "w-full h-full flex flex-col items-center select-none",
+          className
+        )}
+      >
+        {cardInner}
       </div>
+    );
+  }
+
+  return (
+    <Tilt
+      gyroscope={false}
+      perspective={1000}
+      tiltMaxAngleX={9}
+      tiltMaxAngleY={9}
+      scale={1.025}
+      transitionSpeed={600}
+      transitionEasing="cubic-bezier(0.23, 1, 0.32, 1)"
+      glareEnable
+      glareMaxOpacity={0.25}
+      glareColor="#ffffff"
+      glarePosition="all"
+      glareBorderRadius="32px"
+      className={cn(
+        "w-full h-full flex flex-col items-center select-none",
+        className
+      )}
+      style={{ transformStyle: "preserve-3d" }}
+    >
+      {cardInner}
     </Tilt>
   );
 }
