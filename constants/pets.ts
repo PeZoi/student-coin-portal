@@ -7,25 +7,25 @@
  */
 
 export const PET_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-ix/scarlet-violet";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet";
 
 export const PET_LEGENDS_ZA_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-ix/legends-za";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/legends-za";
 
 export const PET_GEN8_SWSH_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-viii/sword-shield";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-viii/sword-shield";
 
 export const PET_GEN8_BDSP_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-viii/brilliant-diamond-shining-pearl";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-viii/brilliant-diamond-shining-pearl";
 
 export const PET_SHOWDOWN_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/showdown";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown";
 
 export const PET_STATIC_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/home";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
 
 export const ITEM_SPRITE_CDN_BASE =
-  "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/items/dream-world";
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world";
 
 export const PET_POKEDEX_REFERENCE_URL =
   "https://pokemondb.net/pokedex/national";

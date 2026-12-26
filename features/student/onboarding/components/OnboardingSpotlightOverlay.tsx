@@ -22,6 +22,7 @@ export function OnboardingSpotlightOverlay() {
     spotlight,
     coachmark,
     isDemoSpinning,
+    hasDoneDemoSpin,
     isActionRequiredBeforeNext,
   } = useStudentOnboardingContext();
 
@@ -29,10 +30,16 @@ export function OnboardingSpotlightOverlay() {
   if (!isOpen || !isMounted) return null;
 
   const { targetRect } = spotlight;
-  const allowTargetClick = Boolean(currentStep.allowTargetClick && !isDemoSpinning);
-  const isActionPending = Boolean(isActionRequiredBeforeNext && !isDemoSpinning);
-  const isFullWheelDemoSpin =
-    currentStep.actionType === "demo_spin" && isDemoSpinning;
+  const isDemoSpinLocked =
+    currentStep.actionType === "demo_spin" &&
+    (isDemoSpinning || hasDoneDemoSpin);
+  const allowTargetClick = Boolean(
+    currentStep.allowTargetClick && !isDemoSpinLocked
+  );
+  const isActionPending = Boolean(
+    isActionRequiredBeforeNext && !isDemoSpinLocked
+  );
+  const isFullWheelDemoSpin = isDemoSpinLocked;
 
   const showClickableHole = Boolean(allowTargetClick && targetRect);
   const badgeAtTop = coachmark.placement.badgeSide

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -23,6 +23,52 @@ interface PetPurchaseModalProps {
   isPurchasing?: boolean;
   onClose: () => void;
   onConfirmPurchase: (pet: PetShopItem) => void;
+}
+
+function EvolutionSpriteSlot({
+  spriteId,
+  spriteTier,
+  alt,
+  isLockedStage,
+}: {
+  spriteId: number;
+  spriteTier?: number | null;
+  alt: string;
+  isLockedStage: boolean;
+}) {
+  const [loadedId, setLoadedId] = useState<number | null>(null);
+  const isLoaded = loadedId === spriteId;
+
+  return (
+    <div
+      className={cn(
+        "relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border-2 flex items-center justify-center p-1.5 shadow-xs overflow-hidden",
+        isLockedStage
+          ? "border-slate-200 bg-slate-100/70"
+          : "border-amber-300 ring-2 ring-amber-200/60"
+      )}
+    >
+      {!isLoaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-2 rounded-xl bg-slate-200/75 animate-pulse pointer-events-none"
+        />
+      )}
+      <PetSpriteImage
+        spriteId={spriteId}
+        spriteTier={spriteTier}
+        alt={alt}
+        fill
+        sizes="96px"
+        onLoad={() => setLoadedId(spriteId)}
+        className={cn(
+          "object-contain p-1 select-none pointer-events-none transition-opacity duration-200",
+          !isLoaded && "opacity-0",
+          isLoaded && isLockedStage && "brightness-0 opacity-85"
+        )}
+      />
+    </div>
+  );
 }
 
 export function PetPurchaseModal({
@@ -83,26 +129,12 @@ export function PetPurchaseModal({
                 return (
                   <React.Fragment key={evo.spriteId}>
                     <div className="flex-1 flex flex-col items-center text-center min-w-0">
-                      <div
-                        className={cn(
-                          "relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border-2 flex items-center justify-center p-1.5 shadow-xs overflow-hidden",
-                          isLockedStage
-                            ? "border-slate-200 bg-slate-100/70"
-                            : "border-amber-300 ring-2 ring-amber-200/60"
-                        )}
-                      >
-                        <PetSpriteImage
-                          spriteId={evo.spriteId}
-                          spriteTier={evo.spriteTier}
-                          alt={isLockedStage ? `Bí ẩn cấp ${evo.stage}` : evo.name}
-                          fill
-                          sizes="96px"
-                          className={cn(
-                            "object-contain p-1 select-none pointer-events-none",
-                            isLockedStage && "brightness-0 opacity-85"
-                          )}
-                        />
-                      </div>
+                      <EvolutionSpriteSlot
+                        spriteId={evo.spriteId}
+                        spriteTier={evo.spriteTier}
+                        alt={isLockedStage ? `Bí ẩn cấp ${evo.stage}` : evo.name}
+                        isLockedStage={isLockedStage}
+                      />
                       <span
                         className={cn(
                           "mt-1.5 text-[11px] sm:text-xs font-black truncate max-w-full",

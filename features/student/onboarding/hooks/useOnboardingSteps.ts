@@ -26,6 +26,7 @@ interface UseOnboardingStepsParams {
   currentStepId: string;
   pathname: string;
   isDemoSpinning: boolean;
+  hasDoneDemoSpin: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export function useOnboardingSteps({
   currentStepId,
   pathname,
   isDemoSpinning,
+  hasDoneDemoSpin,
 }: UseOnboardingStepsParams) {
   const isDesktopNav = useSyncExternalStore(
     subscribeWindowWidth,
@@ -64,7 +66,8 @@ export function useOnboardingSteps({
   const isLastStep = resolvedStepIndex === totalSteps - 1;
 
   const effectiveTargetSelector =
-    currentStep.actionType === "demo_spin" && isDemoSpinning
+    currentStep.actionType === "demo_spin" &&
+    (isDemoSpinning || hasDoneDemoSpin)
       ? ONBOARDING_SPECIAL_SELECTORS.WHEEL_SPINNER_FULL
       : currentStep.targetSelector;
 

@@ -44,6 +44,7 @@ export function useStudentOnboardingFlow() {
     currentStepId,
     pathname,
     isDemoSpinning,
+    hasDoneDemoSpin,
   });
 
   // 2. Đo tọa độ vùng được highlight (Spotlight)

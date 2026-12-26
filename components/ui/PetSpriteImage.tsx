@@ -11,7 +11,7 @@ export interface PetSpriteImageProps extends Omit<ImageProps, "src"> {
 }
 
 /**
- * Component hiển thị ảnh sprite Pokémon qua jsDelivr CDN:
+ * Component hiển thị ảnh sprite Pokémon qua GitHub raw CDN (PokeAPI/sprites):
  * - Nếu DB đã lưu `spriteTier` (0..5), tải THẲNG đúng URL đó (0 request 404).
  * - Nếu chưa có hoặc nguồn cũ bị lỗi, tự fallback tuần tự qua 6 tầng:
  *   scarlet-violet -> legends-za -> sword-shield -> bdsp -> showdown -> other/home
